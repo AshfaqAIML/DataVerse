@@ -160,13 +160,19 @@ model Course {
   completionCriteria Json? // e.g. { "minQuizScore": 80, "requiredProject": true }
   publishedAt        DateTime?
 
-  modules             Module[]
-  enrollments         Enrollment[]
-  projects            Project[]
-  discussions         Discussion[]
-  certificates        Certificate[]
-  courseProgress      CourseProgress[]
-  learningPathCourses LearningPathCourse[]
+  // curriculum registry projections (source of truth: src/lib/curriculum/data)
+  objectives Json? // ["Write and run Python programs from scratch", ...]
+  outcomes  Json? // measurable "learner can ..." statements
+
+  modules              Module[]
+  enrollments          Enrollment[]
+  projects             Project[]
+  discussions          Discussion[]
+  certificates         Certificate[]
+  courseProgress       CourseProgress[]
+  learningPathCourses  LearningPathCourse[]
+  coursePrerequisites  CoursePrerequisite[] @relation("CourseThatRequires")
+  prerequisiteFor      CoursePrerequisite[] @relation("CourseThatIsRequired")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -195,10 +201,27 @@ model LearningPath {
   @@index([status])
 }
 
+model CoursePrerequisite {
+  id                   String @id @default(cuid())
+  courseId             String
+  course               Course @relation("CourseThatRequires", fields: [courseId], references: [id], onDelete: Cascade)
+  prerequisiteCourseId String
+  prerequisiteCourse   Course @relation("CourseThatIsRequired", fields: [prerequisiteCourseId], references: [id], onDelete: Cascade)
+  kind                 String @default("HARD") // HARD = gate | SOFT = recommended
+
+  createdAt DateTime @default(now())
+
+  @@unique([courseId, prerequisiteCourseId])
+  @@index([courseId])
+  @@index([prerequisiteCourseId])
+}
+
 model LearningPathCourse {
   learningPathId String
   courseId       String
-  orderIndex     Int    @default(0)
+  orderIndex     Int     @default(0)
+  stageIndex     Int     @default(1) // curriculum stage within the path (1-based)
+  stageTitle     String? // e.g. "Code Foundations"
 
   learningPath LearningPath @relation(fields: [learningPathId], references: [id], onDelete: Cascade)
   course       Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -358,6 +381,7 @@ model Quiz {
   lesson           Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   title            String
   description      String?
+  kind             String  @default("CHECKPOINT") // CHECKPOINT | FINAL_EXAM | PLACEMENT
   passingScore     Int     @default(80) // percent
   maxAttempts      Int? // null = unlimited
   shuffleQuestions Boolean @default(false)
