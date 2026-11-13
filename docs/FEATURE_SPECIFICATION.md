@@ -1,6 +1,6 @@
 # FEATURE_SPECIFICATION.md
 
-**Project:** Data Science & AI Learning Academy ("DSAI Academy")
+**Project:** Data Science & AI Learning Academy ("DataVerse Academy")
 **Phase:** 1 — Product Analysis & Planning
 **Version:** 1.0.0-draft
 **Date:** 2026-11-13
@@ -306,7 +306,7 @@
 
 - Given I opt in, when I publish my portfolio, then it is available at a stable public URL (`/academy/p/<slug>`), crawlable-shareable, and lists only items I explicitly showcase.
 - Given a project item, when it renders, then it shows abstract, tech tags, artifact links (charts, notebook, repo snapshot), and the rubric-earned level if the capstone passed — no unverifiable claims ("verified skill: pandas grouping — demonstrated in C1.3").
-- Given verified skill chips, when fetched, then they derive from mastery states (strong only) with "verified by DSAI Academy" provenance.
+- Given verified skill chips, when fetched, then they derive from mastery states (strong only) with "verified by DataVerse Academy" provenance.
 - Given I delete my account, when the deletion grace period ends, then the portfolio and artifacts are purged (GDPR, DATABASE §7).
 - Given privacy defaults, when a learner is under 18 (declared age gate at signup), then portfolios default off with guardian-aware messaging (privacy-first).
 

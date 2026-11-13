@@ -1,6 +1,6 @@
 # CURRICULUM_ARCHITECTURE.md
 
-**Project:** Data Science & AI Learning Academy ("DSAI Academy")
+**Project:** Data Science & AI Learning Academy ("DataVerse Academy")
 **Phase:** 1 — Product Analysis & Planning
 **Version:** 1.0.0-draft
 **Date:** 2026-11-13

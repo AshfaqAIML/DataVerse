@@ -1,6 +1,6 @@
 # SYSTEM_ARCHITECTURE.md
 
-**Project:** Data Science & AI Learning Academy ("DSAI Academy")
+**Project:** Data Science & AI Learning Academy ("DataVerse Academy")
 **Phase:** 1 — Product Analysis & Planning
 **Version:** 1.0.0-draft
 **Date:** 2026-11-13
@@ -162,7 +162,7 @@ The sandbox, tutor orchestrator, and workers are **separate URL-addressed servic
 ### 5.1 Repository layout (monorepo, pnpm workspaces)
 
 ```
-dsai-academy/
+dataverse-academy/
 ├── apps/
 │   └── web/                      # Next.js 15 app (standalone launch; mountable later)
 │       └── src/app/

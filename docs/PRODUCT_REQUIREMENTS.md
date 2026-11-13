@@ -1,6 +1,6 @@
 # PRODUCT_REQUIREMENTS.md
 
-**Project:** Data Science & AI Learning Academy (working name "DSAI Academy")
+**Project:** Data Science & AI Learning Academy (branded "DataVerse Academy")
 **Phase:** 1 — Product Analysis & Planning
 **Status:** Approved for planning; not yet for implementation
 **Owner:** Principal Architect / Product
@@ -79,7 +79,7 @@ Deliver a complete, self-paced, interactive curriculum that carries an absolute 
 
 ### 3.3 Positioning vs. the Reference Product
 
-| Dimension | aiengineeringfromscratch.com (reference) | DSAI Academy (this product) |
+| Dimension | aiengineeringfromscratch.com (reference) | DataVerse Academy (this product) |
 |---|---|---|
 | Entry point | Assumes developer/tooling fluency | **Zero prerequisites** — starts at files & folders, arithmetic refresh |
 | Math | "Math Foundations" phase, engineer-level pacing | **Math-anxiety-aware**: intuition → visual → worked example → formula, with formula deconstruction |
