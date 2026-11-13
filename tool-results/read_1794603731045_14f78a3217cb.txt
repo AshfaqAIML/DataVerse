@@ -1,0 +1,670 @@
+     1→/**
+     2→ * Seed content — Python Foundations for Data Science (flagship course).
+     3→ */
+     4→import type { CourseSpec } from "./lib";
+     5→
+     6→export const PYTHON_FOUNDATIONS: CourseSpec = {
+     7→  slug: "python-foundations",
+     8→  title: "Python Foundations for Data Science",
+     9→  subtitle: "From zero to writing your first data scripts",
+    10→  description:
+    11→    "Your first step into data work. Learn Python the way analysts actually use it: variables, collections, control flow, functions and files — every concept drilled with runnable code, exercises with real test cases and checkpoint quizzes. No prior programming experience needed.",
+    12→  subjectSlug: "python-programming",
+    13→  instructorEmail: "maya@dataverse.academy",
+    14→  level: "BEGINNER",
+    15→  status: "PUBLISHED",
+    16→  estimatedHours: 18,
+    17→  modules: [
+    18→    {
+    19→      title: "Python Basics",
+    20→      summary: "Syntax, variables, types and your first programs.",
+    21→      chapters: [
+    22→        {
+    23→          title: "Getting Started",
+    24→          lessons: [
+    25→            {
+    26→              title: "Why Python for Data Work",
+    27→              slug: "why-python",
+    28→              summary: "What Python is, who uses it, and why it dominates data work.",
+    29→              minutes: 10,
+    30→              previewFree: true,
+    31→              sections: [
+    32→                {
+    33→                  kind: "TEXT",
+    34→                  title: "The language of data",
+    35→                  content:
+    36→                    "Python reads almost like English, which makes it the gentlest on-ramp into programming — and one of the most powerful tools in industry. Netflix, Spotify, NASA and virtually every data team run Python in production. For you, that means every hour you invest learning it pays off twice: it is beginner-friendly **and** employers actually hire for it.",
+    37→                },
+    38→                {
+    39→                  kind: "CALLOUT",
+    40→                  title: "How this course works",
+    41→                  content:
+    42→                    "Every lesson follows the same loop: read a little, run code, pass an exercise, prove it in a checkpoint quiz. You cannot break anything — the code runner is sandboxed, so experiment freely.",
+    43→                },
+    44→                {
+    45→                  kind: "TEXT",
+    46→                  title: "What you will build",
+    47→                  content:
+    48→                    "By the end of this course you will read a sales CSV file, compute totals and averages with functions you wrote yourself, and print a small report. That is a real, portfolio-worthy script — not a toy.",
+    49→                },
+    50→              ],
+    51→            },
+    52→            {
+    53→              title: "Your First Program: print()",
+    54→              slug: "first-program",
+    55→              summary: "Run your first lines of Python and learn how output works.",
+    56→              minutes: 15,
+    57→              sections: [
+    58→                {
+    59→                  kind: "TEXT",
+    60→                  title: "Talking to the console",
+    61→                  content:
+    62→                    "The `print()` function takes whatever you put between its parentheses and shows it to the user. It is the simplest way to check what your program is thinking — you will use it constantly while learning, and even senior data scientists still reach for `print()` when debugging a pipeline.",
+    63→                },
+    64→                {
+    65→                  kind: "CODE",
+    66→                  title: "Hello, DataVerse",
+    67→                  content: "Text in quotes is a *string* — a sequence of characters. The quotes tell Python: this is data, not code.",
+    68→                  code: [
+    69→                    {
+    70→                      filename: "hello.py",
+    71→                      language: "python",
+    72→                      code: 'print("Hello, DataVerse!")\nprint("My name is Ada and I analyze data.")',
+    73→                      explanation:
+    74→                        "Each line runs top to bottom, in order. Two print calls → two lines of output.",
+    75→                    },
+    76→                  ],
+    77→                },
+    78→                {
+    79→                  kind: "INTERACTIVE",
+    80→                  title: "Try it yourself",
+    81→                  content:
+    82→                    "In the coding lab below, change the text inside the quotes and run the cell. Notice how the output changes instantly — that feedback loop is how you will learn fastest.",
+    83→                },
+    84→              ],
+    85→              exercises: [
+    86→                {
+    87→                  title: "Greet the learner",
+    88→                  prompt:
+    89→                    'Print exactly this line so the grader can match it:\n\nHello, DataVerse!\n\nRemember: quotes around the text, parentheses around everything.',
+    90→                  starterCode: "# Print the greeting below\n",
+    91→                  solutionCode: 'print("Hello, DataVerse!")',
+    92→                  language: "python",
+    93→                  difficulty: "EASY",
+    94→                  points: 10,
+    95→                  testCases: [
+    96→                    { name: "prints the greeting", expectedOutput: "Hello, DataVerse!" },
+    97→                  ],
+    98→                },
+    99→              ],
+   100→            },
+   101→          ],
+   102→        },
+   103→        {
+   104→          title: "Variables & Types",
+   105→          lessons: [
+   106→            {
+   107→              title: "Variables and Assignment",
+   108→              slug: "variables",
+   109→              summary: "Store values in named boxes you can reuse.",
+   110→              minutes: 15,
+   111→              sections: [
+   112→                {
+   113→                  kind: "TEXT",
+   114→                  title: "Names that remember",
+   115→                  content:
+   116→                    "A variable is a label for a value. Write `revenue = 4200` and Python remembers it. From then on, `revenue` *is* 4200 wherever you use it. Good variable names (`monthly_revenue`, not `x`) are the cheapest documentation you will ever write.",
+   117→                },
+   118→                {
+   119→                  kind: "CODE",
+   120→                  title: "Assign, use, reassign",
+   121→                  content: "Assignment uses a single `=`. Double `==` means *compare*, which you will meet soon.",
+   122→                  code: [
+   123→                    {
+   124→                      filename: "variables.py",
+   125→                      language: "python",
+   126→                      code: 'store = "Lisbon"\nrevenue = 4200\nprint(store, "earned", revenue)\n\nrevenue = revenue + 800  # quarterly update\nprint("updated:", revenue)',
+   127→                      explanation: "Variables can be updated using their own current value — read right side first, then store.",
+   128→                    },
+   129→                  ],
+   130→                },
+   131→              ],
+   132→            },
+   133→            {
+   134→              title: "Numbers and Strings",
+   135→              slug: "numbers-strings",
+   136→              summary: "The two types you will meet most: numbers and text.",
+   137→              minutes: 20,
+   138→              sections: [
+   139→                {
+   140→                  kind: "TEXT",
+   141→                  title: "Two workhorse types",
+   142→                  content:
+   143→                    "`int` is a whole number (`42`), `float` carries decimals (`3.14`), and `str` is text (`\"hello\"`). Python picks the type from how you write the value — quotes mean string, a decimal point means float. `type(x)` reveals what you have.",
+   144→                },
+   145→                {
+   146→                  kind: "CODE",
+   147→                  title: "Types in action",
+   148→                  content: "Division always produces a float in Python 3 — even `6 / 3` is `2.0`.",
+   149→                  code: [
+   150→                    {
+   151→                      filename: "types.py",
+   152→                      language: "python",
+   153→                      code: 'units = 30          # int\nprice = 2.5         # float\nlabel = "matcha"    # str\n\ntotal = units * price\nprint(type(units), type(price), type(label))\nprint(f"{label}: {units} units x {price:.2f} = {total:.2f}")',
+   154→                      explanation: "f-strings (f\"...\") inject variables straight into text — the standard way analysts build reports.",
+   155→                    },
+   156→                  ],
+   157→                },
+   158→                {
+   159→                  kind: "CALLOUT",
+   160→                  title: "Common trap",
+   161→                  content:
+   162→                    '`"5" + 5` raises a `TypeError`: Python refuses to add text to a number. Convert first with `int("5")` or `str(5)`. Errors like this are Python protecting you, not punishing you.',
+   163→                },
+   164→              ],
+   165→              quiz: {
+   166→                title: "Checkpoint: Variables & Types",
+   167→                description: "Three quick questions before moving on.",
+   168→                passingScore: 80,
+   169→                questions: [
+   170→                  {
+   171→                    prompt: "What type does 7 / 2 produce in Python 3?",
+   172→                    kind: "MCQ",
+   173→                    options: [{ text: "int" }, { text: "float", correct: true }, { text: "str" }, { text: "bool" }],
+   174→                    explanation: "Division (/) always returns a float — 7/2 is 3.5.",
+   175→                  },
+   176→                  {
+   177→                    prompt: 'Which expression converts "42" into the number 42?',
+   178→                    kind: "MCQ",
+   179→                    options: [{ text: 'int("42")', correct: true }, { text: 'str("42")' }, { text: 'float(42)' }, { text: "42 + \"\"" }],
+   180→                    explanation: 'int() parses a string of digits into an integer.',
+   181→                  },
+   182→                  {
+   183→                    prompt: 'True or false: "5" + 5 raises a TypeError in Python.',
+   184→                    kind: "TRUE_FALSE",
+   185→                    options: [{ text: "True", correct: true }, { text: "False" }],
+   186→                    explanation: "You cannot add a string to an int — convert one of them first.",
+   187→                  },
+   188→                ],
+   189→              },
+   190→            },
+   191→          ],
+   192→        },
+   193→      ],
+   194→    },
+   195→    {
+   196→      title: "Control Flow & Collections",
+   197→      summary: "Make decisions and work with lists and dictionaries.",
+   198→      chapters: [
+   199→        {
+   200→          title: "Making Decisions",
+   201→          lessons: [
+   202→            {
+   203→              title: "Booleans & Comparisons",
+   204→              slug: "booleans",
+   205→              summary: "True, False and the operators that produce them.",
+   206→              minutes: 15,
+   207→              sections: [
+   208→                {
+   209→                  kind: "TEXT",
+   210→                  title: "The atoms of logic",
+   211→                  content:
+   212→                    "Every decision in code reduces to a boolean: `True` or `False`. Comparisons (`>`, `==`, `!=`, `in`) produce booleans, and `and` / `or` / `not` combine them. Data analysis is full of questions like *is this row from March?* — booleans are how you ask them.",
+   213→                },
+   214→                {
+   215→                  kind: "CODE",
+   216→                  title: "Comparisons",
+   217→                  content: "Note the capital letters: Python booleans are True and False.",
+   218→                  code: [
+   219→                    {
+   220→                      filename: "booleans.py",
+   221→                      language: "python",
+   222→                      code: 'print(10 > 3)\nprint(2 == 2)\nprint(5 != 5)\n\nis_weekend = False\nhas_data = True\nprint(is_weekend and has_data)\nprint(is_weekend or has_data)',
+   223→                    },
+   224→                  ],
+   225→                },
+   226→              ],
+   227→              exercises: [
+   228→                {
+   229→                  title: "Comparison practice",
+   230→                  prompt:
+   231→                    "Print three booleans, one per line, in exactly this order:\n\n- the result of 10 > 3\n- the result of 2 == 2\n- the result of 5 != 5",
+   232→                  starterCode: "# print the three comparisons\n",
+   233→                  solutionCode: "print(10 > 3)\nprint(2 == 2)\nprint(5 != 5)",
+   234→                  language: "python",
+   235→                  difficulty: "EASY",
+   236→                  points: 10,
+   237→                  testCases: [
+   238→                    { name: "three booleans", expectedOutput: "True\nTrue\nFalse" },
+   239→                  ],
+   240→                },
+   241→              ],
+   242→            },
+   243→            {
+   244→              title: "if / elif / else",
+   245→              slug: "conditionals",
+   246→              summary: "Branch your program on conditions.",
+   247→              minutes: 20,
+   248→              sections: [
+   249→                {
+   250→                  kind: "TEXT",
+   251→                  title: "Choosing a path",
+   252→                  content:
+   253→                    "`if` runs its block only when the condition is `True`; `elif` checks another condition when the first failed; `else` catches everything left. Indentation (4 spaces) defines which lines belong to which branch — in Python, layout *is* logic.",
+   254→                },
+   255→                {
+   256→                  kind: "CODE",
+   257→                  title: "Grading a metric",
+   258→                  content: "The first matching branch wins; the rest are skipped.",
+   259→                  code: [
+   260→                    {
+   261→                      filename: "grade.py",
+   262→                      language: "python",
+   263→                      code: 'conversion = 0.07\n\nif conversion >= 0.10:\n    print("excellent")\nelif conversion >= 0.05:\n    print("solid")\nelse:\n    print("needs work")',
+   264→                      explanation: "0.07 fails the first test but passes the second, so 'solid' prints.",
+   265→                    },
+   266→                  ],
+   267→                },
+   268→              ],
+   269→              quiz: {
+   270→                title: "Checkpoint: Conditionals",
+   271→                passingScore: 80,
+   272→                questions: [
+   273→                  {
+   274→                    prompt: "What does `elif` mean?",
+   275→                    kind: "MCQ",
+   276→                    options: [
+   277→                      { text: "Another condition to test when the previous ones failed", correct: true },
+   278→                      { text: "A loop that runs forever" },
+   279→                      { text: "A function definition" },
+   280→                      { text: "An error handler" },
+   281→                    ],
+   282→                    explanation: "elif = 'else if': the next condition in the chain.",
+   283→                  },
+   284→                  {
+   285→                    prompt: "With x = 10, what prints?\n\nif x > 5: print(\"big\")\nelif x > 8: print(\"huge\")\nelse: print(\"small\")",
+   286→                    kind: "MCQ",
+   287→                    options: [
+   288→                      { text: "big", correct: true },
+   289→                      { text: "huge" },
+   290→                      { text: "small" },
+   291→                      { text: "big then huge" },
+   292→                    ],
+   293→                    explanation: "The first branch that matches runs — later branches are skipped.",
+   294→                  },
+   295→                  {
+   296→                    prompt: "True or false: an if block can be left empty (no statements) without an error.",
+   297→                    kind: "TRUE_FALSE",
+   298→                    options: [{ text: "True" }, { text: "False", correct: true }],
+   299→                    explanation: "Empty blocks are a syntax error; use `pass` as a placeholder.",
+   300→                  },
+   301→                ],
+   302→              },
+   303→            },
+   304→          ],
+   305→        },
+   306→        {
+   307→          title: "Collections",
+   308→          lessons: [
+   309→            {
+   310→              title: "Lists",
+   311→              slug: "lists",
+   312→              summary: "Ordered collections — the workhorse of data work.",
+   313→              minutes: 20,
+   314→              sections: [
+   315→                {
+   316→                  kind: "TEXT",
+   317→                  title: "Many values, one name",
+   318→                  content:
+   319→                    "A list holds an ordered sequence: `sales = [120, 85, 200]`. Indexing starts at **0**, so `sales[0]` is 120. Negative indexes count from the end (`sales[-1]` is the latest value). Slicing — `sales[1:4]` — grabs a range, which is exactly how you split a year into quarters.",
+   320→                },
+   321→                {
+   322→                  kind: "CODE",
+   323→                  title: "Indexing and slicing",
+   324→                  content: "Slices include the start index but exclude the end.",
+   325→                  code: [
+   326→                    {
+   327→                      filename: "lists.py",
+   328→                      language: "python",
+   329→                      code: 'sales = [120, 85, 200, 95, 150]\nprint(sales[0])\nprint(sales[-1])\nprint(sales[1:4])\nprint(len(sales))\nsales.append(210)\nprint(sum(sales))',
+   330→                    },
+   331→                  ],
+   332→                },
+   333→              ],
+   334→              exercises: [
+   335→                {
+   336→                  title: "Slice the quarter",
+   337→                  prompt:
+   338→                    "Given `sales = [120, 85, 200, 95, 150]`, print the slice with indexes 1 to 3 (the values 85, 200 and 95) using slicing notation.",
+   339→                  starterCode: "sales = [120, 85, 200, 95, 150]\n# print the slice below\n",
+   340→                  solutionCode: "sales = [120, 85, 200, 95, 150]\nprint(sales[1:4])",
+   341→                  language: "python",
+   342→                  difficulty: "EASY",
+   343→                  points: 10,
+   344→                  testCases: [
+   345→                    { name: "slice 1:4", expectedOutput: "[85, 200, 95]" },
+   346→                    { name: "hidden: type is list", expectedOutput: "[85, 200, 95]", hidden: true },
+   347→                  ],
+   348→                },
+   349→              ],
+   350→            },
+   351→            {
+   352→              title: "Dictionaries",
+   353→              slug: "dictionaries",
+   354→              summary: "Key-value pairs — label your data.",
+   355→              minutes: 20,
+   356→              sections: [
+   357→                {
+   358→                  kind: "TEXT",
+   359→                  title: "Look things up by name",
+   360→                  content:
+   361→                    'Lists use positions; dictionaries use keys. `{"city": "Lisbon", "rain_mm": 12}` maps each label to a value. Dictionaries mirror how a data row works (column name → cell value) and how JSON works — which is why APIs and config files love them.',
+   362→                },
+   363→                {
+   364→                  kind: "CODE",
+   365→                  title: "CRUD with dicts",
+   366→                  content: "Duplicate keys are not allowed — the last assignment wins.",
+   367→                  code: [
+   368→                    {
+   369→                      filename: "dicts.py",
+   370→                      language: "python",
+   371→                      code: 'prices = {"apple": 1.2, "banana": 0.5}\nprint(prices["banana"])\nprices["cherry"] = 3.0\nprint(sorted(prices))\nprint(prices.get("kiwi", 0))',
+   372→                      explanation: "get() returns a default instead of crashing on a missing key — very handy for messy data.",
+   373→                    },
+   374→                  ],
+   375→                },
+   376→              ],
+   377→              quiz: {
+   378→                title: "Checkpoint: Dictionaries",
+   379→                passingScore: 75,
+   380→                questions: [
+   381→                  {
+   382→                    prompt: "Which expression creates an empty dictionary?",
+   383→                    kind: "MCQ",
+   384→                    options: [{ text: "{}", correct: true }, { text: "[]" }, { text: "()" }, { text: '""' }],
+   385→                    explanation: "Curly braces create dicts; square braces create lists.",
+   386→                  },
+   387→                  {
+   388→                    prompt: "What happens when you assign to the same key twice?",
+   389→                    kind: "MCQ",
+   390→                    options: [
+   391→                      { text: "The last value overwrites the earlier one", correct: true },
+   392→                      { text: "Both values are kept in a list" },
+   393→                      { text: "An error is raised" },
+   394→                      { text: "A new key is auto-generated" },
+   395→                    ],
+   396→                    explanation: "Keys are unique — later assignment wins.",
+   397→                  },
+   398→                  {
+   399→                    prompt: 'What does d.get("missing", 0) return when the key is absent?',
+   400→                    kind: "MCQ",
+   401→                    options: [{ text: "0", correct: true }, { text: "None" }, { text: "KeyError" }, { text: '"missing"' }],
+   402→                    explanation: "The second argument is the default.",
+   403→                  },
+   404→                  {
+   405→                    prompt: "Which of these can NOT be used as a dictionary key?",
+   406→                    kind: "MCQ",
+   407→                    options: [{ text: "a list", correct: true }, { text: "a string" }, { text: "an integer" }, { text: "a tuple" }],
+   408→                    explanation: "Keys must be immutable (hashable); lists can change, so they are banned.",
+   409→                  },
+   410→                ],
+   411→              },
+   412→            },
+   413→          ],
+   414→        },
+   415→      ],
+   416→    },
+   417→    {
+   418→      title: "Functions & Files",
+   419→      summary: "Package logic into reusable functions and read real data files.",
+   420→      chapters: [
+   421→        {
+   422→          title: "Reusable Code",
+   423→          lessons: [
+   424→            {
+   425→              title: "Defining Functions",
+   426→              slug: "functions",
+   427→              summary: "Name a block of logic so you can reuse it.",
+   428→              minutes: 20,
+   429→              sections: [
+   430→                {
+   431→                  kind: "TEXT",
+   432→                  title: "Write once, use everywhere",
+   433→                  content:
+   434→                    "A function packages logic under a name: inputs (parameters) go in, a `return` value comes out. Functions are how analysts avoid copy-pasting the same ten lines into every report — and how you test logic in isolation.",
+   435→                },
+   436→                {
+   437→                  kind: "CODE",
+   438→                  title: "A function of your own",
+   439→                  content: "The body is indented; return sends the result back to the caller.",
+   440→                  code: [
+   441→                    {
+   442→                      filename: "functions.py",
+   443→                      language: "python",
+   444→                      code: 'def total(a, b):\n    """Return the sum of a and b."""\n    return a + b\n\ndef average(values):\n    return sum(values) / len(values)\n\nprint(total(7, 5))\nprint(average([2, 4, 6]))',
+   445→                    },
+   446→                  ],
+   447→                },
+   448→              ],
+   449→              exercises: [
+   450→                {
+   451→                  title: "Write your first function",
+   452→                  prompt:
+   453→                    "Define a function `total(a, b)` that returns the sum, then print `total(7, 5)`. Expected output: 12",
+   454→                  starterCode: "def total(a, b):\n    # your code here\n    pass\n\nprint(total(7, 5))\n",
+   455→                  solutionCode: "def total(a, b):\n    return a + b\n\nprint(total(7, 5))",
+   456→                  language: "python",
+   457→                  difficulty: "MEDIUM",
+   458→                  points: 20,
+   459→                  testCases: [
+   460→                    { name: "prints 12", expectedOutput: "12" },
+   461→                    { name: "hidden: works with floats", expectedOutput: "12" },
+   462→                  ],
+   463→                },
+   464→              ],
+   465→            },
+   466→            {
+   467→              title: "Loops",
+   468→              slug: "loops",
+   469→              summary: "Repeat work across collections without copy-paste.",
+   470→              minutes: 20,
+   471→              sections: [
+   472→                {
+   473→                  kind: "TEXT",
+   474→                  title: "for and while",
+   475→                  content:
+   476→                    "A `for` loop visits each item of a collection in order — the pattern behind 'for each row in the dataset'. `while` repeats as long as a condition holds. `break` exits early, `continue` skips to the next item.",
+   477→                },
+   478→                {
+   479→                  kind: "CODE",
+   480→                  title: "Looping a report",
+   481→                  content: "range(3) produces 0, 1, 2 — the stop value is excluded, exactly like slicing.",
+   482→                  code: [
+   483→                    {
+   484→                      filename: "loops.py",
+   485→                      language: "python",
+   486→                      code: 'stores = ["Lisbon", "Pune", "Nairobi"]\nfor store in stores:\n    print("report:", store)\n\nfor i in range(3):\n    print("day", i)',
+   487→                    },
+   488→                  ],
+   489→                },
+   490→              ],
+   491→              quiz: {
+   492→                title: "Checkpoint: Loops",
+   493→                passingScore: 80,
+   494→                questions: [
+   495→                  {
+   496→                    prompt: "How many times does `for i in range(3):` run its body?",
+   497→                    kind: "MCQ",
+   498→                    options: [
+   499→                      { text: "3", correct: true },
+   500→                      { text: "2" },
+   501→                      { text: "4" },
+   502→                      { text: "Infinite" },
+   503→                    ],
+   504→                    explanation: "range(3) yields 0, 1, 2 — three iterations.",
+   505→                  },
+   506→                  {
+   507→                    prompt: "Which statement skips the rest of the current iteration and continues with the next?",
+   508→                    kind: "MCQ",
+   509→                    options: [
+   510→                      { text: "continue", correct: true },
+   511→                      { text: "break" },
+   512→                      { text: "pass" },
+   513→                      { text: "return" },
+   514→                    ],
+   515→                    explanation: "continue jumps to the next iteration; break leaves the loop entirely.",
+   516→                  },
+   517→                  {
+   518→                    prompt: "True or false: `while True:` without a break runs forever.",
+   519→                    kind: "TRUE_FALSE",
+   520→                    options: [{ text: "True", correct: true }, { text: "False" }],
+   521→                    explanation: "The condition never becomes False — you need break (or an error) to stop it.",
+   522→                  },
+   523→                ],
+   524→              },
+   525→            },
+   526→          ],
+   527→        },
+   528→        {
+   529→          title: "Working with Data Files",
+   530→          lessons: [
+   531→            {
+   532→              title: "Reading CSV Files",
+   533→              slug: "reading-csv",
+   534→              summary: "Load your first real dataset — the analyst's hello-world.",
+   535→              minutes: 25,
+   536→              sections: [
+   537→                {
+   538→                  kind: "TEXT",
+   539→                  title: "CSV: the lingua franca of data",
+   540→                  content:
+   541→                    "CSV (comma-separated values) is everywhere: exports, banks, sensors, spreadsheets. Python's `csv` module turns each line into a list of strings. In the pandas course you will meet `read_csv()` — a superpowered version of exactly this.",
+   542→                },
+   543→                {
+   544→                  kind: "CODE",
+   545→                  title: "Count the rows",
+   546→                  content: "The first row is usually the header — that's why we subtract 1.",
+   547→                  code: [
+   548→                    {
+   549→                      filename: "read_csv.py",
+   550→                      language: "python",
+   551→                      code: 'import csv\n\n# imagine stdin/file contains:\n# name,sales\n# A,10\n# B,20\nrows = [["name", "sales"], ["A", "10"], ["B", "20"]]\nprint(len(rows) - 1)',
+   552→                      explanation: "In the exercise the grader pipes a real CSV into your program on stdin.",
+   553→                    },
+   554→                  ],
+   555→                },
+   556→              ],
+   557→              exercises: [
+   558→                {
+   559→                  title: "Count CSV data rows",
+   560→                  prompt:
+   561→                    "A CSV arrives on standard input. The first line is a header; the rest are data rows. Read it with the csv module and print ONLY the number of data rows (an integer).",
+   562→                  starterCode: "import sys\nimport csv\n\n# your code here\n",
+   563→                  solutionCode:
+   564→                    'import sys\nimport csv\n\nrows = list(csv.reader(sys.stdin))\nprint(len(rows) - 1)',
+   565→                  language: "python",
+   566→                  difficulty: "MEDIUM",
+   567→                  points: 20,
+   568→                  testCases: [
+   569→                    {
+   570→                      name: "three data rows",
+   571→                      input: "name,sales\nA,10\nB,20\nC,30",
+   572→                      expectedOutput: "3",
+   573→                    },
+   574→                    {
+   575→                      name: "hidden: single data row",
+   576→                      input: "name,sales\nZ,5",
+   577→                      expectedOutput: "1",
+   578→                      hidden: true,
+   579→                    },
+   580→                  ],
+   581→                },
+   582→              ],
+   583→            },
+   584→            {
+   585→              title: "Mini-project: Sales Summary",
+   586→              slug: "sales-summary",
+   587→              summary: "Combine everything: read, compute, report.",
+   588→              minutes: 30,
+   589→              sections: [
+   590→                {
+   591→                  kind: "TEXT",
+   592→                  title: "Your first pipeline",
+   593→                  content:
+   594→                    "You now have every piece: read rows, convert types, loop, branch, aggregate, format with f-strings. This lesson walks through a complete sales summary script — then the capstone project asks you to build one yourself.",
+   595→                },
+   596→                {
+   597→                  kind: "CODE",
+   598→                  title: "The whole loop",
+   599→                  content: "This is the shape of almost every analysis script you will ever write.",
+   600→                  code: [
+   601→                    {
+   602→                      filename: "summary.py",
+   603→                      language: "python",
+   604→                      code: 'rows = [("Lisbon", 120), ("Pune", 85), ("Nairobi", 200)]\n\ndef report(rows):\n    total = sum(v for _, v in rows)\n    best = max(rows, key=lambda r: r[1])\n    print(f"total: {total}")\n    print(f"best: {best[0]} ({best[1]})")\n\nreport(rows)',
+   605→                    },
+   606→                  ],
+   607→                },
+   608→                {
+   609→                  kind: "CALLOUT",
+   610→                  title: "Ready for the capstone",
+   611→                  content:
+   612→                    "Finish the quiz below, then open the Capstone project from the course page. Everything you submit is reviewed against a rubric — a great first portfolio piece.",
+   613→                },
+   614→              ],
+   615→              quiz: {
+   616→                title: "Checkpoint: Files & Capstone Prep",
+   617→                passingScore: 80,
+   618→                questions: [
+   619→                  {
+   620→                    prompt: "What does csv.reader produce for each line?",
+   621→                    kind: "MCQ",
+   622→                    options: [
+   623→                      { text: "A list of strings, one per field", correct: true },
+   624→                      { text: "A dictionary per line" },
+   625→                      { text: "One big string" },
+   626→                      { text: "A tuple of integers" },
+   627→                    ],
+   628→                    explanation: "reader splits each line on the delimiter; all values start as strings.",
+   629→                  },
+   630→                  {
+   631→                    prompt: "Why prefer `with open(...) as f:` over open()/close()?",
+   632→                    kind: "MCQ",
+   633→                    options: [
+   634→                      { text: "The file is always closed, even if an error happens", correct: true },
+   635→                      { text: "It reads files faster" },
+   636→                      { text: "It converts CSV to JSON" },
+   637→                      { text: "It is the only way to read a file" },
+   638→                    ],
+   639→                    explanation: "The context manager guarantees cleanup — a core habit for reliable pipelines.",
+   640→                  },
+   641→                  {
+   642→                    prompt: "True or false: sum() works on a list of numbers.",
+   643→                    kind: "TRUE_FALSE",
+   644→                    options: [{ text: "True", correct: true }, { text: "False" }],
+   645→                    explanation: "sum(), min(), max() all take iterables of numbers.",
+   646→                  },
+   647→                ],
+   648→              },
+   649→            },
+   650→          ],
+   651→        },
+   652→      ],
+   653→    },
+   654→  ],
+   655→  project: {
+   656→    title: "Capstone: Sales Data Summary Report",
+   657→    brief:
+   658→      "Read the provided sales CSV (store, product, units, unit_price), compute per-store totals, the overall average order value and the best-selling product, and print a clean text report. Submit your code through the project workspace.",
+   659→    requirements: [
+   660→      "Parse the CSV defensively (skip malformed rows)",
+   661→      "Compute per-store revenue and overall AOV",
+   662→      "Identify the top product by units sold",
+   663→      "Format the report with f-strings",
+   664→      "Explain one data-quality decision you made in the notes",
+   665→    ],
+   666→    difficulty: "BEGINNER",
+   667→    points: 100,
+   668→  },
+   669→};
+   670→
