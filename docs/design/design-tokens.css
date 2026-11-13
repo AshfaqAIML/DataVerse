@@ -1,0 +1,205 @@
+/* ==========================================================================
+   DataVerse Academy — design-tokens.css
+   Canonical token file. Values mirror DESIGN_SYSTEM.md §4–§9 exactly.
+   Consumed by: Tailwind 4 `@theme inline` (Phase 0) · DataVerse_Prototype.html
+   Theming: :root = Daylight (light) · [data-theme="dark"] = Observatory
+   Never hard-code a raw value in a component — extend tokens here first.
+   ========================================================================== */
+
+:root {
+  /* ---- Neutrals · Daylight (DS §4.1) ---- */
+  --dv-canvas:            #FAFAF7;
+  --dv-surface:           #FFFFFF;
+  --dv-surface-subtle:    #F4F4EF;
+  --dv-surface-inset:     #ECEDE6;
+  --dv-border-subtle:     #E7E7DF;
+  --dv-border:            #D8D9CF;
+  --dv-border-strong:     #A8AA9C;
+  --dv-ink:               #191C22;
+  --dv-ink-2:             #49505C;
+  --dv-ink-3:             #6E7681;
+  --dv-ink-inverse:       #FAFAF7;
+
+  /* ---- Primary · Insight Teal (DS §4.3) ---- */
+  --dv-teal-25:   #F5FBFA;
+  --dv-teal-50:   #E6F5F3;
+  --dv-teal-100:  #CDEAE6;
+  --dv-teal-200:  #A0D8D2;
+  --dv-teal-300:  #6EC0B9;
+  --dv-teal-400:  #43A69E;
+  --dv-teal-500:  #2A8C85;
+  --dv-teal-600:  #1F726D;
+  --dv-teal-700:  #17635F;  /* primary fill (light) */
+  --dv-teal-800:  #124E4B;
+  --dv-teal-900:  #0E3B39;
+  --dv-teal-950:  #082726;
+
+  /* ---- Accent · Laurel Gold — achievement ONLY (DS §4.4) ---- */
+  --dv-gold-100:  #F5EAD0;
+  --dv-gold-200:  #EAD3A0;
+  --dv-gold-300:  #DDB970;
+  --dv-gold-400:  #D0A047;
+  --dv-gold-500:  #BC8827;
+  --dv-gold-600:  #9E6F1B;
+  --dv-gold-700:  #7C5614;
+
+  /* ---- Semantic (light) (DS §4.5) ---- */
+  --dv-success-text:    #1E7B4F;  --dv-success-bg:  #D8F3E4;  --dv-success-border: #9BD8B9;
+  --dv-warning-text:    #96601A;  --dv-warning-bg:  #FBEED3;  --dv-warning-border: #E5C583;
+  --dv-danger-text:     #B3362B;  --dv-danger-bg:   #FBE4E1;  --dv-danger-border:  #EFB3AC;
+  --dv-info-text:       #1D6FB8;  --dv-info-bg:     #E1EFFA;  --dv-info-border:    #AFD0EA;
+  --dv-focus-ring:      var(--dv-teal-500);
+
+  /* ---- Data visualization · categorical (DS §4.7) ---- */
+  --dv-viz-1:  #2A8C85;  /* Teal    */
+  --dv-viz-2:  #5A6FE0;  /* Indigo  */
+  --dv-viz-3:  #C79A3B;  /* Amber   */
+  --dv-viz-4:  #C9536B;  /* Rose    */
+  --dv-viz-5:  #7E55C1;  /* Violet  */
+  --dv-viz-6:  #6B8F2F;  /* Moss    */
+  --dv-viz-7:  #2F86B5;  /* Sky     */
+  --dv-viz-8:  #9A7B54;  /* Clay    */
+  /* Sequential ramp: teal-25 → teal-950 (9 stops) */
+  --dv-seq-0: #F5FBFA; --dv-seq-1: #E6F5F3; --dv-seq-2: #CDEAE6; --dv-seq-3: #A0D8D2;
+  --dv-seq-4: #6EC0B9; --dv-seq-5: #43A69E; --dv-seq-6: #2A8C85; --dv-seq-7: #17635F;
+  --dv-seq-8: #0E3B39;
+
+  /* ---- Spacing · 4pt grid (DS §6.1) ---- */
+  --dv-sp-1: 4px;   --dv-sp-2: 8px;   --dv-sp-3: 12px;  --dv-sp-4: 16px;
+  --dv-sp-5: 20px;  --dv-sp-6: 24px;  --dv-sp-7: 32px;  --dv-sp-8: 40px;
+  --dv-sp-9: 48px;  --dv-sp-10: 64px; --dv-sp-11: 80px; --dv-sp-12: 96px;
+  --dv-sp-13: 128px;
+
+  /* ---- Radius (DS §7.1) ---- */
+  --dv-r-sm: 6px;  --dv-r-md: 10px;  --dv-r-lg: 14px;  --dv-r-xl: 20px;  --dv-r-full: 999px;
+
+  /* ---- Elevation · Daylight (DS §7.3) ---- */
+  --dv-e1: 0 1px 2px rgba(25, 28, 34, 0.05);
+  --dv-e2: 0 2px 6px rgba(25, 28, 34, 0.07);
+  --dv-e3: 0 8px 24px rgba(25, 28, 34, 0.09);
+  --dv-e4: 0 16px 48px rgba(25, 28, 34, 0.13);
+  --dv-e5: 0 24px 80px rgba(25, 28, 34, 0.18);
+
+  /* ---- Typography (DS §5) ---- */
+  --dv-font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --dv-font-ui:      "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --dv-font-reading: "Newsreader", Georgia, serif;
+  --dv-font-dyslexic:"Atkinson Hyperlegible", system-ui, sans-serif;
+  --dv-font-mono:    "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+
+  --dv-text-display-2xl: 3.8125rem;  /* 61 */
+  --dv-text-display-xl:  3.0625rem;  /* 49 */
+  --dv-text-display-lg:  2.4375rem;  /* 39 */
+  --dv-text-display-md:  1.9375rem;  /* 31 */
+  --dv-text-heading-lg:  1.5625rem;  /* 25 */
+  --dv-text-heading-md:  1.25rem;    /* 20 */
+  --dv-text-heading-sm:  1.125rem;   /* 18 */
+  --dv-text-body-lg:     1.125rem;   /* 18 */
+  --dv-text-body:        1rem;       /* 16 */
+  --dv-text-body-sm:     0.875rem;   /* 14 */
+  --dv-text-caption:     0.8125rem;  /* 13 */
+
+  /* ---- Motion (DS §9.1) ---- */
+  --dv-t-instant:    80ms;
+  --dv-t-fast:       140ms;
+  --dv-t-base:       200ms;
+  --dv-t-slow:       280ms;
+  --dv-t-deliberate: 480ms;
+  --dv-t-celebrate:  900ms;
+  --dv-ease-out:   cubic-bezier(0.16, 1, 0.3, 1);
+  --dv-ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
+  --dv-ease-spring:cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ---- Z-index (DS §7.4) ---- */
+  --dv-z-nav: 300; --dv-z-sticky: 400; --dv-z-dropdown: 500;
+  --dv-z-overlay: 600; --dv-z-modal: 700; --dv-z-toast: 800; --dv-z-tooltip: 900;
+
+  /* ---- Containers (DS §6.2) ---- */
+  --dv-shell-max: 1440px;
+  --dv-content-max: 1120px;
+  --dv-reading-max: 720px;
+  --dv-reading-ch: 68ch;
+
+  /* ---- Component tokens ---- */
+  --dv-nav-h: 64px;
+  --dv-appnav-h: 56px;
+  --dv-reader-tree: 280px;
+  --dv-reader-rail: 320px;
+  --dv-reader-rail-compact: 280px;
+  --dv-focus-ring: 0 0 0 2px var(--dv-canvas), 0 0 0 4px var(--dv-focus-ring);
+}
+
+/* ==========================================================================
+   Observatory (dark theme) — same token names, never new names (DS §10.1)
+   ========================================================================== */
+[data-theme="dark"] {
+  --dv-canvas:            #0C0E13;
+  --dv-surface:           #12151C;
+  --dv-surface-subtle:    #191D26;
+  --dv-surface-inset:     #20252F;
+  --dv-border-subtle:     #232833;
+  --dv-border:            #2F3542;
+  --dv-border-strong:     #47505F;
+  --dv-ink:               #EEF1F6;
+  --dv-ink-2:             #B5BCC9;
+  --dv-ink-3:             #87909F;
+  --dv-ink-inverse:       #0C0E13;
+
+  /* Teal interactive role shifts up the ramp in dark */
+  --dv-teal-400:  #43A69E;  /* primary fill (dark) */
+  --dv-teal-300:  #6EC0B9;  /* text accent / links (dark) */
+
+  /* Gold dark usage */
+  --dv-gold-300:  #DDB970;  /* gold text on dark */
+  --dv-gold-400:  #D0A047;  /* icon accents on dark */
+
+  /* Semantic (dark) */
+  --dv-success-text:    #57C88F;  --dv-success-bg:  #11301F;  --dv-success-border: #1E5A3C;
+  --dv-warning-text:    #E0B25E;  --dv-warning-bg:  #33270F;  --dv-warning-border: #6B5320;
+  --dv-danger-text:     #EF8073;  --dv-danger-bg:   #3A1A16;  --dv-danger-border:  #7A3A31;
+  --dv-info-text:       #6FADDE;  --dv-info-bg:     #152433;  --dv-info-border:    #2A4A66;
+  --dv-focus-ring:      var(--dv-teal-400);
+
+  /* Data-viz dark variants (DS §4.7) */
+  --dv-viz-1:  #4DB8AF; --dv-viz-2: #8B9AF0; --dv-viz-3: #E3B562; --dv-viz-4: #E384A0;
+  --dv-viz-5:  #AE8CE8; --dv-viz-6: #9CC05E; --dv-viz-7: #6AB3DB; --dv-viz-8: #C4A578;
+
+  /* Elevation · Observatory: surface steps + top highlight + soft black (DS §7.3) */
+  --dv-e1: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --dv-e2: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --dv-e3: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --dv-e4: 0 16px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --dv-e5: 0 24px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* ==========================================================================
+   Reduced motion — user toggle sets [data-motion="reduced"] which wins over OS;
+   OS preference alone also applies (DS §9.5)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) {
+    --dv-t-instant: 0ms; --dv-t-fast: 0ms; --dv-t-base: 0ms;
+    --dv-t-slow: 0ms; --dv-t-deliberate: 0ms; --dv-t-celebrate: 0ms;
+    --dv-ease-out: linear; --dv-ease-inout: linear; --dv-ease-spring: linear;
+  }
+}
+[data-motion="reduced"] {
+  --dv-t-instant: 0ms; --dv-t-fast: 0ms; --dv-t-base: 0ms;
+  --dv-t-slow: 0ms; --dv-t-deliberate: 0ms; --dv-t-celebrate: 0ms;
+  --dv-ease-out: linear; --dv-ease-inout: linear; --dv-ease-spring: linear;
+}
+
+/* ==========================================================================
+   Tailwind 4 bridge (Phase-0 implementation sketch)
+   @theme inline {
+     --color-canvas: var(--dv-canvas);        --color-surface: var(--dv-surface);
+     --color-ink: var(--dv-ink);              --color-ink-2: var(--dv-ink-2);
+     --color-ink-3: var(--dv-ink-3);
+     --color-primary: var(--dv-teal-700);     --color-accent: var(--dv-gold-500);
+     --color-border-default: var(--dv-border);
+     --font-display: var(--dv-font-display);  --font-sans: var(--dv-font-ui);
+     --font-mono: var(--dv-font-mono);
+     --radius-card: var(--dv-r-lg);
+     ... (full mapping at Phase 0 scaffolding)
+   }
+   ========================================================================== */
