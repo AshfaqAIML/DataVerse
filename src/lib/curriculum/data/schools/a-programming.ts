@@ -506,8 +506,8 @@ export const schoolA: SubjectDef[] = [
             L("Collisions and Load Factor", 30, ["collision", "chaining", "resize"], "Handle the messy reality every hash table must plan for.", "concept", 3),
           ]),
           ch("Big-O Thinking", "A vocabulary for cost", [
-            L("Counting Operations", 30, ["operation count", "growth", "input size"], "Count steps as input grows and drop the constants.", "calculation", 3),
-            L("The Common Complexity Classes", 30, ["O(1)", "O(n)", "O(n log n)", "O(n^2)"], "Recognize the big five shapes on sight — from code and from plots.", "calculation", 3),
+            L("Counting Operations", 30, ["operation count", "growth", "input size"], "Count steps as input grows and drop the constants.", "worked-example", 3),
+            L("The Common Complexity Classes", 30, ["O(1)", "O(n)", "O(n log n)", "O(n^2)"], "Recognize the big five shapes on sight — from code and from plots.", "concept", 3),
           ]),
         ]
       ),
@@ -542,7 +542,7 @@ export const schoolA: SubjectDef[] = [
         [
           ch("Functions as Contracts", "Signatures, preconditions, and single responsibility", [
             L("Designing Good Signatures", 30, ["signature", "precondition", "postcondition"], "Design inputs and outputs a caller can trust at a glance.", "concept", 3),
-            L("Single Responsibility", 30, ["single responsibility", "decomposition", "smell"], "Spot functions that do too much and split them honestly.", "case-analysis", 3),
+            L("Single Responsibility", 30, ["single responsibility", "decomposition", "smell"], "Spot functions that do too much and split them honestly.", "guided-practice", 3),
           ]),
           ch("Structure and Style", "Programs a teammate can read", [
             L("Cohesion and Coupling", 30, ["cohesion", "coupling", "module design"], "Group what changes together and separate what doesn't."),

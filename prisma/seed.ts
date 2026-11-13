@@ -24,6 +24,7 @@ import {
   CAREER_DATA_ANALYST,
 } from "./seed-modules/content-courses";
 import { simulatePriya, simulateLeo, simulateAna, seedCommunity } from "./seed-modules/simulation";
+import { seedRegistryContent } from "./seed-modules/content-registry";
 
 async function main() {
   logger.info("seed_start", { phase: "wipe" });
@@ -127,6 +128,18 @@ async function main() {
   await createCourse(INTRO_ML);
   await createCourse(CAREER_DATA_ANALYST);
   logger.info("seed_courses", { lessons: lessonIndex.size });
+
+  // --------------------------- 3r) registry curriculum (content pipeline)
+  // The content/ tree is the source of truth for lesson content; the
+  // curriculum registry (src/lib/curriculum/data) defines the structure.
+  // Courses seed as DRAFT until every registry lesson has published
+  // content — learner-visible counts are never inflated.
+  const registryStats = await seedRegistryContent({
+    adminId: admin.id,
+    editorId: sam.id,
+    instructorBySchool: { A: maya.id, C: alex.id, E: maya.id },
+  });
+  logger.info("seed_registry_content", registryStats);
 
   // ------------------------------------------------------ 4) learning paths
   const mkPath = async (slug: string, title: string, description: string, audience: string, status: string, courseSlugs: string[]) => {

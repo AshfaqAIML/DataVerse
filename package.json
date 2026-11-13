@@ -12,6 +12,9 @@
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
     "db:seed": "bun prisma/seed.ts",
+    "content:validate": "bun src/lib/content/cli.ts validate",
+    "content:stats": "bun src/lib/content/cli.ts stats",
+    "content:scaffold": "bun src/lib/content/cli.ts scaffold",
     "test": "DATABASE_URL=file:/home/z/my-project/db/test.db bunx prisma db push --skip-generate --accept-data-loss && DATABASE_URL=file:/home/z/my-project/db/test.db bun test tests/"
   },
   "dependencies": {
