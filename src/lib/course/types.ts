@@ -19,7 +19,14 @@ export type Difficulty = "beginner" | "intermediate" | "advanced";
 /** What kind of lesson this is — drives validation strictness. */
 export type LessonKind = "concept" | "coding" | "setup";
 
-export type CodeLanguage = "python" | "bash" | "text";
+/**
+ * python: executed and output-verified (or expectError-verified).
+ * repl:   a REPL transcript (">>> " prompts); statements are executed and
+ *         their echoed results verified by the verifier.
+ * bash:   terminal session, shown as-is (not executed).
+ * text:   non-executable illustration.
+ */
+export type CodeLanguage = "python" | "repl" | "bash" | "text";
 
 /**
  * Inline text supports a tiny subset of markdown:
@@ -40,6 +47,12 @@ export type Block =
       /** "Output explanation": bullets walking through what happened. */
       explain?: string[];
       lang?: CodeLanguage;
+      /**
+       * For error-teaching blocks: the code deliberately crashes. Value is the
+       * exact final error line, e.g. "NameError: name 'x' is not defined".
+       * The verifier runs the code and checks stderr contains this.
+       */
+      expectError?: string;
     }
   | {
       kind: "tryIt";
@@ -122,6 +135,10 @@ export interface Exercise {
   hint?: string;
   /** Starter code placed in the editor. */
   starter?: string;
+  /** Worked solution (revealed on request after an attempt). */
+  solution?: string;
+  /** If the starter deliberately crashes: the expected error line. */
+  starterExpectError?: string;
   /**
    * Expected stdout for auto-grading (normalized comparison). When present
    * the exercise gets a "Check" button that runs the learner's code in the
