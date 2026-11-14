@@ -1,0 +1,611 @@
+     1→  1333→  exercises: [
+     2→  1334→    {
+     3→  1335→      id: "g-b1",
+     4→  1336→      tier: "beginner",
+     5→  1337→      mode: "sql",
+     6→  1338→      title: "Savings account holders",
+     7→  1339→      prompt: "Meridian Trust wants to invite every customer who holds a savings account to a financial-planning session. Find them with a subquery: customer_id, first_name and last_name for every customer whose id appears IN the set of savings-account holders (SELECT customer_id FROM accounts WHERE account_type = 'savings'). Order by customer_id. Expected columns: customer_id, first_name, last_name.",
+     8→  1340→      dataset: "banking",
+     9→  1341→      sampleTables: ["customers", "accounts"],
+    10→  1342→      hint: "The subquery builds the set of savings-holder ids; IN keeps the matching customers.",
+    11→  1343→      starter: `SELECT c.customer_id, c.first_name, c.last_name
+    12→  1344→FROM customers c
+    13→  1345→-- WHERE c.customer_id IN (SELECT ... FROM accounts ...)
+    14→  1346→`,
+    15→  1347→      solution: `SELECT c.customer_id, c.first_name, c.last_name
+    16→  1348→FROM customers c
+    17→  1349→WHERE c.customer_id IN (SELECT a.customer_id
+    18→  1350→                        FROM accounts a
+    19→  1351→                        WHERE a.account_type = 'savings')
+    20→  1352→ORDER BY c.customer_id;`,
+    21→  1353→      ordered: true,
+    22→  1354→      expected: { columns: ["customer_id", "first_name", "last_name"], rows: [
+    23→  1355→        ["1", "Raymond", "Castillo"],
+    24→  1356→        ["2", "Diana", "Whitmore"],
+    25→  1357→        ["3", "Kwame", "Mensah"],
+    26→  1358→        ["6", "Aisha", "Bello"],
+    27→  1359→        ["9", "Vincent", "Cho"],
+    28→  1360→        ["10", "Bridget", "Callahan"],
+    29→  1361→        ["12", "Sandra", "Vance"],
+    30→  1362→        ["14", "Yasmin", "Farouk"],
+    31→  1363→        ["17", "Reginald", "Ashton"],
+    32→  1364→      ] },
+    33→  1365→      explanation:
+    34→  1366→        "The inner SELECT computes the set of customer ids holding savings accounts; the outer query keeps exactly those customers. Nine holders surface, from Raymond Castillo (three accounts, one of them savings) to Reginald Ashton — and the query stays correct the day account 32 opens as a savings account, because the set is computed, never typed.",
+    35→  1367→      concepts: ["IN subquery", "membership filtering"],
+    36→  1368→    },
+    37→  1369→    {
+    38→  1370→      id: "g-b2",
+    39→  1371→      tier: "beginner",
+    40→  1372→      mode: "sql",
+    41→  1373→      title: "The unreviewed shelf",
+    42→  1374→      prompt: "ShopSphere's merchandising team wants to chase reviews for products nobody has rated yet. Find the unreviewed catalog with NOT IN: product_id, name and price for every product whose product_id does NOT appear in (SELECT product_id FROM reviews) — the inner column is NOT NULL here, so the g-01 trap cannot fire. Order by product_id. Expected columns: product_id, name, price.",
+    43→  1375→      dataset: "ecommerce",
+    44→  1376→      sampleTables: ["products", "reviews"],
+    45→  1377→      hint: "reviews.product_id is NOT NULL, so NOT IN is safe on this column — still worth checking every time.",
+    46→  1378→      starter: `SELECT p.product_id, p.name, p.price
+    47→  1379→FROM products p
+    48→  1380→-- WHERE p.product_id NOT IN (SELECT ... FROM reviews ...)
+    49→  1381→`,
+    50→  1382→      solution: `SELECT p.product_id, p.name, p.price
+    51→  1383→FROM products p
+    52→  1384→WHERE p.product_id NOT IN (SELECT r.product_id
+    53→  1385→                           FROM reviews r)
+    54→  1386→ORDER BY p.product_id;`,
+    55→  1387→      ordered: true,
+    56→  1388→      expected: { columns: ["product_id", "name", "price"], rows: [
+    57→  1389→        ["4", "StudioBook X Creator", "2499.00"],
+    58→  1390→        ["5", "BudgetBook 11 Everyday", "399.00"],
+    59→  1391→        ["10", "WaveRider Waterproof Buds", "129.00"],
+    60→  1392→        ["16", "TravelPod Tripod Kit", "79.00"],
+    61→  1393→        ["19", "RacingWheel GT Set", "299.00"],
+    62→  1394→        ["24", "FlexStand Aluminum Dock", "49.00"],
+    63→  1395→      ] },
+    64→  1396→      explanation:
+    65→  1397→        "The subquery builds the set of reviewed product ids; NOT IN keeps everything else. Six products have never been reviewed — including the flagship StudioBook X Creator (too new) and the RacingWheel GT Set. Before writing NOT IN, you checked the inner column: reviews.product_id is NOT NULL, so no NULL can poison the set. (NOT EXISTS would work equally well here.)",
+    66→  1398→      concepts: ["NOT IN", "anti-join", "NULL safety"],
+    67→  1399→    },
+    68→  1400→    {
+    69→  1401→      id: "g-b3",
+    70→  1402→      tier: "beginner",
+    71→  1403→      mode: "sql",
+    72→  1404→      title: "Above the student average",
+    73→  1405→      prompt: "The registrar wants to celebrate students performing above the student body's average. Compare each GPA against a scalar subquery: student_id, first_name, last_name and gpa for students whose gpa is greater than (SELECT avg(gpa) FROM students). The five freshmen with NULL gpa drop out of the comparison automatically — NULL > anything is unknown. Order by gpa descending, then student_id. Expected columns: student_id, first_name, last_name, gpa.",
+    74→  1406→      dataset: "university",
+    75→  1407→      sampleTables: ["students"],
+    76→  1408→      hint: "avg(gpa) skips the NULLs on its own — the average covers the 17 graded students.",
+    77→  1409→      starter: `SELECT s.student_id, s.first_name, s.last_name, s.gpa
+    78→  1410→FROM students s
+    79→  1411→-- WHERE s.gpa > (SELECT ... FROM students ...)
+    80→  1412→`,
+    81→  1413→      solution: `SELECT s.student_id, s.first_name, s.last_name, s.gpa
+    82→  1414→FROM students s
+    83→  1415→WHERE s.gpa > (SELECT avg(s2.gpa) FROM students s2)
+    84→  1416→ORDER BY s.gpa DESC, s.student_id;`,
+    85→  1417→      ordered: true,
+    86→  1418→      expected: { columns: ["student_id", "first_name", "last_name", "gpa"], rows: [
+    87→  1419→        ["4", "Sophie", "Laurent", "3.90"],
+    88→  1420→        ["2", "Alice", "Bennett", "3.82"],
+    89→  1421→        ["8", "Mila", "Novak", "3.75"],
+    90→  1422→        ["12", "Nadia", "Rahman", "3.68"],
+    91→  1423→        ["1", "Jonah", "Reyes", "3.65"],
+    92→  1424→        ["21", "Clara", "Duarte", "3.61"],
+    93→  1425→        ["6", "Grace", "Sullivan", "3.58"],
+    94→  1426→        ["19", "Marcus", "Diallo", "3.52"],
+    95→  1427→        ["10", "Leah", "Brennan", "3.47"],
+    96→  1428→      ] },
+    97→  1429→      explanation:
+    98→  1430→        "The scalar subquery computes one value — the average GPA of the 17 graded students (about 3.44) — and slots into the comparison like a number. Nine students clear it, Sophie Laurent's 3.90 first. The five NULL-gpa freshmen never appear: NULL > 3.44 is unknown, and unknown fails the filter — exactly the NULL-skipping behavior you want here, stated out loud.",
+    99→  1431→      concepts: ["scalar subquery", "NULL comparisons", "avg"],
+   100→  1432→    },
+   101→  1433→    {
+   102→  1434→      id: "g-b4",
+   103→  1435→      tier: "beginner",
+   104→  1436→      mode: "sql",
+   105→  1437→      title: "The satellite offices",
+   106→  1438→      prompt: "HeliosWorks is planning office space outside headquarters. List current staff (terminated IS NULL) who sit in a department that is NOT located in 'New York' — find those departments with a subquery: employee (first and last name concatenated with a space), job_title and department name, joining employees to departments for the label, ordered by employee_id, first eight rows. Expected columns: employee, job_title, department.",
+   107→  1439→      dataset: "hr",
+   108→  1440→      sampleTables: ["employees", "departments"],
+   109→  1441→      hint: "IN with location <> 'New York' inside the subquery; the join only decorates with names.",
+   110→  1442→      starter: `SELECT e.first_name || ' ' || e.last_name AS employee,
+   111→  1443→       -- job_title, department
+   112→  1444→FROM employees e
+   113→  1445→`,
+   114→  1446→      solution: `SELECT e.first_name || ' ' || e.last_name AS employee,
+   115→  1447→       e.job_title,
+   116→  1448→       d.name AS department
+   117→  1449→FROM employees e
+   118→  1450→JOIN departments d ON d.dept_id = e.dept_id
+   119→  1451→WHERE e.terminated IS NULL
+   120→  1452→  AND e.dept_id IN (SELECT dept_id
+   121→  1453→                    FROM departments
+   122→  1454→                    WHERE location <> 'New York')
+   123→  1455→ORDER BY e.employee_id
+   124→  1456→LIMIT 8;`,
+   125→  1457→      ordered: true,
+   126→  1458→      expected: { columns: ["employee", "job_title", "department"], rows: [
+   127→  1459→        ["Sofia Mancini", "VP of Sales", "Sales"],
+   128→  1460→        ["Kevin O'Brien", "Enterprise Account Exec", "Sales"],
+   129→  1461→        ["Nadia Cheung", "Account Executive", "Sales"],
+   130→  1462→        ["Victor Adeyemi", "Sales Development Rep", "Sales"],
+   131→  1463→        ["Freya Johansson", "Marketing Manager", "Marketing"],
+   132→  1464→        ["Omar Haddad", "Content Strategist", "Marketing"],
+   133→  1465→        ["Beatrice Laurent", "Customer Success Manager", "Customer Success"],
+   134→  1466→        ["Sam Whitfield", "Support Specialist", "Customer Success"],
+   135→  1467→      ] },
+   136→  1468→      explanation:
+   137→  1469→        "The subquery computes the satellite department ids (Sales in Chicago, Marketing and Data remote, Customer Success in Austin); IN filters employees to them; the join attaches the names. Eight of the nine current satellite staff are shown, ordered by employee_id — Tara Singh, the remote Data department's only hire, just misses the cut. The filter and the label are separate jobs, done by separate clauses, each easy to verify alone.",
+   138→  1470→      concepts: ["IN subquery", "joins for labels", "current-staff filter"],
+   139→  1471→    },
+   140→  1472→    {
+   141→  1473→      id: "g-i1",
+   142→  1474→      tier: "intermediate",
+   143→  1475→      mode: "sql",
+   144→  1476→      title: "Nobody's manager",
+   145→  1477→      prompt: "The People Ops team is mapping management coverage: which current employees (terminated IS NULL) are NOT anybody's manager? Use NOT EXISTS: employee_id, employee and job_title, with the inner subquery checking for any employee whose manager_id equals the outer employee's id. Eighteen people qualify — show the first ten by employee_id. (A plain NOT IN over manager_id returns nothing here — the NULL trap from g-01.) Expected columns: employee_id, employee, job_title.",
+   146→  1478→      dataset: "hr",
+   147→  1479→      sampleTables: ["employees"],
+   148→  1480→      hint: "NOT EXISTS (SELECT 1 FROM employees e2 WHERE e2.manager_id = e.employee_id) — existence, never value comparison.",
+   149→  1481→      starter: `SELECT e.employee_id,
+   150→  1482→       e.first_name || ' ' || e.last_name AS employee,
+   151→  1483→       e.job_title
+   152→  1484→FROM employees e
+   153→  1485→-- WHERE NOT EXISTS (SELECT 1 FROM employees e2 WHERE ...)
+   154→  1486→`,
+   155→  1487→      solution: `SELECT e.employee_id,
+   156→  1488→       e.first_name || ' ' || e.last_name AS employee,
+   157→  1489→       e.job_title
+   158→  1490→FROM employees e
+   159→  1491→WHERE NOT EXISTS (SELECT 1
+   160→  1492→                  FROM employees e2
+   161→  1493→                  WHERE e2.manager_id = e.employee_id)
+   162→  1494→  AND e.terminated IS NULL
+   163→  1495→ORDER BY e.employee_id
+   164→  1496→LIMIT 10;`,
+   165→  1497→      ordered: true,
+   166→  1498→      expected: { columns: ["employee_id", "employee", "job_title"], rows: [
+   167→  1499→        ["5", "Gerald Weiss", "Head of People"],
+   168→  1500→        ["8", "Elena Petrova", "Senior Backend Engineer"],
+   169→  1501→        ["9", "James Okoro", "Senior Backend Engineer"],
+   170→  1502→        ["10", "Aisha Rahman", "Backend Engineer"],
+   171→  1503→        ["11", "Tom Lindqvist", "Backend Engineer"],
+   172→  1504→        ["12", "Grace Park", "Senior Frontend Engineer"],
+   173→  1505→        ["13", "Noah Feldman", "Frontend Engineer"],
+   174→  1506→        ["14", "Ingrid Sorensen", "DevOps Engineer"],
+   175→  1507→        ["15", "Diego Fuentes", "QA Engineer"],
+   176→  1508→        ["16", "Yuki Tanaka", "QA Engineer"],
+   177→  1509→      ] },
+   178→  1510→      explanation:
+   179→  1511→        "For each employee, the correlated subquery asks: does anyone report to them? NOT EXISTS keeps the noes. Eighteen current employees manage nobody — Gerald Weiss (a department head with no direct reports) opens the list. The g-01 trap cannot fire here: NOT EXISTS asks about rows, never compares values, so the CEO's NULL manager_id is irrelevant.",
+   180→  1512→      concepts: ["NOT EXISTS", "correlated subquery", "anti-join"],
+   181→  1513→    },
+   182→  1514→    {
+   183→  1515→      id: "g-i2",
+   184→  1516→      tier: "intermediate",
+   185→  1517→      mode: "sql",
+   186→  1518→      title: "Order values from the line items",
+   187→  1519→      prompt: "ShopSphere's finance team reconciles order totals against the line items. Summarize first, then join: order_id, status, n_products (count of line items) and order_value (round(sum(quantity * unit_price), 2)) computed in a derived table over order_items, then joined to orders for the status. Top five orders by order_value, ties broken by order_id. Expected columns: order_id, status, n_products, order_value.",
+   188→  1520→      dataset: "ecommerce",
+   189→  1521→      sampleTables: ["orders", "order_items"],
+   190→  1522→      hint: "The derived table (SELECT order_id, count(*), sum(...) FROM order_items GROUP BY order_id) AS items does the aggregating.",
+   191→  1523→      starter: `SELECT o.order_id,
+   192→  1524→       o.status,
+   193→  1525→       -- n_products, order_value (from a derived table over order_items)
+   194→  1526→FROM (SELECT order_id, ...
+   195→  1527→      FROM order_items
+   196→  1528→      GROUP BY order_id) AS items
+   197→  1529→JOIN orders o ON o.order_id = items.order_id
+   198→  1530→`,
+   199→  1531→      solution: `SELECT o.order_id,
+   200→  1532→       o.status,
+   201→  1533→       items.n_products,
+   202→  1534→       items.order_value
+   203→  1535→FROM (SELECT order_id,
+   204→  1536→             count(*) AS n_products,
+   205→  1537→             round(sum(quantity * unit_price), 2) AS order_value
+   206→  1538→      FROM order_items
+   207→  1539→      GROUP BY order_id) AS items
+   208→  1540→JOIN orders o ON o.order_id = items.order_id
+   209→  1541→ORDER BY items.order_value DESC, o.order_id
+   210→  1542→LIMIT 5;`,
+   211→  1543→      ordered: true,
+   212→  1544→      expected: { columns: ["order_id", "status", "n_products", "order_value"], rows: [
+   213→  1545→        ["48", "paid", "1", "2499.00"],
+   214→  1546→        ["21", "delivered", "2", "2348.00"],
+   215→  1547→        ["40", "delivered", "1", "2199.00"],
+   216→  1548→        ["29", "delivered", "2", "1798.00"],
+   217→  1549→        ["43", "delivered", "2", "1798.00"],
+   218→  1550→      ] },
+   219→  1551→      explanation:
+   220→  1552→        "The derived table collapses order_items to one row per order — its count and its value — and the outer query joins orders only to attach the status. The biggest basket is order 48 (the $2,499 StudioBook X, paid), followed by order 21 at $2,348 from two products. Aggregating before joining keeps each side one row per order: no fan-out, no lies.",
+   221→  1553→      concepts: ["derived tables", "aggregate-then-join", "reconciliation"],
+   222→  1554→    },
+   223→  1555→    {
+   224→  1556→      id: "g-i3",
+   225→  1557→      tier: "intermediate",
+   226→  1558→      mode: "sql",
+   227→  1559→      title: "Busier than average",
+   228→  1560→      prompt: "Meridian Trust's ops team wants the accounts that see the most action. Using a CTE per_account that counts transactions per account_id, list the accounts whose count is greater than the average per-account count (compare against a scalar subquery over the CTE itself): account_id, account_type and txns, ordered by txns descending, then account_id. Expected columns: account_id, account_type, txns.",
+   229→  1561→      dataset: "banking",
+   230→  1562→      sampleTables: ["transactions", "accounts"],
+   231→  1563→      hint: "WITH per_account AS (SELECT account_id, count(*) AS txns FROM transactions GROUP BY account_id) — then WHERE txns > (SELECT avg(txns) FROM per_account).",
+   232→  1564→      starter: `WITH per_account AS (
+   233→  1565→    -- count transactions per account
+   234→  1566→)
+   235→  1567→SELECT a.account_id, a.account_type, p.txns
+   236→  1568→FROM accounts a
+   237→  1569→-- JOIN per_account p ...
+   238→  1570→-- WHERE p.txns > (SELECT avg(txns) FROM per_account)
+   239→  1571→`,
+   240→  1572→      solution: `WITH per_account AS (
+   241→  1573→    SELECT account_id,
+   242→  1574→           count(*) AS txns
+   243→  1575→    FROM transactions
+   244→  1576→    GROUP BY account_id
+   245→  1577→)
+   246→  1578→SELECT a.account_id,
+   247→  1579→       a.account_type,
+   248→  1580→       p.txns
+   249→  1581→FROM accounts a
+   250→  1582→JOIN per_account p ON p.account_id = a.account_id
+   251→  1583→WHERE p.txns > (SELECT avg(txns) FROM per_account)
+   252→  1584→ORDER BY p.txns DESC, a.account_id;`,
+   253→  1585→      ordered: true,
+   254→  1586→      expected: { columns: ["account_id", "account_type", "txns"], rows: [
+   255→  1587→        ["1", "checking", "28"],
+   256→  1588→        ["4", "checking", "20"],
+   257→  1589→        ["17", "checking", "20"],
+   258→  1590→        ["6", "checking", "12"],
+   259→  1591→      ] },
+   260→  1592→      explanation:
+   261→  1593→        "Step 1 (the CTE) counts the 100 transactions across the nine accounts that saw any — about 11.1 on average. Step 2 keeps the accounts above that bar: Raymond Castillo's checking account (28 movements), then Diana Whitmore's and Bridget Callahan's (20 each), then Aisha Bello's (12). A scalar subquery over the CTE reads like a scalar subquery over a table — because a CTE is one.",
+   262→  1594→      concepts: ["CTE", "scalar subquery over a CTE", "average comparisons"],
+   263→  1595→    },
+   264→  1596→    {
+   265→  1597→      id: "g-i4",
+   266→  1598→      tier: "intermediate",
+   267→  1599→      mode: "sql",
+   268→  1600→      title: "Big rooms in small departments",
+   269→  1601→      prompt: "Northgate's classroom planners want the crowded rooms: courses whose capacity beats their OWN department's average. Use a correlated subquery over courses (matching c2.dept_id = c.dept_id) twice — once as the comparison, once as a displayed column: code, title, capacity and dept_avg_capacity (round(avg(...), 1)), for courses where capacity is greater than that average, ordered by capacity descending, then code. Expected columns: code, title, capacity, dept_avg_capacity.",
+   270→  1602→      dataset: "university",
+   271→  1603→      sampleTables: ["courses"],
+   272→  1604→      hint: "The same correlated subquery appears in WHERE (for the filter) and in SELECT (for the shown number).",
+   273→  1605→      starter: `SELECT c.code, c.title, c.capacity,
+   274→  1606→       -- dept_avg_capacity: a correlated subquery over courses
+   275→  1607→FROM courses c
+   276→  1608→-- WHERE c.capacity > (SELECT avg(...) FROM courses c2 WHERE c2.dept_id = c.dept_id)
+   277→  1609→`,
+   278→  1610→      solution: `SELECT c.code,
+   279→  1611→       c.title,
+   280→  1612→       c.capacity,
+   281→  1613→       (SELECT round(avg(c2.capacity), 1)
+   282→  1614→        FROM courses c2
+   283→  1615→        WHERE c2.dept_id = c.dept_id) AS dept_avg_capacity
+   284→  1616→FROM courses c
+   285→  1617→WHERE c.capacity > (SELECT avg(c2.capacity)
+   286→  1618→                    FROM courses c2
+   287→  1619→                    WHERE c2.dept_id = c.dept_id)
+   288→  1620→ORDER BY c.capacity DESC, c.code;`,
+   289→  1621→      ordered: true,
+   290→  1622→      expected: { columns: ["code", "title", "capacity", "dept_avg_capacity"], rows: [
+   291→  1623→        ["MATH 101", "Calculus I", "150", "110.0"],
+   292→  1624→        ["ECON 101", "Principles of Microeconomics", "140", "112.5"],
+   293→  1625→        ["CS 101", "Introduction to Programming", "120", "72.1"],
+   294→  1626→        ["PHYS 101", "Classical Mechanics", "110", "90.0"],
+   295→  1627→        ["HIST 110", "World History to 1500", "100", "58.3"],
+   296→  1628→        ["BIO 120", "Cell Biology", "95", "77.5"],
+   297→  1629→        ["CS 201", "Data Structures", "90", "72.1"],
+   298→  1630→        ["CS 220", "Computer Systems", "80", "72.1"],
+   299→  1631→      ] },
+   300→  1632→      explanation:
+   301→  1633→        "Each course is compared against its own department's average — 150-seat MATH 101 dwarfs the math average of 110.0, while CS 101 (120 seats) towers over CS's 72.1. Eight courses outgrow their home departments; the displayed dept_avg_capacity column makes every comparison visible, which is what turns a filter into a report.",
+   302→  1634→      concepts: ["correlated subquery", "per-row comparison", "self-reference"],
+   303→  1635→    },
+   304→  1636→    {
+   305→  1637→      id: "g-a1",
+   306→  1638→      tier: "advanced",
+   307→  1639→      mode: "sql",
+   308→  1640→      title: "The cancellation report",
+   309→  1641→      prompt: "ShopSphere's retention team studies cancellations. For every customer with at least one cancelled order, report: customer (full name), orders (total order count), delivered and cancelled — the two conditional counts via sum(CASE WHEN o.status = ... THEN 1 ELSE 0 END), one grouped query over customers joined to orders, filtered with HAVING on the cancelled count. Order by cancelled descending, then customer. Expected columns: customer, orders, delivered, cancelled.",
+   310→  1642→      dataset: "ecommerce",
+   311→  1643→      sampleTables: ["customers", "orders"],
+   312→  1644→      hint: "Group by the customer, count conditionally with sum(CASE ... ELSE 0 END), and put the cancelled >= 1 condition in HAVING — it is a fact about the group.",
+   313→  1645→      starter: `SELECT cu.first_name || ' ' || cu.last_name AS customer,
+   314→  1646→       count(*) AS orders,
+   315→  1647→       -- delivered, cancelled (sum of CASE WHEN o.status = ...)
+   316→  1648→FROM customers cu
+   317→  1649→JOIN orders o ON o.customer_id = cu.customer_id
+   318→  1650→GROUP BY cu.customer_id, cu.first_name, cu.last_name
+   319→  1651→-- HAVING ... on the cancelled count
+   320→  1652→`,
+   321→  1653→      solution: `SELECT cu.first_name || ' ' || cu.last_name AS customer,
+   322→  1654→       count(*) AS orders,
+   323→  1655→       sum(CASE WHEN o.status = 'delivered' THEN 1 ELSE 0 END) AS delivered,
+   324→  1656→       sum(CASE WHEN o.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
+   325→  1657→FROM customers cu
+   326→  1658→JOIN orders o ON o.customer_id = cu.customer_id
+   327→  1659→GROUP BY cu.customer_id, cu.first_name, cu.last_name
+   328→  1660→HAVING sum(CASE WHEN o.status = 'cancelled' THEN 1 ELSE 0 END) >= 1
+   329→  1661→ORDER BY cancelled DESC, customer;`,
+   330→  1662→      ordered: true,
+   331→  1663→      expected: { columns: ["customer", "orders", "delivered", "cancelled"], rows: [
+   332→  1664→        ["Diego Alvarez", "3", "1", "1"],
+   333→  1665→        ["Ethan Brooks", "2", "1", "1"],
+   334→  1666→        ["Noah Berger", "1", "0", "1"],
+   335→  1667→      ] },
+   336→  1668→      explanation:
+   337→  1669→        "One grouped query answers three questions per customer: how many orders, how many delivered, how many cancelled. The two sum(CASE) counts classify each row on the fly, and the HAVING reuses the cancelled count as a group-level filter — a condition about the group, so HAVING's territory (Part E). Three customers have cancelled orders; Noah Berger's only order ever was cancelled, which the delivered 0 makes visible.",
+   338→  1670→      concepts: ["conditional aggregation", "SUM(CASE)", "HAVING on aggregates"],
+   339→  1671→    },
+   340→  1672→    {
+   341→  1673→      id: "g-a2",
+   342→  1674→      tier: "advanced",
+   343→  1675→      mode: "sql",
+   344→  1676→      title: "What CS 101 unlocks",
+   345→  1677→      prompt: "Northgate's advisors want the reach of intro programming: every course CS 101 directly or transitively unlocks. Walk course_prerequisites upward with a recursive CTE: seed on prereq_id = 1 (CS 101), and let the branch join unlocked courses to the prerequisites they satisfy, bounded with depth < 4. Return code and depth, ordered by depth then code. CS 301 legitimately appears twice — two paths lead to it (through CS 201 and through CS 220), and UNION ALL keeps both. Expected columns: code, depth.",
+   346→  1678→      dataset: "university",
+   347→  1679→      sampleTables: ["courses", "course_prerequisites"],
+   348→  1680→      hint: "The seed selects courses that DIRECTLY require CS 101 (cp.prereq_id = 1); the branch follows courses whose prerequisites are already unlocked.",
+   349→  1681→      starter: `WITH RECURSIVE unlocked AS (
+   350→  1682→    -- seed: courses that directly require CS 101 (prereq_id = 1)
+   351→  1683→    UNION ALL
+   352→  1684→    -- branch: courses requiring anything already unlocked, one level deeper
+   353→  1685→)
+   354→  1686→SELECT code, depth
+   355→  1687→FROM unlocked
+   356→  1688→ORDER BY depth, code;
+   357→  1689→`,
+   358→  1690→      solution: `WITH RECURSIVE unlocked AS (
+   359→  1691→    SELECT cp.course_id,
+   360→  1692→           c.code,
+   361→  1693→           1 AS depth
+   362→  1694→    FROM course_prerequisites cp
+   363→  1695→    JOIN courses c ON c.course_id = cp.course_id
+   364→  1696→    WHERE cp.prereq_id = 1
+   365→  1697→    UNION ALL
+   366→  1698→    SELECT cp.course_id,
+   367→  1699→           c.code,
+   368→  1700→           u.depth + 1
+   369→  1701→    FROM unlocked u
+   370→  1702→    JOIN course_prerequisites cp ON cp.prereq_id = u.course_id
+   371→  1703→    JOIN courses c ON c.course_id = cp.course_id
+   372→  1704→    WHERE u.depth < 4
+   373→  1705→)
+   374→  1706→SELECT code, depth
+   375→  1707→FROM unlocked
+   376→  1708→ORDER BY depth, code;`,
+   377→  1709→      ordered: true,
+   378→  1710→      expected: { columns: ["code", "depth"], rows: [
+   379→  1711→        ["CS 201", "1"],
+   380→  1712→        ["CS 220", "1"],
+   381→  1713→        ["CS 301", "2"],
+   382→  1714→        ["CS 301", "2"],
+   383→  1715→        ["CS 340", "2"],
+   384→  1716→        ["CS 410", "3"],
+   385→  1717→      ] },
+   386→  1718→      explanation:
+   387→  1719→        "The seed finds the courses CS 101 directly unlocks (CS 201, CS 220); each round unlocks the courses whose prerequisites are now in hand. The duplicate CS 301 row is the fan-in made visible: CS 301 requires BOTH CS 201 and CS 220, so it is reachable by two paths at depth 2, and UNION ALL preserves both. Want each course once? Swap the final SELECT to SELECT DISTINCT code, depth — or let UNION deduplicate the walk itself.",
+   388→  1720→      concepts: ["recursive CTE", "graph traversal", "fan-in", "bounds"],
+   389→  1721→    },
+   390→  1722→    {
+   391→  1723→      id: "g-a3",
+   392→  1724→      tier: "advanced",
+   393→  1725→      mode: "sql",
+   394→  1726→      title: "Tara Singh's reporting chain",
+   395→  1727→      prompt: "HeliosWorks's newest hire, Analytics Engineer Tara Singh (employee_id 28), asks who signs off on her work. Walk UP the org chart with a recursive CTE: seed on employee_id 28, then join employees to the chain on manager_id to climb one level per step, bounded with depth < 4. Return employee (full name), job_title and depth (1 = Tara herself, each +1 = one level up), ordered by depth. Expected columns: employee, job_title, depth.",
+   396→  1728→      dataset: "hr",
+   397→  1729→      sampleTables: ["employees"],
+   398→  1730→      hint: "Climbing up: JOIN employees e ON e.employee_id = chain.manager_id — each round reads the previous round's manager.",
+   399→  1731→      starter: `WITH RECURSIVE chain AS (
+   400→  1732→    -- seed: employee 28
+   401→  1733→    UNION ALL
+   402→  1734→    -- climb: join employees to the chain on manager_id, depth + 1
+   403→  1735→)
+   404→  1736→SELECT employee, job_title, depth
+   405→  1737→FROM chain
+   406→  1738→ORDER BY depth;
+   407→  1739→`,
+   408→  1740→      solution: `WITH RECURSIVE chain AS (
+   409→  1741→    SELECT employee_id,
+   410→  1742→           first_name || ' ' || last_name AS employee,
+   411→  1743→           job_title,
+   412→  1744→           manager_id,
+   413→  1745→           1 AS depth
+   414→  1746→    FROM employees
+   415→  1747→    WHERE employee_id = 28
+   416→  1748→    UNION ALL
+   417→  1749→    SELECT e.employee_id,
+   418→  1750→           e.first_name || ' ' || e.last_name,
+   419→  1751→           e.job_title,
+   420→  1752→           e.manager_id,
+   421→  1753→           chain.depth + 1
+   422→  1754→    FROM employees e
+   423→  1755→    JOIN chain ON e.employee_id = chain.manager_id
+   424→  1756→    WHERE chain.depth < 4
+   425→  1757→)
+   426→  1758→SELECT employee, job_title, depth
+   427→  1759→FROM chain
+   428→  1760→ORDER BY depth;`,
+   429→  1761→      ordered: true,
+   430→  1762→      expected: { columns: ["employee", "job_title", "depth"], rows: [
+   431→  1763→        ["Tara Singh", "Analytics Engineer", "1"],
+   432→  1764→        ["Daniel Kramer", "VP of Engineering", "2"],
+   433→  1765→        ["Amara Osei", "Chief Executive Officer", "3"],
+   434→  1766→      ] },
+   435→  1767→      explanation:
+   436→  1768→        "The seed is Tara herself at depth 1; the branch reads her manager_id and pulls in Daniel Kramer (depth 2), whose manager_id pulls in the CEO (depth 3). The walk ends there naturally — the CEO's manager_id is NULL matches nothing — and the depth < 4 bound guarantees it even on data that someday loops. Same machinery as the top-down census, pointed the other way: the join condition chooses the direction.",
+   437→  1769→      concepts: ["recursive CTE", "climbing up", "org charts", "bounds"],
+   438→  1770→    },
+   439→  1771→    {
+   440→  1772→      id: "g-a4",
+   441→  1773→      tier: "advanced",
+   442→  1774→      mode: "sql",
+   443→  1775→      title: "Money in, money out",
+   444→  1776→      prompt: "Meridian Trust's analysts want a money-flow picture per customer. With a CTE per_account that computes inflow (sum of amount where txn_type IN ('deposit','transfer_in')) and outflow (where txn_type IN ('withdrawal','transfer_out')) per account using sum(CASE WHEN ... THEN amount ELSE 0 END), roll up per customer: customer (full name), total_in, total_out and net (total_in - total_out), all 2 decimals, joining per_account through accounts to customers. Order by net ascending, then customer, first five rows. Expected columns: customer, total_in, total_out, net.",
+   445→  1777→      dataset: "banking",
+   446→  1778→      sampleTables: ["transactions", "accounts", "customers"],
+   447→  1779→      hint: "The CTE classifies each transaction with CASE inside sum(); the outer query only aggregates the per-account rows up to customers.",
+   448→  1780→      starter: `WITH per_account AS (
+   449→  1781→    -- inflow and outflow per account with sum(CASE WHEN txn_type IN (...) THEN amount ELSE 0 END)
+   450→  1782→)
+   451→  1783→SELECT cu.first_name || ' ' || cu.last_name AS customer,
+   452→  1784→       -- total_in, total_out, net
+   453→  1785→FROM per_account p
+   454→  1786→JOIN accounts a ON a.account_id = p.account_id
+   455→  1787→JOIN customers cu ON cu.customer_id = a.customer_id
+   456→  1788→GROUP BY cu.customer_id, cu.first_name, cu.last_name
+   457→  1789→`,
+   458→  1790→      solution: `WITH per_account AS (
+   459→  1791→    SELECT account_id,
+   460→  1792→           sum(CASE WHEN txn_type IN ('deposit', 'transfer_in')
+   461→  1793→                    THEN amount ELSE 0 END) AS inflow,
+   462→  1794→           sum(CASE WHEN txn_type IN ('withdrawal', 'transfer_out')
+   463→  1795→                    THEN amount ELSE 0 END) AS outflow
+   464→  1796→    FROM transactions
+   465→  1797→    GROUP BY account_id
+   466→  1798→)
+   467→  1799→SELECT cu.first_name || ' ' || cu.last_name AS customer,
+   468→  1800→       round(sum(p.inflow), 2) AS total_in,
+   469→  1801→       round(sum(p.outflow), 2) AS total_out,
+   470→  1802→       round(sum(p.inflow) - sum(p.outflow), 2) AS net
+   471→  1803→FROM per_account p
+   472→  1804→JOIN accounts a  ON a.account_id = p.account_id
+   473→  1805→JOIN customers cu ON cu.customer_id = a.customer_id
+   474→  1806→GROUP BY cu.customer_id, cu.first_name, cu.last_name
+   475→  1807→ORDER BY net, cu.customer_id
+   476→  1808→LIMIT 5;`,
+   477→  1809→      ordered: true,
+   478→  1810→      expected: { columns: ["customer", "total_in", "total_out", "net"], rows: [
+   479→  1811→        ["Kwame Mensah", "2792.40", "2865.00", "-72.60"],
+   480→  1812→        ["Trevor Bishop", "3570.00", "3548.20", "21.80"],
+   481→  1813→        ["Sandra Vance", "900.00", "155.00", "745.00"],
+   482→  1814→        ["Reginald Ashton", "2000.00", "0.00", "2000.00"],
+   483→  1815→        ["Colin Doyle", "9600.00", "5901.75", "3698.25"],
+   484→  1816→      ] },
+   485→  1817→      explanation:
+   486→  1818→        "Step 1 classifies every transaction into inflow or outflow with CASE inside sum() — one row per account, both money directions as columns. Step 2 rolls the per-account rows up to customers (transfer pairs like Raymond's checking-to-savings stay inside one customer's net). Kwame Mensah leads the out-spenders at -$72.60 net; his overdraft fee story from g-04 is visible in the margin between his flows. Aggregate-then-join keeps each side honest: fees stay out of both columns, by design.",
+   487→  1819→      concepts: ["CTE", "conditional aggregation", "pivot", "multi-hop joins"],
+   488→  1820→    },
+   489→  1821→  ],
+   490→  1822→
+   491→  1823→  assessment: [
+   492→  1824→    {
+   493→  1825→      id: "g-as-1",
+   494→  1826→      prompt: "What does a subquery in WHERE give you that a hand-typed IN list does not?",
+   495→  1827→      options: [
+   496→  1828→        { text: "The comparison set is computed from live data, so it stays correct as the data changes", correct: true, feedback: "Correct — the query adapts; hand-typed lists rot." },
+   497→  1829→        { text: "Queries with subqueries always run faster", correct: false, feedback: "Speed is not the point — correctness over time is." },
+   498→  1830→        { text: "Access to the subquery's columns in your output", correct: false, feedback: "WHERE IN only filters — showing the other table's columns takes a join or a SELECT-list subquery." },
+   499→  1831→      ],
+   500→  1832→      explanation: "A subquery reads the live set: the day the data changes, the same query is still right.",
+   501→  1833→    },
+   502→  1834→    {
+   503→  1835→      id: "g-as-2",
+   504→  1836→      prompt: "NOT IN (SELECT col FROM t) returns zero rows. The most likely cause?",
+   505→  1837→      options: [
+   506→  1838→        { text: "col contains a NULL — and x NOT IN (..., NULL) is unknown for every row", correct: true, feedback: "Correct — the g-01 trap: one NULL empties the result." },
+   507→  1839→        { text: "t is empty", correct: false, feedback: "An empty set makes NOT IN true for everything — the opposite symptom." },
+   508→  1840→        { text: "NOT IN requires DISTINCT to work", correct: false, feedback: "Duplicates are harmless to IN and NOT IN; NULLs are the poison." },
+   509→  1841→      ],
+   510→  1842→      explanation: "NOT IN compares values; a NULL in the set makes every comparison unknown, and unknown fails the filter.",
+   511→  1843→    },
+   512→  1844→    {
+   513→  1845→      id: "g-as-3",
+   514→  1846→      prompt: "salary > ALL (SELECT salary FROM sales) is true when salary is greater than...",
+   515→  1847→      options: [
+   516→  1848→        { text: "Every sales salary — equivalently, greater than the maximum", correct: true, feedback: "Correct — ALL raises the bar to the top of the set." },
+   517→  1849→        { text: "At least one sales salary", correct: false, feedback: "That is > ANY — the bar sits at the minimum instead." },
+   518→  1850→        { text: "The average sales salary", correct: false, feedback: "Averages live in scalar subqueries with avg(); ALL is about every value." },
+   519→  1851→      ],
+   520→  1852→      explanation: "ALL demands the comparison hold for every member — so > ALL means greater than the max. ANY needs only one member, so > ANY means greater than the min.",
+   521→  1853→    },
+   522→  1854→    {
+   523→  1855→      id: "g-as-4",
+   524→  1856→      prompt: "A scalar subquery used in a comparison must return...",
+   525→  1857→      options: [
+   526→  1858→        { text: "At most one row and one column", correct: true, feedback: "Correct — one value, or the engine refuses to guess." },
+   527→  1859→        { text: "Exactly one column, any number of rows", correct: false, feedback: "Several rows trigger 'more than one row returned by a subquery used as an expression'." },
+   528→  1860→        { text: "At least one row and one column", correct: false, feedback: "Zero rows is legal — it yields NULL and the comparison becomes unknown, not an error." },
+   529→  1861→      ],
+   530→  1862→      explanation: "A scalar position holds one value: aggregate multi-row subqueries (max, avg) or compare against the whole set with ANY/ALL.",
+   531→  1863→    },
+   532→  1864→    {
+   533→  1865→      id: "g-as-5",
+   534→  1866→      prompt: "EXISTS (subquery) is true when...",
+   535→  1867→      options: [
+   536→  1868→        { text: "The subquery returns at least one row", correct: true, feedback: "Correct — existence is the whole question." },
+   537→  1869→        { text: "The subquery returns exactly one row", correct: false, feedback: "One row suffices, but any non-empty result wins — and the engine can stop at the first." },
+   538→  1870→        { text: "The subquery returns a TRUE value in its first column", correct: false, feedback: "Subqueries return rows, not booleans — EXISTS reads emptiness, not values." },
+   539→  1871→      ],
+   540→  1872→      explanation: "EXISTS asks only 'are there any rows?' — which is why NULLs in the inner columns cannot poison it.",
+   541→  1873→    },
+   542→  1874→    {
+   543→  1875→      id: "g-as-6",
+   544→  1876→      prompt: "The main advantage of a CTE over the same subquery nested in FROM is...",
+   545→  1877→      options: [
+   546→  1878→        { text: "Each step gets a name, reads top-down, and can be run and debugged alone", correct: true, feedback: "Correct — pipelines you can verify step by step." },
+   547→  1879→        { text: "CTEs are computed once and cached between queries", correct: false, feedback: "A CTE lives for exactly one statement — there is no caching across queries." },
+   548→  1880→        { text: "CTEs can be indexed like tables", correct: false, feedback: "A CTE is a named subquery, not a table you can index." },
+   549→  1881→      ],
+   550→  1882→      explanation: "WITH is the same machinery as a derived table, hoisted to the top and named — the gain is readability and stepwise debugging.",
+   551→  1883→    },
+   552→  1884→    {
+   553→  1885→      id: "g-as-7",
+   554→  1886→      prompt: "A CASE expression with no ELSE, on a row no WHEN matches, returns...",
+   555→  1887→      options: [
+   556→  1888→        { text: "NULL", correct: true, feedback: "Correct — legal, silent, and the reason to write the ELSE you mean." },
+   557→  1889→        { text: "The value of the first WHEN branch", correct: false, feedback: "Unmatched WHENs are skipped entirely — nothing carries over." },
+   558→  1890→        { text: "An error", correct: false, feedback: "Missing ELSE is perfectly legal — which is exactly what makes it dangerous." },
+   559→  1891→      ],
+   560→  1892→      explanation: "The missing ELSE means NULL: blank labels in output, and sums that can collapse to NULL inside aggregates.",
+   561→  1893→    },
+   562→  1894→    {
+   563→  1895→      id: "g-as-8",
+   564→  1896→      prompt: "Why must every recursive CTE be bounded?",
+   565→  1897→      options: [
+   566→  1898→        { text: "Without a stopping condition, cyclic or ever-growing data makes the loop run forever", correct: true, feedback: "Correct — the bound is the brake pedal, written every time." },
+   567→  1899→        { text: "PostgreSQL rejects unbounded recursion at parse time", correct: false, feedback: "The parser accepts it — the hang happens later, at runtime." },
+   568→  1900→        { text: "Bounds make the output order deterministic", correct: false, feedback: "ORDER BY does that; bounds exist so the loop can end." },
+   569→  1901→      ],
+   570→  1902→      explanation: "Recursion ends only when a round adds no rows — the bound's WHERE guarantees that round arrives, even on dirty data.",
+   571→  1903→    },
+   572→  1904→  ],
+   573→  1905→
+   574→  1906→  project: {
+   575→  1907→    title: "The Analytics Pipeline",
+   576→  1908→    brief:
+   577→  1909→      "Pick any sample database and build ONE deliverable: a named, step-by-step analytics pipeline that answers a real business question. A CTE per step, at least one subquery doing work a flat join cannot express cleanly, an EXISTS answering a 'has ever / never' question, a CASE that labels or prioritizes, a conditional aggregation beside a plain total, and a final SELECT a manager could read without help. The discipline of this part — compute in named steps, verify each one, reconcile the numbers — is what separates a query that works today from a query your team can maintain.",
+   578→  1910→    requirements: [
+   579→  1911→      "One business question stated as a comment at the top, answerable only by combining at least three tables",
+   580→  1912→      "At least one CTE that pre-aggregates a one-to-many side before it is joined (the aggregate-then-join pattern)",
+   581→  1913→      "At least one subquery in WHERE or SELECT — IN, ANY/ALL, or a scalar comparison",
+   582→  1914→      "At least one EXISTS or NOT EXISTS answering a 'has ever / never' question",
+   583→  1915→      "At least one CASE — a label in SELECT or a priority in ORDER BY",
+   584→  1916→      "At least one conditional aggregation (sum(CASE) or count(*) FILTER) alongside a plain total",
+   585→  1917→      "A deterministic ORDER BY and at most 15 rows of final output",
+   586→  1918→    ],
+   587→  1919→    steps: [
+   588→  1920→      "Choose the database and write the business question first — as a comment, before any SQL exists.",
+   589→  1921→      "Sketch the pipeline as CTE names in comments: what each step computes, what it hands the next.",
+   590→  1922→      "Build step 1 and run it alone (SELECT * FROM it); read its rows before writing step 2.",
+   591→  1923→      "Chain the remaining steps the same way — run each new CTE before building on it.",
+   592→  1924→      "Write the final SELECT: the subquery comparison, the EXISTS question, the CASE labels, the conditional aggregates, the ORDER BY.",
+   593→  1925→      "Reconcile one number by hand against a simpler query — prove the pipeline agrees with a naive spelling.",
+   594→  1926→      "Add a one-line comment per step saying what it contributes to the answer — the report a teammate reads first.",
+   595→  1927→    ],
+   596→  1928→    starter: `-- The Analytics Pipeline (Part G mini project)
+   597→  1929→-- Database: ???    Business question: ???
+   598→  1930→
+   599→  1931→-- WITH step1 AS (  -- pre-aggregate a one-to-many side: ???
+   600→  1932→-- ),
+   601→  1933→-- step2 AS (       -- reads step1: ???
+   602→  1934→-- )
+   603→  1935→-- SELECT ...       -- the EXISTS question, the CASE label,
+   604→  1936→--                  -- the conditional aggregate, the ORDER BY
+   605→  1937→-- HINT: verify each step alone before building on it`,
+   606→  1938→    concepts: ["CTE pipelines", "subqueries", "EXISTS", "CASE", "conditional aggregation"],
+   607→  1939→    extension:
+   608→  1940→      "Add a second pipeline: a bounded recursive CTE that walks a tree in your chosen data (an org chart, a prerequisite chain, a category hierarchy) and feeds its result into your first pipeline — pipelines of pipelines. Then rewrite the whole thing as nested derived tables and reflect on which version you would rather debug at 2 a.m.",
+   609→  1941→  },
+   610→  1942→};
+   611→  1943→

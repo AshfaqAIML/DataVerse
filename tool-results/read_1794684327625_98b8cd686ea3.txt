@@ -1,0 +1,370 @@
+  1499→      solution: `SELECT b.name,
+  1500→       to_char(b.assets, 'FM$999G999G999D00') AS assets_formatted,
+  1501→       round(b.assets / 1000000, 1) AS assets_millions
+  1502→FROM branches b
+  1503→ORDER BY b.assets DESC;`,
+  1504→      ordered: true,
+  1505→      expected: { columns: ["name", "assets_formatted", "assets_millions"], rows: [
+  1506→        ["Downtown", "$412,000,000.00", "412.0"],
+  1507→        ["Riverside", "$268,000,000.00", "268.0"],
+  1508→        ["Lakewood Plaza", "$187,000,000.00", "187.0"],
+  1509→        ["Fairview", "$142,000,000.00", "142.0"],
+  1510→        ["Northgate Uni", "$96,000,000.00", "96.0"],
+  1511→      ] },
+  1512→      explanation:
+  1513→        "The formatted column is pure display: G slots place the commas, D places the decimal, the two 0s force cents to print, and FM strips the padding — '$412,000,000.00'. The millions column is the same money as a number: assets / 1000000 rounded to one decimal, computed on the TYPED value. And the ORDER BY uses b.assets itself — the typed column — which is why Downtown's $412M leads and Northgate Uni's $96M closes, in honest numeric order.",
+  1514→      concepts: ["to_char numbers", "FM fill mode", "sorting on typed values"],
+  1515→    },
+  1516→    {
+  1517→      id: "h-i4",
+  1518→      tier: "intermediate",
+  1519→      mode: "sql",
+  1520→      title: "The five-year club",
+  1521→      prompt: "HeliosWorks wants to honor everyone who has been with the company more than five years. As of the course's pinned 'today' DATE '2026-11-14': for every CURRENT employee (terminated IS NULL) whose days employed (DATE '2026-11-14' - hire_date) exceeds 5 * 365.25, return employee (first and last name joined with one space), hire_date, days_employed (the integer day count) and years_employed (that count divided by 365.25, rounded to 1 decimal). Order by days_employed descending and take the first ten rows. Expected columns: employee, hire_date, days_employed, years_employed.",
+  1522→      dataset: "hr",
+  1523→      sampleTables: ["employees"],
+  1524→      hint: "One subtraction for the days, one division by 365.25 for the years — and the WHERE can reuse the same subtraction rather than trusting the rounded column.",
+  1525→      starter: `SELECT e.first_name || ' ' || e.last_name AS employee,
+  1526→       e.hire_date,
+  1527→       -- DATE '2026-11-14' - e.hire_date AS days_employed
+  1528→       -- round((DATE '2026-11-14' - e.hire_date) / 365.25, 1) AS years_employed
+  1529→FROM employees e
+  1530→WHERE e.terminated IS NULL
+  1531→  -- AND (DATE '2026-11-14' - e.hire_date) > 5 * 365.25
+  1532→ORDER BY days_employed DESC
+  1533→LIMIT 10;
+  1534→`,
+  1535→      solution: `SELECT e.first_name || ' ' || e.last_name AS employee,
+  1536→       e.hire_date,
+  1537→       DATE '2026-11-14' - e.hire_date AS days_employed,
+  1538→       round((DATE '2026-11-14' - e.hire_date) / 365.25, 1) AS years_employed
+  1539→FROM employees e
+  1540→WHERE e.terminated IS NULL
+  1541→  AND (DATE '2026-11-14' - e.hire_date) > 5 * 365.25
+  1542→ORDER BY days_employed DESC
+  1543→LIMIT 10;`,
+  1544→      ordered: true,
+  1545→      expected: { columns: ["employee", "hire_date", "days_employed", "years_employed"], rows: [
+  1546→        ["Amara Osei", "2017-01-09", "3596", "9.8"],
+  1547→        ["Daniel Kramer", "2018-03-12", "3169", "8.7"],
+  1548→        ["Gerald Weiss", "2018-09-03", "2994", "8.2"],
+  1549→        ["Lena Hoffman", "2019-04-15", "2770", "7.6"],
+  1550→        ["Sofia Mancini", "2019-06-17", "2707", "7.4"],
+  1551→        ["Robert McAllister", "2019-08-26", "2637", "7.2"],
+  1552→        ["Elena Petrova", "2019-11-04", "2567", "7.0"],
+  1553→        ["Priya Nair", "2020-02-24", "2455", "6.7"],
+  1554→        ["Freya Johansson", "2020-05-25", "2364", "6.5"],
+  1555→        ["Marcus Tran", "2020-07-20", "2308", "6.3"],
+  1556→      ] },
+  1557→      explanation:
+  1558→        "date - date gives the integer day count, so Amara Osei (hired 2017-01-09) stands at 3,596 days — and 3,596 / 365.25 is 9.8 years. The threshold uses the raw day count against 5 * 365.25 (five years, leap days included), which keeps the cutoff honest instead of comparing against the rounded years column. Ten current employees have crossed the line, from Amara's 9.8 years down to Marcus Tran's 6.3 — the whole list fits in one LIMIT.",
+  1559→      concepts: ["date - date", "day-count arithmetic", "pinned today"],
+  1560→    },
+  1561→    {
+  1562→      id: "h-a1",
+  1563→      tier: "advanced",
+  1564→      mode: "sql",
+  1565→      title: "Readmission radar",
+  1566→      prompt: "St. Marlowe's quality team tracks 30-day readmissions: a patient discharged, then admitted again within 30 days. Self-join admissions to itself on patient_id: for each pair where the second admission came after the first one's discharge (a2.admitted_at > a1.discharged_at) and the gap a2.admitted_at::date - a1.discharged_at::date is at most 30 days, return patient (the patient's full name), first_stay (the earlier admission_id), readmission (the later admission_id) and days_between (the gap in whole days). Order by days_between ascending. Expected columns: patient, first_stay, readmission, days_between.",
+  1567→      dataset: "hospital",
+  1568→      sampleTables: ["admissions", "patients"],
+  1569→      hint: "JOIN admissions a2 ON a2.patient_id = a1.patient_id AND a2.admitted_at > a1.discharged_at — the join condition itself picks the later stay; then filter the gap and join patients for the name.",
+  1570→      starter: `SELECT p.first_name || ' ' || p.last_name AS patient,
+  1571→       -- a1.admission_id AS first_stay,
+  1572→       -- a2.admission_id AS readmission,
+  1573→       -- a2.admitted_at::date - a1.discharged_at::date AS days_between
+  1574→FROM admissions a1
+  1575→-- JOIN admissions a2 ON a2.patient_id = a1.patient_id AND a2.admitted_at > a1.discharged_at
+  1576→JOIN patients p ON p.patient_id = a1.patient_id
+  1577→-- WHERE the gap is at most 30 days
+  1578→ORDER BY days_between;
+  1579→`,
+  1580→      solution: `SELECT p.first_name || ' ' || p.last_name AS patient,
+  1581→       a1.admission_id AS first_stay,
+  1582→       a2.admission_id AS readmission,
+  1583→       a2.admitted_at::date - a1.discharged_at::date AS days_between
+  1584→FROM admissions a1
+  1585→JOIN admissions a2 ON a2.patient_id = a1.patient_id
+  1586→                AND a2.admitted_at > a1.discharged_at
+  1587→JOIN patients p ON p.patient_id = a1.patient_id
+  1588→WHERE a2.admitted_at::date - a1.discharged_at::date <= 30
+  1589→ORDER BY days_between;`,
+  1590→      ordered: true,
+  1591→      expected: { columns: ["patient", "first_stay", "readmission", "days_between"], rows: [
+  1592→        ["Margaret Boyle", "11", "30", "5"],
+  1593→      ] },
+  1594→      explanation:
+  1595→        "The self-join pairs every admission with every LATER admission of the same patient — the join condition a2.admitted_at > a1.discharged_at does the pairing, no OR-cases needed. Most repeat patients (Harold Webb, Lucy Ramirez, Walter Osei, Beatrice Lavigne) have gaps of months or years and fall away. What survives the 30-day filter is exactly one case: Margaret Boyle, discharged from admission 11 on 2025-03-23 and readmitted as admission 30 on 2025-03-28 — five days between. The ::date casts keep the subtraction in whole days.",
+  1596→      concepts: ["self-join", "date arithmetic", "gap analysis", "date - date"],
+  1597→    },
+  1598→    {
+  1599→      id: "h-a2",
+  1600→      tier: "advanced",
+  1601→      mode: "sql",
+  1602→      title: "The 2026 revenue line",
+  1603→      prompt: "ShopSphere's finance deck needs monthly 2026 numbers. For every month that has orders from 2026-01-01 onward, excluding cancelled orders, return order_month (the month bucket as text, built with to_char(date_trunc('month', order_date), 'YYYY-MM')), orders (the count) and revenue (round(sum(total), 2)). Group and order by the month bucket ascending. Expected columns: order_month, orders, revenue.",
+  1604→      dataset: "ecommerce",
+  1605→      sampleTables: ["orders"],
+  1606→      hint: "Two filters in the WHERE (year boundary and status), one date_trunc for the bucket, to_char for the label, and sum over total for the money.",
+  1607→      starter: `SELECT to_char(date_trunc('month', o.order_date), 'YYYY-MM') AS order_month,
+  1608→       count(*) AS orders,
+  1609→       -- round(sum(o.total), 2) AS revenue
+  1610→FROM orders o
+  1611→WHERE o.status <> 'cancelled'
+  1612→  AND o.order_date >= TIMESTAMP '2026-01-01'
+  1613→GROUP BY date_trunc('month', o.order_date)
+  1614→ORDER BY date_trunc('month', o.order_date);
+  1615→`,
+  1616→      solution: `SELECT to_char(date_trunc('month', o.order_date), 'YYYY-MM') AS order_month,
+  1617→       count(*) AS orders,
+  1618→       round(sum(o.total), 2) AS revenue
+  1619→FROM orders o
+  1620→WHERE o.status <> 'cancelled'
+  1621→  AND o.order_date >= TIMESTAMP '2026-01-01'
+  1622→GROUP BY date_trunc('month', o.order_date)
+  1623→ORDER BY date_trunc('month', o.order_date);`,
+  1624→      ordered: true,
+  1625→      expected: { columns: ["order_month", "orders", "revenue"], rows: [
+  1626→        ["2026-01", "1", "89.00"],
+  1627→        ["2026-02", "1", "2199.00"],
+  1628→        ["2026-03", "1", "49.00"],
+  1629→        ["2026-05", "1", "1798.00"],
+  1630→        ["2026-07", "1", "129.00"],
+  1631→        ["2026-08", "1", "29.00"],
+  1632→        ["2026-09", "1", "549.00"],
+  1633→        ["2026-10", "1", "2499.00"],
+  1634→        ["2026-11", "2", "288.00"],
+  1635→      ] },
+  1636→      explanation:
+  1637→        "The WHERE does two jobs at once: the timestamp lower bound starts the year at January 2026, and status <> 'cancelled' throws out April's cancelled $449 order (which is why 2026-04 is missing from the line). date_trunc builds each month bucket, count and sum aggregate inside it, and to_char renders '2026-01' through '2026-11'. October is the big month — the $2,499 StudioBook order — and November already has two orders for $288.00 with the month not over (on the pinned date).",
+  1638→      concepts: ["date_trunc", "to_char", "conditional filtering", "monthly rollup"],
+  1639→    },
+  1640→    {
+  1641→      id: "h-a3",
+  1642→      tier: "advanced",
+  1643→      mode: "sql",
+  1644→      title: "Anniversary watch",
+  1645→      prompt: "HeliosWorks celebrates work anniversaries. Using the pinned 'today' DATE '2026-11-14', compute each CURRENT employee's (terminated IS NULL) NEXT anniversary: build this year's anniversary with make_date(2026, extract(MONTH FROM hire_date)::int, extract(DAY FROM hire_date)::int); if it has not passed yet (>= DATE '2026-11-14') that is the next one, otherwise roll it to 2027 with make_date(2027, month, day) using the same month and day. Keep only employees whose next anniversary is at most 90 days away. Return employee (full name), hire_date, next_anniversary and days_away (next_anniversary - DATE '2026-11-14'). Order by days_away ascending. Expected columns: employee, hire_date, next_anniversary, days_away.",
+  1646→      dataset: "hr",
+  1647→      sampleTables: ["employees"],
+  1648→      hint: "The CASE appears twice — once in SELECT, once in WHERE — because WHERE cannot see output aliases; extract returns a numeric, so ::int feeds make_date.",
+  1649→      starter: `SELECT e.first_name || ' ' || e.last_name AS employee,
+  1650→       e.hire_date,
+  1651→       -- CASE WHEN make_date(2026, m, d) >= DATE '2026-11-14'
+  1652→       --      THEN make_date(2026, m, d) ELSE make_date(2027, m, d) END AS next_anniversary
+  1653→FROM employees e
+  1654→WHERE e.terminated IS NULL
+  1655→  -- AND (the same CASE) - DATE '2026-11-14' <= 90
+  1656→ORDER BY days_away;
+  1657→`,
+  1658→      solution: `SELECT e.first_name || ' ' || e.last_name AS employee,
+  1659→       e.hire_date,
+  1660→       CASE
+  1661→         WHEN make_date(2026, extract(MONTH FROM e.hire_date)::int, extract(DAY FROM e.hire_date)::int) >= DATE '2026-11-14'
+  1662→         THEN make_date(2026, extract(MONTH FROM e.hire_date)::int, extract(DAY FROM e.hire_date)::int)
+  1663→         ELSE make_date(2027, extract(MONTH FROM e.hire_date)::int, extract(DAY FROM e.hire_date)::int)
+  1664→       END AS next_anniversary,
+  1665→       CASE
+  1666→         WHEN make_date(2026, extract(MONTH FROM e.hire_date)::int, extract(DAY FROM e.hire_date)::int) >= DATE '2026-11-14'
+  1667→         THEN make_date(2026, extract(MONTH FROM e.hire_date)::int, extract(DAY FROM e.hire_date)::int) - DATE '2026-11-14'
+  1668→         ELSE make_date(2027, extract(MONTH FROM e.hire_date)::int, extract(DAY FROM e.hire_date)::int) - DATE '2026-11-14'
+  1669→       END AS days_away
+  1670→FROM employees e
+  1671→WHERE e.terminated IS NULL
+  1672→  AND CASE
+  1673→        WHEN make_date(2026, extract(MONTH FROM e.hire_date)::int, extract(DAY FROM e.hire_date)::int) >= DATE '2026-11-14'
+  1674→        THEN make_date(2026, extract(MONTH FROM e.hire_date)::int, extract(DAY FROM e.hire_date)::int) - DATE '2026-11-14'
+  1675→        ELSE make_date(2027, extract(MONTH FROM e.hire_date)::int, extract(DAY FROM e.hire_date)::int) - DATE '2026-11-14'
+  1676→      END <= 90
+  1677→ORDER BY days_away;`,
+  1678→      ordered: true,
+  1679→      expected: { columns: ["employee", "hire_date", "next_anniversary", "days_away"], rows: [
+  1680→        ["Hassan Al-Farsi", "2022-11-14", "2026-11-14", "0"],
+  1681→        ["Yuki Tanaka", "2024-01-08", "2027-01-08", "55"],
+  1682→        ["Amara Osei", "2017-01-09", "2027-01-09", "56"],
+  1683→        ["James Okoro", "2021-01-18", "2027-01-18", "65"],
+  1684→        ["Omar Haddad", "2023-01-30", "2027-01-30", "77"],
+  1685→      ] },
+  1686→      explanation:
+  1687→        "make_date(2026, month, day) rebuilds each hire date's anniversary in the current year — extract pulls the month and day as numbers (with ::int, since make_date wants integers and extract returns numeric). The CASE checks whether this year's date has already passed the pinned today: Hassan Al-Farsi was hired ON November 14, so his 2026 anniversary is exactly today, zero days away, and he makes the cut. Everyone else rolled to 2027: Yuki Tanaka's January 8 is 55 days out, Amara Osei's January 9 is 56. The WHERE repeats the CASE because it cannot reference the SELECT alias days_away — a CTE or a nested subquery would deduplicate it if the repetition bothers you.",
+  1688→      concepts: ["make_date", "extract", "CASE", "date - date", "pinned today"],
+  1689→    },
+  1690→    {
+  1691→      id: "h-a4",
+  1692→      tier: "advanced",
+  1693→      mode: "sql",
+  1694→      title: "Restock urgency board",
+  1695→      prompt: "Trailhead's inventory clerk needs a restock board for open purchase orders. As of the pinned 'today' DATE '2026-11-14': for every purchase order with status 'pending' or 'partial', return po_id, store (the store's name via a join to stores), ordered_on, expected_on, days_since_ordered (DATE '2026-11-14' - ordered_on) and days_until_expected (expected_on - DATE '2026-11-14' — negative numbers mean the delivery is already overdue; a NULL expected_on gives NULL). Order by days_since_ordered descending — the most patient orders first. Expected columns: po_id, store, ordered_on, expected_on, days_since_ordered, days_until_expected.",
+  1696→      dataset: "retail",
+  1697→      sampleTables: ["purchase_orders", "stores"],
+  1698→      hint: "Two subtractions with the pinned date on opposite sides: today - ordered counts backwards, expected - today counts forwards; the join only fetches the store name.",
+  1699→      starter: `SELECT po.po_id,
+  1700→       -- s.name AS store, po.ordered_on, po.expected_on
+  1701→       -- DATE '2026-11-14' - po.ordered_on AS days_since_ordered
+  1702→       -- po.expected_on - DATE '2026-11-14' AS days_until_expected
+  1703→FROM purchase_orders po
+  1704→JOIN stores s ON s.store_id = po.store_id
+  1705→WHERE po.status IN ('pending', 'partial')
+  1706→-- ORDER BY days_since_ordered DESC;
+  1707→`,
+  1708→      solution: `SELECT po.po_id,
+  1709→       s.name AS store,
+  1710→       po.ordered_on,
+  1711→       po.expected_on,
+  1712→       DATE '2026-11-14' - po.ordered_on AS days_since_ordered,
+  1713→       po.expected_on - DATE '2026-11-14' AS days_until_expected
+  1714→FROM purchase_orders po
+  1715→JOIN stores s ON s.store_id = po.store_id
+  1716→WHERE po.status IN ('pending', 'partial')
+  1717→ORDER BY days_since_ordered DESC;`,
+  1718→      ordered: true,
+  1719→      expected: { columns: ["po_id", "store", "ordered_on", "expected_on", "days_since_ordered", "days_until_expected"], rows: [
+  1720→        ["7", "Downtown Flagship", "2026-10-03", "2026-10-20", "42", "-25"],
+  1721→        ["8", "Fairview Mall", "2026-10-10", "2026-11-14", "35", "0"],
+  1722→        ["10", "Lakewood Plaza", "2026-10-22", "2026-11-10", "23", "-4"],
+  1723→        ["11", "Riverside Commons", "2026-10-29", null, "16", null],
+  1724→        ["12", "Downtown Flagship", "2026-11-02", "2026-11-20", "12", "6"],
+  1725→        ["13", "Northgate Outpost", "2026-11-05", "2026-11-24", "9", "10"],
+  1726→        ["15", "Lakewood Plaza", "2026-11-08", "2026-11-25", "6", "11"],
+  1727→        ["16", "Riverside Commons", "2026-11-09", "2026-12-08", "5", "24"],
+  1728→      ] },
+  1729→      explanation:
+  1730→        "The two day counts point in opposite directions from the pinned today: today minus ordered_on measures how long the store has waited (PO 7, the partial tent delivery, has waited 42 days), while expected_on minus today measures what is left — and it goes negative when the date has already passed. Three deliveries are overdue (POs 7, 8 and 10 — the -25, 0 and -4 rows), PO 11 has no expected date at all so its countdown is honestly NULL, and PO 16's fresh December 8 delivery still has 24 days of runway. One query, the whole board.",
+  1731→      concepts: ["date - date", "pinned today", "overdue flags", "joins for labels"],
+  1732→    },
+  1733→  ],
+  1734→
+  1735→  assessment: [
+  1736→    {
+  1737→      id: "h-as-1",
+  1738→      prompt: "What does 'Hello ' || NULL return in PostgreSQL?",
+  1739→      options: [
+  1740→        { text: "NULL — a single NULL operand makes the entire || expression NULL", correct: true, feedback: "Correct — || is all-or-nothing: one missing piece erases the whole string." },
+  1741→        { text: "The text 'Hello '", correct: false, feedback: "That is concat() behavior — it blanks the NULL and keeps the rest." },
+  1742→        { text: "An empty string", correct: false, feedback: "Neither half survives as '' — the expression has no value at all." },
+  1743→        { text: "An error, NULL is not allowed with ||", correct: false, feedback: "It is perfectly legal — which is exactly why it slips into reports unnoticed." },
+  1744→      ],
+  1745→      explanation: "|| propagates NULL across the whole chain. concat() substitutes an empty string; concat_ws() skips the NULL entirely — choose the behavior on purpose.",
+  1746→    },
+  1747→    {
+  1748→      id: "h-as-2",
+  1749→      prompt: "You need 'FIRST MIDDLE LAST' with a possibly-NULL middle name, and no stray double spaces when it is missing. Which call?",
+  1750→      options: [
+  1751→        { text: "concat_ws(' ', first, middle, last)", correct: true, feedback: "Correct — the separator appears only between pieces that actually exist." },
+  1752→        { text: "first || ' ' || middle || ' ' || last", correct: false, feedback: "A NULL middle wipes out the entire name — the || trap." },
+  1753→        { text: "concat(first, ' ', middle, ' ', last)", correct: false, feedback: "concat blanks the NULL but keeps both separators: 'First  Last' with two spaces." },
+  1754→        { text: "upper(first || middle || last)", correct: false, feedback: "Same NULL trap as ||, plus it destroys the casing and the spaces you wanted." },
+  1755→      ],
+  1756→      explanation: "concat_ws places its separator only between non-NULL arguments, so the label reads naturally whether the middle name is there or not.",
+  1757→    },
+  1758→    {
+  1759→      id: "h-as-3",
+  1760→      prompt: "split_part('marcus.chen@example.com', '@', 2) returns",
+  1761→      options: [
+  1762→        { text: "'example.com' — fields count from 1, and field 2 is after the first @", correct: true, feedback: "Correct — the delimiter is consumed and the second field handed back." },
+  1763→        { text: "'marcus.chen'", correct: false, feedback: "That is field 1 — counting starts at 1 on the left of the delimiter." },
+  1764→        { text: "An error, because the delimiter appears only once", correct: false, feedback: "One delimiter makes exactly two fields — no error, no NULL." },
+  1765→        { text: "NULL", correct: false, feedback: "NULL only comes from NULL input; a missing field would be the empty string ''." },
+  1766→      ],
+  1767→      explanation: "split_part numbers fields from 1: everything before the delimiter is field 1, everything after is field 2 — the email-splitting move.",
+  1768→    },
+  1769→    {
+  1770→      id: "h-as-4",
+  1771→      prompt: "Which LIKE pattern matches names whose SECOND character is 'o'?",
+  1772→      options: [
+  1773→        { text: "'_o%'", correct: true, feedback: "Correct — _ consumes exactly one character, o must be next, % swallows the rest." },
+  1774→        { text: "'%o%'", correct: false, feedback: "That matches an o anywhere in the string, not specifically in second place." },
+  1775→        { text: "'o%'", correct: false, feedback: "That demands o as the FIRST character of the name." },
+  1776→        { text: "'_o'", correct: false, feedback: "Almost — but with no %, this matches only two-character names." },
+  1777→      ],
+  1778→      explanation: "Read patterns left to right: _ is exactly one character, % is any run (including none). To pin a letter in second place, spend one _ before it.",
+  1779→    },
+  1780→    {
+  1781→      id: "h-as-5",
+  1782→      prompt: "DATE '2026-11-14' - DATE '2026-10-01' evaluates to",
+  1783→      options: [
+  1784→        { text: "The integer 44 — a count of days between the two dates", correct: true, feedback: "Correct — date minus date is whole days, as a plain number." },
+  1785→        { text: "The interval '44 days'", correct: false, feedback: "Intervals come from timestamp minus timestamp; dates return an integer." },
+  1786→        { text: "A date — the result of the subtraction", correct: false, feedback: "The result is not a point on the calendar; it is the distance between two points." },
+  1787→        { text: "An error — dates cannot be subtracted", correct: false, feedback: "They can, and it is the workhorse of date reporting; date + date is the one that errors." },
+  1788→      ],
+  1789→      explanation: "Subtracting two dates gives an integer day count — 31 days through October plus 13 into November. Feed it straight into arithmetic: / 365.25 for years.",
+  1790→    },
+  1791→    {
+  1792→      id: "h-as-6",
+  1793→      prompt: "date_trunc('month', TIMESTAMP '2026-11-14 09:42:17') returns",
+  1794→      options: [
+  1795→        { text: "TIMESTAMP '2026-11-01 00:00:00' — the first of the month, clock zeroed", correct: true, feedback: "Correct — truncation rounds down to the boundary and zeroes the clock." },
+  1796→        { text: "The text '2026-11'", correct: false, feedback: "That is to_char applied to the truncated date — formatting, a different job." },
+  1797→        { text: "The date 2026-11-30 — the month's last day", correct: false, feedback: "Truncation never rounds up or forward; the bucket opens on the 1st." },
+  1798→        { text: "The same timestamp unchanged, because the month is already November", correct: false, feedback: "The cut is finer than the month: the day and clock are zeroed too." },
+  1799→      ],
+  1800→      explanation: "date_trunc keeps the boundary and zeroes everything after it — which is exactly what makes it the GROUP BY key for per-month reports.",
+  1801→    },
+  1802→    {
+  1803→      id: "h-as-7",
+  1804→      prompt: "Why does ORDER BY to_char(price, 'FM$999G999.00') put '$1,299.00' before '$149.00'?",
+  1805→      options: [
+  1806→        { text: "The formatted values are text, and text compares character by character — the comma in '1,299' sorts before the '4' in '149'", correct: true, feedback: "Correct — '$1,' beats '$14' at the third character, and the ranking is nonsense." },
+  1807→        { text: "to_char rounds the numbers before sorting them", correct: false, feedback: "Formatting never touches the value — it only changes how it is spelled." },
+  1808→        { text: "The FM prefix reverses the sort direction", correct: false, feedback: "FM only strips padding spaces; it has no effect on ordering." },
+  1809→        { text: "PostgreSQL sorts money formatted with $ from largest to smallest by default", correct: false, feedback: "There is no money-specific ordering — once it is text, it sorts as text." },
+  1810→      ],
+  1811→      explanation: "Sorting happens on the column's TYPE. Keep the typed price in the query and ORDER BY it; format a separate column purely for the reader.",
+  1812→    },
+  1813→    {
+  1814→      id: "h-as-8",
+  1815→      prompt: "A report casts a phone-extension column with ::int. One row out of 10,000 contains 'ext. 4'. What happens?",
+  1816→      options: [
+  1817→        { text: "The whole query fails at runtime: invalid input syntax for type integer", correct: true, feedback: "Correct — a bare cast on dirty text is a runtime bomb, and one row is enough." },
+  1818→        { text: "That row returns NULL and the other 9,999 run fine", correct: false, feedback: "That is the guarded CASE behavior; a bare cast never skips — it dies." },
+  1819→        { text: "The cast strips the letters and returns 4", correct: false, feedback: "Casting is strict: it parses the text as a number or fails, never guesses." },
+  1820→        { text: "PostgreSQL logs a warning and treats the value as 0", correct: false, feedback: "There is no silent fallback — the error is loud, and total." },
+  1821→      ],
+  1822→      explanation: "Guard before you cast: CASE WHEN col ~ '^[0-9]+$' THEN col::int END turns dirty input into a visible NULL instead of a dead query.",
+  1823→    },
+  1824→  ],
+  1825→
+  1826→  project: {
+  1827→    title: "The Year-End Customer Statement",
+  1828→    brief:
+  1829→      "Meridian Trust's relationship managers want a year-end statement header for every customer: a readable name, a privacy-safe email, how long the customer has banked with Meridian in whole years (as of the course's pinned 'today' DATE '2026-11-14'), their total account balance as formatted money, and a 'Customer since' line — with the whole result sorted by a TYPED column, never by the formatted text. The build combines Part H's entire toolkit: text functions to build and mask labels, date arithmetic for tenure, to_char for money and dates, and casts to glue numbers into strings. When you are done you will have the one-page pattern every customer-facing report reuses.",
+  1830→    requirements: [
+  1831→      "One row per customer — all 20 customers appear, including the prospects with no accounts (LEFT JOIN)",
+  1832→      "customer: first and last name joined with a single space",
+  1833→      "masked_email: the first two characters, five asterisks, then everything from the @ onward (left, a literal, substring from position)",
+  1834→      "years_with_bank: whole years between since and DATE '2026-11-14' (extract the year from age(), or divide the day count by 365.25 and round)",
+  1835→      "total_balance: the sum of the customer's account balances, displayed through to_char as money like '$41,250.00' (customers with no accounts show '$0.00' — think coalesce)",
+  1836→      "since_line: the literal 'Customer since ' followed by the since month and year via to_char(since, 'Mon YYYY')",
+  1837→      "ORDER BY on a typed column (years_with_bank or the unformatted balance) — never on the formatted money text",
+  1838→    ],
+  1839→    steps: [
+  1840→      "Start from customers alone: customer and since, ordered by since — run it and read the rows before adding anything.",
+  1841→      "Add masked_email with left(email, 2), the '*****' literal, and substring(email FROM position('@' IN email)).",
+  1842→      "Add years_with_bank with age(DATE '2026-11-14', since) wrapped in extract(YEAR FROM it) — sanity-check Reginald Ashton, a customer since 2007.",
+  1843→      "LEFT JOIN accounts and GROUP BY the customer to sum balances — the fan-out discipline from Part G still applies at the customer grain.",
+  1844→      "Wrap the sum in coalesce(total, 0) so the no-account prospects keep a '$0.00' line, then format it with to_char and build since_line.",
+  1845→      "Sort by the typed years (or the raw balance) descending and read the top of the list as a relationship manager would.",
+  1846→      "Re-read every column: is anything formatted that should stay typed? Is anything typed that a statement reader would want shaped?",
+  1847→    ],
+  1848→    starter: `-- The Year-End Customer Statement (Part H mini project)
+  1849→-- Database: banking (Meridian Trust)   "Today": DATE '2026-11-14'
+  1850→
+  1851→SELECT cu.first_name || ' ' || cu.last_name AS customer,
+  1852→       -- TODO masked_email: left(email, 2) + '*****' + substring from the @
+  1853→       -- TODO years_with_bank: whole years from age(DATE '2026-11-14', since)
+  1854→       -- TODO total_balance: sum of the customer's account balances as to_char
+  1855→       --      money (coalesce to 0 so prospects keep their '$0.00' line)
+  1856→       -- TODO since_line: 'Customer since ' + to_char(since, 'Mon YYYY')
+  1857→       cu.since
+  1858→FROM customers cu
+  1859→-- LEFT JOIN accounts a ON a.customer_id = cu.customer_id (prospects stay)
+  1860→-- GROUP BY the customer (one row per customer despite the account fan-out)
+  1861→-- ORDER BY <a TYPED column, not the formatted money>
+  1862→`,
+  1863→    concepts: ["text functions", "masking", "date arithmetic", "to_char", "typed sorting"],
+  1864→    extension:
+  1865→      "Add an activity line to the statement: the customer's transactions per month of 2026, bucketed with date_trunc and labeled with to_char(transacted, 'Mon YYYY'), with a count and a sum per month — then a CASE flag marking each customer's busiest month. Finish by masking the account numbers exactly the way you masked the emails, and check that no ORDER BY anywhere touches formatted text.",
+  1866→  },
+  1867→};
+  1868→
