@@ -15,10 +15,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DataVerse Academy — Platform Foundation Console",
+  title: "DataVerse Academy — The Complete Python Programming Course",
   description:
-    "The technical foundation of DataVerse Academy: authentication, RBAC, curriculum management, progress tracking, grading, certificates, analytics and an AI tutor — all running live on a normalized relational schema.",
-  keywords: ["DataVerse Academy", "data science", "learning platform", "Next.js", "Prisma"],
+    "From absolute beginner to advanced Python: ten parts, complete lessons with verified outputs, tiered exercises, chapter assessments, mini projects, and an interactive Python playground that runs in your browser.",
+  keywords: ["Python course", "learn Python", "programming for beginners", "Python playground", "DataVerse Academy"],
 };
 
 export default function RootLayout({

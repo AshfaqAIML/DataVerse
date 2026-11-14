@@ -209,7 +209,34 @@ function checkExercise(part: Part, ex: Exercise) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Syllabus completeness — the course contract. A part that is missing a
+// lesson (truncated file, bad merge) fails loudly here, even if every block
+// that IS present happens to verify.
+// ---------------------------------------------------------------------------
+
+/** Required lesson slugs per part letter. */
+const SYLLABUS: Record<string, string[]> = {
+  A: ["a-01", "a-02", "a-03", "a-04", "a-05", "a-06", "a-07", "a-08", "a-09"],
+};
+
+function checkSyllabus(part: Part) {
+  const required = SYLLABUS[part.letter] ?? [];
+  if (required.length === 0) return; // syllabus not pinned for this part yet
+  const actual = part.lessons.map((l) => l.slug);
+  const missing = required.filter((slug) => !actual.includes(slug));
+  const extra = actual.filter((slug) => !required.includes(slug));
+  if (missing.length > 0) {
+    fail(`syllabus/${part.letter}`, `missing lessons: ${missing.join(", ")} (found: ${actual.join(", ")})`);
+  }
+  if (extra.length > 0) {
+    fail(`syllabus/${part.letter}`, `unexpected lessons not in syllabus: ${extra.join(", ")}`);
+  }
+  if (missing.length === 0 && extra.length === 0) ok();
+}
+
 function checkPart(part: Part) {
+  checkSyllabus(part);
   for (const lesson of part.lessons) {
     lesson.blocks.forEach((block, i) => checkBlock(part, lesson, block, i));
   }

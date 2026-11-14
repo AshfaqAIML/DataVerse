@@ -217,6 +217,362 @@ print("Hello, future programmer!")
       ],
     },
 
+    // ------------------------------------------------------------- a-02
+    {
+      slug: "a-02",
+      title: "What Python Is",
+      minutes: 12,
+      summary:
+        "Where Python came from, what kind of language it is, why its design makes it the most recommended first language in the world, and what real systems run on it.",
+      kind: "concept",
+      objectives: [
+        "Say who created Python and what philosophy guided it",
+        "Explain what makes Python easier to read than most languages",
+        "List at least three well-known systems built with Python",
+        "Distinguish the Python language from the CPython interpreter that runs it",
+      ],
+      why: "You are about to invest weeks in this language, so you deserve to know its pedigree and its character. Knowing that Python powers Instagram, Netflix recommendations, and NASA missions gives you confidence the skill is worth having; knowing why its syntax looks like plain English tells you what the language optimizes for: your time, not the machine's.",
+      blocks: [
+        {
+          kind: "text",
+          text: "**Python** is a programming language: a vocabulary and a grammar for writing instructions a computer can execute. It was created by the Dutch programmer **Guido van Rossum**, who started it as a hobby project over the 1989 winter holidays and released it in 1991. He named it not after the snake, but after the British comedy group *Monty Python* — a hint about how the language feels: playful, readable, humane.",
+        },
+        {
+          kind: "heading",
+          text: "Designed around one obsession: readability",
+        },
+        {
+          kind: "text",
+          text: "Most languages of that era were built to be easy for *computers* to process. Python was built to be easy for *humans* to read — because code is read far more often than it is written. The result is syntax that often reads like broken English. Compare the same task in two languages:",
+        },
+        {
+          kind: "code",
+          title: "Java vs Python — the same program",
+          code: `# Python: three lines, no ceremony
+total = 10755
+if total > 10000:
+    print("Large order")
+`,
+          output: `Large order`,
+          explain: [
+            "You do not know Python yet, but you can probably already read this: store a value, check it, print a message.",
+            "The same logic in Java needs a class definition, a method signature, and braces — roughly five lines of scaffolding before the actual work begins.",
+            "Every unnecessary symbol a language removes is one less thing a beginner must memorize.",
+          ],
+        },
+        {
+          kind: "text",
+          text: "Python removes ceremony everywhere it can. No semicolons at line ends. No braces around blocks — indentation *is* the structure. Fewer symbols means fewer things to type wrong, and code that reads almost like the idea behind it.",
+        },
+        {
+          kind: "callout",
+          tone: "info",
+          title: "The philosophy, written down",
+          text: "Python's design principles are public — type `import this` in any Python session. Two of the most famous lines: *\"Readability counts.\"* and *\"Simple is better than complex.\"*",
+        },
+        {
+          kind: "heading",
+          text: "The language vs the engine: a map analogy",
+        },
+        {
+          kind: "text",
+          text: "Beginners often hear the words *Python*, *CPython*, and *interpreter* used loosely. Here is the clean model. The **Python language** is the set of rules: what `print` means, what indentation does. The **CPython interpreter** is the engine that actually reads and runs those rules — the default one you download from python.org. Maps help: the language is the rules of the road; CPython is the car. (Other engines exist, like PyPy or MicroPython, but you start with CPython — everyone does.)",
+        },
+        {
+          kind: "visual",
+          title: "Your setup, mapped",
+          ascii: `   PYTHON LANGUAGE (the rules)
+        |
+        |  implemented by
+        v
+   CPYTHON INTERPRETER (the engine you download)
+        |
+        |  runs
+        v
+   YOUR FILES ending in .py  ----->  real results
+   (your_program.py)
+`,
+          caption: "You write files in the language; CPython executes them. One language, one default engine.",
+        },
+        {
+          kind: "heading",
+          text: "Who runs Python in the real world",
+        },
+        {
+          kind: "table",
+          title: "Python in production",
+          headers: ["Organization", "What Python does there"],
+          rows: [
+            ["Instagram", "Serves hundreds of millions of users on a codebase that is overwhelmingly Python (Django)"],
+            ["Netflix", "Powers recommendation algorithms, data pipelines, and infrastructure automation"],
+            ["NASA / JPL", "Mission analysis and scientific computing for spacecraft projects"],
+            ["Spotify", "Data analysis and backend services behind music recommendations"],
+            ["OpenAI and the AI industry", "The dominant language of machine learning — the models behind modern AI are trained with Python tooling"],
+          ],
+          caption:
+            "One language spans web apps, science, and AI — which is why learning it opens so many doors.",
+        },
+        {
+          kind: "text",
+          text: "Python is consistently among the top languages in the TIOBE and Stack Overflow surveys, and it is the *de facto* standard language of data science and machine learning. If your goal is working with data, Python is not just a good choice — it is the center of gravity of the entire field.",
+        },
+        {
+          kind: "tryIt",
+          title: "Try the language's own philosophy",
+          task: "Run this tiny program. It prints Python's design principles — the famous Zen of Python.",
+          code: `import this
+`,
+          hint: "It works in the browser playground too. Read a few lines — you already met two of them in this lesson.",
+        },
+      ],
+      terms: [
+        { term: "Python", definition: "A high-level programming language designed for readability, created by Guido van Rossum and first released in 1991." },
+        { term: "CPython", definition: "The default, reference interpreter that executes Python code; what you download from python.org." },
+        { term: "Syntax", definition: "The grammar rules of a language: which words and symbols are allowed, and how they combine." },
+        { term: "High-level language", definition: "A language written for human readability, far from the machine's raw numbers. Python is high-level; assembly is low-level." },
+        { term: "Zen of Python", definition: "Python's written design philosophy (import this), whose best-known line is 'Readability counts.'" },
+      ],
+      mistakes: [
+        {
+          mistake: "Thinking 'Python' and 'CPython' are two different languages.",
+          why: "One is the language (the rules), the other is its default engine (the interpreter). Files run the same either way.",
+          fix: "Say 'Python' for the language and 'CPython' when you specifically mean the interpreter you downloaded.",
+        },
+        {
+          mistake: "Assuming a readable language must be a weak or slow one.",
+          why: "Readability is a design choice about syntax, not a limit on capability — Instagram serves enormous traffic through Python.",
+          fix: "Judge by results: Python runs at massive scale in industry, and its speed is rarely the bottleneck for data work.",
+        },
+      ],
+      takeaways: [
+        "Python is a language created by Guido van Rossum (1991), named after Monty Python, obsessed with readability.",
+        "CPython is the default engine that runs Python code — language is rules, engine is the car.",
+        "Instagram, Netflix, NASA, Spotify and the whole AI industry run serious Python in production.",
+        "Readable syntax is not a toy feature: it is why you will learn faster and make fewer mistakes.",
+      ],
+      quiz: [
+        {
+          id: "a-02-q1",
+          prompt: "Python was named after…",
+          options: [
+            { text: "The python snake, for wrapping around problems", correct: false, feedback: "Tempting, but no — the name predates any snake branding." },
+            { text: "Monty Python's Flying Circus, the comedy group", correct: true, feedback: "Correct — Guido van Rossum was reading Monty Python scripts at the time. The language keeps the playfulness." },
+            { text: "An acronym for 'PYramid THrOugh Interpreter Notation'", correct: false, feedback: "A convincing-sounding fake — Python is not an acronym at all." },
+          ],
+          explanation: "The playful name fits the language's character: humane, readable, a little funny.",
+        },
+        {
+          id: "a-02-q2",
+          prompt: "What is the difference between Python and CPython?",
+          options: [
+            { text: "CPython is a faster, separate language derived from Python", correct: false, feedback: "No — CPython runs the same Python language; it is not a different dialect." },
+            { text: "Python is the language rules; CPython is the default interpreter (engine) that executes them", correct: true, feedback: "Exactly: rules vs engine, like the rules of the road vs the car you drive." },
+            { text: "Nothing — they are exact synonyms in every context", correct: false, feedback: "Close enough in daily speech, but there is a real distinction worth knowing." },
+          ],
+          explanation: "Language = the rules. CPython = the engine. You write the first and download the second.",
+        },
+        {
+          id: "a-02-q3",
+          prompt: "Which design goal guided Python's creator most?",
+          options: [
+            { text: "Maximum execution speed on 1990s hardware", correct: false, feedback: "That was the goal of languages like C. Python optimizes differently." },
+            { text: "Readability and simplicity for the humans reading the code", correct: true, feedback: "Right — 'Readability counts' is a line from the Zen of Python, the language's written philosophy." },
+            { text: "Being as similar to English grammar as possible", correct: false, feedback: "Python reads *almost* like English, but that was a consequence of simplicity, not the target itself." },
+          ],
+          explanation: "Python trades a little machine speed for a lot of human clarity — a trade that pays off when you are learning.",
+        },
+      ],
+    },
+
+    // ------------------------------------------------------------- a-03
+    {
+      slug: "a-03",
+      title: "Why Python Is Useful",
+      minutes: 12,
+      summary:
+        "What Python is genuinely best at, where it is the industry default, what it is bad at, and which careers it opens — so you know where this skill can take you.",
+      kind: "concept",
+      objectives: [
+        "Name the five domains where Python dominates",
+        "Explain the two properties that make Python productive for data work",
+        "Describe one honest limitation of Python",
+        "Match three real job titles to the Python work they actually do",
+      ],
+      why: "Motivation is fuel, and vague motivation runs out fast. Knowing specifically that data analysts, AI engineers, and automation specialists use Python daily — and what they build with it — turns 'I should learn to code' into 'I am learning the exact tool my next job uses.' Just as important: knowing Python's weak spots now prevents disappointment later and teaches you to choose tools honestly.",
+      blocks: [
+        {
+          kind: "text",
+          text: "Languages are tools, and tools have personalities. Python's personality is the **generalist**: good enough at almost everything, and the outright best choice in a few fields that happen to be growing fast. Here is the honest map.",
+        },
+        {
+          kind: "heading",
+          text: "Where Python is the industry default",
+        },
+        {
+          kind: "table",
+          title: "Python's home turf",
+          headers: ["Field", "What people build", "The tools you will meet later"],
+          rows: [
+            ["Data analysis", "Cleaning data, finding patterns, building reports", "pandas, Jupyter"],
+            ["Machine learning / AI", "Training models, from spam filters to chatbots", "scikit-learn, PyTorch"],
+            ["Automation & scripting", "Renaming 5,000 files, scraping a website, emailing a daily report", "just Python + the standard library"],
+            ["Web backends", "The server side of websites and APIs", "Django, FastAPI"],
+            ["Scientific computing", "Simulations, statistics, research pipelines", "NumPy, SciPy"],
+          ],
+          caption: "Five fields, one language. Switching between them costs you almost nothing.",
+        },
+        {
+          kind: "heading",
+          text: "The two properties behind it all",
+        },
+        {
+          kind: "text",
+          text: "Why did Python win these fields? Two reasons, and they compound each other:",
+        },
+        {
+          kind: "steps",
+          items: [
+            "**Low ceremony.** Python gets out of your way. Three lines can read a file and print a result, where other languages need twenty. When your job is *exploring* data — trying ten ideas an hour — nothing matters more than ideas-per-minute.",
+            "**A huge ecosystem.** Over half a million free, community-built packages exist on PyPI (the Python Package Index). Need to read an Excel sheet? A package. Train a neural network? A package. Chances are, the hard part is already solved.",
+          ],
+        },
+        {
+          kind: "callout",
+          tone: "tip",
+          title: "How packages change your job",
+          text: "Without packages, reading an Excel file is a week of work. With `pandas` (one of those packages), it is one line: `pd.read_excel('sales.xlsx')`. Later parts of this course teach you the language; the ecosystem multiplies what each line is worth.",
+        },
+        {
+          kind: "heading",
+          text: "An honest look at the weak spots",
+        },
+        {
+          kind: "text",
+          text: "Trustworthy teachers show you the limits, not just the highlights. Python's main trade-off: **raw speed**. Because it is interpreted and dynamically typed, pure Python runs slower than compiled languages like C++ or Rust — often 10 to 100 times slower for tight number-crunching loops. It also consumes more memory.",
+        },
+        {
+          kind: "text",
+          text: "So why does speed rarely matter in practice? Because the heavy lifting in data work is done by packages like NumPy and pandas — which are themselves written in C and Fortran under the hood. Python acts as the friendly steering wheel on a fast engine. When raw speed truly matters (a game engine, an operating system), engineers choose other languages. You will learn to make that call honestly too.",
+        },
+        {
+          kind: "visual",
+          title: "Python as the friendly steering wheel",
+          ascii: `     YOUR PYTHON CODE          C / C++ / FORTRAN ENGINES
+  +-------------------+     +---------------------------+
+  |  df.mean()        |---->|  fast math, implemented  |
+  |  readable, 1 line |     |  in compiled languages   |
+  +-------------------+     +---------------------------+
+        |                            |
+        v                            v
+   you think and type            millions of numbers
+   quickly                       crunched at full speed
+`,
+          caption: "You write readable Python; the libraries do the heavy math in fast compiled code. Best of both worlds.",
+        },
+        {
+          kind: "heading",
+          text: "Where this skill can take you",
+        },
+        {
+          kind: "table",
+          title: "Jobs and their daily Python",
+          headers: ["Job title", "What they actually do with Python"],
+          rows: [
+            ["Data Analyst", "Pulls data, cleans it, answers business questions, builds dashboards"],
+            ["Data Scientist", "Everything an analyst does, plus statistics and machine learning models"],
+            ["Machine Learning / AI Engineer", "Builds, trains, and deploys the models behind modern AI products"],
+            ["Backend Developer", "Builds the server logic and APIs behind websites and apps"],
+            ["Automation / DevOps Engineer", "Writes scripts that eliminate repetitive work and manage infrastructure"],
+          ],
+          caption: "This course's Part J gives you a real taste of the data path — the most Python-centric career of all.",
+        },
+        {
+          kind: "code",
+          title: "A one-line taste of professional Python",
+          code: `salaries = [52000, 63500, 71000, 58000, 90500, 66000]
+print("Highest:", max(salaries))
+print("Average:", sum(salaries) // len(salaries))
+`,
+          output: `Highest: 90500
+Average: 66833`,
+          outputNote: "Real output — computed by running this exact code.",
+          explain: [
+            "Line 1 stores a list of numbers — you will master lists in Part E.",
+            "Line 2 asks Python for the maximum — no loop written by you, the work is built in.",
+            "Line 3 computes an average using three built-in tools: sum, integer division (//), and len. One readable line does a job that would take a paragraph elsewhere.",
+            "This is the productivity promise of Python, witnessed: more done per line you type.",
+          ],
+        },
+        {
+          kind: "tryIt",
+          title: "Try it — interrogate the data yourself",
+          task: "Add a new salary to the list, then re-run. Watch both numbers change. Try changing // to / and see what happens to the average.",
+          code: `salaries = [52000, 63500, 71000, 58000, 90500, 66000]
+print("Highest:", max(salaries))
+print("Average:", sum(salaries) // len(salaries))
+`,
+          hint: "Add a number like 120000 inside the square brackets, separated by a comma. With / instead of //, the average becomes a decimal — you will learn why in Part B.",
+        },
+      ],
+      terms: [
+        { term: "Package (library)", definition: "A bundle of reusable code someone else wrote and shared. Over half a million are installable from PyPI." },
+        { term: "PyPI", definition: "The Python Package Index — the public warehouse where the community publishes packages." },
+        { term: "Script", definition: "A small, single-purpose program, often written to automate a repetitive task." },
+        { term: "API", definition: "Application Programming Interface — a way for programs (and programmers) to request data or actions from another system." },
+        { term: "Dynamically typed", definition: "Python checks types while the program runs, not before — flexible, with speed as the trade-off." },
+      ],
+      mistakes: [
+        {
+          mistake: "Choosing Python for every problem forever.",
+          why: "Tools have personalities: for a real-time game engine or an operating system kernel, compiled languages beat Python.",
+          fix: "Use Python where humans-per-hour matters most (data, automation, AI); reach for Rust/C++ when raw machine speed is the requirement.",
+        },
+        {
+          mistake: "Worrying about 'Python is slow' before writing any Python.",
+          why: "For data work, the slow-looking loops usually live inside C-powered libraries like pandas, not in your code.",
+          fix: "Write clear code first; optimize later, only if measurements ever say you need to (Part I covers measuring).",
+        },
+      ],
+      takeaways: [
+        "Python is the industry default in data analysis, AI, automation, web backends, and scientific computing.",
+        "Two compounding strengths: low ceremony (fast ideas-per-hour) and a giant ecosystem of free packages.",
+        "Its honest weakness is raw speed — usually irrelevant because the heavy math runs in compiled libraries underneath.",
+        "Analyst, data scientist, ML engineer, backend developer, automation engineer: five careers, one language.",
+      ],
+      quiz: [
+        {
+          id: "a-03-q1",
+          prompt: "Which of these is Python's most honest weakness?",
+          options: [
+            { text: "It cannot do mathematics", correct: false, feedback: "Quite the opposite — math and statistics are its home turf." },
+            { text: "Raw execution speed compared with compiled languages like C++", correct: true, feedback: "Correct — interpreted and dynamic has a cost. It is usually hidden by fast C libraries under the hood." },
+            { text: "Too few libraries to do real work", correct: false, feedback: "Python's ecosystem is one of its greatest strengths — hundreds of thousands of packages." },
+          ],
+          explanation: "Know the trade-off and you can reason about tools like an engineer, not a fan.",
+        },
+        {
+          id: "a-03-q2",
+          prompt: "Why does Python's slowness rarely matter for data analysis?",
+          options: [
+            { text: "Data analysis never needs speed", correct: false, feedback: "It often does — that is exactly why the fast engines exist." },
+            { text: "The heavy number-crunching happens in libraries like NumPy, written in fast compiled languages", correct: true, feedback: "Right — Python is the readable steering wheel on a compiled engine." },
+            { text: "Analysts always rewrite their Python in C before running it", correct: false, feedback: "Almost nobody does that — the libraries already did it for you." },
+          ],
+          explanation: "You get human-friendly code on top of machine-speed math. That division of labor is the whole trick.",
+        },
+        {
+          id: "a-03-q3",
+          prompt: "Which job title pairs MOST directly with 'cleaning data and answering business questions with Python'?",
+          options: [
+            { text: "Data Analyst", correct: true, feedback: "Exactly — that is the analyst job description, nearly word for word." },
+            { text: "Game engine developer", correct: false, feedback: "That career leans on C++ and raw performance — Python's weak spot." },
+            { text: "Mobile app designer", correct: false, feedback: "Design and mobile apps use different toolsets entirely (Swift, Kotlin, design tools)." },
+          ],
+          explanation: "Matching skills to real job titles turns learning into a career plan.",
+        },
+      ],
+    },
+
     // ------------------------------------------------------------- a-04
     {
       slug: "a-04",
