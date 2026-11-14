@@ -208,6 +208,26 @@ export interface StudentState {
 export const EMPTY_STUDENT_STATE: StudentState = { progress: {}, placement: {}, waived: [] };
 
 // ------------------------------------------------------------------
+// Placement tests — "test your existing knowledge" question banks
+// ------------------------------------------------------------------
+
+/** One multiple-choice question of a subject's placement test. */
+export interface PlacementQuestion {
+  /** Unique within the subject bank, e.g. "python-p1". */
+  id: string;
+  prompt: string;
+  /** 3-5 answer options; exactly the one at `answer` is correct. */
+  options: string[];
+  /** 0-based index of the correct option. */
+  answer: number;
+  /** Shown after the question is answered. */
+  explanation: string;
+}
+
+/** Placement bank: subject slug -> its questions (one bank per subject). */
+export type PlacementBank = Record<string, PlacementQuestion[]>;
+
+// ------------------------------------------------------------------
 // Placement rules (documented in CURRICULUM_REGISTRY.md)
 // ------------------------------------------------------------------
 

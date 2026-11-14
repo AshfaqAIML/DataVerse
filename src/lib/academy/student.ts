@@ -1,0 +1,64 @@
+"use client";
+
+/**
+ * The bridge between persisted academy state and the CurriculumEngine's
+ * plain-data StudentState — including the python subject, whose progress
+ * is derived from the interactive course store (src/lib/course/progress).
+ */
+import { useMemo } from "react";
+import { PYTHON_COURSE } from "@/content/python";
+import { allLessons, countLessons } from "@/lib/course/types";
+import { curriculum } from "@/lib/curriculum/data";
+import type { StudentState } from "@/lib/curriculum/types";
+import { useCourseProgress } from "@/lib/course/progress";
+import { useAcademy, type AcademySnapshot } from "./state";
+
+/** Subjects with fully-authored interactive courses (registry-driven data). */
+export const AUTHORED_COURSES: Record<string, { href: string; label: string; lessons: number; minutes: number }> = {
+  python: {
+    href: "#/course",
+    label: "The Complete Python Programming Course",
+    lessons: countLessons(PYTHON_COURSE),
+    minutes: allLessons(PYTHON_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
+  },
+};
+
+const PYTHON_COURSE_LESSONS = countLessons(PYTHON_COURSE);
+
+/** Pure assembly of the engine's StudentState from the persisted stores. */
+export function studentState(academy: AcademySnapshot, courseLessonsDone: Record<string, true>): StudentState {
+  const progress: StudentState["progress"] = {};
+
+  for (const [slug, lessons] of Object.entries(academy.lessonDone)) {
+    if (!curriculum.getSubject(slug)) continue; // stale keys after registry edits
+    const done = Object.values(lessons).filter(Boolean).length;
+    if (done <= 0) continue;
+    const total = curriculum.lessonCount(slug);
+    progress[slug] = {
+      lessonsCompleted: Math.min(done, total),
+      lessonsTotal: total,
+      lastAccessedAt: academy.lastAccessedAt[slug],
+      completedAt: done >= total ? (academy.lastAccessedAt[slug] ?? null) : null,
+    };
+  }
+
+  // The python subject is mastered through its fully-authored course.
+  const courseDone = allLessons(PYTHON_COURSE).filter((l) => courseLessonsDone[l.lesson.slug]).length;
+  if (courseDone > 0 && !progress.python) {
+    progress.python = {
+      lessonsCompleted: courseDone,
+      lessonsTotal: PYTHON_COURSE_LESSONS,
+      lastAccessedAt: academy.lastAccessedAt.python,
+      completedAt: courseDone >= PYTHON_COURSE_LESSONS ? (academy.lastAccessedAt.python ?? null) : null,
+    };
+  }
+
+  return { progress, placement: academy.placementScores, waived: academy.waived };
+}
+
+/** React hook: the live StudentState fed to the engine. */
+export function useStudentState(): StudentState {
+  const academy = useAcademy();
+  const courseLessonsDone = useCourseProgress((s) => s.lessonsDone);
+  return useMemo(() => studentState(academy, courseLessonsDone), [academy, courseLessonsDone]);
+}

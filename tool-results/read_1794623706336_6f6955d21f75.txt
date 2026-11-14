@@ -1,0 +1,2002 @@
+     1→/**
+     2→ * PART A — GETTING STARTED
+     3→ *
+     4→ * The on-ramp for someone who has never written a line of code.
+     5→ * Lesson order: what programming is -> what Python is -> why it is useful
+     6→ * -> installing Python -> VS Code -> the interpreter -> first program
+     7→ * -> running programs -> understanding errors.
+     8→ *
+     9→ * Every `output` field in this file is the REAL output produced by running
+    10→ * the code with CPython 3.12 (verified by scripts/verify-course-outputs.ts).
+    11→ * Machine-dependent outputs (versions, install dialogs) use lang "bash"/"text"
+    12→ * and are never presented as verified program output.
+    13→ */
+    14→import type { Part } from "@/lib/course/types";
+    15→
+    16→export const PART_A: Part = {
+    17→  letter: "A",
+    18→  title: "Getting Started",
+    19→  tagline: "From 'I have never coded' to running real Python programs",
+    20→  description:
+    21→    "Meet programming, meet Python, install a professional setup, run your first programs, and learn to read error messages without fear — the complete foundation for everything that follows.",
+    22→  lessons: [
+    23→    // ------------------------------------------------------------- a-01
+    24→    {
+    25→      slug: "a-01",
+    26→      title: "What Programming Means",
+    27→      minutes: 12,
+    28→      summary:
+    29→        "What a program actually is, what a computer really does with it, and why writing code is more like writing a recipe than doing math.",
+    30→      kind: "concept",
+    31→      objectives: [
+    32→        "Explain what a program is in your own words",
+    33→        "Describe the journey from source code to something happening on screen",
+    34→        "Name the three ingredients every program is built from",
+    35→        "Tell an interpreter from a compiler in one sentence",
+    36→      ],
+    37→      why: "Before you type a single line of Python, you deserve a mental model of what you are actually doing. Beginners who skip this step hit a wall weeks later: they can copy code but cannot reason about it. Ten minutes spent understanding what programming is will make every later lesson — variables, loops, functions — click faster, because you will know what the machine is doing with the words you type.",
+    38→      blocks: [
+    39→        {
+    40→          kind: "text",
+    41→          text: "You have used programs all your life: a browser, a phone app, a game. A **program** is simply a list of instructions that tells a computer what to do. **Programming** is the craft of writing those lists. Nothing more mystical than that.",
+    42→        },
+    43→        {
+    44→          kind: "heading",
+    45→          text: "A kitchen analogy you already understand",
+    46→        },
+    47→        {
+    48→          kind: "text",
+    49→          text: "Think of a recipe for making a cup of tea. It is a numbered list of small, unambiguous steps: *boil water, put a tea bag in the cup, pour the water, wait 3 minutes, remove the bag*. A program is a recipe written for a machine that follows instructions with perfect obedience — and zero common sense.",
+    50→        },
+    51→        {
+    52→          kind: "text",
+    53→          text: "That last part matters. If your tea recipe said *wait 3 minutes* but never said *remove the bag*, a human still figures it out. A computer would not. It would happily hand you a cup with the bag still in it, then stand there waiting for its next instruction. Programs must be **exact**.",
+    54→        },
+    55→        {
+    56→          kind: "visual",
+    57→          title: "From your keyboard to the screen",
+    58→          ascii: `  YOU write...           the machine...                 you see...
+    59→
+    60→  +----------------+   +------------------+   +------------------+
+    61→  |  print("Hi")   |-->| reads each word  |-->|        Hi        |
+    62→  |  (source code) |   | does what it is  |   |  (something real |
+    63→  +----------------+   |  told, instantly |   |  happens on disk |
+    64→         your words     +------------------+    or on the screen)
+    65→       (the recipe)     (the obedient cook)      (the cup of tea)
+    66→`,
+    67→          caption:
+    68→            "Programming in one picture: you write words, the machine obeys them, something real happens.",
+    69→        },
+    70→        {
+    71→          kind: "heading",
+    72→          text: "The three ingredients of every program",
+    73→        },
+    74→        {
+    75→          kind: "text",
+    76→          text: "Every program ever written — a calculator, Instagram, the software that landed a helicopter on Mars — is built from just three kinds of instruction, combined millions of times:",
+    77→        },
+    78→        {
+    79→          kind: "table",
+    80→          title: "Data, sequence, and repetition",
+    81→          headers: ["Ingredient", "Plain English", "Kitchen example"],
+    82→          rows: [
+    83→            ["Data (remembering)", "Store values and give them names", "The cup on the counter where you keep the tea bag"],
+    84→            ["Sequence (doing)", "Do steps in order, one at a time", "Boil before you pour, never after"],
+    85→            ["Choice and repetition (deciding)", "Do X only if Y; do X again and again", "Stir while the sugar has not dissolved"],
+    86→          ],
+    87→          caption:
+    88→            "In Part B you will meet these as variables, statements, and control flow — the vocabulary of every lesson that follows.",
+    89→        },
+    90→        {
+    91→          kind: "heading",
+    92→          text: "What actually happens when you run code",
+    93→        },
+    94→        {
+    95→          kind: "steps",
+    96→          title: "The life of one instruction",
+    97→          items: [
+    98→            "**You write source code** — plain text, saved in a file. This is the part you control.",
+    99→            "**A translator reads it** — computers only truly understand numbers, so a translator program converts your words into machine instructions.",
+   100→            "**The machine executes** — the processor carries out the instructions, one after another, millions per second.",
+   101→            "**Effects appear** — something appears on screen, a file changes, a sound plays. That is your program working.",
+   102→          ],
+   103→        },
+   104→        {
+   105→          kind: "text",
+   106→          text: "There are two styles of translator, and Python uses the friendlier one:",
+   107→        },
+   108→        {
+   109→          kind: "table",
+   110→          title: "Interpreters vs compilers",
+   111→          headers: ["", "Interpreter", "Compiler"],
+   112→          rows: [
+   113→            ["Style", "Reads and runs your code line by line, immediately", "Converts the whole program to machine code first, then runs it"],
+   114→            ["Feedback", "Instant — you type, you see results", "Slower loop — translate everything, then run"],
+   115→            ["Typical languages", "Python, JavaScript, Ruby", "C, C++, Rust, Go"],
+   116→            ["Best for learning", "Yes — perfect for experimenting", "Later — for squeezing out maximum speed"],
+   117→          ],
+   118→          caption:
+   119→            "Python is interpreted: the feedback loop is type a line, see the result. That is exactly what a beginner needs.",
+   120→        },
+   121→        {
+   122→          kind: "callout",
+   123→          tone: "analogy",
+   124→          title: "One breath summary",
+   125→          text: "A program is a precise recipe. Python is a language for writing recipes that a machine can obey instantly, step by step. You are learning to write recipes.",
+   126→        },
+   127→        {
+   128→          kind: "heading",
+   129→          text: "Programming is not math (really)",
+   130→        },
+   131→        {
+   132→          kind: "text",
+   133→          text: "Many people avoid programming because they were told they are *bad at math*. Good news: everyday programming is closer to writing careful instructions than to solving equations. If you can explain to a friend how to get to your house, turn by turn, without skipping a step, you can program. The arithmetic a data analyst needs, Python does for you — you saw a hint of that already:",
+   134→        },
+   135→        {
+   136→          kind: "code",
+   137→          title: "A taste of what is coming",
+   138→          code: `print(1984 + 8771)
+   139→print("Hello, future programmer!")
+   140→`,
+   141→          output: `10755
+   142→Hello, future programmer!`,
+   143→          outputNote: "Real output, produced by running this exact code with Python 3.12.",
+   144→          explain: [
+   145→            "**Line 1** — you typed a tiny math problem; Python answered instantly. This is what an interpreter feels like.",
+   146→            "**Line 2** — text in quotes is printed exactly as written. You just read your first two lines of Python.",
+   147→            "Notice: no ceremony, no setup, no boilerplate. Two lines in, you already produced output. That is the Python way.",
+   148→          ],
+   149→        },
+   150→        {
+   151→          kind: "tryIt",
+   152→          title: "Try it right now — change the numbers",
+   153→          task: "This editor runs real Python in your browser. Change 1984 to your birth year, or replace the message with your name, then press Run.",
+   154→          code: `print(1984 + 8771)
+   155→print("Hello, future programmer!")
+   156→`,
+   157→          hint: "Keep the quotes around text, but change the words inside them. Numbers need no quotes.",
+   158→        },
+   159→      ],
+   160→      terms: [
+   161→        { term: "Program", definition: "A list of exact instructions that a computer follows to accomplish a task." },
+   162→        { term: "Source code", definition: "The human-readable text of a program, written in a programming language like Python." },
+   163→        { term: "Interpreter", definition: "A translator that reads source code and executes it line by line, immediately." },
+   164→        { term: "Compiler", definition: "A translator that converts an entire program into machine code before any of it runs." },
+   165→        { term: "Execute", definition: "To carry out the instructions of a program. When you run code, the computer executes it." },
+   166→      ],
+   167→      mistakes: [
+   168→        {
+   169→          mistake: "Believing programming requires advanced mathematics.",
+   170→          why: "Fear of math stops beginners before they start, but everyday code is mostly careful step-by-step instructions.",
+   171→          fix: "Think of programming as writing precise recipes. Python handles the arithmetic for you.",
+   172→        },
+   173→        {
+   174→          mistake: "Expecting the computer to fill in missing steps with common sense.",
+   175→          why: "Computers follow instructions literally — they have zero intuition about what you meant.",
+   176→          fix: "Spell out every step, in order, with nothing important left implied.",
+   177→        },
+   178→      ],
+   179→      takeaways: [
+   180→        "A program is an exact, ordered list of instructions — a recipe for a machine with no common sense.",
+   181→        "Every program is built from three ingredients: remembering data, doing steps in order, and making choices or repetitions.",
+   182→        "Python is interpreted: you write a line, it runs immediately. Perfect for learning by experiment.",
+   183→        "Programming is closer to writing careful instructions than to solving equations.",
+   184→      ],
+   185→      quiz: [
+   186→        {
+   187→          id: "a-01-q1",
+   188→          prompt: "In one sentence, what is a program?",
+   189→          options: [
+   190→            { text: "A list of exact instructions a computer follows to do a task", correct: true, feedback: "Exactly — like a recipe the machine follows with perfect obedience and zero common sense." },
+   191→            { text: "A mathematical proof written for computers", correct: false, feedback: "No proof needed — most programs contain no formal math at all, just careful instructions." },
+   192→            { text: "The physical chip inside your laptop", correct: false, feedback: "That is the processor — the thing that executes a program, not the program itself." },
+   193→          ],
+   194→          explanation: "A program is instructions, not hardware and not mathematics: a recipe so exact that a machine can obey it.",
+   195→        },
+   196→        {
+   197→          id: "a-01-q2",
+   198→          prompt: "What is the key difference between an interpreter and a compiler?",
+   199→          options: [
+   200→            { text: "Interpreters translate the whole program at once; compilers work line by line", correct: false, feedback: "Backwards — that describes the compiler translating everything first." },
+   201→            { text: "Interpreters read and run code line by line, immediately; compilers translate the whole program before running it", correct: true, feedback: "Correct — and Python is on the friendly, immediate-feedback side." },
+   202→            { text: "There is no real difference; the words are synonyms", correct: false, feedback: "They describe genuinely different translation strategies with very different feedback loops." },
+   203→          ],
+   204→          explanation: "Immediate, line-by-line feedback is why interpreted Python is such a gentle first language.",
+   205→        },
+   206→        {
+   207→          id: "a-01-q3",
+   208→          prompt: "Which of these is NOT one of the three ingredients every program is built from?",
+   209→          options: [
+   210→            { text: "Remembering data (storing values with names)", correct: false, feedback: "That is a core ingredient — you will meet it as variables in Part B." },
+   211→            { text: "Doing steps in a specific order", correct: false, feedback: "Sequence is fundamental — order changes meaning." },
+   212→            { text: "Choosing and repeating actions based on conditions", correct: false, feedback: "Choice and repetition power everything from menus to games." },
+   213→            { text: "Drawing the user interface before writing any logic", correct: true, feedback: "Correct — interfaces are a feature of some programs, not a building block of all of them." },
+   214→          ],
+   215→          explanation: "Data, sequence, and choice/repetition are universal; interfaces are optional extras.",
+   216→        },
+   217→      ],
+   218→    },
+   219→
+   220→    // ------------------------------------------------------------- a-02
+   221→    {
+   222→      slug: "a-02",
+   223→      title: "What Python Is",
+   224→      minutes: 12,
+   225→      summary:
+   226→        "Where Python came from, what kind of language it is, why its design makes it the most recommended first language in the world, and what real systems run on it.",
+   227→      kind: "concept",
+   228→      objectives: [
+   229→        "Say who created Python and what philosophy guided it",
+   230→        "Explain what makes Python easier to read than most languages",
+   231→        "List at least three well-known systems built with Python",
+   232→        "Distinguish the Python language from the CPython interpreter that runs it",
+   233→      ],
+   234→      why: "You are about to invest weeks in this language, so you deserve to know its pedigree and its character. Knowing that Python powers Instagram, Netflix recommendations, and NASA missions gives you confidence the skill is worth having; knowing why its syntax looks like plain English tells you what the language optimizes for: your time, not the machine's.",
+   235→      blocks: [
+   236→        {
+   237→          kind: "text",
+   238→          text: "**Python** is a programming language: a vocabulary and a grammar for writing instructions a computer can execute. It was created by the Dutch programmer **Guido van Rossum**, who started it as a hobby project over the 1989 winter holidays and released it in 1991. He named it not after the snake, but after the British comedy group *Monty Python* — a hint about how the language feels: playful, readable, humane.",
+   239→        },
+   240→        {
+   241→          kind: "heading",
+   242→          text: "Designed around one obsession: readability",
+   243→        },
+   244→        {
+   245→          kind: "text",
+   246→          text: "Most languages of that era were built to be easy for *computers* to process. Python was built to be easy for *humans* to read — because code is read far more often than it is written. The result is syntax that often reads like broken English. Compare the same task in two languages:",
+   247→        },
+   248→        {
+   249→          kind: "code",
+   250→          title: "Java vs Python — the same program",
+   251→          code: `# Python: three lines, no ceremony
+   252→total = 10755
+   253→if total > 10000:
+   254→    print("Large order")
+   255→`,
+   256→          output: `Large order`,
+   257→          explain: [
+   258→            "You do not know Python yet, but you can probably already read this: store a value, check it, print a message.",
+   259→            "The same logic in Java needs a class definition, a method signature, and braces — roughly five lines of scaffolding before the actual work begins.",
+   260→            "Every unnecessary symbol a language removes is one less thing a beginner must memorize.",
+   261→          ],
+   262→        },
+   263→        {
+   264→          kind: "text",
+   265→          text: "Python removes ceremony everywhere it can. No semicolons at line ends. No braces around blocks — indentation *is* the structure. Fewer symbols means fewer things to type wrong, and code that reads almost like the idea behind it.",
+   266→        },
+   267→        {
+   268→          kind: "callout",
+   269→          tone: "info",
+   270→          title: "The philosophy, written down",
+   271→          text: "Python's design principles are public — type `import this` in any Python session. Two of the most famous lines: *\"Readability counts.\"* and *\"Simple is better than complex.\"*",
+   272→        },
+   273→        {
+   274→          kind: "heading",
+   275→          text: "The language vs the engine: a map analogy",
+   276→        },
+   277→        {
+   278→          kind: "text",
+   279→          text: "Beginners often hear the words *Python*, *CPython*, and *interpreter* used loosely. Here is the clean model. The **Python language** is the set of rules: what `print` means, what indentation does. The **CPython interpreter** is the engine that actually reads and runs those rules — the default one you download from python.org. Maps help: the language is the rules of the road; CPython is the car. (Other engines exist, like PyPy or MicroPython, but you start with CPython — everyone does.)",
+   280→        },
+   281→        {
+   282→          kind: "visual",
+   283→          title: "Your setup, mapped",
+   284→          ascii: `   PYTHON LANGUAGE (the rules)
+   285→        |
+   286→        |  implemented by
+   287→        v
+   288→   CPYTHON INTERPRETER (the engine you download)
+   289→        |
+   290→        |  runs
+   291→        v
+   292→   YOUR FILES ending in .py  ----->  real results
+   293→   (your_program.py)
+   294→`,
+   295→          caption: "You write files in the language; CPython executes them. One language, one default engine.",
+   296→        },
+   297→        {
+   298→          kind: "heading",
+   299→          text: "Who runs Python in the real world",
+   300→        },
+   301→        {
+   302→          kind: "table",
+   303→          title: "Python in production",
+   304→          headers: ["Organization", "What Python does there"],
+   305→          rows: [
+   306→            ["Instagram", "Serves hundreds of millions of users on a codebase that is overwhelmingly Python (Django)"],
+   307→            ["Netflix", "Powers recommendation algorithms, data pipelines, and infrastructure automation"],
+   308→            ["NASA / JPL", "Mission analysis and scientific computing for spacecraft projects"],
+   309→            ["Spotify", "Data analysis and backend services behind music recommendations"],
+   310→            ["OpenAI and the AI industry", "The dominant language of machine learning — the models behind modern AI are trained with Python tooling"],
+   311→          ],
+   312→          caption:
+   313→            "One language spans web apps, science, and AI — which is why learning it opens so many doors.",
+   314→        },
+   315→        {
+   316→          kind: "text",
+   317→          text: "Python is consistently among the top languages in the TIOBE and Stack Overflow surveys, and it is the *de facto* standard language of data science and machine learning. If your goal is working with data, Python is not just a good choice — it is the center of gravity of the entire field.",
+   318→        },
+   319→        {
+   320→          kind: "tryIt",
+   321→          title: "Try the language's own philosophy",
+   322→          task: "Run this tiny program. It prints Python's design principles — the famous Zen of Python.",
+   323→          code: `import this
+   324→`,
+   325→          hint: "It works in the browser playground too. Read a few lines — you already met two of them in this lesson.",
+   326→        },
+   327→      ],
+   328→      terms: [
+   329→        { term: "Python", definition: "A high-level programming language designed for readability, created by Guido van Rossum and first released in 1991." },
+   330→        { term: "CPython", definition: "The default, reference interpreter that executes Python code; what you download from python.org." },
+   331→        { term: "Syntax", definition: "The grammar rules of a language: which words and symbols are allowed, and how they combine." },
+   332→        { term: "High-level language", definition: "A language written for human readability, far from the machine's raw numbers. Python is high-level; assembly is low-level." },
+   333→        { term: "Zen of Python", definition: "Python's written design philosophy (import this), whose best-known line is 'Readability counts.'" },
+   334→      ],
+   335→      mistakes: [
+   336→        {
+   337→          mistake: "Thinking 'Python' and 'CPython' are two different languages.",
+   338→          why: "One is the language (the rules), the other is its default engine (the interpreter). Files run the same either way.",
+   339→          fix: "Say 'Python' for the language and 'CPython' when you specifically mean the interpreter you downloaded.",
+   340→        },
+   341→        {
+   342→          mistake: "Assuming a readable language must be a weak or slow one.",
+   343→          why: "Readability is a design choice about syntax, not a limit on capability — Instagram serves enormous traffic through Python.",
+   344→          fix: "Judge by results: Python runs at massive scale in industry, and its speed is rarely the bottleneck for data work.",
+   345→        },
+   346→      ],
+   347→      takeaways: [
+   348→        "Python is a language created by Guido van Rossum (1991), named after Monty Python, obsessed with readability.",
+   349→        "CPython is the default engine that runs Python code — language is rules, engine is the car.",
+   350→        "Instagram, Netflix, NASA, Spotify and the whole AI industry run serious Python in production.",
+   351→        "Readable syntax is not a toy feature: it is why you will learn faster and make fewer mistakes.",
+   352→      ],
+   353→      quiz: [
+   354→        {
+   355→          id: "a-02-q1",
+   356→          prompt: "Python was named after…",
+   357→          options: [
+   358→            { text: "The python snake, for wrapping around problems", correct: false, feedback: "Tempting, but no — the name predates any snake branding." },
+   359→            { text: "Monty Python's Flying Circus, the comedy group", correct: true, feedback: "Correct — Guido van Rossum was reading Monty Python scripts at the time. The language keeps the playfulness." },
+   360→            { text: "An acronym for 'PYramid THrOugh Interpreter Notation'", correct: false, feedback: "A convincing-sounding fake — Python is not an acronym at all." },
+   361→          ],
+   362→          explanation: "The playful name fits the language's character: humane, readable, a little funny.",
+   363→        },
+   364→        {
+   365→          id: "a-02-q2",
+   366→          prompt: "What is the difference between Python and CPython?",
+   367→          options: [
+   368→            { text: "CPython is a faster, separate language derived from Python", correct: false, feedback: "No — CPython runs the same Python language; it is not a different dialect." },
+   369→            { text: "Python is the language rules; CPython is the default interpreter (engine) that executes them", correct: true, feedback: "Exactly: rules vs engine, like the rules of the road vs the car you drive." },
+   370→            { text: "Nothing — they are exact synonyms in every context", correct: false, feedback: "Close enough in daily speech, but there is a real distinction worth knowing." },
+   371→          ],
+   372→          explanation: "Language = the rules. CPython = the engine. You write the first and download the second.",
+   373→        },
+   374→        {
+   375→          id: "a-02-q3",
+   376→          prompt: "Which design goal guided Python's creator most?",
+   377→          options: [
+   378→            { text: "Maximum execution speed on 1990s hardware", correct: false, feedback: "That was the goal of languages like C. Python optimizes differently." },
+   379→            { text: "Readability and simplicity for the humans reading the code", correct: true, feedback: "Right — 'Readability counts' is a line from the Zen of Python, the language's written philosophy." },
+   380→            { text: "Being as similar to English grammar as possible", correct: false, feedback: "Python reads *almost* like English, but that was a consequence of simplicity, not the target itself." },
+   381→          ],
+   382→          explanation: "Python trades a little machine speed for a lot of human clarity — a trade that pays off when you are learning.",
+   383→        },
+   384→      ],
+   385→    },
+   386→
+   387→    // ------------------------------------------------------------- a-03
+   388→    {
+   389→      slug: "a-03",
+   390→      title: "Why Python Is Useful",
+   391→      minutes: 12,
+   392→      summary:
+   393→        "What Python is genuinely best at, where it is the industry default, what it is bad at, and which careers it opens — so you know where this skill can take you.",
+   394→      kind: "concept",
+   395→      objectives: [
+   396→        "Name the five domains where Python dominates",
+   397→        "Explain the two properties that make Python productive for data work",
+   398→        "Describe one honest limitation of Python",
+   399→        "Match three real job titles to the Python work they actually do",
+   400→      ],
+   401→      why: "Motivation is fuel, and vague motivation runs out fast. Knowing specifically that data analysts, AI engineers, and automation specialists use Python daily — and what they build with it — turns 'I should learn to code' into 'I am learning the exact tool my next job uses.' Just as important: knowing Python's weak spots now prevents disappointment later and teaches you to choose tools honestly.",
+   402→      blocks: [
+   403→        {
+   404→          kind: "text",
+   405→          text: "Languages are tools, and tools have personalities. Python's personality is the **generalist**: good enough at almost everything, and the outright best choice in a few fields that happen to be growing fast. Here is the honest map.",
+   406→        },
+   407→        {
+   408→          kind: "heading",
+   409→          text: "Where Python is the industry default",
+   410→        },
+   411→        {
+   412→          kind: "table",
+   413→          title: "Python's home turf",
+   414→          headers: ["Field", "What people build", "The tools you will meet later"],
+   415→          rows: [
+   416→            ["Data analysis", "Cleaning data, finding patterns, building reports", "pandas, Jupyter"],
+   417→            ["Machine learning / AI", "Training models, from spam filters to chatbots", "scikit-learn, PyTorch"],
+   418→            ["Automation & scripting", "Renaming 5,000 files, scraping a website, emailing a daily report", "just Python + the standard library"],
+   419→            ["Web backends", "The server side of websites and APIs", "Django, FastAPI"],
+   420→            ["Scientific computing", "Simulations, statistics, research pipelines", "NumPy, SciPy"],
+   421→          ],
+   422→          caption: "Five fields, one language. Switching between them costs you almost nothing.",
+   423→        },
+   424→        {
+   425→          kind: "heading",
+   426→          text: "The two properties behind it all",
+   427→        },
+   428→        {
+   429→          kind: "text",
+   430→          text: "Why did Python win these fields? Two reasons, and they compound each other:",
+   431→        },
+   432→        {
+   433→          kind: "steps",
+   434→          items: [
+   435→            "**Low ceremony.** Python gets out of your way. Three lines can read a file and print a result, where other languages need twenty. When your job is *exploring* data — trying ten ideas an hour — nothing matters more than ideas-per-minute.",
+   436→            "**A huge ecosystem.** Over half a million free, community-built packages exist on PyPI (the Python Package Index). Need to read an Excel sheet? A package. Train a neural network? A package. Chances are, the hard part is already solved.",
+   437→          ],
+   438→        },
+   439→        {
+   440→          kind: "callout",
+   441→          tone: "tip",
+   442→          title: "How packages change your job",
+   443→          text: "Without packages, reading an Excel file is a week of work. With `pandas` (one of those packages), it is one line: `pd.read_excel('sales.xlsx')`. Later parts of this course teach you the language; the ecosystem multiplies what each line is worth.",
+   444→        },
+   445→        {
+   446→          kind: "heading",
+   447→          text: "An honest look at the weak spots",
+   448→        },
+   449→        {
+   450→          kind: "text",
+   451→          text: "Trustworthy teachers show you the limits, not just the highlights. Python's main trade-off: **raw speed**. Because it is interpreted and dynamically typed, pure Python runs slower than compiled languages like C++ or Rust — often 10 to 100 times slower for tight number-crunching loops. It also consumes more memory.",
+   452→        },
+   453→        {
+   454→          kind: "text",
+   455→          text: "So why does speed rarely matter in practice? Because the heavy lifting in data work is done by packages like NumPy and pandas — which are themselves written in C and Fortran under the hood. Python acts as the friendly steering wheel on a fast engine. When raw speed truly matters (a game engine, an operating system), engineers choose other languages. You will learn to make that call honestly too.",
+   456→        },
+   457→        {
+   458→          kind: "visual",
+   459→          title: "Python as the friendly steering wheel",
+   460→          ascii: `     YOUR PYTHON CODE          C / C++ / FORTRAN ENGINES
+   461→  +-------------------+     +---------------------------+
+   462→  |  df.mean()        |---->|  fast math, implemented  |
+   463→  |  readable, 1 line |     |  in compiled languages   |
+   464→  +-------------------+     +---------------------------+
+   465→        |                            |
+   466→        v                            v
+   467→   you think and type            millions of numbers
+   468→   quickly                       crunched at full speed
+   469→`,
+   470→          caption: "You write readable Python; the libraries do the heavy math in fast compiled code. Best of both worlds.",
+   471→        },
+   472→        {
+   473→          kind: "heading",
+   474→          text: "Where this skill can take you",
+   475→        },
+   476→        {
+   477→          kind: "table",
+   478→          title: "Jobs and their daily Python",
+   479→          headers: ["Job title", "What they actually do with Python"],
+   480→          rows: [
+   481→            ["Data Analyst", "Pulls data, cleans it, answers business questions, builds dashboards"],
+   482→            ["Data Scientist", "Everything an analyst does, plus statistics and machine learning models"],
+   483→            ["Machine Learning / AI Engineer", "Builds, trains, and deploys the models behind modern AI products"],
+   484→            ["Backend Developer", "Builds the server logic and APIs behind websites and apps"],
+   485→            ["Automation / DevOps Engineer", "Writes scripts that eliminate repetitive work and manage infrastructure"],
+   486→          ],
+   487→          caption: "This course's Part J gives you a real taste of the data path — the most Python-centric career of all.",
+   488→        },
+   489→        {
+   490→          kind: "code",
+   491→          title: "A one-line taste of professional Python",
+   492→          code: `salaries = [52000, 63500, 71000, 58000, 90500, 66000]
+   493→print("Highest:", max(salaries))
+   494→print("Average:", sum(salaries) // len(salaries))
+   495→`,
+   496→          output: `Highest: 90500
+   497→Average: 66833`,
+   498→          outputNote: "Real output — computed by running this exact code.",
+   499→          explain: [
+   500→            "Line 1 stores a list of numbers — you will master lists in Part E.",
+   501→            "Line 2 asks Python for the maximum — no loop written by you, the work is built in.",
+   502→            "Line 3 computes an average using three built-in tools: sum, integer division (//), and len. One readable line does a job that would take a paragraph elsewhere.",
+   503→            "This is the productivity promise of Python, witnessed: more done per line you type.",
+   504→          ],
+   505→        },
+   506→        {
+   507→          kind: "tryIt",
+   508→          title: "Try it — interrogate the data yourself",
+   509→          task: "Add a new salary to the list, then re-run. Watch both numbers change. Try changing // to / and see what happens to the average.",
+   510→          code: `salaries = [52000, 63500, 71000, 58000, 90500, 66000]
+   511→print("Highest:", max(salaries))
+   512→print("Average:", sum(salaries) // len(salaries))
+   513→`,
+   514→          hint: "Add a number like 120000 inside the square brackets, separated by a comma. With / instead of //, the average becomes a decimal — you will learn why in Part B.",
+   515→        },
+   516→      ],
+   517→      terms: [
+   518→        { term: "Package (library)", definition: "A bundle of reusable code someone else wrote and shared. Over half a million are installable from PyPI." },
+   519→        { term: "PyPI", definition: "The Python Package Index — the public warehouse where the community publishes packages." },
+   520→        { term: "Script", definition: "A small, single-purpose program, often written to automate a repetitive task." },
+   521→        { term: "API", definition: "Application Programming Interface — a way for programs (and programmers) to request data or actions from another system." },
+   522→        { term: "Dynamically typed", definition: "Python checks types while the program runs, not before — flexible, with speed as the trade-off." },
+   523→      ],
+   524→      mistakes: [
+   525→        {
+   526→          mistake: "Choosing Python for every problem forever.",
+   527→          why: "Tools have personalities: for a real-time game engine or an operating system kernel, compiled languages beat Python.",
+   528→          fix: "Use Python where humans-per-hour matters most (data, automation, AI); reach for Rust/C++ when raw machine speed is the requirement.",
+   529→        },
+   530→        {
+   531→          mistake: "Worrying about 'Python is slow' before writing any Python.",
+   532→          why: "For data work, the slow-looking loops usually live inside C-powered libraries like pandas, not in your code.",
+   533→          fix: "Write clear code first; optimize later, only if measurements ever say you need to (Part I covers measuring).",
+   534→        },
+   535→      ],
+   536→      takeaways: [
+   537→        "Python is the industry default in data analysis, AI, automation, web backends, and scientific computing.",
+   538→        "Two compounding strengths: low ceremony (fast ideas-per-hour) and a giant ecosystem of free packages.",
+   539→        "Its honest weakness is raw speed — usually irrelevant because the heavy math runs in compiled libraries underneath.",
+   540→        "Analyst, data scientist, ML engineer, backend developer, automation engineer: five careers, one language.",
+   541→      ],
+   542→      quiz: [
+   543→        {
+   544→          id: "a-03-q1",
+   545→          prompt: "Which of these is Python's most honest weakness?",
+   546→          options: [
+   547→            { text: "It cannot do mathematics", correct: false, feedback: "Quite the opposite — math and statistics are its home turf." },
+   548→            { text: "Raw execution speed compared with compiled languages like C++", correct: true, feedback: "Correct — interpreted and dynamic has a cost. It is usually hidden by fast C libraries under the hood." },
+   549→            { text: "Too few libraries to do real work", correct: false, feedback: "Python's ecosystem is one of its greatest strengths — hundreds of thousands of packages." },
+   550→          ],
+   551→          explanation: "Know the trade-off and you can reason about tools like an engineer, not a fan.",
+   552→        },
+   553→        {
+   554→          id: "a-03-q2",
+   555→          prompt: "Why does Python's slowness rarely matter for data analysis?",
+   556→          options: [
+   557→            { text: "Data analysis never needs speed", correct: false, feedback: "It often does — that is exactly why the fast engines exist." },
+   558→            { text: "The heavy number-crunching happens in libraries like NumPy, written in fast compiled languages", correct: true, feedback: "Right — Python is the readable steering wheel on a compiled engine." },
+   559→            { text: "Analysts always rewrite their Python in C before running it", correct: false, feedback: "Almost nobody does that — the libraries already did it for you." },
+   560→          ],
+   561→          explanation: "You get human-friendly code on top of machine-speed math. That division of labor is the whole trick.",
+   562→        },
+   563→        {
+   564→          id: "a-03-q3",
+   565→          prompt: "Which job title pairs MOST directly with 'cleaning data and answering business questions with Python'?",
+   566→          options: [
+   567→            { text: "Data Analyst", correct: true, feedback: "Exactly — that is the analyst job description, nearly word for word." },
+   568→            { text: "Game engine developer", correct: false, feedback: "That career leans on C++ and raw performance — Python's weak spot." },
+   569→            { text: "Mobile app designer", correct: false, feedback: "Design and mobile apps use different toolsets entirely (Swift, Kotlin, design tools)." },
+   570→          ],
+   571→          explanation: "Matching skills to real job titles turns learning into a career plan.",
+   572→        },
+   573→      ],
+   574→    },
+   575→
+   576→    // ------------------------------------------------------------- a-04
+   577→    {
+   578→      slug: "a-04",
+   579→      title: "Installing Python",
+   580→      minutes: 15,
+   581→      summary:
+   582→        "Download and install the right Python for your system, prove it works, and learn the version rules that stop beginner confusion before it starts.",
+   583→      kind: "setup",
+   584→      objectives: [
+   585→        "Install the latest Python 3 for your operating system",
+   586→        "Verify the installation from a terminal with a single command",
+   587→        "Explain what Python 3 vs 'Python 2' means and why it matters",
+   588→        "Diagnose the two most common install problems",
+   589→      ],
+   590→      why: "A broken or half-finished install is the number-one reason beginners quit on day one — the error is always some flavor of 'command not found'. Fifteen careful minutes here buys you a smooth ride for the entire course. You will learn to verify the install from a terminal, which also gives you your first taste of the command line that professional developers live in.",
+   591→      blocks: [
+   592→        {
+   593→          kind: "text",
+   594→          text: "You need two things on your machine: **Python 3 itself** and (in the next lesson) **VS Code**, the editor. This lesson handles the first. The whole process is three steps: download, install, verify. The verification step is where beginners get burned, so we will do it slowly and carefully.",
+   595→        },
+   596→        {
+   597→          kind: "heading",
+   598→          text: "One rule before you start: Python 3, always",
+   599→        },
+   600→        {
+   601→          kind: "text",
+   602→          text: "You may hear about 'Python 2'. It reached its official end of life on January 1, 2020, and no new project should use it. All learning material from here on assumes **Python 3** (any version 3.10 or newer works perfectly for this course). When a tutorial says just 'Python', it means Python 3. If you ever see a `print \"hello\"` without parentheses, that is Python 2 syntax — close the tab.",
+   603→        },
+   604→        {
+   605→          kind: "heading",
+   606→          text: "Step 1 — Download",
+   607→        },
+   608→        {
+   609→          kind: "steps",
+   610→          items: [
+   611→            "**Windows** — go to python.org/downloads, click the big yellow button (it offers the latest Python 3), and save the installer.",
+   612→            "**macOS** — the same python.org/downloads button offers the macOS installer. (macOS also ships an old system Python; you will install a fresh, current one and use that.)",
+   613→            "**Linux** — most distributions already include Python 3. You will verify it in Step 3 and only install if it is missing.",
+   614→          ],
+   615→        },
+   616→        {
+   617→          kind: "heading",
+   618→          text: "Step 2 — Install",
+   619→        },
+   620→        {
+   621→          kind: "callout",
+   622→          tone: "warning",
+   623→          title: "Windows users: the one checkbox that matters",
+   624→          text: "On the very first installer screen, check **'Add python.exe to PATH'** at the bottom before clicking Install. This single checkbox is what makes the `python` command findable everywhere. Skipping it is the most common cause of 'python is not recognized' errors.",
+   625→        },
+   626→        {
+   627→          kind: "text",
+   628→          text: "On macOS, run the downloaded .pkg installer and click through; the defaults are correct. On Linux, if verification (Step 3) shows no Python, install it with your distribution's package manager, for example `sudo apt install python3` on Ubuntu.",
+   629→        },
+   630→        {
+   631→          kind: "heading",
+   632→          text: "Step 3 — Verify (the step everyone skips)",
+   633→        },
+   634→        {
+   635→          kind: "text",
+   636→          text: "Now you prove the install worked. Open your **terminal** — the text window where you type commands to the system:",
+   637→        },
+   638→        {
+   639→          kind: "table",
+   640→          title: "Opening a terminal",
+   641→          headers: ["System", "How to open it"],
+   642→          rows: [
+   643→            ["Windows", "Press the Windows key, type 'Command Prompt' (or 'PowerShell'), press Enter"],
+   644→            ["macOS", "Press Cmd+Space, type 'Terminal', press Enter"],
+   645→            ["Linux", "Press Ctrl+Alt+T (most distributions)"],
+   646→          ],
+   647→        },
+   648→        {
+   649→          kind: "text",
+   650→          text: "A dark or light window appears with a blinking cursor. This is the terminal — it waits for a command, you press Enter, it answers. Type the verification command for your system and press Enter:",
+   651→        },
+   652→        {
+   653→          kind: "code",
+   654→          title: "Verify Python — Windows",
+   655→          lang: "bash",
+   656→          code: `python --version`,
+   657→          output: `Python 3.12.7`,
+   658→          outputNote:
+   659→            "Your version may be newer (3.13, 3.14...) — any 3.10 or higher is perfect for this course. What matters is that a version appears at all.",
+   660→        },
+   661→        {
+   662→          kind: "code",
+   663→          title: "Verify Python — macOS / Linux",
+   664→          lang: "bash",
+   665→          code: `python3 --version`,
+   666→          output: `Python 3.12.6`,
+   667→          outputNote:
+   668→            "On macOS and Linux the command is python3 by design — the bare name python is often reserved or missing entirely. The 3 is not optional.",
+   669→        },
+   670→        {
+   671→          kind: "text",
+   672→          text: "A line like `Python 3.12.x` means **success**: the engine is installed and findable. You have run your first terminal command — that skill alone will pay off for the rest of your career.",
+   673→        },
+   674→        {
+   675→          kind: "heading",
+   676→          text: "When something goes wrong",
+   677→        },
+   678→        {
+   679→          kind: "table",
+   680→          title: "The two classic failures",
+   681→          headers: ["What you see", "What it means", "The fix"],
+   682→          rows: [
+   683→            ["'python' is not recognized as an internal or external command (Windows)", "The installer's PATH option was skipped, so Windows cannot find Python", "Re-run the installer, choose Modify, and enable 'Add python.exe to PATH' — or reinstall with the checkbox ticked"],
+   684→            ["command not found: python3 (macOS/Linux)", "No Python 3 on PATH, or a typo in the command", "Install via python.org (macOS) or your package manager (Linux); retype slowly — python3, all lowercase"],
+   685→          ],
+   686→          caption: "Every professional has hit both of these. Reading an error calmly is the real skill.",
+   687→        },
+   688→        {
+   689→          kind: "callout",
+   690→          tone: "info",
+   691→          title: "About the browser playground",
+   692→          text: "This course embeds a real Python playground in every lesson, so nothing blocks you from practicing. But install Python locally anyway: the muscle memory of running programs on your own machine is part of what you are learning.",
+   693→        },
+   694→        {
+   695→          kind: "tryIt",
+   696→          title: "Practice the verification habit",
+   697→          task: "In the browser playground, print the version information Python knows about itself — the same idea as python --version, but from inside the language.",
+   698→          code: `import sys
+   699→print(sys.version_info.major, sys.version_info.minor)
+   700→`,
+   701→          hint: "This prints two numbers like 3 12 — the major and minor version. On your own machine, the terminal command python --version does the same job from outside the language.",
+   702→        },
+   703→      ],
+   704→      terms: [
+   705→        { term: "Terminal", definition: "The text window where you type commands directly to your operating system (Command Prompt, PowerShell, or the macOS/Linux shell)." },
+   706→        { term: "PATH", definition: "The operating system's list of folders it searches when you type a command name. 'Not on PATH' means 'the system cannot find that program'." },
+   707→        { term: "Python 3", definition: "The modern, supported generation of Python (3.0 arrived in 2008). Python 2 died in 2020; all new code is Python 3." },
+   708→        { term: "Version", definition: "The numbered release of a program, written major.minor.patch — 3.12.7 means Python 3, twelfth minor release, seventh patch." },
+   709→      ],
+   710→      mistakes: [
+   711→        {
+   712→          mistake: "Skipping the 'Add to PATH' checkbox on Windows, then hitting 'python is not recognized'.",
+   713→          why: "Without PATH, Windows knows Python exists but cannot find it when you type its name.",
+   714→          fix: "Re-run the installer, choose Modify, tick 'Add python.exe to PATH'. Restart the terminal afterwards — it only re-reads PATH when reopened.",
+   715→        },
+   716→        {
+   717→          mistake: "Typing Python with a capital P or adding spaces (pyhton, py thon).",
+   718→          why: "Commands are case-sensitive and taken literally; the terminal does not guess.",
+   719→          fix: "Type python or python3, all lowercase, exactly. Slow and correct beats fast and broken.",
+   720→        },
+   721→        {
+   722→          mistake: "Following a Python 2 tutorial because it was the first search result.",
+   723→          why: "Python 2 syntax (print without parentheses) fails on Python 3 and teaches you dead habits.",
+   724→          fix: "Check the tutorial's date and version. Everything in this course is Python 3 only.",
+   725→        },
+   726→      ],
+   727→      takeaways: [
+   728→        "Install Python 3 (3.10 or newer) from python.org/downloads — Python 2 has been dead since 2020.",
+   729→        "Windows: tick 'Add python.exe to PATH' on the first installer screen. This prevents the classic 'not recognized' error.",
+   730→        "Verify from the terminal: python --version (Windows) or python3 --version (macOS/Linux).",
+   731→        "'Command not found' means a PATH problem, not a broken computer — rerun the installer and reopen the terminal.",
+   732→      ],
+   733→      quiz: [
+   734→        {
+   735→          id: "a-04-q1",
+   736→          prompt: "Which Python should you install in 2026?",
+   737→          options: [
+   738→            { text: "Python 2.7, because most tutorials use it", correct: false, feedback: "Python 2 died in January 2020. Any tutorial using it is abandoned." },
+   739→            { text: "Python 3 (3.10 or newer)", correct: true, feedback: "Correct — Python 3 is the only supported generation, and 3.10+ covers everything in this course." },
+   740→            { text: "The newest Python 4 beta", correct: false, feedback: "There is no Python 4. After 3.9 comes 3.10, then 3.11... the '3' stays." },
+   741→          ],
+   742→          explanation: "Python 3 with a recent minor version is the only right answer today.",
+   743→        },
+   744→        {
+   745→          id: "a-04-q2",
+   746→          prompt: "On Windows you type python --version and see 'python' is not recognized...'. What is the actual problem?",
+   747→          options: [
+   748→            { text: "Your computer is too old for Python", correct: false, feedback: "Python runs on decade-old hardware without trouble." },
+   749→            { text: "Python is installed but not on PATH, so Windows cannot find it", correct: true, feedback: "Exactly — rerun the installer, Modify, tick 'Add python.exe to PATH', reopen the terminal." },
+   750→            { text: "You must buy a Python license for terminal use", correct: false, feedback: "Python is free and open source — no license, no cost, ever." },
+   751→          ],
+   752→          explanation: "'Not recognized' is a PATH problem, not a Python problem. One checkbox fixes it.",
+   753→        },
+   754→        {
+   755→          id: "a-04-q3",
+   756→          prompt: "Why does this course use python3 as the command on macOS and Linux?",
+   757→          options: [
+   758→            { text: "Because python3 is a different, better language", correct: false, feedback: "Same language, same engine — only the command name differs." },
+   759→            { text: "Historical convention: bare 'python' can point to nothing or to the old system Python, so the explicit name is safer", correct: true, feedback: "Right — the explicit python3 name always means the modern one." },
+   760→            { text: "It is a typo that became standard", correct: false, feedback: "It is deliberate design, not an accident." },
+   761→          ],
+   762→          explanation: "Explicit python3 avoids ambiguity on systems where 'python' is missing or ancient.",
+   763→        },
+   764→      ],
+   765→    },
+   766→
+   767→    // ------------------------------------------------------------- a-05
+   768→    {
+   769→      slug: "a-05",
+   770→      title: "Setting Up VS Code",
+   771→      minutes: 15,
+   772→      summary:
+   773→        "Install the world's most popular code editor, add the Python extension, learn the three parts of its interface, and run a file from inside it.",
+   774→      kind: "setup",
+   775→      objectives: [
+   776→        "Install VS Code and its Python extension",
+   777→        "Identify the editor, file explorer, and terminal panels",
+   778→        "Open a folder as a workspace and create a .py file",
+   779→        "Run a Python file inside VS Code with one click",
+   780→      ],
+   781→      why: "You could write Python in Notepad, but professionals do not — for good reason. A real editor highlights syntax so typos jump out, autocompletes so you type less, and runs your file without switching windows. Setting up VS Code now means every future lesson flows through one professional tool, and the habits you build (files in folders, run from the editor) are exactly the habits employers expect.",
+   782→      blocks: [
+   783→        {
+   784→          kind: "text",
+   785→          text: "**VS Code** (Visual Studio Code) is a free, open-source editor from Microsoft and the most popular development tool in the world. An *editor* is where you write code; it is not Python itself — think of it as a word processor built for code instead of documents.",
+   786→        },
+   787→        {
+   788→          kind: "heading",
+   789→          text: "Why not just any text editor?",
+   790→        },
+   791→        {
+   792→          kind: "table",
+   793→          title: "What a code editor adds",
+   794→          headers: ["Feature", "What it does for you"],
+   795→          rows: [
+   796→            ["Syntax highlighting", "Colors code by meaning — strings one color, keywords another — so typos and missing quotes visually jump out"],
+   797→            ["Autocomplete", "Suggests names as you type; fewer typos, faster learning of what exists"],
+   798→            ["Integrated terminal", "The terminal from last lesson, docked inside the editor — no window switching"],
+   799→            ["Run button", "Runs your file in one click and shows the output right below your code"],
+   800→            ["Error underlines", "Flags mistakes before you even run the code"],
+   801→          ],
+   802→          caption: "Every one of these catches beginner mistakes early. That is the whole point.",
+   803→        },
+   804→        {
+   805→          kind: "heading",
+   806→          text: "Install in three steps",
+   807→        },
+   808→        {
+   809→          kind: "steps",
+   810→          items: [
+   811→            "**Download** — visit code.visualstudio.com and download the installer for your system (Windows, macOS, or Linux).",
+   812→            "**Install** — run it. Accept the defaults; on Windows also leave 'Add to PATH' options ticked. On macOS, drag VS Code into Applications.",
+   813→            "**Add the Python extension** — open VS Code, click the Extensions icon in the left bar (four squares, one flying away), search 'Python', and install the one from Microsoft (tens of millions of installs). This extension is what teaches VS Code to speak Python: highlighting, autocomplete, running, debugging.",
+   814→          ],
+   815→        },
+   816→        {
+   817→          kind: "visual",
+   818→          title: "The VS Code window — three parts to know",
+   819→          ascii: `+-------------------------------------------------------------+
+   820→| ACTIVITY BAR |  EXPLORER (your files)  |   EDITOR (your code) |
+   821→|  (left rail) |  +------------------+  |  +-----------------+ |
+   822→|              |  | pycourse/        |  |  | hello.py        | |
+   823→|  [files]     |  |   hello.py       |  |  |                 | |
+   824→|  [search]    |  |   ...            |  |  | print("Hi")     | |
+   825→|  [run]       |  +------------------+  |  |                 | |
+   826→|  [exts]      |                        |  +-----------------+ |
+   827→+-------------------------------------------------------------+
+   828→|  TERMINAL (type commands, see output)                       |
+   829→|  $ python hello.py                                          |
+   830→|  Hi                                                         |
+   831→+-------------------------------------------------------------+
+   832→`,
+   833→          caption:
+   834→            "Left: files. Middle: your code. Bottom: the terminal where programs run. That is 90% of the interface.",
+   835→        },
+   836→        {
+   837→          kind: "heading",
+   838→          text: "Your first workspace",
+   839→        },
+   840→        {
+   841→          kind: "text",
+   842→          text: "Programs live in files, and files live in folders. VS Code works best when you open one folder as your **workspace** — a home for everything belonging to one project:",
+   843→        },
+   844→        {
+   845→          kind: "steps",
+   846→          items: [
+   847→            "Create a folder somewhere sensible, named `pycourse` (no spaces in the name — spaces in paths cause endless beginner pain).",
+   848→            "In VS Code: File > Open Folder, choose `pycourse`. Trust the authors if asked (it is your own folder).",
+   849→            "In the Explorer panel, click New File, name it `hello.py`. The `.py` ending is what makes it a Python file.",
+   850→            "Type the line below, save (Ctrl+S / Cmd+S).",
+   851→          ],
+   852→        },
+   853→        {
+   854→          kind: "code",
+   855→          title: "hello.py — type exactly this",
+   856→          code: `print("Hello from my own computer!")
+   857→`,
+   858→          output: `Hello from my own computer!`,
+   859→          explain: [
+   860→            "One line, one job: print the text between the quotes.",
+   861→            "Saving with the .py extension + the Python extension installed means VS Code now offers to run it for you.",
+   862→          ],
+   863→        },
+   864→        {
+   865→          kind: "steps",
+   866→          title: "Run it — two ways, same result",
+   867→          items: [
+   868→            "**The Run button** — with hello.py open, click the play triangle in the top right. VS Code opens its terminal panel and runs the file.",
+   869→            "**The terminal** — click in the terminal panel (View > Terminal if hidden) and type the command yourself: `python hello.py` (Windows) or `python3 hello.py` (macOS/Linux). Press Enter.",
+   870→          ],
+   871→        },
+   872→        {
+   873→          kind: "text",
+   874→          text: "Either way, the output appears in the terminal panel at the bottom: the exact text you printed. Congratulations — this is the professional loop: **edit, save, run, read output**. You will repeat it thousands of times, and it never changes.",
+   875→        },
+   876→        {
+   877→          kind: "callout",
+   878→          tone: "tip",
+   879→          title: "Choose your interpreter (one-time)",
+   880→          text: "If VS Code ever asks to select a Python interpreter, pick the Python 3.12.x (or newer) you installed. This tells the extension which engine to use for running and checking your files.",
+   881→        },
+   882→        {
+   883→          kind: "tryIt",
+   884→          title: "Practice: print your details",
+   885→          task: "Three lines, three prints: your name, your city, and today's day of the week. Do it here first, then repeat the same file on your own machine — the double practice is deliberate.",
+   886→          code: `print("Hello from my own computer!")
+   887→print("My name is Future Coder")
+   888→print("I am learning Python in 2026")
+   889→`,
+   890→          hint: "Each print goes on its own line. Text needs quotes around it; press Run and read all three outputs.",
+   891→        },
+   892→      ],
+   893→      terms: [
+   894→        { term: "VS Code", definition: "Visual Studio Code — a free, open-source code editor from Microsoft; the most popular editor in the world." },
+   895→        { term: "Extension", definition: "A plugin that adds a capability to VS Code. The Microsoft Python extension teaches it to highlight, complete, run, and debug Python." },
+   896→        { term: "Workspace", definition: "A folder you open in VS Code as the home for one project's files." },
+   897→        { term: "Integrated terminal", definition: "A terminal docked inside VS Code, so you can run programs without switching windows." },
+   898→        { term: ".py file", definition: "A file whose name ends in .py — by convention, a file containing Python source code." },
+   899→      ],
+   900→      mistakes: [
+   901→        {
+   902→          mistake: "Naming files or folders with spaces, like 'my programs/hello world.py'.",
+   903→          why: "Spaces in paths break terminal commands and imports in confusing ways.",
+   904→          fix: "Use lowercase, no spaces: pycourse/hello.py. Underscores are the professional style: my_programs/.",
+   905→        },
+   906→        {
+   907→          mistake: "Naming a file python.py — or any name a library already uses.",
+   908→          why: "Python may import your file instead of the real library, producing deeply confusing errors.",
+   909→          fix: "Avoid library names (random.py, json.py...). Beginner-safe names: hello.py, first_program.py, practice_01.py.",
+   910→        },
+   911→        {
+   912→          mistake: "Forgetting to save before running.",
+   913→          why: "VS Code runs what is on disk; unsaved edits are invisible to it (it usually saves automatically — usually is not always).",
+   914→          fix: "Make Ctrl+S / Cmd+S a reflex after every small change. Cheap habit, zero lost work.",
+   915→        },
+   916→      ],
+   917→      takeaways: [
+   918→        "VS Code + the Microsoft Python extension is the professional default setup — free and available on every system.",
+   919→        "The interface is three zones: files (left), code (middle), terminal (bottom).",
+   920→        "Programs are files in folders: open a pycourse folder as your workspace and keep every exercise in it.",
+   921→        "The core loop of development: edit, save, run, read output — unchanged from beginner to senior engineer.",
+   922→      ],
+   923→      quiz: [
+   924→        {
+   925→          id: "a-05-q1",
+   926→          prompt: "What is the difference between VS Code and Python?",
+   927→          options: [
+   928→            { text: "VS Code is the editor where you write code; Python is the language (and interpreter) that runs it", correct: true, feedback: "Exactly — the word processor vs the language the document is written in." },
+   929→            { text: "They are competing programming languages", correct: false, feedback: "Only Python is a language; VS Code is a tool for writing many languages." },
+   930→            { text: "VS Code replaces the Python interpreter", correct: false, feedback: "No — VS Code calls your installed Python to run files. Install both." },
+   931→          ],
+   932→          explanation: "Editor and interpreter are different tools with different jobs; you need both.",
+   933→        },
+   934→        {
+   935→          id: "a-05-q2",
+   936→          prompt: "Why should project folders avoid spaces in their names?",
+   937→          options: [
+   938→            { text: "Old habit with no real effect today", correct: false, feedback: "It still bites: terminals and imports treat spaces as separators." },
+   939→            { text: "Spaces break terminal commands and module imports in confusing ways", correct: true, feedback: "Correct — lowercase-no-spaces (pycourse, my_scripts) is the pain-free convention." },
+   940→            { text: "VS Code cannot open folders with spaces", correct: false, feedback: "It can — but the trouble appears later, in terminals and imports." },
+   941→          ],
+   942→          explanation: "Spaces in paths are legal but cause real friction; professionals avoid them.",
+   943→        },
+   944→        {
+   945→          id: "a-05-q3",
+   946→          prompt: "You named your practice file random.py and now strange import errors appear. Why?",
+   947→          options: [
+   948→            { text: "Python files ending in .py cannot be named randomly", correct: false, feedback: "Any name works — unless it collides with a real library's name." },
+   949→            { text: "Your file shadows the real random library: imports of random find YOUR file instead", correct: true, feedback: "Exactly — this is called shadowing, and it produces baffling errors until you rename." },
+   950→            { text: "The Python extension does not support that name", correct: false, feedback: "The extension is indifferent; it is the import system that gets confused." },
+   951→          ],
+   952→          explanation: "Never name files after libraries you (might) import: random.py, json.py, turtle.py are all traps.",
+   953→        },
+   954→      ],
+   955→    },
+   956→
+   957→    // ------------------------------------------------------------- a-06
+   958→    {
+   959→      slug: "a-06",
+   960→      title: "The Python Interpreter",
+   961→      minutes: 15,
+   962→      summary:
+   963→        "Meet the REPL — Python's interactive mode — where you type one line and get one answer instantly. Learn why professionals use it as a pocket calculator, idea sandbox, and documentation reader.",
+   964→      kind: "coding",
+   965→      objectives: [
+   966→        "Start and exit the interactive interpreter (REPL)",
+   967→        "Use it as an instant calculator and one-line experiment lab",
+   968→        "Read the >>> prompt and continuation lines correctly",
+   969→        "Explain when to use the REPL and when to write a file",
+   970→      ],
+   971→      why: "The REPL is Python's superpower for learners: instant feedback with zero ceremony. Instead of writing a whole file to test one idea, you type one line and see the answer immediately. Professionals use it daily to check 'what does this function return?' or 'is 0.1 + 0.2 really 0.3?' (it is not — you will see). Mastering the REPL early turns every uncertain moment into a five-second experiment.",
+   972→      blocks: [
+   973→        {
+   974→          kind: "text",
+   975→          text: "Last lesson you ran a *file* through Python. There is a second mode, and it is even more immediate: the **interactive interpreter**, usually called the **REPL** (Read–Evaluate–Print–Loop). You type one line of Python; it reads it, evaluates it, prints the answer, and loops back for more — a conversation with Python itself.",
+   976→        },
+   977→        {
+   978→          kind: "heading",
+   979→          text: "Starting and stopping the REPL",
+   980→        },
+   981→        {
+   982→          kind: "steps",
+   983→          items: [
+   984→            "Open your terminal (or VS Code's terminal panel).",
+   985→            "Type `python` (Windows) or `python3` (macOS/Linux) with **no file name** and press Enter.",
+   986→            "You will see version lines, then the prompt: `>>>` — three angle brackets. That is Python waiting for you.",
+   987→            "To leave: type `exit()` and press Enter (or press Ctrl+D on macOS/Linux, Ctrl+Z then Enter on Windows).",
+   988→          ],
+   989→        },
+   990→        {
+   991→          kind: "code",
+   992→          title: "A real REPL session — the prompt in action",
+   993→          lang: "repl",
+   994→          code: `>>> 1984 + 8771
+   995→10755
+   996→>>> "py" + "thon"
+   997→'python'
+   998→>>> 10 ** 100
+   999→10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  1000→`,
+  1001→          outputNote:
+  1002→            "Each >>> line is what YOU type; the line under it is Python's immediate answer. No print() needed — the REPL shows the value automatically.",
+  1003→        },
+  1004→        {
+  1005→          kind: "text",
+  1006→          text: "Notice what makes the REPL special: **no print required**. Type any expression, press Enter, and its value appears. It is the fastest Q&A machine in programming.",
+  1007→        },
+  1008→        {
+  1009→          kind: "heading",
+  1010→          text: "The three questions the REPL answers best",
+  1011→        },
+  1012→        {
+  1013→          kind: "steps",
+  1014→          items: [
+  1015→            "**'What does this return?'** — type the expression, see the answer. No file, no saving, no ceremony.",
+  1016→            "**'Does this idea even work?'** — test one line before committing it to a program. If it fails, you learned in one second.",
+  1017→            "**'What can this thing do?'** — type a name, a dot, and press Tab (in most terminals) to list everything it offers; or call help() to read the manual without leaving the conversation.",
+  1018→          ],
+  1019→        },
+  1020→        {
+  1021→          kind: "code",
+  1022→          title: "help() — the manual, built in",
+  1023→          lang: "repl",
+  1024→          code: `>>> help(len)
+  1025→Help on built-in function len in module builtins:
+  1026→
+  1027→len(obj, /)
+  1028→    Return the number of items in a container.`,
+  1029→          outputNote:
+  1030→            "The real, complete help text for len — its entry is short. In a live REPL, longer entries fill the screen; press q to return to the >>> prompt. help() works on almost anything.",
+  1031→          explain: [
+  1032→            "You asked about len; Python printed its manual entry: what it takes, what it returns.",
+  1033→            "This is why professionals rarely memorize function lists — the manual is one command away, inside the language itself.",
+  1034→          ],
+  1035→        },
+  1036→        {
+  1037→          kind: "heading",
+  1038→          text: "The famous floating-point surprise",
+  1039→        },
+  1040→        {
+  1041→          kind: "text",
+  1042→          text: "Here is a REPL experiment that shocks every beginner — and teaches a deep truth. Computers store decimals in binary, and some decimal numbers do not translate cleanly. Ask the REPL:",
+  1043→        },
+  1044→        {
+  1045→          kind: "code",
+  1046→          title: "An honest surprise",
+  1047→          code: `print(0.1 + 0.2)
+  1048→print(0.1 + 0.2 == 0.3)
+  1049→`,
+  1050→          output: `0.30000000000000004
+  1051→False`,
+  1052→          explain: [
+  1053→            "0.1 + 0.2 really does produce 0.30000000000000004 in Python — this is not a bug, it is binary floating-point arithmetic (IEEE 754), the same behavior in almost every language.",
+  1054→            "The second line asks 'is this exactly 0.3?' — and the honest answer is False.",
+  1055→            "Lesson to bank now: never test floating-point numbers for exact equality. This bites real financial and scientific code; you will revisit it in Part B.",
+  1056→          ],
+  1057→        },
+  1058→        {
+  1059→          kind: "heading",
+  1060→          text: "REPL or file? A simple rule",
+  1061→        },
+  1062→        {
+  1063→          kind: "table",
+  1064→          title: "Choosing your mode",
+  1065→          headers: ["Situation", "Use", "Why"],
+  1066→          rows: [
+  1067→            ["Testing one idea or expression", "REPL", "Instant answer, nothing to save"],
+  1068→            ["Checking how a function behaves", "REPL", "Type the call, see the return"],
+  1069→            ["Anything you want to keep or run twice", "File", "Files persist and replay; REPL sessions vanish"],
+  1070→            ["A program of more than ~5 lines", "File", "Conversation is for questions; programs are for files"],
+  1071→          ],
+  1072→          caption: "Professionals keep both open at once: the file is the program, the REPL is the scratchpad.",
+  1073→        },
+  1074→        {
+  1075→          kind: "visual",
+  1076→          title: "The two modes, side by side",
+  1077→          ascii: `  FILE MODE                        REPL MODE
+  1078→  python hello.py                  python
+  1079→  +---------------------+          +---------------------+
+  1080→  | 1. write hello.py   |          | 1. type one line    |
+  1081→  | 2. save             |          | 2. press Enter      |
+  1082→  | 3. run whole file   |          | 3. read the answer  |
+  1083→  | 4. read all output  |          | 4. repeat forever   |
+  1084→  +---------------------+          +---------------------+
+  1085→   for programs                     for questions & tests
+  1086→   (kept on disk)                   (gone when closed)
+  1087→`,
+  1088→          caption: "Same engine, two doors. Programs go through files; questions go through the conversation.",
+  1089→        },
+  1090→        {
+  1091→          kind: "tryIt",
+  1092→          title: "Try the REPL spirit — one line, one answer",
+  1093→          task: "This playground behaves like a file run, but practice the REPL mindset: predict each answer BEFORE running. What is 7 * 6? What is 2 ** 8? What is 'ha' * 3? Then run and score yourself.",
+  1094→          code: `print(7 * 6)
+  1095→print(2 ** 8)
+  1096→print("ha" * 3)
+  1097→`,
+  1098→          hint: "** is Python's power operator (so 2 ** 8 is 2 to the 8th). Multiplying a string by a number repeats it. Predict first — prediction is where learning happens.",
+  1099→        },
+  1100→      ],
+  1101→      terms: [
+  1102→        { term: "REPL", definition: "Read–Evaluate–Print–Loop: the interactive Python conversation where each line you type is executed immediately and its value shown." },
+  1103→        { term: "Prompt (>>>)", definition: "The three-bracket symbol meaning 'the interpreter is waiting for your next line'." },
+  1104→        { term: "Expression", definition: "Any piece of code that produces a value — 2 + 2, 'py' + 'thon'. The REPL evaluates expressions and prints the result." },
+  1105→        { term: "help()", definition: "The built-in manual reader: call help(anything) to read its documentation without leaving Python." },
+  1106→        { term: "Floating-point", definition: "How computers store decimal numbers (binary, per the IEEE 754 standard) — fast, but with tiny precision surprises like 0.1 + 0.2 != 0.3." },
+  1107→      ],
+  1108→      mistakes: [
+  1109→        {
+  1110→          mistake: "Typing >>> yourself when copying a REPL example into a file.",
+  1111→          why: ">>> is the prompt Python *shows* you, not something you write. Typing it into a file is a syntax error.",
+  1112→          fix: "In files, write only what comes AFTER the >>>. In the actual REPL, the prompt is already there — just type your line.",
+  1113→        },
+  1114→        {
+  1115→          mistake: "Writing a whole program inside the REPL, line after line.",
+  1116→          why: "REPL sessions vanish when closed; long code is hard to edit line-by-line in a terminal.",
+  1117→          fix: "Use the REPL for questions and one-line tests. The moment code exceeds a few lines or you want to keep it, it belongs in a file.",
+  1118→        },
+  1119→        {
+  1120→          mistake: "Panicking at the ... continuation prompt (three dots).",
+  1121→          why: "It appears after an incomplete line (like the first line of a loop) and means 'finish the thought' — nothing is broken.",
+  1122→          fix: "Complete the statement, or press Enter on an empty continuation line to cancel and return to >>>.",
+  1123→        },
+  1124→      ],
+  1125→      takeaways: [
+  1126→        "The REPL is a conversation: type one line of Python, get the answer instantly — no print() needed.",
+  1127→        "Start it with python (or python3) and no file; leave with exit().",
+  1128→        "help(anything) reads the manual without leaving Python — professionals use it constantly.",
+  1129→        "Rule of thumb: questions go to the REPL, programs go to files. Keep both open.",
+  1130→        "0.1 + 0.2 == 0.3 is False — floating-point math has tiny precision surprises. Never test decimals for exact equality.",
+  1131→      ],
+  1132→      quiz: [
+  1133→        {
+  1134→          id: "a-06-q1",
+  1135→          prompt: "What do the three symbols >>> mean?",
+  1136→          options: [
+  1137→            { text: "Python is asking you to type three parameters", correct: false, feedback: "No parameter request — it is simpler than that." },
+  1138→            { text: "The REPL prompt: the interpreter has read and evaluated your last line and is waiting for the next one", correct: true, feedback: "Exactly — it is the conversation marker between you and Python." },
+  1139→            { text: "A syntax error indicator", correct: false, feedback: "Errors look very different (tracebacks, red text) — you will meet them properly in lesson a-09." },
+  1140→          ],
+  1141→          explanation: ">>> is just the 'your turn' signal in the conversation.",
+  1142→        },
+  1143→        {
+  1144→          id: "a-06-q2",
+  1145→          prompt: "Why does the REPL sometimes show a value without you calling print()?",
+  1146→          options: [
+  1147→            { text: "Because the P in REPL stands for Print — it automatically prints the value of any expression you type", correct: true, feedback: "That is the loop working as designed: Read, Evaluate, PRINT, loop." },
+  1148→            { text: "It is a bug in interactive mode", correct: false, feedback: "It is the defining feature, not a bug — and it does not happen in files." },
+  1149→            { text: "Because Python prints everything by default everywhere", correct: false, feedback: "In files nothing prints unless you call print() — the auto-print is REPL-only." },
+  1150→          ],
+  1151→          explanation: "REPL auto-prints expression values; files print only what you explicitly print.",
+  1152→        },
+  1153→        {
+  1154→          id: "a-06-q3",
+  1155→          prompt: "print(0.1 + 0.2 == 0.3) outputs False. The real reason is…",
+  1156→          options: [
+  1157→            { text: "Python made a rounding mistake it should have avoided", correct: false, feedback: "It is not a Python slip — it is the universal binary floating-point standard (IEEE 754) at work." },
+  1158→            { text: "Decimal fractions like 0.1 and 0.2 cannot be stored exactly in binary, so their sum lands microscopically off 0.3", correct: true, feedback: "Correct — the same effect exists in nearly every language; Python is just honest enough to show it." },
+  1159→            { text: "The == operator is broken for numbers", correct: false, feedback: "== works fine; the values themselves are the tiniest bit different from what you expect." },
+  1160→          ],
+  1161→          explanation: "Binary cannot represent 0.1 exactly — like 1/3 has no finite decimal form. Bank the habit: never compare floats for exact equality.",
+  1162→        },
+  1163→      ],
+  1164→    },
+  1165→
+  1166→    // ------------------------------------------------------------- a-07
+  1167→    {
+  1168→      slug: "a-07",
+  1169→      title: "Your First Python Program",
+  1170→      minutes: 15,
+  1171→      summary:
+  1172→        "Write a complete, meaningful first program — a personal introduction card — and meet comments, string concatenation, f-strings, and multi-line output along the way.",
+  1173→      kind: "coding",
+  1174→      objectives: [
+  1175→        "Write and run a multi-line Python program from scratch",
+  1176→        "Use print() with text, numbers, and multiple values",
+  1177→        "Explain what a comment is and write useful ones",
+  1178→        "Read a program line by line and predict its output",
+  1179→      ],
+  1180→      why: "'Hello, world!' alone teaches almost nothing — you print one line and learn zero skills. Your first program should be meaningful enough to feel like YOURS: an introduction card with your name, age, and dreams. By building it you meet five core tools at once: print(), strings, numbers, comments, and f-strings — the exact toolkit every later lesson stands on. Small enough to finish in fifteen minutes, real enough to show a friend.",
+  1181→      blocks: [
+  1182→        {
+  1183→          kind: "text",
+  1184→          text: "Tradition says your first program prints *Hello, world!*. You already did better than that in the playground. So let us write a program with actual content: **an introduction card** — the kind of thing you would hand someone at a meetup. Here is the finished program; by the end of this lesson you will understand every character in it:",
+  1185→        },
+  1186→        {
+  1187→          kind: "code",
+  1188→          title: "card.py — your first real program",
+  1189→          code: `# My very first Python program — an introduction card
+  1190→
+  1191→name = "Ada"
+  1192→age = 24
+  1193→dream_job = "data analyst"
+  1194→
+  1195→print("=== INTRODUCTION CARD ===")
+  1196→print("Name:", name)
+  1197→print("Age:", age)
+  1198→print("Dream job:", dream_job)
+  1199→print("Years until 30:", 30 - age)
+  1200→print("Ada" + " is learning " + "Python")
+  1201→print(f"{name} wants to become a {dream_job}")
+  1202→`,
+  1203→          output: `=== INTRODUCTION CARD ===
+  1204→Name: Ada
+  1205→Age: 24
+  1206→Dream job: data analyst
+  1207→Years until 30: 6
+  1208→Ada is learning Python
+  1209→Ada wants to become a data analyst`,
+  1210→          outputNote: "Real output of running card.py with Python 3.12 — every line below will be explained one by one.",
+  1211→        },
+  1212→        {
+  1213→          kind: "heading",
+  1214→          text: "Line by line — every character explained",
+  1215→        },
+  1216→        {
+  1217→          kind: "steps",
+  1218→          items: [
+  1219→            "**Line 1 — a comment.** Everything after a `#` is ignored by Python and exists only for humans. Use comments to explain *why*, not *what*.",
+  1220→            "**Lines 3–5 — variables.** `name = \"Ada\"` creates a box, labels it `name`, and puts the text Ada inside. Variables are how programs remember.",
+  1221→            "**Line 7 — plain print.** `print(\"=== INTRODUCTION CARD ===\")` prints the text between the quotes exactly.",
+  1222→            "**Lines 8–10 — print with commas.** `print(\"Name:\", name)` prints several values separated by spaces: the label, then the variable's contents.",
+  1223→            "**Line 11 — arithmetic inside print.** `30 - age` is computed first (Python does the math), then printed. The result: 6.",
+  1224→            "**Line 12 — string concatenation.** The `+` operator glues strings together into one. All parts must be text — you will see the error in a moment.",
+  1225→            "**Line 13 — an f-string.** `f\"...\"` lets you drop variables straight into text inside `{curly braces}` — the modern, readable way to build text.",
+  1226→          ],
+  1227→        },
+  1228→        {
+  1229→          kind: "heading",
+  1230→          text: "The three ways to put values on screen",
+  1231→        },
+  1232→        {
+  1233→          kind: "table",
+  1234→          title: "print() patterns compared",
+  1235→          headers: ["Pattern", "Example", "Result", "When to use"],
+  1236→          rows: [
+  1237→            ["Commas", `print("Age:", age)`, "Age: 24", "Quick display — automatic spaces between values"],
+  1238→            ["Concatenation (+)", `print("Age: " + str(age))`, "Age: 24", "Building one string; needs str() around numbers"],
+  1239→            ["f-string", `print(f"Age: {age}")`, "Age: 24", "The modern default — text and values, readable, any type"],
+  1240→          ],
+  1241→          caption:
+  1242→            "All three print the same thing here — but f-strings handle every type without conversion and read the best. You will use them constantly.",
+  1243→        },
+  1244→        {
+  1245→          kind: "code",
+  1246→          title: "Why concatenation bites — the classic error",
+  1247→          expectError: "TypeError: can only concatenate str (not \"int\") to str",
+  1248→          code: `age = 24
+  1249→print("Age: " + age)
+  1250→`,
+  1251→          explain: [
+  1252→            "Python refuses: you cannot glue text and a number together with +. It tells you exactly what happened — str means string (text), int means integer (whole number).",
+  1253→            "This is the most common error in all of beginner Python. The fix is one of two options below.",
+  1254→          ],
+  1255→        },
+  1256→        {
+  1257→          kind: "code",
+  1258→          title: "The two fixes",
+  1259→          code: `age = 24
+  1260→print("Age: " + str(age))      # fix 1: convert the number to text
+  1261→print(f"Age: {age}")           # fix 2: the f-string (preferred)
+  1262→`,
+  1263→          output: `Age: 24
+  1264→Age: 24`,
+  1265→          explain: [
+  1266→            "Fix 1: str(24) becomes the text '24', so + glues text to text. Works, but noisy.",
+  1267→            "Fix 2: inside an f-string, {age} becomes '24' automatically — no conversion, no ceremony. This is why f-strings are the professional default.",
+  1268→          ],
+  1269→        },
+  1270→        {
+  1271→          kind: "heading",
+  1272→          text: "Comments: notes for humans",
+  1273→        },
+  1274→        {
+  1275→          kind: "text",
+  1276→          text: "A **comment** starts with `#` and runs to the end of the line. Python ignores comments completely; they exist purely for human readers — including future you. Good comments explain *why* something is done, or mark sections. Bad comments repeat what the code already says:",
+  1277→        },
+  1278→        {
+  1279→          kind: "code",
+  1280→          title: "Good and bad comments",
+  1281→          code: `age = 24
+  1282→
+  1283→# Good: explains WHY
+  1284→# Use f-string because age is a number and + would raise TypeError
+  1285→print(f"Age: {age}")
+  1286→
+  1287→# Bad: repeats WHAT the code obviously says
+  1288→print(f"Age: {age}")  # print the age
+  1289→`,
+  1290→          output: `Age: 24
+  1291→Age: 24`,
+  1292→          explain: [
+  1293→            "Both lines print the same thing, but only the first comment would help a reader six months later.",
+  1294→            "Rule of thumb: comment the why, not the what. You will practice this habit in every exercise from now on.",
+  1295→          ],
+  1296→        },
+  1297→        {
+  1298→          kind: "visual",
+  1299→          title: "Anatomy of your first program",
+  1300→          ascii: `  card.py
+  1301→  +---------------------------------------------+
+  1302→  |  # comment      <- for humans only          |
+  1303→  |  name = "Ada"   <- REMEMBER (variables)     |
+  1304→  |  print(...)     <- DO (output)              |
+  1305→  |  30 - age       <- COMPUTE (expressions)    |
+  1306→  |  f"{name}..."   <- COMBINE (f-strings)      |
+  1307→  +---------------------------------------------+
+  1308→   Remember, compute, combine, show — the shape of ALL programs.
+  1309→`,
+  1310→          caption: "Every program you will ever write is these four verbs, repeated and nested. You just wrote all four.",
+  1311→        },
+  1312→        {
+  1313→          kind: "tryIt",
+  1314→          title: "Make the card YOURS",
+  1315→          task: "Replace Ada's details with your own: your name, your age, and the job you actually want. Then add one new print line: your home city. Run it.",
+  1316→          code: `# My very first Python program — an introduction card
+  1317→
+  1318→name = "Ada"
+  1319→age = 24
+  1320→dream_job = "data analyst"
+  1321→
+  1322→print("=== INTRODUCTION CARD ===")
+  1323→print("Name:", name)
+  1324→print("Age:", age)
+  1325→print("Dream job:", dream_job)
+  1326→print("Years until 30:", 30 - age)
+  1327→print("Ada" + " is learning " + "Python")
+  1328→print(f"{name} wants to become a {dream_job}")
+  1329→`,
+  1330→          hint: "Change the text between the quotes on lines 3-5, and add a print for your city, e.g. print('City:', 'Lisbon'). Then try changing the === line to your own design.",
+  1331→        },
+  1332→      ],
+  1333→      terms: [
+  1334→        { term: "Variable", definition: "A named box that stores a value. name = 'Ada' creates a variable called name holding the text Ada." },
+  1335→        { term: "String (str)", definition: "A sequence of characters — text. Written between quotes: 'hello' or \"hello\"." },
+  1336→        { term: "Integer (int)", definition: "A whole number: 24, 0, -7. No decimal point." },
+  1337→        { term: "Concatenation", definition: "Gluing strings together with +: 'py' + 'thon' becomes 'python'." },
+  1338→        { term: "f-string", definition: "A formatted string (f\"...\" ) where {expressions} are replaced by their values — the modern way to mix text and data." },
+  1339→        { term: "Comment", definition: "A note for humans starting with # that Python completely ignores." },
+  1340→      ],
+  1341→      mistakes: [
+  1342→        {
+  1343→          mistake: "Concatenating text and numbers: print('Age: ' + age).",
+  1344→          why: "+ only glues string to string. A number (int) on either side raises TypeError — the single most common beginner error.",
+  1345→          fix: "Use an f-string (print(f'Age: {age}')) or convert explicitly with str(age).",
+  1346→        },
+  1347→        {
+  1348→          mistake: "Missing quotes around text: print(Hello).",
+  1349→          why: "Without quotes, Hello is treated as a variable name — and no variable called Hello exists, so Python raises NameError.",
+  1350→          fix: "Text always needs quotes: print('Hello'). Variable names never have quotes.",
+  1351→        },
+  1352→        {
+  1353→          mistake: "Forgetting the f before the quotes: print('{name} is learning').",
+  1354→          why: "Without the f prefix, the braces are just characters — the output literally prints {name}.",
+  1355→          fix: "The f is what turns it on: print(f'{name} is learning').",
+  1356→        },
+  1357→      ],
+  1358→      takeaways: [
+  1359→        "Programs are built from four verbs: remember (variables), compute (expressions), combine (f-strings), show (print).",
+  1360→        "print() with commas prints values separated by spaces; + concatenation needs all-string parts.",
+  1361→        "f-strings (f\"...{value}...\") are the modern way to mix text and values — no conversion needed.",
+  1362→        "Comments (#) are ignored by Python and written for humans: comment the why, not the what.",
+  1363→        "'TypeError: can only concatenate str' means you mixed text and numbers — switch to an f-string.",
+  1364→      ],
+  1365→      quiz: [
+  1366→        {
+  1367→          id: "a-07-q1",
+  1368→          prompt: "What does print(\"Age:\", 24) output?",
+  1369→          options: [
+  1370→            { text: "Age:24", correct: false, feedback: "Close — but commas in print add a space between values." },
+  1371→            { text: "Age: 24", correct: true, feedback: "Correct: comma-separated values print with a space between them." },
+  1372→            { text: "Age: {24}", correct: false, feedback: "Curly braces are f-string syntax — plain quotes print them literally." },
+  1373→          ],
+  1374→          explanation: "Commas display values side by side with an automatic space.",
+  1375→        },
+  1376→        {
+  1377→          id: "a-07-q2",
+  1378→          prompt: "print('Age: ' + 24) crashes. What does Python raise?",
+  1379→          options: [
+  1380→            { text: "TypeError: can only concatenate str (not 'int') to str", correct: true, feedback: "Exactly — + refuses to glue text and numbers. It is the most common beginner error." },
+  1381→            { text: "NameError, because 24 is not defined", correct: false, feedback: "24 is a literal number, not a name — NameError is for unknown names." },
+  1382→            { text: "Nothing — it prints Age: 24", correct: false, feedback: "It really crashes; commas or f-strings are needed to mix types." },
+  1383→          ],
+  1384→          explanation: "The fix: print('Age: ' + str(24)) or better, print(f'Age: {24}').",
+  1385→        },
+  1386→        {
+  1387→          id: "a-07-q3",
+  1388→          prompt: "print(f\"2 + 3 = {2 + 3}\") outputs…",
+  1389→          options: [
+  1390→            { text: "2 + 3 = {2 + 3}", correct: false, feedback: "That would happen WITHOUT the f prefix — braces printed literally." },
+  1391→            { text: "2 + 3 = 5", correct: true, feedback: "Correct — inside an f-string, {2 + 3} is evaluated and the result 5 is inserted." },
+  1392→            { text: "5", correct: false, feedback: "The text outside the braces prints too — only the braced part is replaced." },
+  1393→          ],
+  1394→          explanation: "f-strings evaluate the expression inside every {pair of braces} and splice in the result.",
+  1395→        },
+  1396→      ],
+  1397→    },
+  1398→
+  1399→    // ------------------------------------------------------------- a-08
+  1400→    {
+  1401→      slug: "a-08",
+  1402→      title: "Running Programs",
+  1403→      minutes: 12,
+  1404→      summary:
+  1405→        "The three ways to run Python code (run button, terminal, REPL), how Python reads a file from top to bottom, and the edit–save–run loop that powers everything you will ever build.",
+  1406→      kind: "coding",
+  1407→      objectives: [
+  1408→        "Run a .py file from the terminal with an explicit command",
+  1409→        "Run the same file from VS Code's Run button",
+  1410→        "Trace execution order: top-to-bottom, one statement at a time",
+  1411→        "Explain why the order of lines changes the output",
+  1412→      ],
+  1413→      why: "Knowing three ways to run code means no situation can trap you: no run button, no GUI, no problem — the terminal always works. Just as important is understanding HOW Python executes a file: top to bottom, one line at a time, no exceptions. Beginners who internalize execution order can read any program like a story; those who do not will be lost the moment code exceeds ten lines. This lesson builds that reading skill early.",
+  1414→      blocks: [
+  1415→        {
+  1416→          kind: "text",
+  1417→          text: "You have already run programs two ways (the Run button, and the playground). Now let us be complete and precise about it, because 'run the code' will be asked of you a thousand times in this course — in three different ways.",
+  1418→        },
+  1419→        {
+  1420→          kind: "heading",
+  1421→          text: "Way 1 — The terminal (works everywhere)",
+  1422→        },
+  1423→        {
+  1424→          kind: "text",
+  1425→          text: "The universal method: open a terminal in the folder containing your file and type the command yourself. The pattern is always `python <filename>` (Windows) or `python3 <filename>` (macOS/Linux):",
+  1426→        },
+  1427→        {
+  1428→          kind: "code",
+  1429→          title: "Running card.py from the terminal",
+  1430→          lang: "bash",
+  1431→          code: `python card.py      # Windows
+  1432→python3 card.py     # macOS / Linux`,
+  1433→          output: `=== INTRODUCTION CARD ===
+  1434→Name: Ada
+  1435→Age: 24
+  1436→Dream job: data analyst
+  1437→Years until 30: 6
+  1438→Ada is learning Python
+  1439→Ada wants to become a data analyst`,
+  1440→          outputNote:
+  1441→            "The terminal runs the file and prints its output below your command. This is the exact same program from last lesson.",
+  1442→        },
+  1443→        {
+  1444→          kind: "callout",
+  1445→          tone: "info",
+  1446→          title: "If you see 'can't open file'",
+  1447→          text: "The message `can't open file 'card.py': No such file or directory` means the terminal is looking in a folder that does not contain card.py. Fix: in VS Code, right-click the file and choose 'Open in Integrated Terminal' — that terminal starts in the right folder.",
+  1448→        },
+  1449→        {
+  1450→          kind: "heading",
+  1451→          text: "Way 2 — The VS Code Run button",
+  1452→        },
+  1453→        {
+  1454→          kind: "text",
+  1455→          text: "With a .py file open, click the play triangle in the top-right corner. Under the hood, VS Code types the exact same terminal command for you and shows the output in the panel below. Convenient — but the terminal command is the universal skill; the button is just a shortcut over it.",
+  1456→        },
+  1457→        {
+  1458→          kind: "heading",
+  1459→          text: "Way 3 — The REPL (for experiments, not programs)",
+  1460→        },
+  1461→        {
+  1462→          kind: "text",
+  1463→          text: "The REPL runs code too, but one line at a time interactively — perfect for testing an idea, wrong for running a program, because a closed REPL forgets everything. You learned this rule in lesson a-06: questions to the REPL, programs to files.",
+  1464→        },
+  1465→        {
+  1466→          kind: "heading",
+  1467→          text: "How Python reads your file — the golden rule",
+  1468→        },
+  1469→        {
+  1470→          kind: "callout",
+  1471→          tone: "analogy",
+  1472→          title: "The golden rule of execution",
+  1473→          text: "Python reads a file the way you read a page: top line first, then the next, then the next — one statement at a time, never skipping, never going back.",
+  1474→        },
+  1475→        {
+  1476→          kind: "code",
+  1477→          title: "Watch the order matter",
+  1478→          code: `print("First line runs")
+  1479→print("Second line runs")
+  1480→
+  1481→weather = "sunny"
+  1482→print("Today it is", weather)
+  1483→
+  1484→weather = "rainy"
+  1485→print("Now it is", weather)
+  1486→`,
+  1487→          output: `First line runs
+  1488→Second line runs
+  1489→Today it is sunny
+  1490→Now it is rainy`,
+  1491→          explain: [
+  1492→            "Lines 1–2: prints run in the order written. Line 4 stores 'sunny'; line 5 prints it.",
+  1493→            "Then line 7 REPLACES the value: assignment to an existing variable overwrites the old one. Line 8 sees only the new value.",
+  1494→            "Trace it yourself: cover the code with your hand, predict each line before uncovering it. This 'tracing' skill is how professionals read unfamiliar code.",
+  1495→          ],
+  1496→        },
+  1497→        {
+  1498→          kind: "code",
+  1499→          title: "The same lines, reversed — different story",
+  1500→          code: `weather = "rainy"
+  1501→print("Today it is", weather)
+  1502→
+  1503→weather = "sunny"
+  1504→print("Now it is", weather)
+  1505→`,
+  1506→          output: `Today it is rainy
+  1507→Now it is sunny`,
+  1508→          explain: [
+  1509→            "Same five lines of vocabulary, different order, different output — order IS meaning in programming.",
+  1510→            "When a program confuses you, do not stare at it. Trace it: walk down the lines one at a time, writing the value of each variable after every step. Confusion cannot survive a careful trace.",
+  1511→          ],
+  1512→        },
+  1513→        {
+  1514→          kind: "visual",
+  1515→          title: "Execution as a falling dot",
+  1516→          ascii: `   card.py                execution pointer
+  1517→  +--------------------+
+  1518→  | name = "Ada"       |   1. runs first  ----+
+  1519→  | age = 24           |   2. runs second     |
+  1520→  | print("Name:", name)|  3. runs third      |  always downward,
+  1521→  | print("Age:", age) |   4. runs fourth     |  one at a time,
+  1522→  | ...                |   ...                |  never back up
+  1523→  +--------------------+                      v
+  1524→   Output appears line by line as the dot falls through the file.
+  1525→`,
+  1526→          caption: "There is no magic: a program is a file, and execution falls through it top to bottom.",
+  1527→        },
+  1528→        {
+  1529→          kind: "heading",
+  1530→          text: "The loop you will live in",
+  1531→        },
+  1532→        {
+  1533→          kind: "steps",
+  1534→          title: "Edit → Save → Run → Read — forever",
+  1535→          items: [
+  1536→            "**Edit** the file.",
+  1537→            "**Save** it (Ctrl+S / Cmd+S — make it a reflex).",
+  1538→            "**Run** it (button or terminal).",
+  1539→            "**Read the output** — every line, every time. Then edit again.",
+  1540→          ],
+  1541→        },
+  1542→        {
+  1543→          kind: "text",
+  1544→          text: "Professional developers run this loop hundreds of times a day. Small steps, run often: a program built in twenty tiny verified runs is finished faster — and with fewer bugs — than one giant run at the end. Adopt the habit now: after every one or two lines you write, run.",
+  1545→        },
+  1546→        {
+  1547→          kind: "tryIt",
+  1548→          title: "Trace before you run",
+  1549→          task: "Read this program with your eyes only and predict all four output lines. Write your prediction on paper, then run it and score yourself. This is the single best exercise for building the code-reading brain.",
+  1550→          code: `print("Start")
+  1551→
+  1552→x = 5
+  1553→print("x is", x)
+  1554→
+  1555→x = x + 10
+  1556→print("x is now", x)
+  1557→
+  1558→x = x * 2
+  1559→print("x ends at", x)
+  1560→
+  1561→print("End")
+  1562→`,
+  1563→          hint: "The tricky line is x = x + 10: it means 'compute x + 10 with the CURRENT x, then replace x with the result.' Trace on paper: 5, then 15, then 30.",
+  1564→        },
+  1565→      ],
+  1566→      terms: [
+  1567→        { term: "Statement", definition: "One complete instruction to Python — usually one line. Programs are lists of statements." },
+  1568→        { term: "Execution order", definition: "The rule that statements run top to bottom, one at a time, in the order written." },
+  1569→        { term: "Assignment overwrites", definition: "Assigning to an existing variable replaces its old value: weather = 'rainy' after weather = 'sunny' keeps only 'rainy'." },
+  1570→        { term: "Tracing", definition: "Reading code slowly, line by line, tracking every variable's value — the core skill for understanding programs." },
+  1571→        { term: "Edit-save-run loop", definition: "The development cycle: edit, save, run, read output, repeat. Small steps, run often." },
+  1572→      ],
+  1573→      mistakes: [
+  1574→        {
+  1575→          mistake: "Running the file from the wrong folder and hitting 'No such file or directory'.",
+  1576→          why: "The terminal runs files relative to the folder it is currently in.",
+  1577→          fix: "Right-click the file in VS Code and 'Open in Integrated Terminal' — that terminal starts in the file's folder.",
+  1578→        },
+  1579→        {
+  1580→          mistake: "Editing the code but running before saving, seeing stale output.",
+  1581→          why: "Python runs the saved file on disk — unsaved editor changes are invisible to it.",
+  1582→          fix: "Ctrl+S / Cmd+S before every run. Make it automatic; stop trusting 'usually autosaves'.",
+  1583→        },
+  1584→        {
+  1585→          mistake: "Believing later lines can affect earlier output — e.g. expecting print(x) on line 2 to show the value x gets on line 10.",
+  1586→          why: "Execution is strictly top-to-bottom; when line 2 runs, line 10 has not happened yet.",
+  1587→          fix: "When confused about a value, trace downward and ask: 'at THIS line, what has already run?'",
+  1588→        },
+  1589→      ],
+  1590→      takeaways: [
+  1591→        "Three ways to run: terminal command (universal), VS Code Run button (shortcut), REPL (experiments only).",
+  1592→        "Execution is strictly top-to-bottom, one statement at a time — order is meaning.",
+  1593→        "Assigning to an existing variable overwrites it; print shows the value at that moment in time.",
+  1594→        "The professional loop: edit, save, run, read — small steps, run often.",
+  1595→        "When confused, trace the code line by line on paper. Confusion cannot survive a careful trace.",
+  1596→      ],
+  1597→      quiz: [
+  1598→        {
+  1599→          id: "a-08-q1",
+  1600→          prompt: "A terminal shows: can't open file 'card.py': No such file or directory. The most likely cause?",
+  1601→          options: [
+  1602→            { text: "Python is not installed", correct: false, feedback: "If Python were missing you would see 'command not found' instead — the message names the FILE." },
+  1603→            { text: "The terminal's current folder does not contain card.py", correct: true, feedback: "Correct — the terminal looks for the file where it is standing. Open the integrated terminal at the file's folder." },
+  1604→            { text: "card.py has a syntax error", correct: false, feedback: "A syntax error appears AFTER the file is found and run — this error means the file was never opened." },
+  1605→          ],
+  1606→          explanation: "Read errors literally: 'no such file' is about finding the file, not running it.",
+  1607→        },
+  1608→        {
+  1609→          id: "a-08-q2",
+  1610→          prompt: "What does this program print? x = 2, then x = x * 3, then print(x)",
+  1611→          options: [
+  1612→            { text: "2", correct: false, feedback: "The first assignment is overwritten by the second — trace it: 2, then 6." },
+  1613→            { text: "6", correct: true, feedback: "Correct: x * 3 uses the current x (2), giving 6, which replaces x. Then print shows 6." },
+  1614→            { text: "An error — a variable cannot be assigned twice", correct: false, feedback: "Reassignment is completely normal; only the latest value survives." },
+  1615→          ],
+  1616→          explanation: "x = x * 3 means: compute x * 3 with the current x, then store the result back into x.",
+  1617→        },
+  1618→        {
+  1619→          id: "a-08-q3",
+  1620→          prompt: "Why does this course insist on small edit-save-run cycles?",
+  1621→          options: [
+  1622→            { text: "Because Python files corrupt if edited too long", correct: false, feedback: "Files do not decay — this is about catching errors early." },
+  1623→            { text: "Because a bug found after 2 lines of change is trivial to locate; the same bug after 50 lines is a hunt", correct: true, feedback: "Exactly — every small run shrinks the search space for mistakes." },
+  1624→            { text: "Because the interpreter forgets saved files otherwise", correct: false, feedback: "Disk is disk; Python does not forget saved files." },
+  1625→          ],
+  1626→          explanation: "Small verified steps are the professional habit: less surface for bugs, faster feedback, quicker learning.",
+  1627→        },
+  1628→      ],
+  1629→    },
+  1630→
+  1631→    // ------------------------------------------------------------- a-09
+  1632→    {
+  1633→      slug: "a-09",
+  1634→      title: "Understanding Errors",
+  1635→      minutes: 15,
+  1636→      summary:
+  1637→        "Errors are not failures — they are Python talking to you. Learn to read the four-part anatomy of an error message, the three most common beginner errors, and the calm professional debug loop.",
+  1638→      kind: "coding",
+  1639→      objectives: [
+  1640→        "Read an error message calmly: name, location, description",
+  1641→        "Recognize and fix SyntaxError, NameError, and TypeError",
+  1642→        "Explain the difference between syntax errors and runtime errors",
+  1643→        "Apply the 4-step debug loop to any error",
+  1644→      ],
+  1645→      why: "Every beginner's heart sinks at red text. This lesson rewires that reflex: an error message is the most useful text you will ever read — it names the problem, points at the line, and usually tells you exactly what to fix. Programmers who read errors calmly debug ten times faster than programmers who panic. Learn the anatomy once, and every future error becomes a puzzle instead of a wall.",
+  1646→      blocks: [
+  1647→        {
+  1648→          kind: "text",
+  1649→          text: "You have already met two errors in this part (the concatenation TypeError, the missing-quotes NameError). Now let us slow down and learn to read errors the way professionals do — because you will read thousands of them, and the skill compounds for your whole career.",
+  1650→        },
+  1651→        {
+  1652→          kind: "callout",
+  1653→          tone: "analogy",
+  1654→          title: "Reframe errors, starting now",
+  1655→          text: "An error message is not a scolding. It is a colleague tapping your shoulder and saying: 'Something went wrong — here is the line number, here is what I expected, here is what I found instead.' That colleague is on YOUR side.",
+  1656→        },
+  1657→        {
+  1658→          kind: "heading",
+  1659→          text: "Anatomy of an error message",
+  1660→        },
+  1661→        {
+  1662→          kind: "code",
+  1663→          title: "A real crash, dissected",
+  1664→          expectError: "NameError: name 'totaal' is not defined",
+  1665→          code: `total = 10755
+  1666→print("The total is", totaal)
+  1667→`,
+  1668→          explain: [
+  1669→            "Running this produces the message below. Read it from the BOTTOM UP — the last line names the problem, the lines above point to the location.",
+  1670→          ],
+  1671→        },
+  1672→        {
+  1673→          kind: "visual",
+  1674→          title: "The four parts of every traceback",
+  1675→          ascii: `Traceback (most recent call last):        <-- 1. "Here is the story"
+  1676→  File "card.py", line 2, in <module>     <-- 2. WHERE: file + line number
+  1677→    print("The total is", totaal)         <-- 3. THE LINE, shown to you
+  1678→                     ^^^^^^               <-- 4. the caret pinpoints the culprit
+  1679→NameError: name 'totaal' is not defined   <-- 5. WHAT: error name + description
+  1680→                                         ^^^^^^^^ read THIS line first!
+  1681→`,
+  1682→          caption:
+  1683→            "Bottom line first: NameError (error name), then the description (name 'totaal' is not defined). Then look up for the file and line. The arrow even underlines the exact characters.",
+  1684→        },
+  1685→        {
+  1686→          kind: "heading",
+  1687→          text: "Read bottom-up: the professional habit",
+  1688→        },
+  1689→        {
+  1690→          kind: "steps",
+  1691→          items: [
+  1692→            "**Read the last line first** — it names the error and describes the problem.",
+  1693→            "**Find the location** — scan up to the first `File \"...\", line N` for file and line number.",
+  1694→            "**Look at that line** — the traceback shows the actual code, with a caret (^) pointing at the suspect characters.",
+  1695→            "**Fix, save, re-run** — then read the NEXT error if there is one. Iteration is normal.",
+  1696→          ],
+  1697→        },
+  1698→        {
+  1699→          kind: "heading",
+  1700→          text: "The three errors you will meet most this month",
+  1701→        },
+  1702→        {
+  1703→          kind: "table",
+  1704→          title: "The beginner's big three",
+  1705→          headers: ["Error", "What it means", "Typical cause", "Fix"],
+  1706→          rows: [
+  1707→            ["SyntaxError", "Python cannot even READ the line — the grammar is broken", "Missing colon, missing quote, extra parenthesis", "Look at the caret; check for : \" ' ( ) right there"],
+  1708→            ["NameError", "You used a name Python does not know", "Typo (totaal vs total), or using a variable before creating it", "Check spelling; make sure the variable is defined BEFORE the line that uses it"],
+  1709→            ["TypeError", "Right name, wrong TYPE of value for the operation", "Text + number concatenation; calling a number like a function", "Convert types (str(), int()) or use an f-string"],
+  1710→          ],
+  1711→          caption: "Notice the pattern: each name tells you the CATEGORY of the problem. The name is half the diagnosis.",
+  1712→        },
+  1713→        {
+  1714→          kind: "heading",
+  1715→          text: "Two moments when errors strike",
+  1716→        },
+  1717→        {
+  1718→          kind: "text",
+  1719→          text: "**Syntax errors** are caught before anything runs: Python reads your whole file first, finds broken grammar, and refuses to start. You get no output at all. **Runtime errors** hide until execution reaches them: the program starts fine, then crashes at a specific line. The difference matters for diagnosis:",
+  1720→        },
+  1721→        {
+  1722→          kind: "code",
+  1723→          title: "Syntax error — nothing runs at all",
+  1724→          expectError: "SyntaxError: expected ':'",
+  1725→          code: `print("Step 1")
+  1726→if 5 > 3
+  1727→    print("Step 2")
+  1728→`,
+  1729→          explain: [
+  1730→            "The missing colon after `if 5 > 3` breaks the grammar — Python refuses to run ANY line, not even the first print. Syntax errors kill the whole run before it starts. (if-statements arrive properly in Part C.)",
+  1731→          ],
+  1732→        },
+  1733→        {
+  1734→          kind: "code",
+  1735→          title: "Runtime error — the crash happens mid-story",
+  1736→          expectError: "ZeroDivisionError: division by zero",
+  1737→          code: `print("Step 1: program starts")
+  1738→print("Step 2: computing...")
+  1739→print("Step 3:", 100 / 0)
+  1740→print("Step 4: never reached")
+  1741→`,
+  1742→          explain: [
+  1743→            "Watch the output when this runs: steps 1 and 2 print normally, THEN the crash at line 3 — and step 4 never happens.",
+  1744→            "A runtime error means: everything before the crashing line already ran. The crash location tells you exactly how far the story got.",
+  1745→          ],
+  1746→        },
+  1747→        {
+  1748→          kind: "code",
+  1749→          title: "The actual output of the runtime crash",
+  1750→          lang: "text",
+  1751→          code: `Step 1: program starts
+  1752→Step 2: computing...
+  1753→Traceback (most recent call last):
+  1754→  File "crash.py", line 3, in <module>
+  1755→    print("Step 3:", 100 / 0)
+  1756→                    ~~~~~^~~
+  1757→ZeroDivisionError: division by zero`,
+  1758→          outputNote:
+  1759→            "Real output text: two successful prints, then the traceback with line 3, then the error name. Step 4 is missing — execution died at line 3.",
+  1760→        },
+  1761→        {
+  1762→          kind: "heading",
+  1763→          text: "The calm debug loop (use it forever)",
+  1764→        },
+  1765→        {
+  1766→          kind: "steps",
+  1767→          title: "Four steps, any error",
+  1768→          items: [
+  1769→            "**Breathe and read the last line.** Do not touch the code yet — just read what it says, twice.",
+  1770→            "**Go to the line it names.** Look exactly where the caret points. Half of all bugs are visible in five seconds.",
+  1771→            "**Ask: what did Python expect, and what did it find?** The message usually states both.",
+  1772→            "**Fix ONE thing, save, re-run.** Never change five things at once — you will not know which fix worked (or which broke something new).",
+  1773→          ],
+  1774→        },
+  1775→        {
+  1776→          kind: "callout",
+  1777→          tone: "tip",
+  1778→          title: "Copy the error, do not paraphrase it",
+  1779→          text: "When searching an error online, paste the exact last line ('NameError: name x is not defined'), not your memory of it. Exact wording finds the answer; paraphrase finds noise.",
+  1780→        },
+  1781→        {
+  1782→          kind: "visual",
+  1783→          title: "Errors in the learning lifecycle",
+  1784→          ascii: `   error name            when caught         your first move
+  1785→  ---------------        --------------      --------------------
+  1786→   SyntaxError           before running     look at the caret line
+  1787→   NameError             while running      check spelling/definition order
+  1788→   TypeError             while running      check the TYPES of the values
+  1789→   ZeroDivisionError     while running      check the special value (0, '', ...)
+  1790→  ---------------        --------------      --------------------
+  1791→   ALL of them: readable messages, not walls. Read bottom-up, fix, re-run.
+  1792→`,
+  1793→          caption: "The pattern generalizes: the error NAME is the category, the DESCRIPTION is the detail, the LINE is the location.",
+  1794→        },
+  1795→        {
+  1796→          kind: "tryIt",
+  1797→          title: "Break it on purpose — read it calmly",
+  1798→          task: "This program has ONE bug. Run it, read the traceback bottom-up, find the line, fix it, run again until the card prints. You are practicing the exact professional loop.",
+  1799→          code: `# This program has one bug. Find it, fix it, run again.
+  1800→name = "Ada"
+  1801→age = 24
+  1802→dream_job = "data analyst"
+  1803→
+  1804→print("=== INTRODUCTION CARD ===")
+  1805→print("Name:", name)
+  1806→print("Age:", age)
+  1807→print("Dream job:", dream_jb)
+  1808→print(f"{name} wants to become a {dream_job}")
+  1809→`,
+  1810→          hint: "The error name will be NameError — check the spelling of every variable on the line it points to, letter by letter, against line 5.",
+  1811→          expectError: true,
+  1812→        },
+  1813→      ],
+  1814→      terms: [
+  1815→        { term: "Error (exception)", definition: "A signal that something went wrong while running. Python stops and reports it with a message instead of guessing." },
+  1816→        { term: "Traceback", definition: "The multi-line error report: which file, which line, which code, and what went wrong. Read it bottom-up." },
+  1817→        { term: "SyntaxError", definition: "Broken grammar — Python cannot read the line, so nothing runs at all." },
+  1818→        { term: "NameError", definition: "A name you used does not exist — usually a typo or a variable used before it is defined." },
+  1819→        { term: "TypeError", definition: "An operation applied to the wrong type of value — like + between text and a number." },
+  1820→        { term: "Runtime error", definition: "An error that appears while the program runs, at the moment execution reaches the faulty line." },
+  1821→      ],
+  1822→      mistakes: [
+  1823→        {
+  1824→          mistake: "Seeing red text and immediately changing random lines in panic.",
+  1825→          why: "Panic edits add NEW bugs on top of the old one, and you lose track of what changed.",
+  1826→          fix: "The calm loop: read the last line, go to the named line, fix ONE thing, re-run.",
+  1827→        },
+  1828→        {
+  1829→          mistake: "Reading the traceback top-down and drowning in the first technical lines.",
+  1830→          why: "The top lines are infrastructure noise; the diagnosis lives in the LAST line.",
+  1831→          fix: "Train the reflex: eyes to the bottom of the traceback first, then walk upward to the location.",
+  1832→        },
+  1833→        {
+  1834→          mistake: "Fixing five things at once, then not knowing which change mattered.",
+  1835→          why: "Multiple simultaneous edits make cause and effect untraceable.",
+  1836→          fix: "One change per run. It feels slower; it is dramatically faster.",
+  1837→        },
+  1838→      ],
+  1839→      takeaways: [
+  1840→        "An error message is a helpful colleague: name, line number, description, caret.",
+  1841→        "Read tracebacks BOTTOM-UP: the last line names the problem; above it is the location.",
+  1842→        "SyntaxError = broken grammar, nothing runs. Runtime errors = fine grammar, crash mid-execution.",
+  1843→        "The big three for beginners: SyntaxError (grammar), NameError (unknown name/typo), TypeError (wrong type).",
+  1844→        "The calm loop: read, locate, fix ONE thing, save, re-run. Copy error text exactly when searching.",
+  1845→      ],
+  1846→      quiz: [
+  1847→        {
+  1848→          id: "a-09-q1",
+  1849→          prompt: "In a long traceback, which line should you read FIRST?",
+  1850→          options: [
+  1851→            { text: "The very first line — 'Traceback (most recent call last)'", correct: false, feedback: "That is just the headline. The diagnosis lives elsewhere." },
+  1852→            { text: "The last line — it names the error type and describes the problem", correct: true, feedback: "Correct — bottom-up reading: last line for WHAT, then up for WHERE." },
+  1853→            { text: "The middle — where the file name usually appears", correct: false, feedback: "The location helps, but it comes SECOND in the reading order." },
+  1854→          ],
+  1855→          explanation: "Last line first: error name + description. Then the File/line info above it. Then the culprit line with its caret.",
+  1856→        },
+  1857→        {
+  1858→          id: "a-09-q2",
+  1859→          prompt: "Your program prints two lines, then crashes with ZeroDivisionError on line 3. What do you know for certain?",
+  1860→          options: [
+  1861→            { text: "Nothing ran at all — syntax errors stop everything", correct: false, feedback: "Two lines DID print, so this was not a syntax error; execution got at least that far." },
+  1862→            { text: "Lines 1–2 ran successfully; execution died the moment it reached line 3", correct: true, feedback: "Exactly — runtime errors kill the run at the exact line, and everything before it already happened." },
+  1863→            { text: "Line 3 has a spelling mistake in a variable name", correct: false, feedback: "That would be a NameError — the error name tells you it was a division by zero instead." },
+  1864→          ],
+  1865→          explanation: "A runtime traceback is a story: everything above the crash succeeded. That tells you exactly how far the program got.",
+  1866→        },
+  1867→        {
+  1868→          id: "a-09-q3",
+  1869→          prompt: "NameError: name 'totaal' is not defined. What is the FASTEST path to the fix?",
+  1870→          options: [
+  1871→            { text: "Reinstall Python — the interpreter is misbehaving", correct: false, feedback: "The interpreter is fine; it correctly reported an unknown name." },
+  1872→            { text: "Go to the named line and compare its spelling against where the variable was defined (likely a typo: totaal vs total)", correct: true, feedback: "Exactly — nine times out of ten a NameError is a typo or a use-before-definition." },
+  1873→            { text: "Wrap the line in quotes so it prints instead of running", correct: false, feedback: "That silences the error by deleting the feature — debugging means fixing, not hiding." },
+  1874→          ],
+  1875→          explanation: "NameError = unknown name. Check spelling first, then check that the variable is defined BEFORE the line using it.",
+  1876→        },
+  1877→      ],
+  1878→    },
+  1879→  ],
+  1880→
+  1881→  // =====================================================================
+  1882→  // PART A EXERCISES — 4 beginner, 4 intermediate, 4 advanced
+  1883→  // =====================================================================
+  1884→  exercises: [
+  1885→    // ---- beginner
+  1886→    {
+  1887→      id: "a-b1",
+  1888→      tier: "beginner",
+  1889→      title: "Print a recipe",
+  1890→      prompt:
+  1891→        "Write a program that prints a tea recipe as exactly four lines: a title line 'HOW TO MAKE TEA', then three steps of your choice, one per line. Use print() once per line. Keep each step under 40 characters so the output stays neat.",
+  1892→      hint: "Four print() calls, each with one text value in quotes. Text between double or single quotes — pick one style and stay consistent.",
+  1893→      starter: `# Print a title, then three recipe steps
+  1894→
+  1895→`,
+  1896→      solution: `print("HOW TO MAKE TEA")
+  1897→print("1. Boil water")
+  1898→print("2. Put a tea bag in the cup")
+  1899→print("3. Wait 3 minutes, then remove the bag")
+  1900→`,
+  1901→      expectedOutput: `HOW TO MAKE TEA
+  1902→1. Boil water
+  1903→2. Put a tea bag in the cup
+  1904→3. Wait 3 minutes, then remove the bag`,
+  1905→      concepts: ["print()", "strings"],
+  1906→    },
+  1907→    {
+  1908→      id: "a-b2",
+  1909→      tier: "beginner",
+  1910→      title: "The introduction card, personalized",
+  1911→      prompt:
+  1912→        "Copy the introduction-card pattern from lesson a-07 with YOUR OWN details: three variables (name, age, city), then prints using each variable at least once. One print must use commas, one must use an f-string. The program must produce exactly four output lines: a title and three detail lines.",
+  1913→      hint: "Create the three variables first, then print. Commas: print('Name:', name). f-string: print(f'I live in {city}').",
+  1914→      starter: `# Your details
+  1915→name = "Ada"
+  1916→age = 24
+  1917→city = "Lisbon"
+  1918→
+  1919→# Print the card: one title line + three detail lines
+  1920→
+  1921→`,
+  1922→      solution: `name = "Ada"
+  1923→age = 24
+  1924→city = "Lisbon"
+  1925→
+  1926→print("=== MY CARD ===")
+  1927→print("Name:", name)
+  1928→print(f"Age: {age}")
+  1929→print("City:", city)
+  1930→`,
+  1931→      expectedOutput: `=== MY CARD ===
+  1932→Name: Ada
+  1933→Age: 24
+  1934→City: Lisbon`,
+  1935→      concepts: ["variables", "print()", "f-strings"],
+  1936→    },
+  1937→    {
+  1938→      id: "a-b3",
+  1939→      tier: "beginner",
+  1940→      title: "Calculator warm-up",
+  1941→      prompt:
+  1942→        "Store 17 and 5 in two variables, then print exactly these five lines: their sum (+), difference (-), product (*), float division (/), and integer division (//). Each line must show the operation symbol and the result, e.g. 'sum: 22'.",
+  1943→      hint: "You can compute inside print: print('sum:', a + b). The five operators: + - * / //.",
+  1944→      starter: `a = 17
+  1945→b = 5
+  1946→
+  1947→# Print sum, difference, product, float division, integer division
+  1948→
+  1949→`,
+  1950→      solution: `a = 17
+  1951→b = 5
+  1952→
+  1953→print("sum:", a + b)
+  1954→print("difference:", a - b)
+  1955→print("product:", a * b)
+  1956→print("float division:", a / b)
+  1957→print("integer division:", a // b)
+  1958→`,
+  1959→      expectedOutput: `sum: 22
+  1960→difference: 12
+  1961→product: 85
+  1962→float division: 3.4
+  1963→integer division: 3`,
+  1964→      concepts: ["arithmetic operators", "print()", "variables"],
+  1965→    },
+  1966→    {
+  1967→      id: "a-b4",
+  1968→      tier: "beginner",
+  1969→      title: "Comment the why",
+  1970→      prompt:
+  1971→        "The program below works but has no comments. Add exactly three comments: one file-header comment at the top saying what the program is, and one comment above each of the two 'surprising' lines (the round() call and the f-string) explaining WHY each is written that way. Do not change any code — comments only. The output must stay identical.",
+  1972→      hint: "Comments start with # and are ignored by Python. Explain WHY round() gives 2 here (banker's rounding) and why the f-string is safer than + concatenation.",
+  1973→      starter: `price = 19.99
+  1974→rounded = round(price)
+  1975→label = f"Total: {rounded}"
+  1976→
+  1977→print(label)
+  1978→`,
+  1979→      solution: `# Price tag formatter: shows the rounded total price for a display sign
+  1980→
+  1981→price = 19.99
+  1982→# round() uses banker's rounding: .5 rounds to the nearest EVEN number,
+  1983→# which is why 19.99 -> 20 but 20.5 would also stay 20
+  1984→rounded = round(price)
+  1985→# f-string mixes text and the number safely — + concatenation would
+  1986→# raise a TypeError between str and int
+  1987→label = f"Total: {rounded}"
+  1988→
+  1989→print(label)
+  1990→`,
+  1991→      expectedOutput: `Total: 20`,
+  1992→      concepts: ["comments", "round()", "f-strings"],
+  1993→    },
+  1994→
+  1995→    // ---- intermediate
+  1996→    {
+  1997→      id: "a-i1",
+  1998→      tier: "intermediate",
+  1999→      title: "Predict-then-verify: variable swap trace",
+  2000→      prompt:
+
+[showing lines 1-2000 of 2460; use offset=2001 with limit to continue reading]

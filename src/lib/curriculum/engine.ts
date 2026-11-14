@@ -32,6 +32,7 @@ import {
   type CurriculumManifest,
   type CurriculumRegistry,
   type Difficulty,
+  type PlacementBank,
   type RoadmapDef,
   type SchoolCode,
   type StudentState,
@@ -297,14 +298,16 @@ export class CurriculumEngine {
    * ordered most-dependent-first. Passing a test at the mastery threshold
    * waives the subject AND subsumes its whole prerequisite chain.
    * Closure subjects without placement tests are listed under `study`.
+   * Question counts come from the authored banks when provided.
    */
-  planPlacement(state: StudentState, goal: string): PlacementPlan {
+  planPlacement(state: StudentState, goal: string, banks?: PlacementBank): PlacementPlan {
     const closure = this.prerequisiteClosure(goal).filter((slug) => !this.isMastered(state, slug));
     const tests: PlacementTest[] = [];
     const study: string[] = [];
     for (const slug of [...closure].reverse()) {
       const s = this.subject(slug);
-      if (!s.placementEligible) {
+      const bank = banks?.[slug];
+      if (!bank || bank.length === 0) {
         study.push(slug);
         continue;
       }
@@ -313,8 +316,8 @@ export class CurriculumEngine {
         code: s.code,
         title: s.title,
         order: tests.length + 1,
-        minutes: 25,
-        questions: 20,
+        minutes: Math.max(10, Math.round(bank.length * 1.25)),
+        questions: bank.length,
         supersedeOnPass: prerequisiteClosure(this.graph, slug).filter((c) => closure.includes(c)),
         status: this.isWaived(state, slug) ? "waived" : "recommended",
       });

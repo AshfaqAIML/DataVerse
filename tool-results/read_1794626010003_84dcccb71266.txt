@@ -1,0 +1,402 @@
+    33→    modules: [
+    34→      mod(
+    35→        "Python Foundations",
+    36→        "Values, variables, decisions, and repetition — the grammar of every program you will ever write.",
+    37→        ["Write and run simple Python programs unaided", "Control program flow with conditions and loops"],
+    38→        ["concept-check", "predict-output", "write-code"],
+    39→        [
+    40→          ch("Getting Started", "Your first lines of Python and how the interpreter turns them into action", [
+    41→            L("How Python Runs Your Code", 25, ["interpreter", "REPL", "script"], "See how the interpreter reads, translates, and executes your text."),
+    42→            L("Your First Programs", 30, ["print", "comment", "syntax error"], "Write, save, and run a first script and meet your first syntax errors.", "code"),
+    43→            L("Variables and Data Types", 35, ["variable", "int", "float", "str"], "Store values in variables and inspect what type they are.", "code", 3),
+    44→            L("Numbers and Arithmetic", 30, ["operator", "expression", "order of operations"], "Compute with numbers and control the order of operations.", "code"),
+    45→          ]),
+    46→          ch("Making Decisions", "Booleans, comparisons, and if/elif/else branches", [
+    47→            L("Booleans and Comparisons", 30, ["bool", "comparison operator", "truthiness"], "Produce True and False from comparisons and combine them with and, or, not.", "code"),
+    48→            L("if, elif, else", 35, ["conditional", "branch", "indentation"], "Branch your program with conditionals and understand Python's indentation rules.", "code", 3),
+    49→            L("Debugging Logic Errors", 30, ["logic error", "trace", "print debugging"], "Find and fix programs that run but decide wrongly.", "guided-practice"),
+    50→          ]),
+    51→          ch("Repetition", "Loops: doing the same work without copying code", [
+    52→            L("for Loops and range", 30, ["for loop", "range", "iteration"], "Repeat work over numbers and collections with for loops.", "code"),
+    53→            L("while Loops", 30, ["while loop", "condition", "infinite loop"], "Repeat until a condition changes — and escape infinite loops safely.", "code", 3),
+    54→            L("Loop Control: break and continue", 25, ["break", "continue", "accumulator"], "Steer loops mid-flight with break and continue, and build accumulator patterns.", "code"),
+    55→            L("Nested Loops and Patterns", 35, ["nested loop", "grid", "pattern"], "Combine loops inside loops to walk grids and draw text patterns.", "code", 3),
+    56→          ]),
+    57→        ]
+    58→      ),
+    59→      mod(
+    60→        "Core Data Structures",
+    61→        "Lists, tuples, dictionaries, and sets — the containers every data workflow is built on.",
+    62→        ["Choose the right container for a task", "Slice, sort, and transform collections with confidence"],
+    63→        ["concept-check", "predict-output", "write-code", "debug"],
+    64→        [
+    65→          ch("Lists", "Ordered, changeable collections — the workhorse of Python", [
+    66→            L("Creating and Indexing Lists", 30, ["list", "index", "zero-based"], "Build lists and reach any element by index.", "code"),
+    67→            L("Slicing Lists", 30, ["slice", "start", "stop", "step"], "Copy ranges and strides of a list with slice syntax.", "code", 3),
+    68→            L("List Methods and Sorting", 35, ["append", "sort", "sorted"], "Grow, shrink, and sort lists with the right method for the job.", "code", 3),
+    69→          ]),
+    70→          ch("Tuples and Sets", "Immutable sequences and mathematical uniqueness", [
+    71→            L("Tuples and Immutability", 25, ["tuple", "immutability", "unpacking"], "Use tuples for fixed records and unpack them into variables.", "code"),
+    72→            L("Sets and Membership", 30, ["set", "membership", "union", "intersection"], "Deduplicate data and answer membership questions in constant time.", "code", 3),
+    73→          ]),
+    74→          ch("Dictionaries", "Key-value pairs — how Python maps, counts, and groups", [
+    75→            L("Dictionary Basics", 30, ["dict", "key", "value"], "Store and look up data by meaningful keys.", "code"),
+    76→            L("Iterating Dictionaries", 30, ["items", "keys", "values"], "Walk dictionaries and format their contents neatly.", "code", 3),
+    77→            L("Counting and Grouping Patterns", 35, ["counter", "grouping", "defaultdict idea"], "Count words, votes, and events with the classic dictionary patterns.", "worked-example", 3),
+    78→          ]),
+    79→          ch("Comprehensions", "Build collections in one readable line", [
+    80→            L("List Comprehensions", 30, ["comprehension", "mapping", "filtering"], "Transform and filter lists in a single expression.", "code", 3),
+    81→            L("Dict and Set Comprehensions", 30, ["dict comprehension", "set comprehension"], "Build dictionaries and sets the same concise way.", "code", 3),
+    82→          ]),
+    83→        ]
+    84→      ),
+    85→      mod(
+    86→        "Functions, Errors, and Files",
+    87→        "Reusable logic, graceful failure, and reading real data from disk.",
+    88→        ["Decompose problems into small, testable functions", "Survive bad input and missing files without crashing"],
+    89→        ["write-code", "debug", "parsons", "predict-output"],
+    90→        [
+    91→          ch("Functions", "Name, reuse, and compose your logic", [
+    92→            L("Defining and Calling Functions", 30, ["def", "call", "parameter", "argument"], "Package logic into functions that take inputs and return results.", "code"),
+    93→            L("Default and Keyword Arguments", 30, ["default argument", "keyword argument"], "Design flexible function signatures with sensible defaults.", "code", 3),
+    94→            L("Return Values and Scope", 35, ["return", "local variable", "scope"], "Return results, avoid global state, and understand where names live.", "code", 3),
+    95→            L("Functions as Values", 30, ["first-class function", "higher-order function"], "Pass functions around like any other value.", "concept"),
+    96→          ]),
+    97→          ch("Modules and Imports", "Organize code across files", [
+    98→            L("Importing from the Standard Library", 30, ["import", "module", "standard library"], "Reuse Python's built-in toolbox: math, random, datetime, and more.", "code"),
+    99→            L("Writing Your Own Modules", 30, ["module file", "namespace", "__main__"], "Split programs into files and write runnable scripts.", "code"),
+   100→          ]),
+   101→          ch("Errors and Exceptions", "Programs that fail politely", [
+   102→            L("Reading Tracebacks", 25, ["traceback", "exception", "error type"], "Decode a crash report line by line to find the real cause.", "concept"),
+   103→            L("try/except and Raising", 35, ["try", "except", "raise"], "Catch expected failures and raise clear errors of your own.", "code", 3),
+   104→            L("Validating Input", 30, ["validation", "guard clause", "loop until valid"], "Ask again until the user gives usable input.", "guided-practice", 3),
+   105→          ]),
+   106→          ch("Files and Data", "Reading and writing real data", [
+   107→            L("Reading Text Files", 30, ["open", "read", "context manager"], "Read files safely with with-blocks and process lines one by one.", "code"),
+   108→            L("Writing Files", 25, ["write", "append", "newline"], "Persist results to text files without losing data.", "code"),
+   109→            L("Parsing CSV Files", 35, ["csv", "delimiter", "header row"], "Parse spreadsheets-in-the-raw with the csv module.", "code", 4),
+   110→          ]),
+   111→        ]
+   112→      ),
+   113→      mod(
+   114→        "Objects and Advanced Python",
+   115→        "Classes, generators, and the idioms that mark a confident Pythonista.",
+   116→        ["Model data with classes and use them in real programs", "Use generators and modern idioms to process data lazily and cleanly"],
+   117→        ["write-code", "concept-check", "predict-output", "debug"],
+   118→        [
+   119→          ch("Classes and Objects", "Your own types, with data and behavior bundled together", [
+   120→            L("Defining Classes", 35, ["class", "instance", "__init__"], "Design your own types with constructors and attributes.", "code", 3),
+   121→            L("Methods and self", 30, ["method", "self", "instance state"], "Give objects behavior that reads and updates their own data.", "code", 3),
+   122→            L("Inheritance and Composition", 35, ["inheritance", "composition", "override"], "Reuse code the two ways OOP offers — and know when to pick which.", "concept", 3),
+   123→          ]),
+   124→          ch("Functional Tools", "Lambda, map, filter, and sorted keys", [
+   125→            L("Lambda Functions", 25, ["lambda", "expression", "key function"], "Write tiny throwaway functions for sorting and mapping.", "code", 3),
+   126→            L("map, filter, and sorted", 30, ["map", "filter", "sorted"], "Process collections functionally and sort by custom keys.", "code", 3),
+   127→          ]),
+   128→          ch("Iterators and Generators", "Lazy sequences for large data", [
+   129→            L("How Iteration Works", 30, ["iterator protocol", "iterable", "next"], "Understand what a for loop really asks of an object.", "concept"),
+   130→            L("Generator Functions and yield", 35, ["generator", "yield", "lazy evaluation"], "Produce values one at a time and process data bigger than memory.", "code", 3),
+   131→          ]),
+   132→          ch("The Python Workflow", "Virtual environments, typing, and tests", [
+   133→            L("Virtual Environments and pip", 30, ["virtualenv", "pip", "requirements.txt"], "Isolate project dependencies and install packages safely.", "code"),
+   134→            L("Type Hints Basics", 30, ["type hint", "annotation", "mypy idea"], "Annotate functions so tools and teammates can check your code.", "code"),
+   135→            L("First Tests with pytest", 35, ["test", "assert", "pytest"], "Turn examples into automated tests that guard your logic.", "code", 4),
+   136→          ]),
+   137→        ]
+   138→      ),
+   139→    ],
+   140→    finalExam: exam("Python End-of-Subject Assessment", 45, 30),
+   141→    projects: [
+   142→      proj(
+   143→        "Personal Expense Tracker",
+   144→        "A command-line expense tracker: add expenses with categories, store them in a CSV file, and print monthly summaries.",
+   145→        6,
+   146→        "guided",
+   147→        [
+   148→          "Working CLI menu loop with input validation",
+   149→          "Expenses persisted to expenses.csv across restarts",
+   150→          "Monthly summary report grouped by category",
+   151→        ],
+   152→        ["Correct file handling and error recovery", "Clean function decomposition (no God-functions)", "Summary output matches the sample transcript"],
+   153→        ["python", "csv"]
+   154→      ),
+   155→      proj(
+   156→        "Text File Analyzer",
+   157→        "Analyze any text file: word counts, top keywords, sentence lengths, and reading-time estimates — exported as a report.",
+   158→        8,
+   159→        "independent",
+   160→        ["Analyzer module importable and tested", "Report file generated for a given input text", "README with usage examples"],
+   161→        ["Handles missing and malformed files gracefully", "Top-keyword logic ignores stop words", "At least five pytest tests pass"],
+   162→        ["python", "pytest"]
+   163→      ),
+   164→    ],
+   165→    placementEligible: true,
+   166→    keywords: ["python", "programming", "syntax", "scripting"],
+   167→  },
+   168→  {
+   169→    slug: "sql",
+   170→    school: "A",
+   171→    code: "A2",
+   172→    title: "SQL from Zero to Advanced",
+   173→    blurb: "Ask any question of any relational database — from first SELECT to window functions.",
+   174→    difficulty: "beginner",
+   175→    track: "foundation",
+   176→    prerequisites: [],
+   177→    softPrerequisites: [],
+   178→    objectives: [
+   179→      "Query relational databases with confidence and precision",
+   180→      "Aggregate, join, and reshape data across multiple tables",
+   181→      "Define schema and modify data safely with constraints and transactions",
+   182→      "Write analytical SQL: window functions, CTEs, and performance-aware queries",
+   183→    ],
+   184→    outcomes: [
+   185→      "A learner can answer multi-table business questions with a single query",
+   186→      "A learner can design normalized tables with keys and constraints",
+   187→      "A learner can compute running totals and rankings with window functions",
+   188→      "A learner can read a query plan and add indexes that actually help",
+   189→    ],
+   190→    modules: [
+   191→      mod(
+   192→        "Query Foundations",
+   193→        "Tables, rows, and the SELECT statement — asking your first questions of a database.",
+   194→        ["Retrieve exactly the rows and columns you need", "Sort and limit results deliberately"],
+   195→        ["concept-check", "fill-in", "predict-output"],
+   196→        [
+   197→          ch("Relational Thinking", "Tables, rows, columns, and keys — the mental model of relational data", [
+   198→            L("What a Database Really Is", 25, ["database", "table", "row", "column"], "See how data lives in tables and why that shape wins."),
+   199→            L("Primary and Foreign Keys", 30, ["primary key", "foreign key", "relationship"], "Connect tables with keys and avoid duplicated data.", "concept"),
+   200→            L("Your First SELECT", 30, ["SELECT", "FROM", "query"], "Write your first query and read its result grid.", "code", 3),
+   201→          ]),
+   202→          ch("Filtering with WHERE", "Choosing rows by condition", [
+   203→            L("Comparisons and Logic", 30, ["WHERE", "AND", "OR", "NOT"], "Combine conditions to slice a table precisely.", "code", 3),
+   204→            L("NULL, IN, BETWEEN, LIKE", 30, ["NULL", "IN", "BETWEEN", "LIKE"], "Handle missing values and match ranges and patterns.", "code", 3),
+   205→            L("Sorting and Limiting", 25, ["ORDER BY", "LIMIT", "OFFSET"], "Sort results meaningfully and page through large outputs.", "code", 3),
+   206→          ]),
+   207→        ]
+   208→      ),
+   209→      mod(
+   210→        "Aggregating and Combining",
+   211→        "GROUP BY, JOIN, and subqueries — where SQL earns its salary.",
+   212→        ["Summarize thousands of rows into answers", "Combine tables without losing or duplicating rows"],
+   213→        ["predict-output", "write-code", "debug"],
+   214→        [
+   215→          ch("Aggregates and GROUP BY", "Collapse rows into answers", [
+   216→            L("COUNT, SUM, AVG, MIN, MAX", 30, ["aggregate", "COUNT", "SUM"], "Summarize columns with the five essential aggregates.", "code", 3),
+   217→            L("GROUP BY and HAVING", 35, ["GROUP BY", "HAVING", "grouping"], "Summarize per category and filter the groups themselves.", "code", 4),
+   218→            L("Common Grouping Mistakes", 30, ["grouping error", "NULL groups", "precision"], "Diagnose the classic GROUP BY bugs every beginner hits.", "worked-example"),
+   219→            L("CASE Inside Aggregates", 30, ["CASE", "conditional aggregate", "pivot idea"], "Build conditional counts and hand-rolled pivots with CASE.", "code", 3),
+   220→          ]),
+   221→          ch("Joins", "Assembling answers from multiple tables", [
+   222→            L("INNER JOIN", 35, ["JOIN", "ON", "match"], "Combine rows from two tables on a shared key.", "code", 4),
+   223→            L("LEFT, RIGHT, and FULL Joins", 35, ["LEFT JOIN", "outer join", "unmatched rows"], "Keep rows that have no match — and know why they matter.", "code", 4),
+   224→            L("Multi-Table Joins", 35, ["multiple joins", "alias", "join order"], "Chain joins across three or more tables without losing track.", "code", 4),
+   225→            L("Self Joins and Anti-Joins", 30, ["self join", "anti-join", "NOT EXISTS"], "Compare a table to itself and find rows that lack matches.", "code", 3),
+   226→          ]),
+   227→          ch("Subqueries and CTEs", "Queries inside queries, organized", [
+   228→            L("Scalar and List Subqueries", 30, ["subquery", "scalar", "IN subquery"], "Feed one query's result into another.", "code", 3),
+   229→            L("Correlated Subqueries", 30, ["correlated subquery", "EXISTS", "outer reference"], "Reference the outer row inside your subquery.", "code", 3),
+   230→            L("Common Table Expressions", 30, ["CTE", "WITH", "readability"], "Name each step of your logic and build queries that read top to bottom.", "code", 3),
+   231→          ]),
+   232→          ch("Set Operations", "Union, intersect, and except", [
+   233→            L("UNION and UNION ALL", 25, ["UNION", "UNION ALL", "deduplicate"], "Stack results from different queries.", "code", 3),
+   234→            L("INTERSECT and EXCEPT", 25, ["INTERSECT", "EXCEPT", "set difference"], "Find shared and missing rows between result sets.", "code", 3),
+   235→          ]),
+   236→        ]
+   237→      ),
+   238→      mod(
+   239→        "Defining and Changing Data",
+   240→        "Schema, inserts, updates, and the transaction guarantee.",
+   241→        ["Create well-constrained tables", "Modify data safely inside transactions"],
+   242→        ["write-code", "concept-check", "debug"],
+   243→        [
+   244→          ch("Types and Tables", "DDL: describing your data precisely", [
+   245→            L("CREATE TABLE and Data Types", 30, ["CREATE TABLE", "TEXT", "INTEGER", "DECIMAL"], "Choose honest types for every column.", "code", 3),
+   246→            L("Constraints", 30, ["NOT NULL", "UNIQUE", "CHECK"], "Let the database refuse bad data for you.", "code", 3),
+   247→          ]),
+   248→          ch("Modifying Data", "INSERT, UPDATE, DELETE — with care", [
+   249→            L("INSERT and Bulk Loading", 30, ["INSERT", "bulk insert", "import"], "Add rows one at a time or by the thousand.", "code", 3),
+   250→            L("UPDATE and DELETE Safely", 30, ["UPDATE", "DELETE", "WHERE discipline"], "Change and remove rows without disaster stories.", "code", 3),
+   251→          ]),
+   252→          ch("Transactions", "All-or-nothing work", [
+   253→            L("BEGIN, COMMIT, ROLLBACK", 30, ["transaction", "commit", "rollback"], "Group changes so they either all happen or none do.", "concept", 3),
+   254→            L("ACID in Practice", 25, ["ACID", "atomicity", "isolation"], "Understand the guarantees databases give you."),
+   255→          ]),
+   256→        ]
+   257→      ),
+   258→      mod(
+   259→        "Analytical SQL",
+   260→        "Window functions, indexes, and views — the analyst's power tools.",
+   261→        ["Compute running totals, rankings, and period comparisons", "Diagnose slow queries and fix them with indexes"],
+   262→        ["dataset-task", "write-code", "interpret-results"],
+   263→        [
+   264→          ch("Window Functions", "Aggregation without collapsing rows", [
+   265→            L("OVER and PARTITION BY", 35, ["OVER", "PARTITION BY", "window"], "Compute per-group values while keeping every row.", "code", 4),
+   266→            L("Running Totals and Moving Averages", 35, ["running total", "moving average", "frame"], "Track cumulative and rolling metrics over time.", "code", 4),
+   267→            L("Ranking: ROW_NUMBER, RANK, DENSE_RANK", 30, ["ROW_NUMBER", "RANK", "NTILE"], "Rank rows, break ties deliberately, and pick top-N per group.", "code", 4),
+   268→            L("LAG and LEAD", 30, ["LAG", "LEAD", "period comparison"], "Compare each row to its neighbors — growth rates and deltas.", "code", 4),
+   269→          ]),
+   270→          ch("Indexes and Performance", "Making queries fast on purpose", [
+   271→            L("How Indexes Work", 30, ["index", "B-tree idea", "seek vs scan"], "Understand the data structure behind every fast query."),
+   272→            L("Reading a Query Plan", 30, ["EXPLAIN", "query plan", "scan"], "Ask the database how it will run your query — and spot the waste.", "code", 3),
+   273→          ]),
+   274→          ch("Views and Analytics Patterns", "Reusable, readable analysis", [
+   275→            L("Creating Views", 25, ["VIEW", "virtual table", "reuse"], "Save a query as a queryable object for the whole team.", "code", 3),
+   276→            L("The Analyst's Query Patterns", 35, ["funnel query", "cohort query", "top-N"], "Assemble funnel, cohort, and top-N queries from what you know.", "worked-example", 4),
+   277→          ]),
+   278→        ]
+   279→      ),
+   280→    ],
+   281→    finalExam: exam("SQL End-of-Subject Assessment", 45, 28),
+   282→    projects: [
+   283→      proj(
+   284→        "Music Store Analytics",
+   285→        "Answer ten business questions about a music store database: top genres, best customers, sales by country, and more.",
+   286→        5,
+   287→        "guided",
+   288→        ["A queries.sql file with one clearly commented query per question", "Every query returns the expected result on the sample database", "A short write-up of one insight you found surprising"],
+   289→        ["Correct joins (no duplicated or lost rows)", "Aggregations used where set-based logic beats loops", "Readable, indented SQL with CTEs where they help"],
+   290→        ["sql", "sqlite"]
+   291→      ),
+   292→      proj(
+   293→        "Retail Churn Query Pack",
+   294→        "Build a reusable pack of churn and retention queries over an orders database — weekly cohorts, lapsed customers, first-repeat gaps.",
+   295→        6,
+   296→        "independent",
+   297→        ["Six named queries in views or a documented SQL file", "Cohort table computed with window functions", "Index recommendations with reasoning for two hot queries"],
+   298→        ["Window functions used correctly (no self-joins where a window is cleaner)", "Cohort logic verified against a hand-computed example", "Query pack runs top-to-bottom without errors"],
+   299→        ["sql", "sqlite"]
+   300→      ),
+   301→    ],
+   302→    placementEligible: true,
+   303→    keywords: ["sql", "database", "queries", "joins", "window functions"],
+   304→  },
+   305→  {
+   306→    slug: "git-github",
+   307→    school: "A",
+   308→    code: "A3",
+   309→    title: "Git and GitHub",
+   310→    blurb: "Version control, branching, and collaboration — never lose work again, and work like a team from day one.",
+   311→    difficulty: "beginner",
+   312→    track: "foundation",
+   313→    prerequisites: [],
+   314→    softPrerequisites: [],
+   315→    objectives: [
+   316→      "Track every change to a project with commits",
+   317→      "Branch, merge, and resolve conflicts without fear",
+   318→      "Share work on GitHub through remotes and pull requests",
+   319→      "Follow a professional team workflow on real repositories",
+   320→    ],
+   321→    outcomes: [
+   322→      "A learner can initialize a repo, commit changes, and restore any previous version",
+   323→      "A learner can create branches, merge them, and resolve a textual conflict",
+   324→      "A learner can push to GitHub and open a reviewed pull request",
+   325→      "A learner can write commit messages and PR descriptions teammates can act on",
+   326→    ],
+   327→    modules: [
+   328→      mod(
+   329→        "Local Version Control",
+   330→        "Commits, history, and undo — the time machine every project needs.",
+   331→        ["Track and inspect changes precisely", "Undo mistakes at three different scales"],
+   332→        ["concept-check", "fill-in", "debug"],
+   333→        [
+   334→          ch("Why Version Control", "The problem Git solves", [
+   335→            L("Life Without Version Control", 20, ["version control", "backup", "history"], "Feel the pain Git eliminates: final_v2_FINAL.zip and friends."),
+   336→            L("Repositories and the Staging Area", 30, ["repository", "staging area", "commit"], "Understand working directory, staging, and history as three zones.", "code", 3),
+   337→            L("Your First Commits", 30, ["git init", "git add", "git commit"], "Create a repository and record changes deliberately.", "code", 3),
+   338→          ]),
+   339→          ch("History and Undo", "Reading the past, rewriting the recent past", [
+   340→            L("log, diff, and show", 30, ["git log", "git diff", "git show"], "Inspect who changed what, when, and why.", "code", 3),
+   341→            L("Amend and Restore", 30, ["amend", "restore", "staging undo"], "Fix the last commit and unstage or revert files safely.", "code", 3),
+   342→            L("Reverting vs Resetting", 30, ["revert", "reset", "history rewrite"], "Undo changes in public-safe and local-only ways.", "concept", 3),
+   343→          ]),
+   344→        ]
+   345→      ),
+   346→      mod(
+   347→        "Branching and GitHub",
+   348→        "Parallel work, remotes, and the pull request workflow used by every modern team.",
+   349→        ["Develop features on branches", "Collaborate through pull requests and reviews"],
+   350→        ["concept-check", "case-analysis", "debug"],
+   351→        [
+   352→          ch("Branches and Merging", "Parallel lines of development", [
+   353→            L("Creating and Switching Branches", 30, ["branch", "checkout", "switch"], "Isolate feature work from the main line.", "code", 3),
+   354→            L("Merging Branches", 30, ["merge", "fast-forward", "merge commit"], "Bring finished work back together cleanly.", "code", 3),
+   355→            L("Resolving Conflicts", 35, ["conflict", "merge conflict", "resolution"], "Walk into a conflict calmly, understand both sides, and resolve it.", "guided-practice", 4),
+   356→          ]),
+   357→          ch("Remotes and Pull Requests", "Working with GitHub", [
+   358→            L("clone, push, pull", 30, ["remote", "clone", "push", "pull"], "Move work between your machine and GitHub.", "code", 3),
+   359→            L("Forks and Branch Conventions", 25, ["fork", "naming", "branching model"], "Contribute to projects you don't own and name branches like a pro."),
+   360→            L("Pull Requests and Reviews", 30, ["pull request", "review", "approval"], "Propose changes, respond to review comments, and merge responsibly.", "concept", 3),
+   361→            L("Issues and Project Workflow", 30, ["issue", "milestone", "workflow"], "Tie commits to issues and keep a team board honest."),
+   362→          ]),
+   363→        ]
+   364→      ),
+   365→    ],
+   366→    finalExam: exam("Git & GitHub End-of-Subject Assessment", 30, 20),
+   367→    projects: [
+   368→      proj(
+   369→        "Your Learning Journal Repository",
+   370→        "Create a public GitHub repository that documents your Academy journey: notes per subject, a profile README, and at least ten meaningful commits on feature branches.",
+   371→        3,
+   372→        "guided",
+   373→        ["Public repository with a clear profile README", "Notes organized by subject in folders", "History shows branches and merged pull requests"],
+   374→        ["Commit messages follow the imperative convention", "At least one merge conflict resolved and documented", "Repository structure is navigable by a stranger"],
+   375→        ["git", "github"]
+   376→      ),
+   377→    ],
+   378→    placementEligible: true,
+   379→    keywords: ["git", "github", "version control", "collaboration"],
+   380→  },
+   381→  {
+   382→    slug: "jupyter-notebook",
+   383→    school: "A",
+   384→    code: "A4",
+   385→    title: "Jupyter Notebook",
+   386→    blurb: "The data scientist's laboratory: mix code, results, and narrative in one reproducible document.",
+   387→    difficulty: "beginner",
+   388→    track: "foundation",
+   389→    prerequisites: ["python"],
+   390→    softPrerequisites: [],
+   391→    objectives: [
+   392→      "Run and organize code in notebook cells with a live kernel",
+   393→      "Document analysis with markdown, math, and rich output",
+   394→      "Keep notebooks reproducible and shareable",
+   395→    ],
+   396→    outcomes: [
+   397→      "A learner can build a notebook that reads data, computes results, and explains each step",
+   398→      "A learner can restart-and-run-all a notebook to a clean, correct final state",
+   399→      "A learner can export and share a notebook as HTML or a committed repo file",
+   400→    ],
+   401→    modules: [
+   402→      mod(
+   403→        "The Notebook Environment",
+   404→        "Cells, kernels, and the run-order discipline that keeps you sane.",
+   405→        ["Execute code cell by cell with a live kernel", "Explain results with markdown documentation"],
+   406→        ["concept-check", "predict-output", "debug"],
+   407→        [
+   408→          ch("Cells and Kernels", "How a notebook breathes", [
+   409→            L("Code Cells and Output", 25, ["cell", "kernel", "execution count"], "Run code cell by cell and read execution counts as a history."),
+   410→            L("The Kernel Lifecycle", 30, ["kernel", "restart", "state"], "Understand what lives in memory, why state leaks, and how to reset cleanly.", "code", 3),
+   411→            L("Run Order Discipline", 30, ["execution order", "hidden state", "reproducibility"], "Avoid the classic trap: cells that only work in one secret order.", "guided-practice"),
+   412→          ]),
+   413→          ch("Markdown and Documentation", "Notebooks that explain themselves", [
+   414→            L("Markdown Cells", 25, ["markdown", "heading", "list"], "Write headings, lists, links, and emphasis to narrate your work.", "code"),
+   415→            L("Images, Tables, and Math", 25, ["image", "table", "LaTeX"], "Embed figures, tables, and equations alongside your code."),
+   416→          ]),
+   417→        ]
+   418→      ),
+   419→      mod(
+   420→        "Notebook Workflows",
+   421→        "Real data work: files, plots, and sharing finished analysis.",
+   422→        ["Move data in and out of notebooks", "Share reproducible results with others"],
+   423→        ["dataset-task", "concept-check", "design-review"],
+   424→        [
+   425→          ch("Data in Notebooks", "Getting real work done", [
+   426→            L("Reading Files and Inspecting Data", 30, ["read file", "inspect", "head"], "Load a CSV with pure Python and take a first honest look.", "code", 3),
+   427→            L("Plotting Inline", 30, ["inline plot", "matplotlib teaser", "output"], "Render charts directly under the cells that make them.", "code", 3),
+   428→          ]),
+   429→          ch("Sharing and Reproducibility", "Finished analysis, ready for readers", [
+   430→            L("Exporting to HTML and PDF", 25, ["export", "nbconvert", "share"], "Turn a notebook into a document anyone can open."),
+   431→            L("Best Practices Checklist", 30, ["restart-and-run-all", "naming", "cleanup"], "Apply the checklist that separates reproducible notebooks from nightmares.", "review", 3),
+   432→          ]),
+
+[showing lines 33-432 of 579; use offset=433 with limit to continue reading]

@@ -1,22 +1,35 @@
 "use client";
 
 /**
- * DataVerse Academy — The Complete Python Programming Course.
+ * DataVerse Academy — the complete learning platform shell.
  *
- * A single-page course experience (the only user-visible route):
- *   #/            course home (curriculum map, progress, stats)
- *   #/part/A      one of the ten parts (lessons/exercises/assessment/project)
- *   #/lesson/a-01 the lesson reader (blocks, terminology, quiz, navigation)
- *   #/playground  the standalone in-browser Python playground
+ * A single-page experience (the only user-visible route), hash-routed:
+ *   #/                     academy home — schools, roadmap, next actions
+ *   #/school/<slug>        one school's subject catalog
+ *   #/subject/<slug>       a subject's full curriculum + prerequisite state
+ *   #/roadmap              staged roadmaps with pace control
+ *   #/placement            placement hub (test out of what you know)
+ *   #/placement/<slug>     a subject's placement test
+ *   #/course               The Complete Python Programming Course
+ *   #/part/<A..J>          one course part (lessons/exercises/assessment/project)
+ *   #/lesson/<a-01>        the lesson reader
+ *   #/playground           the in-browser Python playground
  *
- * Content lives in src/content/python/* as typed data; every program output
- * displayed on this page was machine-verified by scripts/verify-course-outputs.ts.
- * Progress persists to localStorage per browser (src/lib/course/progress.ts).
+ * All curriculum structure (77 subjects, 9 schools) is typed registry data —
+ * adding subjects or lessons means adding data, never application code.
+ * Every Python course output shown on this page was machine-verified by
+ * scripts/verify-course-outputs.ts. Progress and placement persist to
+ * localStorage per browser.
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { GraduationCap, Moon, Sun, Terminal } from "lucide-react";
+import { GraduationCap, Map, Moon, Sun, Terminal } from "lucide-react";
 import { PYTHON_COURSE } from "@/content/python";
+import { AcademyHome } from "@/components/academy/home";
+import { SchoolView } from "@/components/academy/school";
+import { SubjectView } from "@/components/academy/subject";
+import { RoadmapView } from "@/components/academy/roadmap";
+import { PlacementHub, PlacementTest } from "@/components/academy/placement";
 import { HomeView } from "@/components/course/home";
 import { PartView } from "@/components/course/part";
 import { LessonView } from "@/components/course/lesson";
@@ -24,25 +37,53 @@ import { PlaygroundView } from "@/components/course/playground-page";
 import { Button } from "@/components/ui/button";
 
 type Route =
-  | { view: "home" }
+  | { view: "academy" }
+  | { view: "course" }
+  | { view: "school"; slug: string }
+  | { view: "subject"; slug: string }
+  | { view: "roadmap"; roadmap?: string }
+  | { view: "placement-hub"; goal?: string }
+  | { view: "placement-test"; slug: string }
   | { view: "part"; letter: string }
   | { view: "lesson"; slug: string }
   | { view: "playground" };
 
 function parseHash(hash: string): Route {
   const clean = hash.replace(/^#\/?/, "");
-  const [head, arg] = clean.split("/");
-  if (head === "part" && arg) return { view: "part", letter: decodeURIComponent(arg).toUpperCase() };
-  if (head === "lesson" && arg) return { view: "lesson", slug: decodeURIComponent(arg).toLowerCase() };
-  if (head === "playground") return { view: "playground" };
-  return { view: "home" };
+  const [pathPart, queryPart] = clean.split("?");
+  const params = new URLSearchParams(queryPart ?? "");
+  const [head, arg] = pathPart.split("/");
+  switch (head) {
+    case "":
+      return { view: "academy" };
+    case "course":
+      return { view: "course" };
+    case "school":
+      return arg ? { view: "school", slug: decodeURIComponent(arg) } : { view: "academy" };
+    case "subject":
+      return arg ? { view: "subject", slug: decodeURIComponent(arg) } : { view: "academy" };
+    case "roadmap":
+      return { view: "roadmap", roadmap: params.get("roadmap") ?? undefined };
+    case "placement":
+      return arg
+        ? { view: "placement-test", slug: decodeURIComponent(arg) }
+        : { view: "placement-hub", goal: params.get("goal") ?? undefined };
+    case "part":
+      return arg ? { view: "part", letter: decodeURIComponent(arg).toUpperCase() } : { view: "course" };
+    case "lesson":
+      return arg ? { view: "lesson", slug: decodeURIComponent(arg).toLowerCase() } : { view: "course" };
+    case "playground":
+      return { view: "playground" };
+    default:
+      return { view: "academy" };
+  }
 }
 
 function useHashRoute() {
   // SSR renders the home view; after mount we read the real hash. This keeps
   // server/client markup identical (no hydration mismatch) while still
-  // supporting direct links like #/lesson/a-05.
-  const [route, setRoute] = useState<Route>({ view: "home" });
+  // supporting direct links like #/subject/pandas.
+  const [route, setRoute] = useState<Route>({ view: "academy" });
 
   useEffect(() => {
     const sync = () => setRoute(parseHash(window.location.hash));
@@ -78,6 +119,11 @@ export default function Page() {
   const { route, navigate } = useHashRoute();
   const part = route.view === "part" ? PYTHON_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
 
+  const inAcademy =
+    route.view === "academy" || route.view === "school" || route.view === "subject" ||
+    route.view === "roadmap" || route.view === "placement-hub" || route.view === "placement-test";
+  const inCourse = route.view === "course" || route.view === "part" || route.view === "lesson";
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -86,14 +132,14 @@ export default function Page() {
             type="button"
             onClick={() => navigate("#/")}
             className="flex items-center gap-2.5 text-left"
-            aria-label="Go to course home"
+            aria-label="Go to the academy home"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
               <GraduationCap className="h-5 w-5" />
             </span>
             <span className="hidden flex-col leading-tight sm:flex">
               <span className="text-sm font-bold text-foreground">DataVerse Academy</span>
-              <span className="text-[11px] text-muted-foreground">The Complete Python Course</span>
+              <span className="text-[11px] text-muted-foreground">9 schools · 77 subjects · Python course</span>
             </span>
           </button>
 
@@ -102,9 +148,26 @@ export default function Page() {
               variant="ghost"
               size="sm"
               onClick={() => navigate("#/")}
-              className={route.view === "home" ? "bg-muted text-foreground" : "text-muted-foreground"}
+              className={inAcademy ? "bg-muted text-foreground" : "text-muted-foreground"}
             >
-              Course
+              Academy
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("#/roadmap")}
+              className={route.view === "roadmap" ? "bg-muted text-foreground" : "text-muted-foreground"}
+            >
+              <Map className="mr-1.5 h-4 w-4" />
+              Roadmap
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("#/course")}
+              className={inCourse ? "bg-muted text-foreground" : "text-muted-foreground"}
+            >
+              Python Course
             </Button>
             <Button
               variant="ghost"
@@ -121,7 +184,19 @@ export default function Page() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-        {route.view === "home" && <HomeView course={PYTHON_COURSE} navigate={navigate} />}
+        {route.view === "academy" && <AcademyHome navigate={navigate} />}
+
+        {route.view === "school" && <SchoolView slug={route.slug} navigate={navigate} />}
+
+        {route.view === "subject" && <SubjectView slug={route.slug} navigate={navigate} />}
+
+        {route.view === "roadmap" && <RoadmapView navigate={navigate} initialRoadmap={route.roadmap} />}
+
+        {route.view === "placement-hub" && <PlacementHub navigate={navigate} initialGoal={route.goal} />}
+
+        {route.view === "placement-test" && <PlacementTest slug={route.slug} navigate={navigate} />}
+
+        {route.view === "course" && <HomeView course={PYTHON_COURSE} navigate={navigate} />}
 
         {route.view === "part" &&
           (part ? (
@@ -129,7 +204,7 @@ export default function Page() {
           ) : (
             <div className="rounded-xl border bg-card p-8 text-center">
               <p className="text-lg font-semibold text-foreground">Part {route.letter} not found</p>
-              <button onClick={() => navigate("#/")} className="mt-3 text-sm font-medium text-emerald-600 hover:underline">
+              <button onClick={() => navigate("#/course")} className="mt-3 text-sm font-medium text-emerald-600 hover:underline">
                 Back to the course home
               </button>
             </div>
@@ -143,10 +218,11 @@ export default function Page() {
       <footer className="border-t bg-muted/30">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
-            DataVerse Academy — The Complete Python Programming Course. Every program output on this site is
-            machine-verified: it was produced by actually running the code.
+            DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus a fully
+            interactive Python course. Every program output is machine-verified: it was produced by actually running
+            the code.
           </p>
-          <p className="shrink-0">Progress is saved in your browser · Python runs locally via WebAssembly</p>
+          <p className="shrink-0">Progress saved in your browser · Python runs locally via WebAssembly</p>
         </div>
       </footer>
     </div>

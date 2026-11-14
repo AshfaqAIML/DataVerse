@@ -1,0 +1,462 @@
+     1→    36→      ],
+     2→    37→      why: "Before you type a single line of Python, you deserve a mental model of what you are actually doing. Beginners who skip this step hit a wall weeks later: they can copy code but cannot reason about it. Ten minutes spent understanding what programming is will make every later lesson — variables, loops, functions — click faster, because you will know what the machine is doing with the words you type.",
+     3→    38→      blocks: [
+     4→    39→        {
+     5→    40→          kind: "text",
+     6→    41→          text: "You have used programs all your life: a browser, a phone app, a game. A **program** is simply a list of instructions that tells a computer what to do. **Programming** is the craft of writing those lists. Nothing more mystical than that.",
+     7→    42→        },
+     8→    43→        {
+     9→    44→          kind: "heading",
+    10→    45→          text: "A kitchen analogy you already understand",
+    11→    46→        },
+    12→    47→        {
+    13→    48→          kind: "text",
+    14→    49→          text: "Think of a recipe for making a cup of tea. It is a numbered list of small, unambiguous steps: *boil water, put a tea bag in the cup, pour the water, wait 3 minutes, remove the bag*. A program is a recipe written for a machine that follows instructions with perfect obedience — and zero common sense.",
+    15→    50→        },
+    16→    51→        {
+    17→    52→          kind: "text",
+    18→    53→          text: "That last part matters. If your tea recipe said *wait 3 minutes* but never said *remove the bag*, a human still figures it out. A computer would not. It would happily hand you a cup with the bag still in it, then stand there waiting for its next instruction. Programs must be **exact**.",
+    19→    54→        },
+    20→    55→        {
+    21→    56→          kind: "visual",
+    22→    57→          title: "From your keyboard to the screen",
+    23→    58→          ascii: `  YOU write...           the machine...                 you see...
+    24→    59→
+    25→    60→  +----------------+   +------------------+   +------------------+
+    26→    61→  |  print("Hi")   |-->| reads each word  |-->|        Hi        |
+    27→    62→  |  (source code) |   | does what it is  |   |  (something real |
+    28→    63→  +----------------+   |  told, instantly |   |  happens on disk |
+    29→    64→         your words     +------------------+    or on the screen)
+    30→    65→       (the recipe)     (the obedient cook)      (the cup of tea)
+    31→    66→`,
+    32→    67→          caption:
+    33→    68→            "Programming in one picture: you write words, the machine obeys them, something real happens.",
+    34→    69→        },
+    35→    70→        {
+    36→    71→          kind: "heading",
+    37→    72→          text: "The three ingredients of every program",
+    38→    73→        },
+    39→    74→        {
+    40→    75→          kind: "text",
+    41→    76→          text: "Every program ever written — a calculator, Instagram, the software that landed a helicopter on Mars — is built from just three kinds of instruction, combined millions of times:",
+    42→    77→        },
+    43→    78→        {
+    44→    79→          kind: "table",
+    45→    80→          title: "Data, sequence, and repetition",
+    46→    81→          headers: ["Ingredient", "Plain English", "Kitchen example"],
+    47→    82→          rows: [
+    48→    83→            ["Data (remembering)", "Store values and give them names", "The cup on the counter where you keep the tea bag"],
+    49→    84→            ["Sequence (doing)", "Do steps in order, one at a time", "Boil before you pour, never after"],
+    50→    85→            ["Choice and repetition (deciding)", "Do X only if Y; do X again and again", "Stir while the sugar has not dissolved"],
+    51→    86→          ],
+    52→    87→          caption:
+    53→    88→            "In Part B you will meet these as variables, statements, and control flow — the vocabulary of every lesson that follows.",
+    54→    89→        },
+    55→    90→        {
+    56→    91→          kind: "heading",
+    57→    92→          text: "What actually happens when you run code",
+    58→    93→        },
+    59→    94→        {
+    60→    95→          kind: "steps",
+    61→    96→          title: "The life of one instruction",
+    62→    97→          items: [
+    63→    98→            "**You write source code** — plain text, saved in a file. This is the part you control.",
+    64→    99→            "**A translator reads it** — computers only truly understand numbers, so a translator program converts your words into machine instructions.",
+    65→   100→            "**The machine executes** — the processor carries out the instructions, one after another, millions per second.",
+    66→   101→            "**Effects appear** — something appears on screen, a file changes, a sound plays. That is your program working.",
+    67→   102→          ],
+    68→   103→        },
+    69→   104→        {
+    70→   105→          kind: "text",
+    71→   106→          text: "There are two styles of translator, and Python uses the friendlier one:",
+    72→   107→        },
+    73→   108→        {
+    74→   109→          kind: "table",
+    75→   110→          title: "Interpreters vs compilers",
+    76→   111→          headers: ["", "Interpreter", "Compiler"],
+    77→   112→          rows: [
+    78→   113→            ["Style", "Reads and runs your code line by line, immediately", "Converts the whole program to machine code first, then runs it"],
+    79→   114→            ["Feedback", "Instant — you type, you see results", "Slower loop — translate everything, then run"],
+    80→   115→            ["Typical languages", "Python, JavaScript, Ruby", "C, C++, Rust, Go"],
+    81→   116→            ["Best for learning", "Yes — perfect for experimenting", "Later — for squeezing out maximum speed"],
+    82→   117→          ],
+    83→   118→          caption:
+    84→   119→            "Python is interpreted: the feedback loop is type a line, see the result. That is exactly what a beginner needs.",
+    85→   120→        },
+    86→   121→        {
+    87→   122→          kind: "callout",
+    88→   123→          tone: "analogy",
+    89→   124→          title: "One breath summary",
+    90→   125→          text: "A program is a precise recipe. Python is a language for writing recipes that a machine can obey instantly, step by step. You are learning to write recipes.",
+    91→   126→        },
+    92→   127→        {
+    93→   128→          kind: "heading",
+    94→   129→          text: "Programming is not math (really)",
+    95→   130→        },
+    96→   131→        {
+    97→   132→          kind: "text",
+    98→   133→          text: "Many people avoid programming because they were told they are *bad at math*. Good news: everyday programming is closer to writing careful instructions than to solving equations. If you can explain to a friend how to get to your house, turn by turn, without skipping a step, you can program. The arithmetic a data analyst needs, Python does for you — you saw a hint of that already:",
+    99→   134→        },
+   100→   135→        {
+   101→   136→          kind: "code",
+   102→   137→          title: "A taste of what is coming",
+   103→   138→          code: `print(1984 + 8771)
+   104→   139→print("Hello, future programmer!")
+   105→   140→`,
+   106→   141→          output: `10755
+   107→   142→Hello, future programmer!`,
+   108→   143→          outputNote: "Real output, produced by running this exact code with Python 3.12.",
+   109→   144→          explain: [
+   110→   145→            "**Line 1** — you typed a tiny math problem; Python answered instantly. This is what an interpreter feels like.",
+   111→   146→            "**Line 2** — text in quotes is printed exactly as written. You just read your first two lines of Python.",
+   112→   147→            "Notice: no ceremony, no setup, no boilerplate. Two lines in, you already produced output. That is the Python way.",
+   113→   148→          ],
+   114→   149→        },
+   115→   150→        {
+   116→   151→          kind: "tryIt",
+   117→   152→          title: "Try it right now — change the numbers",
+   118→   153→          task: "This editor runs real Python in your browser. Change 1984 to your birth year, or replace the message with your name, then press Run.",
+   119→   154→          code: `print(1984 + 8771)
+   120→   155→print("Hello, future programmer!")
+   121→   156→`,
+   122→   157→          hint: "Keep the quotes around text, but change the words inside them. Numbers need no quotes.",
+   123→   158→        },
+   124→   159→      ],
+   125→   160→      terms: [
+   126→   161→        { term: "Program", definition: "A list of exact instructions that a computer follows to accomplish a task." },
+   127→   162→        { term: "Source code", definition: "The human-readable text of a program, written in a programming language like Python." },
+   128→   163→        { term: "Interpreter", definition: "A translator that reads source code and executes it line by line, immediately." },
+   129→   164→        { term: "Compiler", definition: "A translator that converts an entire program into machine code before any of it runs." },
+   130→   165→        { term: "Execute", definition: "To carry out the instructions of a program. When you run code, the computer executes it." },
+   131→   166→      ],
+   132→   167→      mistakes: [
+   133→   168→        {
+   134→   169→          mistake: "Believing programming requires advanced mathematics.",
+   135→   170→          why: "Fear of math stops beginners before they start, but everyday code is mostly careful step-by-step instructions.",
+   136→   171→          fix: "Think of programming as writing precise recipes. Python handles the arithmetic for you.",
+   137→   172→        },
+   138→   173→        {
+   139→   174→          mistake: "Expecting the computer to fill in missing steps with common sense.",
+   140→   175→          why: "Computers follow instructions literally — they have zero intuition about what you meant.",
+   141→   176→          fix: "Spell out every step, in order, with nothing important left implied.",
+   142→   177→        },
+   143→   178→      ],
+   144→   179→      takeaways: [
+   145→   180→        "A program is an exact, ordered list of instructions — a recipe for a machine with no common sense.",
+   146→   181→        "Every program is built from three ingredients: remembering data, doing steps in order, and making choices or repetitions.",
+   147→   182→        "Python is interpreted: you write a line, it runs immediately. Perfect for learning by experiment.",
+   148→   183→        "Programming is closer to writing careful instructions than to solving equations.",
+   149→   184→      ],
+   150→   185→      quiz: [
+   151→   186→        {
+   152→   187→          id: "a-01-q1",
+   153→   188→          prompt: "In one sentence, what is a program?",
+   154→   189→          options: [
+   155→   190→            { text: "A list of exact instructions a computer follows to do a task", correct: true, feedback: "Exactly — like a recipe the machine follows with perfect obedience and zero common sense." },
+   156→   191→            { text: "A mathematical proof written for computers", correct: false, feedback: "No proof needed — most programs contain no formal math at all, just careful instructions." },
+   157→   192→            { text: "The physical chip inside your laptop", correct: false, feedback: "That is the processor — the thing that executes a program, not the program itself." },
+   158→   193→          ],
+   159→   194→          explanation: "A program is instructions, not hardware and not mathematics: a recipe so exact that a machine can obey it.",
+   160→   195→        },
+   161→   196→        {
+   162→   197→          id: "a-01-q2",
+   163→   198→          prompt: "What is the key difference between an interpreter and a compiler?",
+   164→   199→          options: [
+   165→   200→            { text: "Interpreters translate the whole program at once; compilers work line by line", correct: false, feedback: "Backwards — that describes the compiler translating everything first." },
+   166→   201→            { text: "Interpreters read and run code line by line, immediately; compilers translate the whole program before running it", correct: true, feedback: "Correct — and Python is on the friendly, immediate-feedback side." },
+   167→   202→            { text: "There is no real difference; the words are synonyms", correct: false, feedback: "They describe genuinely different translation strategies with very different feedback loops." },
+   168→   203→          ],
+   169→   204→          explanation: "Immediate, line-by-line feedback is why interpreted Python is such a gentle first language.",
+   170→   205→        },
+   171→   206→        {
+   172→   207→          id: "a-01-q3",
+   173→   208→          prompt: "Which of these is NOT one of the three ingredients every program is built from?",
+   174→   209→          options: [
+   175→   210→            { text: "Remembering data (storing values with names)", correct: false, feedback: "That is a core ingredient — you will meet it as variables in Part B." },
+   176→   211→            { text: "Doing steps in a specific order", correct: false, feedback: "Sequence is fundamental — order changes meaning." },
+   177→   212→            { text: "Choosing and repeating actions based on conditions", correct: false, feedback: "Choice and repetition power everything from menus to games." },
+   178→   213→            { text: "Drawing the user interface before writing any logic", correct: true, feedback: "Correct — interfaces are a feature of some programs, not a building block of all of them." },
+   179→   214→          ],
+   180→   215→          explanation: "Data, sequence, and choice/repetition are universal; interfaces are optional extras.",
+   181→   216→        },
+   182→   217→      ],
+   183→   218→    },
+   184→   219→
+   185→   220→    // ------------------------------------------------------------- a-02
+   186→   221→    {
+   187→   222→      slug: "a-02",
+   188→   223→      title: "What Python Is",
+   189→   224→      minutes: 12,
+   190→   225→      summary:
+   191→   226→        "Where Python came from, what kind of language it is, why its design makes it the most recommended first language in the world, and what real systems run on it.",
+   192→   227→      kind: "concept",
+   193→   228→      objectives: [
+   194→   229→        "Say who created Python and what philosophy guided it",
+   195→   230→        "Explain what makes Python easier to read than most languages",
+   196→   231→        "List at least three well-known systems built with Python",
+   197→   232→        "Distinguish the Python language from the CPython interpreter that runs it",
+   198→   233→      ],
+   199→   234→      why: "You are about to invest weeks in this language, so you deserve to know its pedigree and its character. Knowing that Python powers Instagram, Netflix recommendations, and NASA missions gives you confidence the skill is worth having; knowing why its syntax looks like plain English tells you what the language optimizes for: your time, not the machine's.",
+   200→   235→      blocks: [
+   201→   236→        {
+   202→   237→          kind: "text",
+   203→   238→          text: "**Python** is a programming language: a vocabulary and a grammar for writing instructions a computer can execute. It was created by the Dutch programmer **Guido van Rossum**, who started it as a hobby project over the 1989 winter holidays and released it in 1991. He named it not after the snake, but after the British comedy group *Monty Python* — a hint about how the language feels: playful, readable, humane.",
+   204→   239→        },
+   205→   240→        {
+   206→   241→          kind: "heading",
+   207→   242→          text: "Designed around one obsession: readability",
+   208→   243→        },
+   209→   244→        {
+   210→   245→          kind: "text",
+   211→   246→          text: "Most languages of that era were built to be easy for *computers* to process. Python was built to be easy for *humans* to read — because code is read far more often than it is written. The result is syntax that often reads like broken English. Compare the same task in two languages:",
+   212→   247→        },
+   213→   248→        {
+   214→   249→          kind: "code",
+   215→   250→          title: "Java vs Python — the same program",
+   216→   251→          code: `# Python: three lines, no ceremony
+   217→   252→total = 10755
+   218→   253→if total > 10000:
+   219→   254→    print("Large order")
+   220→   255→`,
+   221→   256→          output: `Large order`,
+   222→   257→          explain: [
+   223→   258→            "You do not know Python yet, but you can probably already read this: store a value, check it, print a message.",
+   224→   259→            "The same logic in Java needs a class definition, a method signature, and braces — roughly five lines of scaffolding before the actual work begins.",
+   225→   260→            "Every unnecessary symbol a language removes is one less thing a beginner must memorize.",
+   226→   261→          ],
+   227→   262→        },
+   228→   263→        {
+   229→   264→          kind: "text",
+   230→   265→          text: "Python removes ceremony everywhere it can. No semicolons at line ends. No braces around blocks — indentation *is* the structure. Fewer symbols means fewer things to type wrong, and code that reads almost like the idea behind it.",
+   231→   266→        },
+   232→   267→        {
+   233→   268→          kind: "callout",
+   234→   269→          tone: "info",
+   235→   270→          title: "The philosophy, written down",
+   236→   271→          text: "Python's design principles are public — type `import this` in any Python session. Two of the most famous lines: *\"Readability counts.\"* and *\"Simple is better than complex.\"*",
+   237→   272→        },
+   238→   273→        {
+   239→   274→          kind: "heading",
+   240→   275→          text: "The language vs the engine: a map analogy",
+   241→   276→        },
+   242→   277→        {
+   243→   278→          kind: "text",
+   244→   279→          text: "Beginners often hear the words *Python*, *CPython*, and *interpreter* used loosely. Here is the clean model. The **Python language** is the set of rules: what `print` means, what indentation does. The **CPython interpreter** is the engine that actually reads and runs those rules — the default one you download from python.org. Maps help: the language is the rules of the road; CPython is the car. (Other engines exist, like PyPy or MicroPython, but you start with CPython — everyone does.)",
+   245→   280→        },
+   246→   281→        {
+   247→   282→          kind: "visual",
+   248→   283→          title: "Your setup, mapped",
+   249→   284→          ascii: `   PYTHON LANGUAGE (the rules)
+   250→   285→        |
+   251→   286→        |  implemented by
+   252→   287→        v
+   253→   288→   CPYTHON INTERPRETER (the engine you download)
+   254→   289→        |
+   255→   290→        |  runs
+   256→   291→        v
+   257→   292→   YOUR FILES ending in .py  ----->  real results
+   258→   293→   (your_program.py)
+   259→   294→`,
+   260→   295→          caption: "You write files in the language; CPython executes them. One language, one default engine.",
+   261→   296→        },
+   262→   297→        {
+   263→   298→          kind: "heading",
+   264→   299→          text: "Who runs Python in the real world",
+   265→   300→        },
+   266→   301→        {
+   267→   302→          kind: "table",
+   268→   303→          title: "Python in production",
+   269→   304→          headers: ["Organization", "What Python does there"],
+   270→   305→          rows: [
+   271→   306→            ["Instagram", "Serves hundreds of millions of users on a codebase that is overwhelmingly Python (Django)"],
+   272→   307→            ["Netflix", "Powers recommendation algorithms, data pipelines, and infrastructure automation"],
+   273→   308→            ["NASA / JPL", "Mission analysis and scientific computing for spacecraft projects"],
+   274→   309→            ["Spotify", "Data analysis and backend services behind music recommendations"],
+   275→   310→            ["OpenAI and the AI industry", "The dominant language of machine learning — the models behind modern AI are trained with Python tooling"],
+   276→   311→          ],
+   277→   312→          caption:
+   278→   313→            "One language spans web apps, science, and AI — which is why learning it opens so many doors.",
+   279→   314→        },
+   280→   315→        {
+   281→   316→          kind: "text",
+   282→   317→          text: "Python is consistently among the top languages in the TIOBE and Stack Overflow surveys, and it is the *de facto* standard language of data science and machine learning. If your goal is working with data, Python is not just a good choice — it is the center of gravity of the entire field.",
+   283→   318→        },
+   284→   319→        {
+   285→   320→          kind: "tryIt",
+   286→   321→          title: "Try the language's own philosophy",
+   287→   322→          task: "Run this tiny program. It prints Python's design principles — the famous Zen of Python.",
+   288→   323→          code: `import this
+   289→   324→`,
+   290→   325→          hint: "It works in the browser playground too. Read a few lines — you already met two of them in this lesson.",
+   291→   326→        },
+   292→   327→      ],
+   293→   328→      terms: [
+   294→   329→        { term: "Python", definition: "A high-level programming language designed for readability, created by Guido van Rossum and first released in 1991." },
+   295→   330→        { term: "CPython", definition: "The default, reference interpreter that executes Python code; what you download from python.org." },
+   296→   331→        { term: "Syntax", definition: "The grammar rules of a language: which words and symbols are allowed, and how they combine." },
+   297→   332→        { term: "High-level language", definition: "A language written for human readability, far from the machine's raw numbers. Python is high-level; assembly is low-level." },
+   298→   333→        { term: "Zen of Python", definition: "Python's written design philosophy (import this), whose best-known line is 'Readability counts.'" },
+   299→   334→      ],
+   300→   335→      mistakes: [
+   301→   336→        {
+   302→   337→          mistake: "Thinking 'Python' and 'CPython' are two different languages.",
+   303→   338→          why: "One is the language (the rules), the other is its default engine (the interpreter). Files run the same either way.",
+   304→   339→          fix: "Say 'Python' for the language and 'CPython' when you specifically mean the interpreter you downloaded.",
+   305→   340→        },
+   306→   341→        {
+   307→   342→          mistake: "Assuming a readable language must be a weak or slow one.",
+   308→   343→          why: "Readability is a design choice about syntax, not a limit on capability — Instagram serves enormous traffic through Python.",
+   309→   344→          fix: "Judge by results: Python runs at massive scale in industry, and its speed is rarely the bottleneck for data work.",
+   310→   345→        },
+   311→   346→      ],
+   312→   347→      takeaways: [
+   313→   348→        "Python is a language created by Guido van Rossum (1991), named after Monty Python, obsessed with readability.",
+   314→   349→        "CPython is the default engine that runs Python code — language is rules, engine is the car.",
+   315→   350→        "Instagram, Netflix, NASA, Spotify and the whole AI industry run serious Python in production.",
+   316→   351→        "Readable syntax is not a toy feature: it is why you will learn faster and make fewer mistakes.",
+   317→   352→      ],
+   318→   353→      quiz: [
+   319→   354→        {
+   320→   355→          id: "a-02-q1",
+   321→   356→          prompt: "Python was named after…",
+   322→   357→          options: [
+   323→   358→            { text: "The python snake, for wrapping around problems", correct: false, feedback: "Tempting, but no — the name predates any snake branding." },
+   324→   359→            { text: "Monty Python's Flying Circus, the comedy group", correct: true, feedback: "Correct — Guido van Rossum was reading Monty Python scripts at the time. The language keeps the playfulness." },
+   325→   360→            { text: "An acronym for 'PYramid THrOugh Interpreter Notation'", correct: false, feedback: "A convincing-sounding fake — Python is not an acronym at all." },
+   326→   361→          ],
+   327→   362→          explanation: "The playful name fits the language's character: humane, readable, a little funny.",
+   328→   363→        },
+   329→   364→        {
+   330→   365→          id: "a-02-q2",
+   331→   366→          prompt: "What is the difference between Python and CPython?",
+   332→   367→          options: [
+   333→   368→            { text: "CPython is a faster, separate language derived from Python", correct: false, feedback: "No — CPython runs the same Python language; it is not a different dialect." },
+   334→   369→            { text: "Python is the language rules; CPython is the default interpreter (engine) that executes them", correct: true, feedback: "Exactly: rules vs engine, like the rules of the road vs the car you drive." },
+   335→   370→            { text: "Nothing — they are exact synonyms in every context", correct: false, feedback: "Close enough in daily speech, but there is a real distinction worth knowing." },
+   336→   371→          ],
+   337→   372→          explanation: "Language = the rules. CPython = the engine. You write the first and download the second.",
+   338→   373→        },
+   339→   374→        {
+   340→   375→          id: "a-02-q3",
+   341→   376→          prompt: "Which design goal guided Python's creator most?",
+   342→   377→          options: [
+   343→   378→            { text: "Maximum execution speed on 1990s hardware", correct: false, feedback: "That was the goal of languages like C. Python optimizes differently." },
+   344→   379→            { text: "Readability and simplicity for the humans reading the code", correct: true, feedback: "Right — 'Readability counts' is a line from the Zen of Python, the language's written philosophy." },
+   345→   380→            { text: "Being as similar to English grammar as possible", correct: false, feedback: "Python reads *almost* like English, but that was a consequence of simplicity, not the target itself." },
+   346→   381→          ],
+   347→   382→          explanation: "Python trades a little machine speed for a lot of human clarity — a trade that pays off when you are learning.",
+   348→   383→        },
+   349→   384→      ],
+   350→   385→    },
+   351→   386→
+   352→   387→    // ------------------------------------------------------------- a-03
+   353→   388→    {
+   354→   389→      slug: "a-03",
+   355→   390→      title: "Why Python Is Useful",
+   356→   391→      minutes: 12,
+   357→   392→      summary:
+   358→   393→        "What Python is genuinely best at, where it is the industry default, what it is bad at, and which careers it opens — so you know where this skill can take you.",
+   359→   394→      kind: "concept",
+   360→   395→      objectives: [
+   361→   396→        "Name the five domains where Python dominates",
+   362→   397→        "Explain the two properties that make Python productive for data work",
+   363→   398→        "Describe one honest limitation of Python",
+   364→   399→        "Match three real job titles to the Python work they actually do",
+   365→   400→      ],
+   366→   401→      why: "Motivation is fuel, and vague motivation runs out fast. Knowing specifically that data analysts, AI engineers, and automation specialists use Python daily — and what they build with it — turns 'I should learn to code' into 'I am learning the exact tool my next job uses.' Just as important: knowing Python's weak spots now prevents disappointment later and teaches you to choose tools honestly.",
+   367→   402→      blocks: [
+   368→   403→        {
+   369→   404→          kind: "text",
+   370→   405→          text: "Languages are tools, and tools have personalities. Python's personality is the **generalist**: good enough at almost everything, and the outright best choice in a few fields that happen to be growing fast. Here is the honest map.",
+   371→   406→        },
+   372→   407→        {
+   373→   408→          kind: "heading",
+   374→   409→          text: "Where Python is the industry default",
+   375→   410→        },
+   376→   411→        {
+   377→   412→          kind: "table",
+   378→   413→          title: "Python's home turf",
+   379→   414→          headers: ["Field", "What people build", "The tools you will meet later"],
+   380→   415→          rows: [
+   381→   416→            ["Data analysis", "Cleaning data, finding patterns, building reports", "pandas, Jupyter"],
+   382→   417→            ["Machine learning / AI", "Training models, from spam filters to chatbots", "scikit-learn, PyTorch"],
+   383→   418→            ["Automation & scripting", "Renaming 5,000 files, scraping a website, emailing a daily report", "just Python + the standard library"],
+   384→   419→            ["Web backends", "The server side of websites and APIs", "Django, FastAPI"],
+   385→   420→            ["Scientific computing", "Simulations, statistics, research pipelines", "NumPy, SciPy"],
+   386→   421→          ],
+   387→   422→          caption: "Five fields, one language. Switching between them costs you almost nothing.",
+   388→   423→        },
+   389→   424→        {
+   390→   425→          kind: "heading",
+   391→   426→          text: "The two properties behind it all",
+   392→   427→        },
+   393→   428→        {
+   394→   429→          kind: "text",
+   395→   430→          text: "Why did Python win these fields? Two reasons, and they compound each other:",
+   396→   431→        },
+   397→   432→        {
+   398→   433→          kind: "steps",
+   399→   434→          items: [
+   400→   435→            "**Low ceremony.** Python gets out of your way. Three lines can read a file and print a result, where other languages need twenty. When your job is *exploring* data — trying ten ideas an hour — nothing matters more than ideas-per-minute.",
+   401→   436→            "**A huge ecosystem.** Over half a million free, community-built packages exist on PyPI (the Python Package Index). Need to read an Excel sheet? A package. Train a neural network? A package. Chances are, the hard part is already solved.",
+   402→   437→          ],
+   403→   438→        },
+   404→   439→        {
+   405→   440→          kind: "callout",
+   406→   441→          tone: "tip",
+   407→   442→          title: "How packages change your job",
+   408→   443→          text: "Without packages, reading an Excel file is a week of work. With `pandas` (one of those packages), it is one line: `pd.read_excel('sales.xlsx')`. Later parts of this course teach you the language; the ecosystem multiplies what each line is worth.",
+   409→   444→        },
+   410→   445→        {
+   411→   446→          kind: "heading",
+   412→   447→          text: "An honest look at the weak spots",
+   413→   448→        },
+   414→   449→        {
+   415→   450→          kind: "text",
+   416→   451→          text: "Trustworthy teachers show you the limits, not just the highlights. Python's main trade-off: **raw speed**. Because it is interpreted and dynamically typed, pure Python runs slower than compiled languages like C++ or Rust — often 10 to 100 times slower for tight number-crunching loops. It also consumes more memory.",
+   417→   452→        },
+   418→   453→        {
+   419→   454→          kind: "text",
+   420→   455→          text: "So why does speed rarely matter in practice? Because the heavy lifting in data work is done by packages like NumPy and pandas — which are themselves written in C and Fortran under the hood. Python acts as the friendly steering wheel on a fast engine. When raw speed truly matters (a game engine, an operating system), engineers choose other languages. You will learn to make that call honestly too.",
+   421→   456→        },
+   422→   457→        {
+   423→   458→          kind: "visual",
+   424→   459→          title: "Python as the friendly steering wheel",
+   425→   460→          ascii: `     YOUR PYTHON CODE          C / C++ / FORTRAN ENGINES
+   426→   461→  +-------------------+     +---------------------------+
+   427→   462→  |  df.mean()        |---->|  fast math, implemented  |
+   428→   463→  |  readable, 1 line |     |  in compiled languages   |
+   429→   464→  +-------------------+     +---------------------------+
+   430→   465→        |                            |
+   431→   466→        v                            v
+   432→   467→   you think and type            millions of numbers
+   433→   468→   quickly                       crunched at full speed
+   434→   469→`,
+   435→   470→          caption: "You write readable Python; the libraries do the heavy math in fast compiled code. Best of both worlds.",
+   436→   471→        },
+   437→   472→        {
+   438→   473→          kind: "heading",
+   439→   474→          text: "Where this skill can take you",
+   440→   475→        },
+   441→   476→        {
+   442→   477→          kind: "table",
+   443→   478→          title: "Jobs and their daily Python",
+   444→   479→          headers: ["Job title", "What they actually do with Python"],
+   445→   480→          rows: [
+   446→   481→            ["Data Analyst", "Pulls data, cleans it, answers business questions, builds dashboards"],
+   447→   482→            ["Data Scientist", "Everything an analyst does, plus statistics and machine learning models"],
+   448→   483→            ["Machine Learning / AI Engineer", "Builds, trains, and deploys the models behind modern AI products"],
+   449→   484→            ["Backend Developer", "Builds the server logic and APIs behind websites and apps"],
+   450→   485→            ["Automation / DevOps Engineer", "Writes scripts that eliminate repetitive work and manage infrastructure"],
+   451→   486→          ],
+   452→   487→          caption: "This course's Part J gives you a real taste of the data path — the most Python-centric career of all.",
+   453→   488→        },
+   454→   489→        {
+   455→   490→          kind: "code",
+   456→   491→          title: "A one-line taste of professional Python",
+   457→   492→          code: `salaries = [52000, 63500, 71000, 58000, 90500, 66000]
+   458→   493→print("Highest:", max(salaries))
+   459→   494→print("Average:", sum(salaries) // len(salaries))
+   460→   495→`,
+   461→
+   462→[showing lines 36-495 of 2460; use offset=496 with limit to continue reading]
