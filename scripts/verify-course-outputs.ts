@@ -1,0 +1,245 @@
+/**
+ * Course output verifier — the "no fake output" gate.
+ *
+ * Proves, by executing with CPython, that every output the course claims is
+ * real:
+ *
+ *   1. code blocks (lang "python")   -> run, compare stdout against `output`
+ *   2. code blocks (lang "repl")     -> execute each ">>> " statement and
+ *                                       compare the echoed results
+ *   3. code blocks with expectError  -> run, require nonzero exit and the
+ *                                       exact error line in stderr
+ *   4. tryIt blocks                  -> must run cleanly (exit 0) unless
+ *                                       expectError is true (then must fail)
+ *   5. exercise solutions            -> run, compare against expectedOutput
+ *   6. starterExpectError            -> starter must crash with that error
+ *
+ * Bash/text blocks are display-only (terminal sessions, machine-dependent
+ * versions) and are never presented as program output — they are skipped.
+ *
+ * Usage: bun scripts/verify-course-outputs.ts [partLetter...]
+ * Exits 1 on any failure.
+ */
+import { spawnSync } from "node:child_process";
+import { PYTHON_COURSE } from "../src/content/python";
+import type { Block, Lesson, Part, Exercise } from "../src/lib/course/types";
+
+const RUNNER = process.env.PYTHON ?? "python3";
+const TIMEOUT_MS = 15_000;
+
+interface Result {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+function runPython(code: string): Result {
+  const res = spawnSync(RUNNER, ["-I", "-c", code], {
+    encoding: "utf8",
+    timeout: TIMEOUT_MS,
+    env: { ...process.env, PYTHONIOENCODING: "utf-8" },
+  });
+  if (res.error) {
+    return { code: null, stdout: "", stderr: res.error.message };
+  }
+  return { code: res.status, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
+}
+
+function normalize(s: string): string {
+  return s
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((l) => l.trimEnd())
+    .join("\n")
+    .trim();
+}
+
+/** Execute REPL statements with REPL semantics (eval + repr echo). */
+function runRepl(statements: string[]): Result {
+  const lines = ["import sys"];
+  for (const stmt of statements) {
+    // eval expressions and echo their repr; exec everything else
+    lines.push(
+      `try:`,
+      `    __v = eval(${JSON.stringify(stmt)}, globals())`,
+      `    if __v is not None: print(repr(__v))`,
+      `except SyntaxError:`,
+      `    exec(${JSON.stringify(stmt)}, globals())`,
+    );
+  }
+  return runPython(lines.join("\n"));
+}
+
+/** Parse a REPL transcript into [statement, expectedEcho] pairs. */
+function parseRepl(code: string): Array<{ stmt: string; expected: string | null }> {
+  const out: Array<{ stmt: string; expected: string | null }> = [];
+  let current: { stmt: string; expected: string | null } | null = null;
+  for (const raw of code.split("\n")) {
+    const line = raw.replace(/\s+$/, "");
+    if (line.startsWith(">>> ") || line === ">>>") {
+      if (current) out.push(current);
+      current = { stmt: line.slice(4), expected: null };
+    } else if (current) {
+      // continuation prompts (...) are not supported in course content
+      current.expected = current.expected
+        ? current.expected + "\n" + line
+        : line || "";
+    }
+  }
+  if (current) out.push(current);
+  return out.filter((p) => p.stmt.trim().length > 0);
+}
+
+const failures: string[] = [];
+const counts = { checked: 0, passed: 0, failed: 0 };
+
+function fail(where: string, message: string) {
+  failures.push(`[${where}] ${message}`);
+  counts.failed++;
+}
+
+function ok() {
+  counts.passed++;
+}
+
+function checkBlock(part: Part, lesson: Lesson, block: Block, bi: number) {
+  const where = `${part.letter}/${lesson.slug} block#${bi}`;
+
+  if (block.kind === "code") {
+    const lang = block.lang ?? "python";
+
+    if (lang === "python") {
+      counts.checked++;
+      const res = runPython(block.code);
+      if (block.expectError) {
+        if (res.code === 0) {
+          fail(where, `expected an error (${block.expectError}) but the code ran cleanly:\n${res.stdout}`);
+        } else if (!normalize(res.stderr).includes(block.expectError)) {
+          fail(
+            where,
+            `expected error line "${block.expectError}" not found in stderr:\n${res.stderr.trim()}`,
+          );
+        } else ok();
+      } else if (block.output === undefined) {
+        if (res.code !== 0) {
+          fail(where, `python block crashed and declares no output/expectError:\n${res.stderr.trim()}`);
+        } else {
+          fail(where, "python block has neither `output` nor `expectError` — every executed block must prove its output");
+        }
+      } else if (res.code !== 0) {
+        fail(where, `claimed an output but the code crashes:\n${res.stderr.trim()}`);
+      } else if (normalize(res.stdout) !== normalize(block.output)) {
+        fail(
+          where,
+          `output mismatch.\n--- claimed ---\n${normalize(block.output)}\n--- actual ---\n${normalize(res.stdout)}`,
+        );
+      } else ok();
+    }
+
+    if (lang === "repl") {
+      counts.checked++;
+      const pairs = parseRepl(block.code);
+      const res = runRepl(pairs.map((p) => p.stmt));
+      if (res.code !== 0) {
+        fail(where, `repl transcript fails to execute:\n${res.stderr.trim()}`);
+        return;
+      }
+      const actualLines = normalize(res.stdout).split("\n");
+      const expectedLines = pairs
+        .map((p) => (p.expected === null ? null : normalize(p.expected)))
+        .filter((e): e is string => e !== null && e.length > 0);
+      // Compare the echoed outputs: every non-null expected echo must appear,
+      // in order, as the actual output lines.
+      const joined = actualLines.join("\n");
+      const expectedJoined = expectedLines.join("\n");
+      if (joined !== expectedJoined) {
+        fail(
+          where,
+          `repl echo mismatch.\n--- claimed ---\n${expectedJoined}\n--- actual ---\n${joined}`,
+        );
+      } else ok();
+    }
+
+    // bash / text: display-only, skipped on purpose
+  }
+
+  if (block.kind === "tryIt") {
+    counts.checked++;
+    const res = runPython(block.code);
+    if (block.expectError) {
+      if (res.code === 0) {
+        fail(where, `tryIt expected to crash but ran cleanly:\n${res.stdout}`);
+      } else ok();
+    } else if (res.code !== 0) {
+      fail(where, `tryIt starter must run cleanly but crashes:\n${res.stderr.trim()}`);
+    } else ok();
+  }
+}
+
+function checkExercise(part: Part, ex: Exercise) {
+  const where = `${part.letter}/${ex.id} (${ex.tier})`;
+
+  if (ex.starterExpectError) {
+    counts.checked++;
+    const res = runPython(ex.starter ?? "");
+    if (res.code === 0) {
+      fail(where, `starterExpectError declared but starter runs cleanly`);
+    } else if (!normalize(res.stderr).includes(ex.starterExpectError)) {
+      fail(where, `starter does not produce the declared error "${ex.starterExpectError}":\n${res.stderr.trim()}`);
+    } else ok();
+  }
+
+  if (ex.solution !== undefined) {
+    counts.checked++;
+    const res = runPython(ex.solution);
+    if (res.code !== 0) {
+      fail(where, `solution crashes:\n${res.stderr.trim()}`);
+      return;
+    }
+    if (ex.expectedOutput !== undefined) {
+      if (normalize(res.stdout) !== normalize(ex.expectedOutput)) {
+        fail(
+          where,
+          `solution output mismatch.\n--- expectedOutput ---\n${normalize(ex.expectedOutput)}\n--- actual ---\n${normalize(res.stdout)}`,
+        );
+      } else ok();
+    } else ok();
+  } else if (ex.expectedOutput !== undefined) {
+    fail(where, "expectedOutput declared without a solution — nothing to verify against");
+  }
+}
+
+function checkPart(part: Part) {
+  for (const lesson of part.lessons) {
+    lesson.blocks.forEach((block, i) => checkBlock(part, lesson, block, i));
+  }
+  for (const ex of part.exercises) checkExercise(part, ex);
+}
+
+// ---------------------------------------------------------------------------
+
+const requested = process.argv.slice(2).map((s) => s.toUpperCase());
+const parts = requested.length
+  ? PYTHON_COURSE.parts.filter((p) => requested.includes(p.letter))
+  : PYTHON_COURSE.parts;
+
+if (parts.length === 0) {
+  console.error(`No parts matched: ${requested.join(", ") || "(course has no parts)"}`);
+  process.exit(1);
+}
+
+for (const part of parts) checkPart(part);
+
+console.log(`\n=== Output verification (${RUNNER}) ===`);
+console.log(`Parts checked : ${parts.map((p) => p.letter).join(", ")}`);
+console.log(`Blocks checked: ${counts.checked}`);
+console.log(`Passed        : ${counts.passed}`);
+console.log(`Failed        : ${counts.failed}`);
+
+if (failures.length > 0) {
+  console.log(`\n--- FAILURES ---`);
+  for (const f of failures) console.log(`\n* ${f}`);
+  process.exit(1);
+} else {
+  console.log(`\nAll claimed outputs are real. No fake output shipped.`);
+}
