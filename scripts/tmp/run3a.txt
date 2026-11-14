@@ -1,0 +1,159 @@
+
+########## c02-camping.sql [retail]
+columns: ["name", "category", "price"]
+  ["SummitDown 20F Sleeping Bag", "Camping", "179.00"],
+  ["BaseCamp Pad Regular", "Camping", "59.00"],
+  ["Skyline 2P Tent", "Camping", "249.00"],
+  ["Cirrus 4P Family Tent", "Camping", "299.00"],
+  ["CanyonStove Portable Burner", "Camping", "59.00"],
+  ["CastIron Camp Dutch Oven", "Camping", "69.00"],
+  ["Ridgeline Camp Chair", "Camping", "49.00"],
+  ["PeakBrew Camp Coffee Kit", "Camping", "65.00"],
+  ["RapidDry Towel Large", "Camping", "29.00"],
+// 9 rows — command: SELECT
+
+########## c02-price100.sql [retail]
+columns: ["name", "price"]
+  ["Alpine 45L Backpack", "149.00"],
+  ["SummitDown 20F Sleeping Bag", "179.00"],
+  ["Skyline 2P Tent", "249.00"],
+  ["Cirrus 4P Family Tent", "299.00"],
+  ["Crestline Kayak Paddle", "109.00"],
+  ["Vista 8x32 Binoculars", "169.00"],
+  ["StormShell Rain Jacket", "149.00"],
+// 7 rows — command: SELECT
+
+########## c02-parens.sql [retail]
+columns: ["name", "category", "price"]
+  ["RidgeDay 22L Daypack", "Hiking", "49.00"],
+  ["Horizon Polarized Sunglasses", "Apparel", "79.00"],
+  ["StormShell Rain Jacket", "Apparel", "149.00"],
+  ["AuroraHeadlamp 900lm", "Hiking", "79.00"],
+// 4 rows — command: SELECT
+
+########## c02-noparens.sql [retail]
+columns: ["name", "category", "price"]
+  ["RidgeDay 22L Daypack", "Hiking", "49.00"],
+  ["Trailhead Merino Hiking Socks", "Apparel", "14.00"],
+  ["Horizon Polarized Sunglasses", "Apparel", "79.00"],
+  ["StormShell Rain Jacket", "Apparel", "149.00"],
+  ["ThermalBase Layer Top", "Apparel", "45.00"],
+  ["AuroraHeadlamp 900lm", "Hiking", "79.00"],
+  ["Solstice Sun Hat", "Apparel", "25.00"],
+// 7 rows — command: SELECT
+
+########## c02-between.sql [retail]
+columns: ["name", "category", "price"]
+  ["RidgeDay 22L Daypack", "Hiking", "49.00"],
+  ["BaseCamp Pad Regular", "Camping", "59.00"],
+  ["Granite Trekking Poles (pair)", "Hiking", "45.00"],
+  ["CanyonStove Portable Burner", "Camping", "59.00"],
+  ["CastIron Camp Dutch Oven", "Camping", "69.00"],
+  ["Horizon Polarized Sunglasses", "Apparel", "79.00"],
+  ["ThermalBase Layer Top", "Apparel", "45.00"],
+  ["Ridgeline Camp Chair", "Camping", "49.00"],
+  ["AuroraHeadlamp 900lm", "Hiking", "79.00"],
+  ["PeakBrew Camp Coffee Kit", "Camping", "65.00"],
+// 10 rows — command: SELECT
+
+########## c02-like.sql [retail]
+columns: ["name", "price"]
+  ["Skyline 2P Tent", "249.00"],
+  ["Cirrus 4P Family Tent", "299.00"],
+// 2 rows — command: SELECT
+
+########## c02-suppliers.sql [retail]
+columns: ["name", "contact_name", "phone"]
+  ["SummitTextile Co.", "Wanda Ortiz", "555-0201"],
+  ["GraniteGear Works", "Erik Sandvik", "555-0202"],
+  ["BlueRiver Footwear", "Chen Wei", "555-0203"],
+  ["Nordic Sleep Systems", "Ingrid Aas", "555-0204"],
+  ["CanyonCook Ltd.", "Miguel Torres", "555-0205"],
+  ["AuroraOptics", "Sana Iqbal", "555-0206"],
+  ["RidgePole Tents", "Bert Kaminski", "555-0207"],
+  ["WildWaters Paddles", "Nate Whitlow", null],
+// 8 rows — command: SELECT
+
+########## c03-salary.sql [university]
+columns: ["first_name", "last_name", "salary"]
+  ["Stefan", "Brandt", "158000.00"],
+  ["Elena", "Volkova", "152000.00"],
+  ["Tomas", "Lindqvist", "149000.00"],
+  ["Fatima", "Haddad", "145000.00"],
+  ["Kenji", "Watanabe", "131000.00"],
+  ["Marcus", "Feld", "128000.00"],
+  ["Anika", "Rao", "126000.00"],
+  ["Isabel", "Ferreira", "119000.00"],
+  ["Jennifer", "Okafor", "104000.00"],
+  ["Rosa", "Delgado", "101000.00"],
+  ["Gordon", "Blackwood", "98000.00"],
+  ["Cheng", "Liu", "95000.00"],
+// 12 rows — command: SELECT
+
+########## c03-multikey.sql [university]
+columns: ["first_name", "last_name", "dept_id", "salary"]
+  ["Elena", "Volkova", "1", "152000.00"],
+  ["Marcus", "Feld", "1", "128000.00"],
+  ["Jennifer", "Okafor", "1", "104000.00"],
+  ["Stefan", "Brandt", "2", "158000.00"],
+  ["Anika", "Rao", "2", "126000.00"],
+  ["Tomas", "Lindqvist", "3", "149000.00"],
+  ["Rosa", "Delgado", "3", "101000.00"],
+  ["Kenji", "Watanabe", "4", "131000.00"],
+  ["Fatima", "Haddad", "5", "145000.00"],
+  ["Gordon", "Blackwood", "5", "98000.00"],
+  ["Isabel", "Ferreira", "6", "119000.00"],
+  ["Cheng", "Liu", "6", "95000.00"],
+// 12 rows — command: SELECT
+
+########## c03-nullsdesc.sql [university]
+columns: ["first_name", "last_name", "enrollment_year", "gpa"]
+  ["Ravi", "Patel", "2026", null],
+  ["Hugo", "Andersen", "2025", null],
+  ["Talia", "Mizrahi", "2025", null],
+  ["Peter", "Kovacs", "2025", null],
+  ["Yuki", "Ono", "2026", null],
+  ["Clara", "Duarte", "2024", "3.61"],
+  ["Ingrid", "Sorensen", "2024", "3.28"],
+  ["Adrian", "Costa", "2024", "3.20"],
+  ["Tobias", "Fischer", "2024", "2.98"],
+// 9 rows — command: SELECT
+
+########## c03-nullslast.sql [university]
+columns: ["first_name", "last_name", "enrollment_year", "gpa"]
+  ["Clara", "Duarte", "2024", "3.61"],
+  ["Ingrid", "Sorensen", "2024", "3.28"],
+  ["Adrian", "Costa", "2024", "3.20"],
+  ["Tobias", "Fischer", "2024", "2.98"],
+  ["Yuki", "Ono", "2026", null],
+  ["Ravi", "Patel", "2026", null],
+  ["Hugo", "Andersen", "2025", null],
+  ["Talia", "Mizrahi", "2025", null],
+  ["Peter", "Kovacs", "2025", null],
+// 9 rows — command: SELECT
+
+########## c03-aliasties.sql [university]
+columns: ["first_name", "last_name", "enrollment_year", "years_at_northgate"]
+  ["Ken", "Ishikawa", "2020", "6"],
+  ["Jonah", "Reyes", "2020", "6"],
+  ["Sophie", "Laurent", "2021", "5"],
+  ["Felix", "Steiner", "2021", "5"],
+  ["Alice", "Bennett", "2021", "5"],
+  ["Bianca", "Rossi", "2022", "4"],
+  ["Dev", "Malhotra", "2022", "4"],
+  ["Grace", "Sullivan", "2022", "4"],
+  ["Leah", "Brennan", "2022", "4"],
+// 9 rows — command: SELECT
+
+########## c03-aliastiebreak.sql [university]
+columns: ["first_name", "last_name", "enrollment_year", "years_at_northgate"]
+  ["Ken", "Ishikawa", "2020", "6"],
+  ["Jonah", "Reyes", "2020", "6"],
+  ["Alice", "Bennett", "2021", "5"],
+  ["Sophie", "Laurent", "2021", "5"],
+  ["Felix", "Steiner", "2021", "5"],
+  ["Leah", "Brennan", "2022", "4"],
+  ["Dev", "Malhotra", "2022", "4"],
+  ["Bianca", "Rossi", "2022", "4"],
+  ["Grace", "Sullivan", "2022", "4"],
+// 9 rows — command: SELECT

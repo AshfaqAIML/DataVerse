@@ -1,0 +1,13 @@
+retail c02-camping.sql
+retail c02-price100.sql
+retail c02-parens.sql
+retail c02-noparens.sql
+retail c02-between.sql
+retail c02-like.sql
+retail c02-suppliers.sql
+university c03-salary.sql
+university c03-multikey.sql
+university c03-nullsdesc.sql
+university c03-nullslast.sql
+university c03-aliasties.sql
+university c03-aliastiebreak.sql

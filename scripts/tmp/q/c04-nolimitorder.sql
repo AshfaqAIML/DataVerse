@@ -1,0 +1,1 @@
+SELECT txn_id, amount FROM transactions LIMIT 5;

@@ -1,0 +1,114 @@
+
+### SANITY-timezone [ecommerce]
+  cols: ["TimeZone"]  rows: 1  command: SHOW
+  ["UTC"]
+
+### SANITY-types [ecommerce]
+  cols: ["d","ts","tstz","i"]  rows: 1  command: SELECT
+  ["2026-11-14", "2026-11-14 09:30:00", "2026-11-14 09:30:00", "01:30:00"]
+
+### SANITY-tstz-shift [ecommerce]
+  cols: ["shifted"]  rows: 1  command: SELECT
+  ["2026-11-14 21:30:00"]
+
+### SANITY-age [ecommerce]
+  cols: ["a","yr"]  rows: 1  command: SELECT
+  ["87 years 1 mon 19 days", "87"]
+
+### SANITY-interval-sub [ecommerce]
+  cols: ["stay"]  rows: 1  command: SELECT
+  ["4 days 05:35:00"]
+
+### SANITY-extract [ecommerce]
+  cols: ["yr","mo","hr","dp_mo"]  rows: 1  command: SELECT
+  ["2024", "5", "8", "5"]
+
+### SANITY-initcap [ecommerce]
+  cols: ["multi_space","vp","apostrophe"]  rows: 1  command: SELECT
+  ["Daniel   Kramer", "Vp Of Engineering", "O'Brien"]
+
+### SANE-int-division [ecommerce]
+  cols: ["int_div","num_div","num_div2"]  rows: 1  command: SELECT
+  ["3", "3.5000000000000000", "3.5000000000000000"]
+
+### SANITY-money [ecommerce]
+  cols: ["m1","m2","m3","m4"]  rows: 1  command: SELECT
+  ["$2,499.00", "$10,939.50", "$149.00", " 2,499.00"]
+
+### SANITY-datefmt [ecommerce]
+  cols: ["a","b","c","d"]  rows: 1  command: SELECT
+  ["Fri 01 Mar 2024", "Friday   , 01 March     2024", "Mar 2024", "2024/03/01"]
+
+### SANITY-rating-cast [ecommerce]
+  cols: ["r1","r2","r3","t1","c1"]  rows: 1  command: SELECT
+  ["5", "5", "4", "4", "5"]
+
+### h01-case-fns [hr]
+  cols: ["employee_id","job_title","shouting","lowercase","title_case"]  rows: 3  command: SELECT
+  ["2", "VP of Engineering", "VP OF ENGINEERING", "vp of engineering", "Vp Of Engineering"]
+  ["3", "VP of Sales", "VP OF SALES", "vp of sales", "Vp Of Sales"]
+  ["4", "VP of Product", "VP OF PRODUCT", "vp of product", "Vp Of Product"]
+
+### h01-badge-import-raw [hr]
+  cols: ["badge_id","raw_name","raw_chars"]  rows: 4  command: SELECT
+  ["1", "  amara osei  ", "14"]
+  ["2", "DANIEL   KRAMER", "15"]
+  ["3", "priya nair", "10"]
+  ["4", "TARA SINGH", "10"]
+
+### h01-badge-import-clean [hr]
+  cols: ["badge_id","raw_name","clean_name","raw_chars","clean_chars"]  rows: 4  command: SELECT
+  ["1", "  amara osei  ", "Amara Osei", "14", "10"]
+  ["2", "DANIEL   KRAMER", "Daniel   Kramer", "15", "15"]
+  ["3", "priya nair", "Priya Nair", "10", "10"]
+  ["4", "TARA SINGH", "Tara Singh", "10", "10"]
+
+### h01-concat-vs-pipes [ecommerce]
+  cols: ["customer_id","customer","pipe_label","concat_label"]  rows: 4  command: SELECT
+  ["1", "Amelia Watson", "call +1-503-555-0142", "call +1-503-555-0142"]
+  ["3", "Priya Sharma", null, "call "]
+  ["7", "Sofia Rossi", null, "call "]
+  ["12", "Victor Nguyen", null, "call "]
+
+### h01-badges [hr]
+  cols: ["employee_id","badge"]  rows: 6  command: SELECT
+  ["1", "Amara Osei - Chief Executive Officer (Executive, New York)"]
+  ["2", "Daniel Kramer - VP of Engineering (Engineering, New York)"]
+  ["3", "Sofia Mancini - VP of Sales (Sales, Chicago)"]
+  ["4", "Priya Nair - VP of Product (Product, New York)"]
+  ["5", "Gerald Weiss - Head of People (People Ops, New York)"]
+  ["6", "Lena Hoffman - Engineering Manager (Engineering, New York)"]
+
+### h01-lab-ship-to [ecommerce]
+  cols: ["customer_id","ship_to"]  rows: 6  command: SELECT
+  ["1", "WATSON, Amelia, PORTLAND OR"]
+  ["2", "CHEN, Marcus, SEATTLE WA"]
+  ["3", "SHARMA, Priya, AUSTIN TX"]
+  ["4", "ALVAREZ, Diego, MIAMI FL"]
+  ["5", "KOWALSKI, Hannah, CHICAGO IL"]
+  ["6", "FLETCHER, Tom, DENVER CO"]
+
+### h02-position-domain [hr]
+  cols: ["employee_id","email","at_pos","domain"]  rows: 5  command: SELECT
+  ["1", "amara.osei@heliosworks.example", "11", "heliosworks.example"]
+  ["2", "daniel.kramer@heliosworks.example", "14", "heliosworks.example"]
+  ["3", "sofia.mancini@heliosworks.example", "14", "heliosworks.example"]
+  ["4", "priya.nair@heliosworks.example", "11", "heliosworks.example"]
+  ["5", "gerald.weiss@heliosworks.example", "13", "heliosworks.example"]
+
+### h02-split-part [hr]
+  cols: ["employee_id","first_name","last_name","handle","surname_in_email"]  rows: 5  command: SELECT
+  ["1", "Amara", "Osei", "amara.osei", "osei"]
+  ["2", "Daniel", "Kramer", "daniel.kramer", "kramer"]
+  ["3", "Sofia", "Mancini", "sofia.mancini", "mancini"]
+  ["4", "Priya", "Nair", "priya.nair", "nair"]
+  ["5", "Gerald", "Weiss", "gerald.weiss", "weiss"]
+
+### h02-left-right-replace [hospital]
+  cols: ["dept_id","name","phone","prefix","extension","ext_only"]  rows: 6  command: SELECT
+  ["1", "Cardiology", "ext. 3010", "ext.", "3010", "3010"]
+  ["2", "Neurology", "ext. 4010", "ext.", "4010", "4010"]
+  ["3", "Pediatrics", "ext. 2010", "ext.", "2010", "2010"]
+  ["4", "Orthopedics", "ext. 1010", "ext.", "1010", "1010"]
+  ["5", "Emergency", null, null, null, null]
+  ["6", "General Surgery", "ext. 5010", "ext.", "5010", "5010"]

@@ -1,0 +1,402 @@
+     1→     1→/**
+     2→     2→ * Part A — Databases before SQL (the golden-standard part).
+     3→     3→ *
+     4→     4→ * The user requirement: "Teach databases before teaching SQL syntax."
+     5→     5→ * These eight lessons cover what data is, what a database is, the
+     6→     6→ * relational model, tables/rows/columns, primary keys, foreign keys and
+     7→     7→ * relationships — with pictures, real sample tables and concept
+     8→     8→ * exercises. The only SQL a learner sees is a single pre-written
+     9→     9→ * "witness" query at the very end of a-08, clearly framed as a preview
+    10→    10→ * of Part B. Everything here is concept work; the writing starts in
+    11→    11→ * Part B.
+    12→    12→ */
+    13→    13→import type { Part } from "@/lib/sqlcourse/types";
+    14→    14→
+    15→    15→export const SQL_PART_A: Part = {
+    16→    16→  letter: "A",
+    17→    17→  title: "Databases before SQL",
+    18→    18→  tagline: "What data, databases, tables, keys and relationships actually are — before you write a single line of SQL.",
+    19→    19→  description:
+    20→    20→    "Most SQL courses hand you syntax on day one and hope the concepts follow. This part does the opposite. You will learn what data is, what a database really does, how the relational model organizes the world into tables, and how keys and relationships keep that world consistent. You will read real sample tables from six realistic databases and design your first schema on paper. When you finally meet SQL in Part B, you will know exactly what it is for.",
+    21→    21→  stub: false,
+    22→    22→  lessons: [
+    23→    23→    /* ---------------------------------------------------------------- */
+    24→    24→    {
+    25→    25→      slug: "a-01",
+    26→    26→      title: "What is data?",
+    27→    27→      minutes: 12,
+    28→    28→      summary: "Data is recorded facts about things that matter to us — and structure is what turns piles of facts into answers.",
+    29→    29→      kind: "concept",
+    30→    30→      objectives: [
+    31→    31→        "Explain what data is in your own words, with three examples",
+    32→    32→        "Tell data apart from information using a concrete case",
+    33→    33→        "Recognize structured, semi-structured and unstructured data",
+    34→    34→        "Explain why structure makes data useful",
+    35→    35→      ],
+    36→    36→      why: "Every report, app, bank transfer and hospital visit in your life produces data, and almost every job today involves either producing it or making decisions with it. Before you can store, query or protect data you need to be able to say what it IS — otherwise 'database' is just a buzzword. This lesson gives you a working definition you will use in every lesson that follows.",
+    37→    37→      blocks: [
+    38→    38→        {
+    39→    39→          kind: "text",
+    40→    40→          text: "Look around you. The room you are in has a temperature. The phone in your pocket has a battery level, a list of calls, a history of every app you opened. This morning a coffee shop recorded a sale; a bus recorded a swipe; your bank recorded a heartbeat of your account. **All of these are data**: recorded facts about things that exist or events that happened.",
+    41→    41→        },
+    42→    42→        {
+    43→    43→          kind: "text",
+    44→    44→          text: "The word to hold onto is *recorded*. The temperature of the room exists whether or not anyone writes it down. It becomes data the moment a sensor captures it at 09:00 and stores `21.4` next to a timestamp. Data is facts that have been captured in a form that can be kept, moved and read again later — by a person or a program.",
+    45→    45→        },
+    46→    46→        {
+    47→    47→          kind: "table",
+    48→    48→          title: "Data is everywhere",
+    49→    49→          headers: ["Domain", "Thing or event", "Data captured"],
+    50→    50→          rows: [
+    51→    51→            ["Coffee shop", "A latte is sold at 09:04", "product: 'latte', size: 'large', price: 4.50, time: 09:04"],
+    52→    52→            ["Hospital", "A patient's blood test", "patient: #1042, test: 'hemoglobin', value: 13.1, unit: 'g/dL'"],
+    53→    53→            ["Phone", "You open an app", "app: 'calendar', opened_at: 08:12, session_seconds: 94"],
+    54→    54→            ["Bank", "A card payment", "account: #8841, amount: 24.99, merchant: 'Book Nook', at: 12:37"],
+    55→    55→          ],
+    56→    56→          caption: "Each row: something in the real world, and the facts recorded about it.",
+    57→    57→        },
+    58→    58→        { kind: "heading", text: "Data versus information" },
+    59→    59→        {
+    60→    60→          kind: "text",
+    61→    61→          text: "People use the words loosely, but the difference matters. **Data** is the raw record. **Information** is data arranged to answer a question. `13.1` is data. *Patient #1042's hemoglobin is 13.1 g/dL, within the normal range* is information — it answers a question a doctor actually has. A database's entire job is to store data so faithfully, and organize it so well, that turning it into information becomes cheap.",
+    62→    62→        },
+    63→    63→        {
+    64→    64→          kind: "visual",
+    65→    65→          title: "From facts to answers",
+    66→    66→          ascii: `  world event          data (recorded)           information (answer)
+    67→    67→  ------------         -----------------          ---------------------
+    68→    68→  a latte sold    -->  'latte', 4.50, 09:04  -->  "Mondays sell 38% more
+    69→    69→                                                    large lattes before
+    70→    70→                                                    10:00 than Tuesdays"`,
+    71→    71→          caption: "Many facts, recorded as data, combine into information a person can act on.",
+    72→    72→        },
+    73→    73→        { kind: "heading", text: "Structured, semi-structured, unstructured" },
+    74→    74→        {
+    75→    75→          kind: "text",
+    76→    76→          text: "Data comes in three rough shapes. *Structured data* fits a fixed pattern — every sale has a product, a price, a time. *Semi-structured data* has some organization but no rigid shape — a JSON file, an email with headers. *Unstructured data* is free-form — a photo, a voice memo, the text of a contract. This course is about **structured data**, because that is what relational databases — the subject of this course — are built for.",
+    77→    77→        },
+    78→    78→        {
+    79→    79→          kind: "table",
+    80→    80→          title: "The three shapes of data",
+    81→    81→          headers: ["Shape", "Example", "Fits a relational database?"],
+    82→    82→          rows: [
+    83→    83→            ["Structured", "A bank transaction: account, amount, timestamp", "Yes — perfectly"],
+    84→    84→            ["Semi-structured", "An email: sender, subject, free-form body", "Partly (headers yes, body no)"],
+    85→    85→            ["Unstructured", "A photo of your dog", "Not directly (only its metadata)"],
+    86→    86→          ],
+    87→    87→        },
+    88→    88→        {
+    89→    89→          kind: "callout",
+    90→    90→          tone: "analogy",
+    91→    91→          title: "Data is ingredients, information is the meal",
+    92→    92→          text: "A refrigerator full of ingredients is not dinner. Data alone does not feed anyone a decision. You need a process — chopping, heating, combining — to turn ingredients into a meal. In this course, that process is the database plus SQL.",
+    93→    93→        },
+    94→    94→        {
+    95→    95→          kind: "callout",
+    96→    96→          tone: "info",
+    97→    97→          title: "The six sample databases you will live in",
+    98→    98→          text: "This course runs every idea against six realistic databases: an online store (**ShopSphere**), a hospital (**St. Marlowe General**), a university (**Northgate**), a bank (**Meridian Trust**), a retail chain (**Trailhead Outdoors**) and a company's employee system (**HeliosWorks**). When you meet concepts like keys and relationships in the next lessons, you will see them working in all six.",
+    99→    99→        },
+   100→   100→      ],
+   101→   101→      terms: [
+   102→   102→        { term: "Data", definition: "Recorded facts about things or events, captured in a form that can be stored and read again." },
+   103→   103→        { term: "Information", definition: "Data arranged and combined to answer a specific question." },
+   104→   104→        { term: "Structured data", definition: "Data that follows a fixed pattern of attributes, ideal for relational databases." },
+   105→   105→        { term: "Semi-structured data", definition: "Data with some organization (like keys in a JSON file) but no rigid, enforced shape." },
+   106→   106→      ],
+   107→   107→      mistakes: [
+   108→   108→        {
+   109→   109→          mistake: "Treating data and information as synonyms",
+   110→   110→          why: "If everything is 'information', it is unclear what work remains to be done: the raw facts exist, but nobody has answered the question yet.",
+   111→   111→          fix: "Say data for the raw record and information for the answer. A database stores data; queries produce information.",
+   112→   112→        },
+   113→   113→        {
+   114→   114→          mistake: "Assuming data must be numbers",
+   115→   115→          why: "Beginners often picture spreadsheets of numbers and are surprised that names, dates, true/false flags and even short codes are equally data.",
+   116→   116→          fix: "Ask 'is it a recorded fact about something?' If yes — text, date, boolean, whatever — it is data.",
+   117→   117→        },
+   118→   118→      ],
+   119→   119→      takeaways: [
+   120→   120→        "Data is recorded facts about things or events.",
+   121→   121→        "Information is data arranged to answer a question; databases make that arrangement cheap.",
+   122→   122→        "Structured data fits fixed patterns — it is what relational databases are built for.",
+   123→   123→        "From this lesson on, the question is not 'what is data?' but 'how do we keep it so it stays useful?'",
+   124→   124→      ],
+   125→   125→      quiz: [
+   126→   126→        {
+   127→   127→          id: "a-01-q1",
+   128→   128→          prompt: "A doctor writes down 'patient #1042, hemoglobin 13.1 g/dL, 09:40'. What is this, in the vocabulary of this lesson?",
+   129→   129→          options: [
+   130→   130→            { text: "Data — a recorded fact", correct: true, feedback: "Correct. It is a captured fact with a value, a subject and a time." },
+   131→   131→            { text: "Information, because a doctor reads it", correct: false, feedback: "Who reads it does not decide the vocabulary — the shape does. On its own it is a raw recorded fact." },
+   132→   132→            { text: "Neither — it becomes data only when typed into software", correct: false, feedback: "Paper is a recording medium too. Being on paper rather than in software does not stop it being data." },
+   133→   133→          ],
+   134→   134→          explanation: "A single recorded fact (value + subject + time) is data. It becomes information when combined to answer a question, such as 'is this patient anemic?'.",
+   135→   135→        },
+   136→   136→        {
+   137→   137→          id: "a-01-q2",
+   138→   138→          prompt: "Which of these is closest to STRUCTURED data?",
+   139→   139→          options: [
+   140→   140→            { text: "A photo of a damaged car for an insurance claim", correct: false, feedback: "A photo is unstructured — pixels, not attributes." },
+   141→   141→            { text: "A repair ticket: car plate, repair cost, date, garage id", correct: true, feedback: "Correct. Every record has the same fixed attributes — exactly what relational databases want." },
+   142→   142→            { text: "A mechanic's free-text notes about the repair", correct: false, feedback: "Free text has no enforced shape — it is unstructured (or at best semi-structured)." },
+   143→   143→          ],
+   144→   144→          explanation: "Structured data fits a fixed pattern of attributes. Tickets with the same fields in every row are structured; photos and free text are not.",
+   145→   145→        },
+   146→   146→      ],
+   147→   147→    },
+   148→   148→
+   149→   149→    /* ---------------------------------------------------------------- */
+   150→   150→    {
+   151→   151→      slug: "a-02",
+   152→   152→      title: "What is a database?",
+   153→   153→      minutes: 12,
+   154→   154→      summary: "A database is an organized, long-lived collection of data that many people and programs can trust and share — and a DBMS is the software that guards it.",
+   155→   155→      kind: "concept",
+   156→   156→      objectives: [
+   157→   157→        "Define 'database' and 'DBMS' precisely",
+   158→   158→        "List the four jobs a DBMS does that plain files cannot",
+   159→   159→        "Explain why spreadsheets break down as teams and data grow",
+   160→   160→      ],
+   161→   161→      why: "You already know folders full of files and Excel-style spreadsheets. So why did the world spend fifty years building database software? Because the moment data is shared, long-lived or valuable, plain files fail in painful, expensive ways. This lesson shows exactly how they fail — duplicated facts, no protection against wrong values, two people overwriting each other — so the rest of the course has a reason to exist.",
+   162→   162→      blocks: [
+   163→   163→        {
+   164→   164→          kind: "text",
+   165→   165→          text: "A **database** is an organized collection of data, stored so it can live for a long time, be found quickly, and be shared safely. A **DBMS** — *database management system* — is the software that runs the database: PostgreSQL, MySQL, SQL Server, Oracle, SQLite. People say 'the database' and mean both; keeping the terms straight is worth thirty seconds now.",
+   166→   166→        },
+   167→   167→        { kind: "heading", text: "Why not just use files?" },
+   168→   168→        {
+   169→   169→          kind: "text",
+   170→   170→          text: "Suppose a small clinic keeps patients in a text file, one line per patient. On Monday a receptionist edits line 14. On Tuesday a nurse opens the same file, still has Monday-morning's copy in her editor, fixes line 3, and saves — silently erasing the receptionist's change. Nobody notices for a week. This is the *lost update* problem, and files have no answer to it.",
+   171→   171→        },
+   172→   172→        {
+   173→   173→          kind: "visual",
+   174→   174→          title: "The lost update, in one picture",
+   175→   175→          ascii: `  receptionist                     nurse
+   176→   176→  -------------                    -------------
+   177→   177→  opens patients.txt (v1)
+   178→   178→  edits line 14 ....... saves v2
+   179→   179→                                   opens patients.txt  (still v1!)
+   180→   180→                                   edits line 3 ........ saves v3
+   181→   181→                                                        v2 is GONE`,
+   182→   182→          caption: "Two writers, no coordination: the last save wins and the other's work silently disappears.",
+   183→   183→        },
+   184→   184→        {
+   185→   185→          kind: "text",
+   186→   186→          text: "Now suppose nobody erases anything, but someone types a birth date as `1980-13-45`. Or a patient is stored twice with two different spellings, and the clinic's reports count her twice. Or the clinic's list grows to 300,000 patients and every search reads the whole file top to bottom. Or the power dies mid-save and half a line is written. Files fail at all of these. A DBMS exists to make each failure impossible:",
+   187→   187→        },
+   188→   188→        {
+   189→   189→          kind: "table",
+   190→   190→          title: "The four jobs of a DBMS",
+   191→   191→          headers: ["Job", "What it means", "The file-world failure it prevents"],
+   192→   192→          rows: [
+   193→   193→            ["Concurrency", "Many readers and writers at once, without clobbering each other", "The lost update above"],
+   194→   194→            ["Integrity", "Declared rules reject wrong data at the door (dates that exist, ages that are numbers)", "'1980-13-45' stored without complaint"],
+   195→   195→            ["Durability", "Once saved, data survives crashes and power loss", "Half-written lines after a power cut"],
+   196→   196→            ["Fast access", "Indexes find the few rows you need without scanning everything", "Reading 300,000 lines to find one patient"],
+   197→   197→          ],
+   198→   198→          caption: "PostgreSQL is a DBMS: it does all four jobs, and more.",
+   199→   199→        },
+   200→   200→        {
+   201→   201→          kind: "callout",
+   202→   202→          tone: "analogy",
+   203→   203→          title: "A library, not a filing cabinet",
+   204→   204→          text: "A pile of files is a filing cabinet: fine for one person, hopeless for a crowd. A database is a library — with a catalog (fast access), a librarian who refuses to shelve a book upside down (integrity), one queue so two people never grab the same manuscript (concurrency), and a fireproof vault (durability).",
+   205→   205→        },
+   206→   206→        { kind: "heading", text: "Where spreadsheets stop" },
+   207→   207→        {
+   208→   208→          kind: "text",
+   209→   209→          text: "Spreadsheets deserve respect: they are the world's most successful data tool and the right choice for small, personal, one-sheet calculations. They stop being the right tool when any of these become true: several people edit the same data; the data must enforce rules (a payment without a valid order must be impossible); it grows beyond tens of thousands of rows; or it must outlive the person who built the file. Each of those is a database's home ground.",
+   210→   210→        },
+   211→   211→        {
+   212→   212→          kind: "callout",
+   213→   213→          tone: "tip",
+   214→   214→          title: "Rule of thumb",
+   215→   215→          text: "If the answer to 'what happens when two people change this at the same time?' is anything other than 'the system handles it', you have outgrown files and spreadsheets.",
+   216→   216→        },
+   217→   217→      ],
+   218→   218→      terms: [
+   219→   219→        { term: "Database", definition: "An organized, long-lived collection of data that can be found quickly and shared safely." },
+   220→   220→        { term: "DBMS", definition: "Database management system — the software that stores, guards and serves the database (PostgreSQL is one)." },
+   221→   221→        { term: "Concurrency", definition: "Many simultaneous readers and writers, coordinated so no change is silently lost." },
+   222→   222→        { term: "Integrity", definition: "Guarantees that stored data obeys declared rules and matches reality." },
+   223→   223→        { term: "Durability", definition: "The promise that once a change is saved it survives crashes and power loss." },
+   224→   224→      ],
+   225→   225→      mistakes: [
+   226→   226→        {
+   227→   227→          mistake: "Calling the database software a 'database'",
+   228→   228→          why: "It confuses the container with the guard. Saying 'PostgreSQL is a database' is like calling a bank vault 'the money'.",
+   229→   229→          fix: "PostgreSQL is a DBMS; the database is the organized data it manages. Colloquially people mix them — just know which is which.",
+   230→   230→        },
+   231→   231→        {
+   232→   232→          mistake: "Believing a shared spreadsheet folder is 'basically a database'",
+   233→   233→          why: "It has no concurrency control, no enforced rules and no indexes — the exact three things the team probably needs.",
+   234→   234→          fix: "Ask the four-jobs question from this lesson. If two or more jobs are needed, use a DBMS.",
+   235→   235→        },
+   236→   236→      ],
+   237→   237→      takeaways: [
+   238→   238→        "A database is organized, long-lived, shareable data; a DBMS is the software that runs it.",
+   239→   239→        "A DBMS delivers concurrency, integrity, durability and fast access — the four things files cannot promise.",
+   240→   240→        "Spreadsheets are for small personal calculations; databases are for shared, rule-governed, growing data.",
+   241→   241→        "PostgreSQL — this course's DBMS — is one of the most trusted database systems in the world.",
+   242→   242→      ],
+   243→   243→      quiz: [
+   244→   244→        {
+   245→   245→          id: "a-02-q1",
+   246→   246→          prompt: "Two clerks edit the same customer file and one save silently destroys the other's work. Which DBMS job addresses this?",
+   247→   247→          options: [
+   248→   248→            { text: "Durability", correct: false, feedback: "Durability is about surviving crashes, not coordinating writers." },
+   249→   249→            { text: "Concurrency", correct: true, feedback: "Correct. Concurrency control coordinates simultaneous writers so updates cannot be lost." },
+   250→   250→            { text: "Fast access", correct: false, feedback: "Indexes make reads fast; they do nothing to coordinate two writers." },
+   251→   251→          ],
+   252→   252→          explanation: "Lost updates are a concurrency failure. A DBMS serializes or coordinates changes so every saved change survives.",
+   253→   253→        },
+   254→   254→        {
+   255→   255→          id: "a-02-q2",
+   256→   256→          prompt: "A clinic's patient list rejects the birth date '1980-13-45' the moment someone tries to save it. Which DBMS job is this?",
+   257→   257→          options: [
+   258→   258→            { text: "Integrity", correct: true, feedback: "Correct. Declared rules reject impossible values at the door." },
+   259→   259→            { text: "Durability", correct: false, feedback: "Durability protects saved data from crashes; it does not judge values." },
+   260→   260→            { text: "Concurrency", correct: false, feedback: "Concurrency coordinates simultaneous access; this is about the value itself." },
+   261→   261→          ],
+   262→   262→          explanation: "Rejecting invalid values before they are stored is integrity — the DBMS enforcing rules you declared.",
+   263→   263→        },
+   264→   264→      ],
+   265→   265→    },
+   266→   266→
+   267→   267→    /* ---------------------------------------------------------------- */
+   268→   268→    {
+   269→   269→      slug: "a-03",
+   270→   270→      title: "Relational databases",
+   271→   271→      minutes: 14,
+   272→   272→      summary: "The relational model organizes data as tables connected by shared values — the idea SQL was invented to query.",
+   273→   273→      kind: "concept",
+   274→   274→      objectives: [
+   275→   275→        "Describe the relational model in one sentence",
+   276→   276→        "Explain what makes a database 'relational'",
+   277→   277→        "Name the parts of a relational database you will meet in this course",
+   278→   278→      ],
+   279→   279→      why: "In 1970 a mathematician named Edgar Codd proposed storing data in simple tables connected by values instead of tangled pointers, and the industry never looked back: banks, hospitals, governments and nearly every app you use run on relational databases today. Understanding the model — not just the syntax layered on top of it — is what separates people who can write queries from people who can answer business questions with data.",
+   280→   280→      blocks: [
+   281→   281→        {
+   282→   282→          kind: "text",
+   283→   283→          text: "A **relational database** stores data in **tables** (officially, *relations*) and connects the tables through **shared values** rather than physical links. A customer's row in one table and that customer's orders in another table are connected because both carry the same customer number. That single idea — connection by shared value — is the whole trick, and it is why the model is called *relational*.",
+   284→   284→        },
+   285→   285→        {
+   286→   286→          kind: "text",
+   287→   287→          text: "Codd's insight was that if data lives in tables, a small, precise query language can fetch and combine facts without anyone writing custom programs to chase pointers around memory. That language became **SQL** — *Structured Query Language* — which you will start writing in Part B. First, though, you need the model it queries.",
+   288→   288→        },
+   289→   289→        { kind: "heading", text: "What a relational database is made of" },
+   290→   290→        {
+   291→   291→          kind: "table",
+   292→   292→          title: "The vocabulary you will meet everywhere",
+   293→   293→          headers: ["Term", "Meaning", "Example from this course"],
+   294→   294→          rows: [
+   295→   295→            ["Table (relation)", "One kind of thing, stored as rows", "customers, patients, accounts"],
+   296→   296→            ["Row (record/tuple)", "One single thing or event", "One customer: Amelia Watson of Portland"],
+   297→   297→            ["Column (attribute)", "One property every row has", "city — every customer has one"],
+   298→   298→            ["Primary key", "The column (or columns) that identify each row uniquely", "customer_id",],
+   299→   299→            ["Foreign key", "A column holding another table's primary key, linking them", "orders.customer_id"],
+   300→   300→            ["Schema", "The structure: tables, columns, types, rules", "All 7 tables of ShopSphere"],
+   301→   301→          ],
+   302→   302→          caption: "Terms 4 and 5 get their own lessons next; for now, meet the family.",
+   303→   303→        },
+   304→   304→        {
+   305→   305→          kind: "visual",
+   306→   306→          title: "Connection by shared value",
+   307→   307→          ascii: `  customers                          orders
+   308→   308→  +--------------+---------+        +----------+-------------+--------+
+   309→   309→  | customer_id  | name    |        | order_id | customer_id | total  |
+   310→   310→  +--------------+---------+        +----------+-------------+--------+
+   311→   311→  |      1       | Amelia  |<------>|    501   |      1      | 142.00 |
+   312→   312→  |      2       | Marcus  |        |    502   |      1      |  29.90 |
+   313→   313→  +--------------+---------+        |    503   |      2      | 89.00  |
+   314→   314→                                     +----------+-------------+--------+
+   315→   315→       No pointer, no link object: the value 1 in orders.customer_id
+   316→   316→       MEANS "the customer whose customer_id is 1" — Amelia.`,
+   317→   317→          caption: "Both tables carry customer_id; matching values connect them. This is the heart of the relational model.",
+   318→   318→        },
+   319→   319→        { kind: "heading", text: "Why this idea won" },
+   320→   320→        {
+   321→   321→          kind: "text",
+   322→   322→          text: "Three reasons the relational model took over. **One: independence of shape and use.** You design tables once; every new question is a new query, not a new database. **Two: mathematical backing.** Tables are sets, and set operations (choose rows, choose columns, combine sets) are exactly what queries do — the theory guarantees sane, predictable behavior. **Three: integrity by declaration.** You say 'every order belongs to a real customer' once, and the DBMS enforces it forever, as you will see with foreign keys.",
+   323→   323→        },
+   324→   324→        {
+   325→   325→          kind: "callout",
+   326→   326→          tone: "info",
+   327→   327→          title: "PostgreSQL: the DBMS you will learn on",
+   328→   328→          text: "PostgreSQL (usually said 'post-gres-cue-ell', or just Postgres) is a free, open-source relational DBMS that has run everything from tiny apps to planet-scale systems since the 1990s. It is famous for correctness, for honoring the SQL standard, and for a friendly extension culture. Every query you run in this course executes on a genuine PostgreSQL 18, compiled to run inside your browser.",
+   329→   329→        },
+   330→   330→        {
+   331→   331→          kind: "text",
+   332→   332→          text: "Relational databases are not the only kind — document stores, key-value stores and graph databases exist, and each shines somewhere. But the relational model remains the default language of data, and SQL the most-asked-for data skill in job postings. Learn it first; the others become far easier afterwards.",
+   333→   333→        },
+   334→   334→      ],
+   335→   335→      terms: [
+   336→   336→        { term: "Relational database", definition: "A database storing data in tables connected through shared column values." },
+   337→   337→        { term: "SQL", definition: "Structured Query Language — the standard language for asking relational databases questions." },
+   338→   338→        { term: "Schema", definition: "The declared structure of a database: its tables, columns, types and rules." },
+   339→   339→        { term: "PostgreSQL", definition: "A free, open-source relational DBMS known for standards compliance and reliability." },
+   340→   340→      ],
+   341→   341→      mistakes: [
+   342→   342→        {
+   343→   343→          mistake: "Thinking tables in a relational database are physically linked",
+   344→   344→          why: "Beginners picture lines drawn between files. If connections were physical, changing storage would break the data.",
+   345→   345→          fix: "Connections are logical: matching values. Nothing is drawn anywhere; the value 1 in two different columns is the connection.",
+   346→   346→        },
+   347→   347→        {
+   348→   348→          mistake: "Believing you must pick 'the right' database type before learning anything",
+   349→   349→          why: "It paralyzes beginners into comparing products instead of learning fundamentals.",
+   350→   350→          fix: "Learn the relational model and SQL first — they transfer to almost every other system you will ever touch.",
+   351→   351→        },
+   352→   352→      ],
+   353→   353→      takeaways: [
+   354→   354→        "The relational model stores data in tables connected by shared values.",
+   355→   355→        "SQL exists to query relational tables — model first, language second.",
+   356→   356→        "The schema is the declared structure: tables, columns, types, rules.",
+   357→   357→        "PostgreSQL is one of the world's most trusted DBMSs — and this course runs the real thing in your browser.",
+   358→   358→      ],
+   359→   359→      quiz: [
+   360→   360→        {
+   361→   361→          id: "a-03-q1",
+   362→   362→          prompt: "What makes a database relational?",
+   363→   363→          options: [
+   364→   364→            { text: "Rows are physically linked to each other with pointers", correct: false, feedback: "The opposite — the model deliberately avoids physical links." },
+   365→   365→            { text: "Tables connect through shared column values", correct: true, feedback: "Correct. A matching value, like customer_id 1 in two tables, is the connection." },
+   366→   366→            { text: "It stores relationships between people", correct: false, feedback: "A fun guess, but 'relational' refers to relations (tables), not human relationships." },
+   367→   367→          ],
+   368→   368→          explanation: "'Relational' comes from Codd's term 'relation' for a table. Tables connect by holding the same values in matching columns.",
+   369→   369→        },
+   370→   370→        {
+   371→   371→          id: "a-03-q2",
+   372→   372→          prompt: "Who proposed the relational model, and roughly when?",
+   373→   373→          options: [
+   374→   374→            { text: "Edgar Codd, 1970", correct: true, feedback: "Correct — his paper 'A Relational Model of Data for Large Shared Data Banks' started it all." },
+   375→   375→            { text: "Bill Gates, 1985", correct: false, feedback: "No — the model predates Microsoft Windows and comes from IBM Research, not product groups." },
+   376→   376→            { text: "Linus Torvalds, 1991", correct: false, feedback: "1991 is Linux, an operating system kernel — not the relational model." },
+   377→   377→          ],
+   378→   378→          explanation: "Edgar F. Codd, an IBM researcher, published the relational model in 1970. SQL followed a few years later, and PostgreSQL traces its lineage to that work.",
+   379→   379→        },
+   380→   380→      ],
+   381→   381→    },
+   382→   382→
+   383→   383→    /* ---------------------------------------------------------------- */
+   384→   384→    {
+   385→   385→      slug: "a-04",
+   386→   386→      title: "Tables, rows and columns",
+   387→   387→      minutes: 14,
+   388→   388→      summary: "A table is one kind of thing; each row is one of those things; each column is one fact every row carries.",
+   389→   389→      kind: "concept",
+   390→   390→      dataset: "ecommerce",
+   391→   391→      objectives: [
+   392→   392→        "Read any table and say what one row represents",
+   393→   393→        "Identify the columns and their likely types",
+   394→   394→        "Distinguish the schema of a table from its data",
+   395→   395→        "Explain why every row of a table should have the same shape",
+   396→   396→      ],
+   397→   397→      why: "Tables are the single data structure of the relational world, and nearly every SQL mistake traces back to misreading one: expecting rows in an order that was never promised, treating a column as two different things, or adding rows that are not really the same kind of thing. This lesson makes you fluent in table anatomy using real data from the course's six databases, so every later lesson builds on solid ground.",
+   398→   398→      blocks: [
+   399→   399→        {
+   400→   400→          kind: "text",
+
+[showing lines 1-400 of 1480; use offset=401 with limit to continue reading]

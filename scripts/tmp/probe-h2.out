@@ -1,0 +1,52 @@
+
+### h02-position-domain [hr]
+  cols: ["employee_id","email","at_pos","domain"]  rows: 5  command: SELECT
+  ["1", "amara.osei@heliosworks.example", "11", "heliosworks.example"]
+  ["2", "daniel.kramer@heliosworks.example", "14", "heliosworks.example"]
+  ["3", "sofia.mancini@heliosworks.example", "14", "heliosworks.example"]
+  ["4", "priya.nair@heliosworks.example", "11", "heliosworks.example"]
+  ["5", "gerald.weiss@heliosworks.example", "13", "heliosworks.example"]
+
+### h02-split-part [hr]
+  cols: ["employee_id","first_name","last_name","handle","surname_in_email"]  rows: 5  command: SELECT
+  ["1", "Amara", "Osei", "amara.osei", "osei"]
+  ["2", "Daniel", "Kramer", "daniel.kramer", "kramer"]
+  ["3", "Sofia", "Mancini", "sofia.mancini", "mancini"]
+  ["4", "Priya", "Nair", "priya.nair", "nair"]
+  ["5", "Gerald", "Weiss", "gerald.weiss", "weiss"]
+
+### h02-left-right-replace [hospital]
+  cols: ["dept_id","name","phone","prefix","extension","ext_only"]  rows: 6  command: SELECT
+  ["1", "Cardiology", "ext. 3010", "ext.", "3010", "3010"]
+  ["2", "Neurology", "ext. 4010", "ext.", "4010", "4010"]
+  ["3", "Pediatrics", "ext. 2010", "ext.", "2010", "2010"]
+  ["4", "Orthopedics", "ext. 1010", "ext.", "1010", "1010"]
+  ["5", "Emergency", null, null, null, null]
+  ["6", "General Surgery", "ext. 5010", "ext.", "5010", "5010"]
+
+### h02-lpad-rpad [banking]
+  cols: ["account_id","account_no","kind","balance"]  rows: 3  command: SELECT
+  ["27", "00000027", "CHECKING..", "8245.00"]
+  ["28", "00000028", "SAVINGS...", "92000.00"]
+  ["29", "00000029", "CD........", "50000.00"]
+
+### h02-like-asthma [hospital]
+  cols: ["admission_id","last_name","diagnosis"]  rows: 1  command: SELECT
+  ["3", "Ramirez", "Acute asthma attack"]
+
+### h02-ilike-asthma [hospital]
+  cols: ["admission_id","last_name","diagnosis"]  rows: 3  command: SELECT
+  ["3", "Ramirez", "Acute asthma attack"]
+  ["23", "Ellsworth", "Asthma flare-up"]
+  ["24", "Ramirez", "Asthma and wheezing"]
+
+### h02-lab-er-rooms [hospital]
+  cols: ["admission_id","room","diagnosis"]  rows: 6  command: SELECT
+  ["2", "E-4", "Concussion"]
+  ["9", "E-2", "Ankle sprain"]
+  ["13", "E-5", "Food poisoning"]
+  ["19", "E-1", "Laceration repair"]
+  ["21", "E-3", "Concussion"]
+  ["25", "E-2", "Wrist fracture"]
+
+--- done ---

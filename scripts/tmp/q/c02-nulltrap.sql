@@ -1,0 +1,1 @@
+SELECT name FROM suppliers WHERE phone = NULL;

@@ -1,0 +1,1107 @@
+     1→     1→/**
+     2→     2→ * Part F — Joining Tables (compact but complete).
+     3→     3→ *
+     4→     4→ * Every join kind on real data: INNER mechanics, LEFT/RIGHT with the
+     5→     5→ * anti-join pattern, FULL and CROSS, self joins, and multi-table chains.
+     6→     6→ * Verified outputs via the compute/verify pipeline.
+     7→     7→ */
+     8→     8→import type { Part } from "@/lib/sqlcourse/types";
+     9→     9→
+    10→    10→export const SQL_PART_F: Part = {
+    11→    11→  letter: "F",
+    12→    12→  title: "Joining Tables",
+    13→    13→  tagline: "Combine tables with INNER, LEFT, RIGHT, FULL, CROSS and self joins.",
+    14→    14→  description:
+    15→    15→    "Part A promised that shared values connect tables; this part delivers the connection. You will learn how joins mechanically match rows, why LEFT JOIN plus IS NULL finds the never-ordered and never-enrolled, how a table joins to itself for org charts, and how to chain four tables to answer real business questions. Joins are the heart of SQL — after this part, the six sample databases become one connected world.",
+    16→    16→  stub: false,
+    17→    17→  lessons: [
+    18→    18→    {
+    19→    19→      slug: "f-01",
+    20→    20→      title: "Why joins exist — and your first INNER JOIN",
+    21→    21→      minutes: 13,
+    22→    22→      summary: "One fact split across tables comes back together: the join key matches rows, and INNER keeps the matches.",
+    23→    23→      kind: "coding",
+    24→    24→      dataset: "ecommerce",
+    25→    25→      objectives: [
+    26→    26→        "Explain why one fact lives in several tables",
+    27→    27→        "Write a two-table INNER JOIN with a correct ON condition",
+    28→    28→        "Read a joined result and trace each output column to its table",
+    29→    29→        "Use table aliases for readable joins",
+    30→    30→      ],
+    31→    31→      why: "The whole relational model — Part A's shared values — becomes real the moment you join. Orders know a customer by id only; the customer's name and city live in customers. Until you can stitch them back together, every question that spans tables ('who ordered what, and where do they live?') is unanswerable. The join is that stitch, and this lesson makes it mechanical and readable.",
+    32→    32→      blocks: [
+    33→    33→        {
+    34→    34→          kind: "text",
+    35→    35→          text: "An order row holds `customer_id 1` — a reference. The name 'Amelia Watson' and her city live in the customers row whose primary key is 1. A join follows the reference: match rows of one table to rows of another where the values agree, and return the combined columns:",
+    36→    36→        },
+    37→    37→        {
+    38→    38→          kind: "sql",
+    39→    39→          title: "Your first join",
+    40→    40→          code: "SELECT o.order_id, o.total,\n       c.first_name, c.last_name, c.city\nFROM orders o\nJOIN customers c ON c.customer_id = o.customer_id\nWHERE o.status = 'delivered'\nORDER BY o.order_id\nLIMIT 5;",
+    41→    41→          result: { columns: ["order_id", "total", "first_name", "last_name", "city"], rows: [
+    42→    42→        ["1", "1407.00", "Amelia", "Watson", "Portland"],
+    43→    43→        ["2", "378.00", "Marcus", "Chen", "Seattle"],
+    44→    44→        ["3", "249.00", "Priya", "Sharma", "Austin"],
+    45→    45→        ["5", "129.00", "Amelia", "Watson", "Portland"],
+    46→    46→        ["6", "948.00", "Hannah", "Kowalski", "Chicago"],
+    47→    47→      ] },
+    48→    48→          explain: [
+    49→    49→            "FROM orders o — alias o; customers c — alias c. Aliases are how joins stay readable.",
+    50→    50→            "ON c.customer_id = o.customer_id is the match rule: pair each order with the customer holding the same id.",
+    51→    51→            "The SELECT list qualifies every column (o.order_id, c.city) — with two tables, qualification is how you (and the engine) know whose column you mean.",
+    52→    52→          ],
+    53→    53→        },
+    54→    54→        {
+    55→    55→          kind: "visual",
+    56→    56→          title: "What ON actually does",
+    57→    57→          ascii: `  orders                          customers
+    58→    58→  order_id | customer_id           customer_id | name
+    59→    59→  ---------+------------           ------------+--------
+    60→    60→     501   |     1        ---->         1       | Amelia
+    61→    61→     502   |     1        ---->         1       | Amelia
+    62→    62→     503   |     2        ---->         2       | Marcus
+    63→    63→     504   |    17        ---->        17       | (nobody: Lucia never ordered)
+    64→    64→
+    65→    65→  ON matches equal values; INNER JOIN keeps ONLY the pairs`,
+    66→    66→          caption: "The join key is the bridge: every order pairs with the customer whose key it carries.",
+    67→    67→        },
+    68→    68→        {
+    69→    69→          kind: "callout",
+    70→    70→          tone: "info",
+    71→    71→          title: "JOIN means INNER JOIN",
+    72→    72→          text: "Bare JOIN is INNER JOIN — only matched pairs survive. Customers with no orders (like Lucia and Mina) simply do not appear. Keeping the unmatched is the next lesson's job.",
+    73→    73→        },
+    74→    74→        {
+    75→    75→          kind: "lab",
+    76→    76→          title: "Join enrollments to students",
+    77→    77→          task: "On Northgate: every enrollment with the student's name — student's first_name and last_name, the course_id, term and grade, ordered by student_id, then course_id, first five rows. Expected columns: first_name, last_name, course_id, term, grade.",
+    78→    78→          code: "SELECT s.first_name, s.last_name, e.course_id, e.term, e.grade\nFROM enrollments e\nJOIN students s ON s.student_id = e.student_id\nORDER BY s.student_id, e.course_id\nLIMIT 5;",
+    79→    79→          dataset: "university",
+    80→    80→          hint: "Alias both tables; ON matches the student key the enrollment carries.",
+    81→    81→        },
+    82→    82→      ],
+    83→    83→      terms: [
+    84→    84→        { term: "JOIN (INNER)", definition: "Pairs rows of two tables where the ON condition holds; unmatched rows vanish." },
+    85→    85→        { term: "ON", definition: "The join's match rule — typically left.key = right.key." },
+    86→    86→        { term: "Table alias", definition: "A short name (o, c) for a table in this query; mandatory equipment for joins." },
+    87→    87→      ],
+    88→    88→      mistakes: [
+    89→    89→        {
+    90→    90→          mistake: "Forgetting the ON condition",
+    91→    91→          why: "A join without ON pairs EVERY row with EVERY row — a cartesian explosion you will meet deliberately in f-04.",
+    92→    92→          fix: "Every JOIN carries its ON; the moment you type JOIN, type ON in the same breath.",
+    93→    93→        },
+    94→    94→        {
+    95→    95→          mistake: "Unqualified columns in a join",
+    96→    96→          why: "Two tables both have customer_id (or id or name) — the engine refuses the ambiguous name.",
+    97→    97→          fix: "Qualify every column in a join: o.total, c.city. Ambiguity errors vanish.",
+    98→    98→        },
+    99→    99→      ],
+   100→   100→      takeaways: [
+   101→   101→        "Joins follow references: the join key pairs rows across tables.",
+   102→   102→        "ON is the match rule; aliases keep multi-table queries readable.",
+   103→   103→        "INNER JOIN keeps matched pairs only — unmatched rows disappear.",
+   104→   104→        "Qualify every column once two tables are in play.",
+   105→   105→      ],
+   106→   106→      quiz: [
+   107→   107→        {
+   108→   108→          id: "f-01-q1",
+   109→   109→          prompt: "An INNER JOIN of orders to customers on the customer id: which orders appear?",
+   110→   110→          options: [
+   111→   111→            { text: "All orders, with NULL customer columns where no customer matches", correct: false, feedback: "That is LEFT JOIN behavior — INNER drops the unmatched." },
+   112→   112→            { text: "Only orders whose customer_id matches a real customer row", correct: true, feedback: "Correct — inner keeps the pairs, nothing else." },
+   113→   113→            { text: "All customers, whether or not they ordered", correct: false, feedback: "Also outer-join territory; inner has no side to protect." },
+   114→   114→          ],
+   115→   115→          explanation: "INNER JOIN is the strict matchmaker: pairs in, orphans out.",
+   116→   116→        },
+   117→   117→        {
+   118→   118→          id: "f-01-q2",
+   119→   119→          prompt: "Why do the lesson's columns carry prefixes like o.order_id and c.city?",
+   120→   120→          options: [
+   121→   121→            { text: "Both tables could hold identically named columns; qualification names the owner", correct: true, feedback: "Correct — joins make qualification mandatory equipment." },
+   122→   122→            { text: "It makes the query run faster", correct: false, feedback: "It makes queries READABLE and unambiguous; speed is unaffected." },
+   123→   123→            { text: "PostgreSQL requires prefixes always", correct: false, feedback: "Only when ambiguous — but joins usually are." },
+   124→   124→          ],
+   125→   125→          explanation: "With two tables in play, o.total and c.city say whose fact you mean; the engine enforces it on collisions.",
+   126→   126→        },
+   127→   127→      ],
+   128→   128→    },
+   129→   129→
+   130→   130→    {
+   131→   131→      slug: "f-02",
+   132→   132→      title: "Join mechanics — aliases, extra conditions, chains",
+   133→   133→      minutes: 14,
+   134→   134→      summary: "Conditions in ON versus WHERE, joining with names instead of ids, and chaining three and four tables.",
+   135→   135→      kind: "coding",
+   136→   136→      dataset: "ecommerce",
+   137→   137→      objectives: [
+   138→   138→        "Put join-specific conditions in ON and general filters in WHERE",
+   139→   139→        "Chain three and four tables in one query",
+   140→   140→        "Join on names or expressions when keys are unavailable",
+   141→   141→        "Build a joined report one join at a time",
+   142→   142→      ],
+   143→   143→      why: "Real questions span three and four tables — 'customer names with product names and quantities for delivered orders' needs customers, orders, order_items and products in one query. The mechanics here (ON versus WHERE conditions, building chains one join at a time) are what make four-table queries tractable instead of terrifying.",
+   144→   144→      blocks: [
+   145→   145→        {
+   146→   146→          kind: "text",
+   147→   147→          text: "A three-table chain walks the references: customers to orders (who placed it), orders to order_items (what was in it), order_items to products (what it is). Each JOIN adds one table and one ON:",
+   148→   148→        },
+   149→   149→        {
+   150→   150→          kind: "sql",
+   151→   151→          title: "The four-table question",
+   152→   152→          code: "SELECT c.first_name || ' ' || c.last_name AS customer,\n       p.name AS product,\n       oi.quantity,\n       oi.unit_price\nFROM customers c\nJOIN orders o       ON o.customer_id = c.customer_id\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN products p     ON p.product_id = oi.product_id\nWHERE o.status = 'delivered'\nORDER BY o.order_id, p.product_id\nLIMIT 6;",
+   153→   153→          result: { columns: ["customer", "product", "quantity", "unit_price"], rows: [
+   154→   154→        ["Amelia Watson", "AeroBook 14 Laptop", "1", "1299.00"],
+   155→   155→        ["Amelia Watson", "ChargeHub 100W GaN", "1", "59.00"],
+   156→   156→        ["Amelia Watson", "FlexStand Aluminum Dock", "1", "49.00"],
+   157→   157→        ["Marcus Chen", "SoundCore ANC Headphones", "1", "249.00"],
+   158→   158→        ["Marcus Chen", "SoundCore Lite Earbuds", "1", "129.00"],
+   159→   159→        ["Priya Sharma", "SoundCore ANC Headphones", "1", "249.00"],
+   160→   160→      ] },
+   161→   161→          explain: [
+   162→   162→            "Three JOINs walk the reference chain: c -> o -> oi -> p. Each ON names the bridge the schema declares.",
+   163→   163→            "The WHERE is a general filter (delivered orders); the ONs are the matches.",
+   164→   164→            "Read the output as a sentence: Amelia bought an AeroBook 14 and a ChargeHub in order 1.",
+   165→   165→          ],
+   166→   166→        },
+   167→   167→        { kind: "heading", text: "ON conditions versus WHERE" },
+   168→   168→        {
+   169→   169→          kind: "sql",
+   170→   170→          title: "Join conditions can carry more than the key",
+   171→   171→          dataset: "hr",
+   172→   172→          code: "SELECT d.name AS department,\n       e.first_name || ' ' || e.last_name AS employee,\n       e.salary\nFROM departments d\nJOIN employees e ON e.dept_id = d.dept_id\n              AND e.terminated IS NULL\nWHERE d.location = 'New York'\nORDER BY d.name, e.salary DESC\nLIMIT 6;",
+   173→   173→          result: { columns: ["department", "employee", "salary"], rows: [
+   174→   174→        ["Engineering", "Daniel Kramer", "245000.00"],
+   175→   175→        ["Engineering", "Lena Hoffman", "198000.00"],
+   176→   176→        ["Engineering", "Marcus Tran", "192000.00"],
+   177→   177→        ["Engineering", "Elena Petrova", "168000.00"],
+   178→   178→        ["Engineering", "James Okoro", "162000.00"],
+   179→   179→        ["Engineering", "Grace Park", "158000.00"],
+   180→   180→      ] },
+   181→   181→          explain: [
+   182→   182→            "The ON carries the key match PLUS a join-participation rule (current staff only) — a taste of outer-join semantics where placement matters enormously (next lesson).",
+   183→   183→            "The WHERE narrows the RESULT (New York departments, six highest-paid staff shown). With INNER JOIN both placements behave identically — remember this when LEFT JOIN changes the story.",
+   184→   184→          ],
+   185→   185→        },
+   186→   186→        {
+   187→   187→          kind: "callout",
+   188→   188→          tone: "tip",
+   189→   189→          title: "Build big joins one step at a time",
+   190→   190→          text: "Start with two tables and a SELECT *; check the row count makes sense; add the next JOIN; check again. A four-table query built incrementally debugs itself — the same query built at once fails in four places at once.",
+   191→   191→        },
+   192→   192→        {
+   193→   193→          kind: "lab",
+   194→   194→          title: "The student-course-professor chain",
+   195→   195→          task: "On Northgate: who teaches whom? Student full name, course code, professor full name — for graded enrollments (grade IS NOT NULL) in term 2021F or later, ordered by student last name, first 8 rows. Expected columns: student, code, professor.",
+   196→   196→          code: "SELECT s.first_name || ' ' || s.last_name AS student,\n       c.code,\n       p.first_name || ' ' || p.last_name AS professor\nFROM enrollments e\nJOIN students s   ON s.student_id = e.student_id\nJOIN courses c    ON c.course_id = e.course_id\nJOIN professors p ON p.prof_id = c.prof_id\nWHERE e.grade IS NOT NULL\n  AND e.term >= '2021F'\nORDER BY s.last_name\nLIMIT 8;",
+   197→   197→          dataset: "university",
+   198→   198→          hint: "Three joins, one chain: enrollments carry both keys; courses carry the professor.",
+   199→   199→        },
+   200→   200→      ],
+   201→   201→      terms: [
+   202→   202→        { term: "Join chain", definition: "Several JOINs in sequence, walking references table to table." },
+   203→   203→        { term: "ON condition", definition: "The match rule for one join — the key equality plus optional participation rules." },
+   204→   204→        { term: "Hub table", definition: "The table whose foreign keys fan out to several others — admissions joins patients, doctors and departments." },
+   205→   205→      ],
+   206→   206→      mistakes: [
+   207→   207→        {
+   208→   208→          mistake: "Forgetting one link of the chain",
+   209→   209→          why: "Skipping a table (customers straight to order_items) has no valid ON — the columns are not there.",
+   210→   210→          fix: "Walk the references: each JOIN's ON names a bridge that actually exists between those two tables.",
+   211→   211→        },
+   212→   212→        {
+   213→   213→          mistake: "Writing a whole four-table join at once",
+   214→   214→          why: "Errors compound; wrong row counts are unexplainable.",
+   215→   215→          fix: "One join at a time, checking the count at each step — the incremental habit from the tip.",
+   216→   216→        },
+   217→   217→      ],
+   218→   218→      takeaways: [
+   219→   219→        "Chains walk declared references: each ON is one bridge.",
+   220→   220→        "ON carries the match (plus optional rules); WHERE filters the result.",
+   221→   221→        "Qualify everything; alias every table.",
+   222→   222→        "Build joins incrementally — each step verifiable.",
+   223→   223→      ],
+   224→   224→      quiz: [
+   225→   225→        {
+   226→   226→          id: "f-02-q1",
+   227→   227→          prompt: "Why does the four-table query need order_items at all?",
+   228→   228→          options: [
+   229→   229→            { text: "The order's total lives there", correct: false, feedback: "The total lives on orders; order_items holds the per-product lines." },
+   230→   230→            { text: "Orders reference customers, but products only connect to orders THROUGH order_items", correct: true, feedback: "Correct — items are the junction holding both keys." },
+   231→   231→            { text: "For performance", correct: false, feedback: "It is structure, not speed — without the junction, no bridge exists." },
+   232→   232→          ],
+   233→   233→          explanation: "order_items is the junction between orders and products (Part A's M:N pattern) — the chain must pass through it.",
+   234→   234→        },
+   235→   235→        {
+   236→   236→          id: "f-02-q2",
+   237→   237→          prompt: "With INNER JOIN, a condition in ON versus the same condition in WHERE gives...",
+   238→   238→          options: [
+   239→   239→            { text: "Different rows", correct: false, feedback: "For INNER joins the placement is interchangeable in result." },
+   240→   240→            { text: "The same rows (placement starts to matter with outer joins)", correct: true, feedback: "Correct — and next lesson's LEFT JOIN makes placement decisive." },
+   241→   241→            { text: "An error", correct: false, feedback: "Both placements are legal in inner joins." },
+   242→   242→          ],
+   243→   243→          explanation: "INNER JOIN cannot tell ON from WHERE in results — but outer joins can, which is why the habit of deliberate placement matters now.",
+   244→   244→        },
+   245→   245→      ],
+   246→   246→    },
+   247→   247→
+   248→   248→    {
+   249→   249→      slug: "f-03",
+   250→   250→      title: "LEFT JOIN — keeping the unmatched",
+   251→   251→      minutes: 14,
+   252→   252→      summary: "Outer joins preserve one side entirely: NULL-padded matches, the anti-join pattern, and counting the never-buyers.",
+   253→   253→      kind: "coding",
+   254→   254→      dataset: "ecommerce",
+   255→   255→      objectives: [
+   256→   256→        "Keep all rows of one side with LEFT JOIN",
+   257→   257→        "Find non-matching rows with LEFT JOIN ... IS NULL (the anti-join)",
+   258→   258→        "Count with LEFT JOIN correctly (count the right side's key)",
+   259→   259→        "Explain RIGHT JOIN as the mirror",
+   260→   260→      ],
+   261→   261→      why: "'Which customers never ordered?' is the question every business asks and WHERE alone cannot answer — the customers you seek are exactly those with NO rows in orders. LEFT JOIN keeps every left-side row, padding the missing matches with NULLs, and that padding is a signal you can filter on. This one pattern — outer join plus IS NULL — powers churn analysis, gap finding and every 'never X' question you will ever be asked.",
+   262→   262→      blocks: [
+   263→   263→        {
+   264→   264→          kind: "text",
+   265→   265→          text: "LEFT JOIN keeps EVERY row of the left table. Rows with matches join normally; rows without get NULLs on the right side. Nothing on the left is ever lost:",
+   266→   266→        },
+   267→   267→        {
+   268→   268→          kind: "sql",
+   269→   269→          title: "Everyone, matched or not",
+   270→   270→          code: "SELECT c.first_name || ' ' || c.last_name AS customer,\n       c.city,\n       o.order_id,\n       o.total\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id\nWHERE c.city IN ('Portland', 'Austin')\nORDER BY c.customer_id, o.order_id;",
+   271→   271→          result: { columns: ["customer", "city", "order_id", "total"], rows: [
+   272→   272→        ["Amelia Watson", "Portland", "1", "1407.00"],
+   273→   273→        ["Amelia Watson", "Portland", "5", "129.00"],
+   274→   274→        ["Amelia Watson", "Portland", "19", "59.00"],
+   275→   275→        ["Amelia Watson", "Portland", "41", "49.00"],
+   276→   276→        ["Priya Sharma", "Austin", "3", "249.00"],
+   277→   277→        ["Priya Sharma", "Austin", "13", "329.00"],
+   278→   278→        ["Priya Sharma", "Austin", "39", "89.00"],
+   279→   279→        ["Owen Davis", "Portland", "12", "549.00"],
+   280→   280→        ["Owen Davis", "Portland", "29", "1798.00"],
+   281→   281→        ["Ayesha Khan", "Austin", "22", "189.00"],
+   282→   282→        ["Ayesha Khan", "Austin", "33", "128.00"],
+   283→   283→        ["Ayesha Khan", "Austin", "50", "99.00"],
+   284→   284→        ["Carl Jensen", "Portland", "32", "29.00"],
+   285→   285→        ["Carl Jensen", "Portland", "46", "29.00"],
+   286→   286→      ] },
+   287→   287→          explain: [
+   288→   288→            "Every Portland/Austin customer appears; those without orders show NULL order_id and NULL total.",
+   289→   289→            "Priya (Austin) appears WITH her orders; Lucia... is Miami, so not in this filter — but the pattern shows in the NULLs where they occur.",
+   290→   290→          ],
+   291→   291→        },
+   292→   292→        { kind: "heading", text: "The anti-join: LEFT JOIN ... IS NULL" },
+   293→   293→        {
+   294→   294→          kind: "sql",
+   295→   295→          title: "The never-buyers, found",
+   296→   296→          code: "SELECT c.customer_id, c.first_name, c.last_name, c.city\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id\nWHERE o.order_id IS NULL\nORDER BY c.customer_id;",
+   297→   297→          result: { columns: ["customer_id", "first_name", "last_name", "city"], rows: [
+   298→   298→        ["17", "Lucia", "Moreno", "Miami"],
+   299→   299→        ["19", "Mina", "Tanaka", "Seattle"],
+   300→   300→      ] },
+   301→   301→          explain: [
+   302→   302→            "The padding IS the signal: o.order_id IS NULL means the left row found no match — this customer never ordered.",
+   303→   303→            "Lucia Moreno and Mina Tanaka surface: acquired, not converted. The growth team now knows exactly who to call.",
+   304→   304→          ],
+   305→   305→        },
+   306→   306→        {
+   307→   307→          kind: "sql",
+   308→   308→          title: "Counting with a LEFT JOIN",
+   309→   309→          code: "SELECT c.first_name || ' ' || c.last_name AS customer,\n       count(o.order_id) AS orders\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.customer_id\nGROUP BY c.customer_id, c.first_name, c.last_name\nORDER BY orders DESC, c.customer_id\nLIMIT 6;",
+   310→   310→          result: { columns: ["customer", "orders"], rows: [
+   311→   311→        ["Amelia Watson", "4"],
+   312→   312→        ["Marcus Chen", "4"],
+   313→   313→        ["Priya Sharma", "3"],
+   314→   314→        ["Diego Alvarez", "3"],
+   315→   315→        ["Hannah Kowalski", "3"],
+   316→   316→        ["Tom Fletcher", "3"],
+   317→   317→      ] },
+   318→   318→          explain: [
+   319→   319→            "count(o.order_id) counts matches — 0 for never-buyers, since NULLs are skipped (Part D's rule doing join duty).",
+   320→   320→            "count(*) would have counted 1 for never-buyers too — the padded row itself. Counting the RIGHT side's key is the correct 'how many matches' pattern.",
+   321→   321→          ],
+   322→   322→        },
+   323→   323→        {
+   324→   324→          kind: "callout",
+   325→   325→          tone: "warning",
+   326→   326→          title: "WHERE after a LEFT JOIN can undo it",
+   327→   327→          text: "WHERE o.status = 'delivered' after a LEFT JOIN drops every NULL-padded row — silently turning your outer join back into an inner one. Match-specific conditions belong IN the ON; general filters in WHERE. RIGHT JOIN is simply LEFT with sides swapped: LEFT JOIN b ON ... and RIGHT JOIN a ON ... are mirror images.",
+   328→   328→        },
+   329→   329→        {
+   330→   330→          kind: "lab",
+   331→   331→          title: "Courses nobody takes",
+   332→   332→          task: "Northgate's empty-classroom report: every course with its enrollment count, INCLUDING courses with zero enrollments — code, title and enrollments (count of matching enrollments), courses with zero first. Expected columns: code, title, enrollments.",
+   333→   333→          code: "SELECT c.code, c.title, count(e.course_id) AS enrollments\nFROM courses c\nLEFT JOIN enrollments e ON e.course_id = c.course_id\nGROUP BY c.code, c.title\nORDER BY enrollments ASC, c.code\nLIMIT 5;",
+   334→   334→          dataset: "university",
+   335→   335→          hint: "CS 495's NULL padding counts as 0 — the count-the-key pattern at work.",
+   336→   336→        },
+   337→   337→      ],
+   338→   338→      terms: [
+   339→   339→        { term: "LEFT JOIN", definition: "Keeps every left-side row, padding missing matches with NULLs." },
+   340→   340→        { term: "Anti-join", definition: "LEFT JOIN plus WHERE right IS NULL — the 'no match exists' pattern." },
+   341→   341→        { term: "RIGHT JOIN", definition: "LEFT JOIN with sides swapped: keeps every right-side row." },
+   342→   342→      ],
+   343→   343→      mistakes: [
+   344→   344→        {
+   345→   345→          mistake: "WHERE on the right table after a LEFT JOIN",
+   346→   346→          why: "The NULL-padded rows fail the condition — your outer join silently becomes inner.",
+   347→   347→          fix: "Right-table match conditions go in ON; WHERE takes only left-side (or result-wide) filters.",
+   348→   348→        },
+   349→   349→        {
+   350→   350→          mistake: "count(*) after a LEFT JOIN and reading padded rows as matches",
+   351→   351→          why: "Never-buyers count 1 instead of 0 — every average and total lies.",
+   352→   352→          fix: "Count the right side's key: count(o.order_id) — NULLs skip, zeros surface.",
+   353→   353→        },
+   354→   354→      ],
+   355→   355→      takeaways: [
+   356→   356→        "LEFT JOIN keeps the whole left side; NULL padding marks the unmatched.",
+   357→   357→        "LEFT JOIN ... WHERE right IS NULL = the never-matched (anti-join).",
+   358→   358→        "Count matches with count(right.key), never count(*), after outer joins.",
+   359→   359→        "Right-table conditions in ON, general filters in WHERE.",
+   360→   360→      ],
+   361→   361→      quiz: [
+   362→   362→        {
+   363→   363→          id: "f-03-q1",
+   364→   364→          prompt: "How does LEFT JOIN find customers who never ordered?",
+   365→   365→          options: [
+   366→   366→            { text: "It filters them out by default", correct: false, feedback: "It keeps them — with NULLs where the orders would be." },
+   367→   367→            { text: "They survive with NULL order columns, so WHERE o.order_id IS NULL isolates them", correct: true, feedback: "Correct — the padding is the signal." },
+   368→   368→            { text: "A special NEVER keyword is used", correct: false, feedback: "No such keyword — the IS NULL pattern IS the tool." },
+   369→   369→          ],
+   370→   370→          explanation: "The unmatched keep NULL on the right side; filtering on that NULL is the anti-join, SQL's never-matched detector.",
+   371→   371→        },
+   372→   372→        {
+   373→   373→          id: "f-03-q2",
+   374→   374→          prompt: "After LEFT JOIN orders, why count(o.order_id) instead of count(*)?",
+   375→   375→          options: [
+   376→   376→            { text: "count(*) counts the padded row itself — never-buyers would show 1, not 0", correct: true, feedback: "Correct — counting the right key skips NULLs and yields true match counts." },
+   377→   377→            { text: "count(*) is slower", correct: false, feedback: "Speed is not the issue; honesty of the count is." },
+   378→   378→            { text: "count(*) is invalid after joins", correct: false, feedback: "It is valid — just wrong for counting matches." },
+   379→   379→          ],
+   380→   380→          explanation: "count(*) counts rows (padded included); count(o.order_id) counts matches (NULLs skipped). The second answers 'how many orders'.",
+   381→   381→        },
+   382→   382→      ],
+   383→   383→    },
+   384→   384→
+   385→   385→    {
+   386→   386→      slug: "f-04",
+   387→   387→      title: "FULL, CROSS and self joins",
+   388→   388→      minutes: 13,
+   389→   389→      summary: "The specialists: FULL OUTER for orphans on both sides, CROSS for every combination, and the self join for org charts.",
+   390→   390→      kind: "coding",
+   391→   391→      dataset: "hr",
+   392→   392→      objectives: [
+   393→   393→        "Use FULL OUTER JOIN to catch orphans on both sides",
+   394→   394→        "Produce deliberate combinations with CROSS JOIN",
+   395→   395→        "Join a table to itself with aliases for the org chart",
+   396→   396→        "Compare rows within one table via self join",
+   397→   397→      ],
+   398→   398→      why: "Three specialists complete the join family. FULL OUTER answers 'what is missing on EITHER side' — the reconciliation query of every data-migration project. CROSS builds every combination when combination is the point (sizes x colors). And the self join turns HeliosWorks' manager_id into a human-readable org chart — the pattern behind every 'compare rows of the same table' question, from duplicate detection to mentor pairing.",
+   399→   399→      blocks: [
+   400→   400→        { kind: "heading", text: "FULL OUTER — orphans on both sides" },
+   401→   401→        {
+   402→   402→          kind: "sql",
+   403→   403→          title: "The reconciliation join",
+   404→   404→          code: "CREATE TABLE expected_import (sku text PRIMARY KEY, qty int);\nCREATE TABLE actual_stock   (sku text PRIMARY KEY, qty int);\n\nINSERT INTO expected_import (sku, qty) VALUES ('A1', 10), ('B2', 5), ('C3', 7);\nINSERT INTO actual_stock (sku, qty) VALUES ('A1', 9), ('B2', 5), ('D4', 2);\n\nSELECT COALESCE(e.sku, a.sku) AS sku,\n       e.qty AS expected, a.qty AS actual\nFROM expected_import e\nFULL JOIN actual_stock a ON a.sku = e.sku\nORDER BY sku;",
+   405→   405→          result: { columns: ["sku", "expected", "actual"], rows: [
+   406→   406→        ["A1", "10", "9"],
+   407→   407→        ["B2", "5", "5"],
+   408→   408→        ["C3", "7", null],
+   409→   409→        ["D4", null, "2"],
+   410→   410→      ] },
+   411→   411→          explain: [
+   412→   412→            "C3 exists only in expected (NULL actual); D4 only in actual (NULL expected) — FULL keeps both orphans.",
+   413→   413→            "COALESCE picks whichever sku exists — the standard label trick for full joins.",
+   414→   414→            "This is the reconciliation report: expected vs actual, gaps on both sides visible.",
+   415→   415→          ],
+   416→   416→        },
+   417→   417→        { kind: "heading", text: "CROSS — every combination" },
+   418→   418→        {
+   419→   419→          kind: "sql",
+   420→   420→          title: "Building a size-color matrix",
+   421→   421→          code: "CREATE TABLE sizes (size text);\nCREATE TABLE colors (color text);\nINSERT INTO sizes VALUES ('S'), ('M'), ('L');\nINSERT INTO colors VALUES ('Black'), ('Navy');\n\nSELECT s.size, c.color\nFROM sizes s\nCROSS JOIN colors c\nORDER BY s.size, c.color;",
+   422→   422→          result: { columns: ["size", "color"], rows: [
+   423→   423→        ["L", "Black"],
+   424→   424→        ["L", "Navy"],
+   425→   425→        ["M", "Black"],
+   426→   426→        ["M", "Navy"],
+   427→   427→        ["S", "Black"],
+   428→   428→        ["S", "Navy"],
+   429→   429→      ] },
+   430→   430→          explain: [
+   431→   431→            "3 sizes x 2 colors = 6 rows — every combination, exactly what a product-variant generator needs.",
+   432→   432→            "CROSS JOIN has no ON: pairing everything IS its purpose. Accidental crosses (a forgotten ON) explode row counts — that is the danger.",
+   433→   433→          ],
+   434→   434→        },
+   435→   435→        { kind: "heading", text: "The self join — one table, two roles" },
+   436→   436→        {
+   437→   437→          kind: "sql",
+   438→   438→          title: "The org chart, readable",
+   439→   439→          code: "SELECT e.first_name || ' ' || e.last_name AS employee,\n       e.job_title,\n       m.first_name || ' ' || m.last_name AS manager\nFROM employees e\nLEFT JOIN employees m ON m.employee_id = e.manager_id\nWHERE e.terminated IS NULL\nORDER BY e.employee_id\nLIMIT 6;",
+   440→   440→          result: { columns: ["employee", "job_title", "manager"], rows: [
+   441→   441→        ["Amara Osei", "Chief Executive Officer", null],
+   442→   442→        ["Daniel Kramer", "VP of Engineering", "Amara Osei"],
+   443→   443→        ["Sofia Mancini", "VP of Sales", "Amara Osei"],
+   444→   444→        ["Priya Nair", "VP of Product", "Amara Osei"],
+   445→   445→        ["Gerald Weiss", "Head of People", "Amara Osei"],
+   446→   446→        ["Lena Hoffman", "Engineering Manager", "Daniel Kramer"],
+   447→   447→      ] },
+   448→   448→          explain: [
+   449→   449→            "One table, two aliases: e is the employee view, m is the same table read as managers.",
+   450→   450→            "The LEFT JOIN keeps Amara, the CEO, whose manager is NULL — an INNER join would silently delete the top of the org chart.",
+   451→   451→            "Every row answers 'who do you report to' — the seating chart for the whole company.",
+   452→   452→          ],
+   453→   453→        },
+   454→   454→        {
+   455→   455→          kind: "callout",
+   456→   456→          tone: "tip",
+   457→   457→          title: "Self join patterns everywhere",
+   458→   458→          text: "Find pairs within one table (doctors sharing departments, courses sharing professors), compare a row to its group (an employee vs their department's average — Part G's correlated subquery), detect near-duplicates: the self join is 'the table meets itself', and aliases make the two roles explicit.",
+   459→   459→        },
+   460→   460→        {
+   461→   461→          kind: "lab",
+   462→   462→          title: "Managers and their reports",
+   463→   463→          task: "Flip the org chart: for every CURRENT manager (anyone who IS somebody's manager), their name and how many direct reports they have — manager name and reports (the count), busiest first. Expected columns: manager, reports. Hint: join employees to itself, GROUP BY the manager.",
+   464→   464→          code: "SELECT m.first_name || ' ' || m.last_name AS manager,\n       count(*) AS reports\nFROM employees e\nJOIN employees m ON m.employee_id = e.manager_id\nWHERE e.terminated IS NULL\nGROUP BY m.first_name, m.last_name\nORDER BY reports DESC, manager;",
+   465→   465→          dataset: "hr",
+   466→   466→          hint: "The INNER join drops non-managers automatically (no match as manager); the CEO still appears if they manage anyone — Amara manages four.",
+   467→   467→        },
+   468→   468→      ],
+   469→   469→      terms: [
+   470→   470→        { term: "FULL OUTER JOIN", definition: "Keeps every row of both sides, padding whichever side lacks a match." },
+   471→   471→        { term: "CROSS JOIN", definition: "Every combination of both tables' rows — no ON, by design." },
+   472→   472→        { term: "Self join", definition: "A table joined to itself under two aliases, relating rows within one table." },
+   473→   473→      ],
+   474→   474→      mistakes: [
+   475→   475→        {
+   476→   476→          mistake: "Using CROSS JOIN by accident (a forgotten ON)",
+   477→   477→          why: "10,000 rows x 5,000 rows is fifty million pairs — queries that never finish.",
+   478→   478→          fix: "Every JOIN gets its ON immediately; CROSS is a deliberate, small-table tool.",
+   479→   479→        },
+   480→   480→        {
+   481→   481→          mistake: "INNER self join losing the CEO",
+   482→   482→          why: "The CEO has no manager row to match — an inner join deletes the org chart's top.",
+   483→   483→          fix: "LEFT JOIN for the self join when the unmatched side matters (any root: CEO, top category, oldest ancestor).",
+   484→   484→        },
+   485→   485→      ],
+   486→   486→      takeaways: [
+   487→   487→        "FULL OUTER keeps orphans on both sides — the reconciliation join.",
+   488→   488→        "CROSS JOIN pairs everything deliberately; forgotten ONs do it accidentally.",
+   489→   489→        "Self joins relate rows within one table; aliases name the two roles.",
+   490→   490→        "LEFT in a self join preserves the root (the bossless boss).",
+   491→   491→      ],
+   492→   492→      quiz: [
+   493→   493→        {
+   494→   494→          id: "f-04-q1",
+   495→   495→          prompt: "Which join finds skus present in expected but missing from actual AND vice versa?",
+   496→   496→          options: [
+   497→   497→            { text: "INNER JOIN", correct: false, feedback: "Inner keeps only matches — the gaps vanish." },
+   498→   498→            { text: "FULL OUTER JOIN", correct: true, feedback: "Correct — orphans on both sides survive, NULLs marking each gap." },
+   499→   499→            { text: "CROSS JOIN", correct: false, feedback: "That pairs everything with everything — reconciliation chaos." },
+   500→   500→          ],
+   501→   501→          explanation: "FULL OUTER is the both-sides keeper: missing-either-way rows appear with NULLs on the absent side.",
+   502→   502→        },
+   503→   503→        {
+   504→   504→          id: "f-04-q2",
+   505→   505→          prompt: "Why does the org-chart self join use LEFT, not INNER?",
+   506→   506→          options: [
+   507→   507→            { text: "To include the CEO, whose manager_id is NULL and would match nothing", correct: true, feedback: "Correct — the root must survive, and only an outer join keeps it." },
+   508→   508→            { text: "LEFT is faster on self joins", correct: false, feedback: "Speed is not the reason; completeness is." },
+   509→   509→            { text: "INNER JOIN cannot join a table to itself", correct: false, feedback: "It can — it would just lose the bossless boss." },
+   510→   510→          ],
+   511→   511→          explanation: "The CEO's NULL manager finds no match; LEFT JOIN keeps the row with a NULL manager column — the org chart's head survives.",
+   512→   512→        },
+   513→   513→      ],
+   514→   514→    },
+   515→   515→
+   516→   516→    {
+   517→   517→      slug: "f-05",
+   518→   518→      title: "Join practice: the business questions",
+   519→   519→      minutes: 15,
+   520→   520→      summary: "Five realistic multi-table questions across the sample databases — the full join toolbox under working conditions.",
+   521→   521→      kind: "coding",
+   522→   522→      dataset: "hospital",
+   523→   523→      objectives: [
+   524→   524→        "Translate multi-table business questions into join chains",
+   525→   525→        "Choose inner versus outer deliberately per question",
+   526→   526→        "Join plus aggregate in one query (the report shape)",
+   527→   527→        "Verify join outputs by reading and counting",
+   528→   528→      ],
+   529→   529→      why: "Joins are learned in the fingers, not the eyes. This lesson runs the toolbox against five real questions — the ward list, the staff census, the stock-value report, the customer-product trail — each requiring you to choose the join kind, walk the chain, and verify the output counts. The case studies at the course's end are exactly this, harder; this is the rehearsal.",
+   530→   530→      blocks: [
+   531→   531→        {
+   532→   532→          kind: "lab",
+   533→   533→          title: "Q1 — The ward list (hospital)",
+   534→   534→          task: "Currently admitted patients (discharged_at IS NULL) with doctor AND department names: admission_id, patient (full name), doctor (full name), department name, room — ordered by admission_id. Four joins in one query.",
+   535→   535→          code: "SELECT a.admission_id,\n       p.first_name || ' ' || p.last_name AS patient,\n       d.first_name || ' ' || d.last_name AS doctor,\n       dep.name AS department,\n       a.room\nFROM admissions a\nJOIN patients p    ON p.patient_id = a.patient_id\nJOIN doctors d     ON d.doctor_id = a.doctor_id\nJOIN departments dep ON dep.dept_id = a.dept_id\nWHERE a.discharged_at IS NULL\nORDER BY a.admission_id;",
+   536→   536→          dataset: "hospital",
+   537→   537→          hint: "admissions carries all three foreign keys — the chain fans out from it.",
+   538→   538→        },
+   539→   539→        {
+   540→   540→          kind: "lab",
+   541→   541→          title: "Q2 — Doctor census (hospital)",
+   542→   542→          task: "How many admissions has each doctor overseen, including doctors with none? doctor (full name), department name, admissions (the count) — doctors with zero first. The census keeps everyone.",
+   543→   543→          code: "SELECT d.first_name || ' ' || d.last_name AS doctor,\n       dep.name AS department,\n       count(a.admission_id) AS admissions\nFROM doctors d\nJOIN departments dep ON dep.dept_id = d.dept_id\nLEFT JOIN admissions a ON a.doctor_id = d.doctor_id\nGROUP BY d.doctor_id, d.first_name, d.last_name, dep.name\nORDER BY admissions ASC, doctor\nLIMIT 6;",
+   544→   544→          dataset: "hospital",
+   545→   545→          hint: "LEFT JOIN admissions keeps the never-admitting doctor; count(a.admission_id) gives them an honest 0.",
+   546→   546→        },
+   547→   547→        {
+   548→   548→          kind: "lab",
+   549→   549→          title: "Q3 — Stock value with names (retail)",
+   550→   550→          task: "Per store: total stock value at cost — store name and stock_value (sum of on_hand times cost, 2 decimals), highest first. Inventory joins products for cost, stores for names.",
+   551→   551→          code: "SELECT s.name AS store,\n       round(sum(i.on_hand * p.cost), 2) AS stock_value\nFROM stores s\nJOIN inventory i ON i.store_id = s.store_id\nJOIN products p  ON p.product_id = i.product_id\nGROUP BY s.store_id, s.name\nORDER BY stock_value DESC;",
+   552→   552→          dataset: "retail",
+   553→   553→          hint: "Join for facts, aggregate per group — the joined-report shape from Part E, now with the join doing the assembling.",
+   554→   554→        },
+   555→   555→        {
+   556→   556→          kind: "lab",
+   557→   557→          title: "Q4 — The customer trail (ecommerce)",
+   558→   558→          task: "For customer 1 (Amelia Watson): every product she ever bought — order_id, product name, quantity — ordered by order_id then product_id. The four-table chain from f-02, scoped to one customer.",
+   559→   559→          code: "SELECT o.order_id, p.name AS product, oi.quantity\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.order_id\nJOIN products p     ON p.product_id = oi.product_id\nWHERE o.customer_id = 1\nORDER BY o.order_id, p.product_id;",
+   560→   560→          dataset: "ecommerce",
+   561→   561→          hint: "Three joins: orders (hers), items (what), products (names).",
+   562→   562→        },
+   563→   563→        {
+   564→   564→          kind: "lab",
+   565→   565→          title: "Q5 — Enrollment with grades (university)",
+   566→   566→          task: "CS majors' graded CS-course enrollments: student full name, course code, term, grade — only courses from dept_id 1 AND students majoring in dept_id 1, graded only, ordered by student last name, course code. First 8 rows.",
+   567→   567→          code: "SELECT s.first_name || ' ' || s.last_name AS student,\n       c.code, e.term, e.grade\nFROM enrollments e\nJOIN students s ON s.student_id = e.student_id\nJOIN courses c  ON c.course_id = e.course_id\nWHERE s.major_dept_id = 1\n  AND c.dept_id = 1\n  AND e.grade IS NOT NULL\nORDER BY s.last_name, c.code\nLIMIT 8;",
+   568→   568→          dataset: "university",
+   569→   569→          hint: "The join carries the references; WHERE does the scoping — filters you could not express without the joined columns.",
+   570→   570→        },
+   571→   571→      ],
+   572→   572→      terms: [
+   573→   573→        { term: "Joined report", definition: "A join chain feeding GROUP BY aggregates — the standard business-report shape." },
+   574→   574→        { term: "Census query", definition: "An outer join plus count-the-key report that keeps zero-members too." },
+   575→   575→        { term: "Row-count check", definition: "Counting rows after each JOIN to catch multiplying or dropping links early." },
+   576→   576→      ],
+   577→   577→      mistakes: [
+   578→   578→        {
+   579→   579→          mistake: "Choosing the join kind by habit",
+   580→   580→          why: "Inner everywhere silently answers a different question whenever 'including those with none' was asked.",
+   581→   581→          fix: "Ask per question: must unmatched rows survive? Inner if not, outer if so.",
+   582→   582→        },
+   583→   583→        {
+   584→   584→          mistake: "Trusting a joined count without reading it",
+   585→   585→          why: "A wrong ON duplicates or drops rows invisibly — counts look plausible while being wrong.",
+   586→   586→          fix: "Join incrementally and count at each step; a sudden jump or drop names the broken link.",
+   587→   587→        },
+   588→   588→      ],
+   589→   589→      takeaways: [
+   590→   590→        "Joins assemble, WHERE scopes, GROUP BY summarizes — the report pipeline.",
+   591→   591→        "Choose inner versus outer per question, not by habit.",
+   592→   592→        "Census queries: LEFT JOIN plus count(right.key) keeps the zeros honest.",
+   593→   593→        "Build and verify join chains step by step.",
+   594→   594→      ],
+   595→   595→      quiz: [
+   596→   596→        {
+   597→   597→          id: "f-05-q1",
+   598→   598→          prompt: "'Each doctor's admissions, including doctors with none' needs which shape?",
+   599→   599→          options: [
+   600→   600→            { text: "INNER JOIN with count(*)", correct: false, feedback: "Inner drops the none-doctors; count(*) would also miscount." },
+   601→   601→            { text: "LEFT JOIN admissions with count(a.admission_id)", correct: true, feedback: "Correct — everyone kept, zeros honest." },
+   602→   602→            { text: "CROSS JOIN", correct: false, feedback: "Pairing every doctor with every admission is not a census." },
+   603→   603→          ],
+   604→   604→          explanation: "The census pattern: outer join to keep everyone, count the right side's key for honest zeros.",
+   605→   605→        },
+   606→   606→        {
+   607→   607→          id: "f-05-q2",
+   608→   608→          prompt: "A four-table report's row count doubles after adding the last join. Most likely cause?",
+   609→   609→          options: [
+   610→   610→            { text: "The last ON matches multiple rows on the far side — a one-to-many you did not account for", correct: true, feedback: "Correct — joins multiply by matches; a doubled count names the culprit link." },
+   611→   611→            { text: "PostgreSQL duplicated rows randomly", correct: false, feedback: "Engines do not duplicate randomly; ONs multiply predictably." },
+   612→   612→            { text: "The WHERE clause failed", correct: false, feedback: "A failed WHERE would shrink, not double." },
+   613→   613→          ],
+   614→   614→          explanation: "Row counts narrate join health: a jump means the new link matched more than one row per input — inspect that ON.",
+   615→   615→        },
+   616→   616→      ],
+   617→   617→    },
+   618→   618→  ],
+   619→   619→
+   620→   620→  exercises: [
+   621→   621→    {
+   622→   622→      id: "f-b1",
+   623→   623→      tier: "beginner",
+   624→   624→      mode: "sql",
+   625→   625→      title: "Orders with customer names",
+   626→   626→      prompt: "Every delivered order with its customer's full name: order_id, customer (first and last concatenated with a space), order_date and total, ordered by order_id, first five rows only. Expected columns: order_id, customer, order_date, total.",
+   627→   627→      dataset: "ecommerce",
+   628→   628→      sampleTables: ["orders", "customers"],
+   629→   629→      hint: "One INNER JOIN on the customer key; || builds the full name.",
+   630→   630→      starter: "SELECT o.order_id,\n       -- customer, order_date, total\nFROM orders o\n",
+   631→   631→      solution: `SELECT o.order_id,
+   632→   632→       c.first_name || ' ' || c.last_name AS customer,
+   633→   633→       o.order_date,
+   634→   634→       o.total
+   635→   635→FROM orders o
+   636→   636→JOIN customers c ON c.customer_id = o.customer_id
+   637→   637→WHERE o.status = 'delivered'
+   638→   638→ORDER BY o.order_id
+   639→   639→LIMIT 5;`,
+   640→   640→      ordered: true,
+   641→   641→      expected: { columns: ["order_id", "customer", "order_date", "total"], rows: [
+   642→   642→        ["1", "Amelia Watson", "2024-03-01 10:15:00", "1407.00"],
+   643→   643→        ["2", "Marcus Chen", "2024-03-04 16:40:00", "378.00"],
+   644→   644→        ["3", "Priya Sharma", "2024-03-18 09:05:00", "249.00"],
+   645→   645→        ["5", "Amelia Watson", "2024-04-20 14:25:00", "129.00"],
+   646→   646→        ["6", "Hannah Kowalski", "2024-05-11 08:50:00", "948.00"],
+   647→   647→      ] },
+   648→   648→      explanation:
+   649→   649→        "The reference walk: orders carry customer_id, the join follows it to the name. The WHERE scopes to delivered orders; the sort and limit keep the output readable. Every column qualified, every alias meaningful — the standard shape of the simplest useful join.",
+   650→   650→      concepts: ["INNER JOIN", "concatenation", "qualification"],
+   651→   651→    },
+   652→   652→    {
+   653→   653→      id: "f-b2",
+   654→   654→      tier: "beginner",
+   655→   655→      mode: "sql",
+   656→   656→      title: "Products with category names",
+   657→   657→      prompt: "Every product with its category's name: product name, category name and price, ordered by product_id, first eight rows. Expected columns: name, category, price. The join replaces the bare category_id with the readable label.",
+   658→   658→      dataset: "ecommerce",
+   659→   659→      sampleTables: ["products", "categories"],
+   660→   660→      hint: "JOIN categories ON the category key.",
+   661→   661→      starter: "SELECT p.name, -- category, price\nFROM products p\n",
+   662→   662→      solution: `SELECT p.name, c.name AS category, p.price
+   663→   663→FROM products p
+   664→   664→JOIN categories c ON c.category_id = p.category_id
+   665→   665→ORDER BY p.product_id
+   666→   666→LIMIT 8;`,
+   667→   667→      ordered: true,
+   668→   668→      expected: { columns: ["name", "category", "price"], rows: [
+   669→   669→        ["AeroBook 14 Laptop", "Laptops", "1299.00"],
+   670→   670→        ["AeroBook 16 Pro Laptop", "Laptops", "2199.00"],
+   671→   671→        ["WorkMate 15 Business", "Laptops", "899.00"],
+   672→   672→        ["StudioBook X Creator", "Laptops", "2499.00"],
+   673→   673→        ["BudgetBook 11 Everyday", "Laptops", "399.00"],
+   674→   674→        ["SoundCore ANC Headphones", "Audio", "249.00"],
+   675→   675→        ["SoundCore Lite Earbuds", "Audio", "129.00"],
+   676→   676→        ["BassStation Mini Speaker", "Audio", "89.00"],
+   677→   677→      ] },
+   678→   678→      explanation:
+   679→   679→        "Same-table aliases resolve the name collision (both tables have a name column): p.name is the product, c.name its category. The join turns the foreign key into its human label — the most common join in reporting.",
+   680→   680→      concepts: ["INNER JOIN", "name collisions", "aliases"],
+   681→   681→    },
+   682→   682→    {
+   683→   683→      id: "f-b3",
+   684→   684→      tier: "beginner",
+   685→   685→      mode: "sql",
+   686→   686→      title: "Employees and their departments",
+   687→   687→      prompt: "The People Ops directory needs readable labels: current HeliosWorks employees (the two departed colleagues excluded) with their department names — employee full name (first and last concatenated with a space), department name and job title, ordered by employee_id, first six rows. Expected columns: employee, department, job_title.",
+   688→   688→      dataset: "hr",
+   689→   689→      sampleTables: ["employees", "departments"],
+   690→   690→      hint: "JOIN departments; terminated IS NULL for current staff.",
+   691→   691→      starter: "SELECT e.first_name || ' ' || e.last_name AS employee,\n       -- department, job_title\nFROM employees e\n",
+   692→   692→      solution: `SELECT e.first_name || ' ' || e.last_name AS employee,
+   693→   693→       d.name AS department,
+   694→   694→       e.job_title
+   695→   695→FROM employees e
+   696→   696→JOIN departments d ON d.dept_id = e.dept_id
+   697→   697→WHERE e.terminated IS NULL
+   698→   698→ORDER BY e.employee_id
+   699→   699→LIMIT 6;`,
+   700→   700→      ordered: true,
+   701→   701→      expected: { columns: ["employee", "department", "job_title"], rows: [
+   702→   702→        ["Amara Osei", "Executive", "Chief Executive Officer"],
+   703→   703→        ["Daniel Kramer", "Engineering", "VP of Engineering"],
+   704→   704→        ["Sofia Mancini", "Sales", "VP of Sales"],
+   705→   705→        ["Priya Nair", "Product", "VP of Product"],
+   706→   706→        ["Gerald Weiss", "People Ops", "Head of People"],
+   707→   707→        ["Lena Hoffman", "Engineering", "Engineering Manager"],
+   708→   708→      ] },
+   709→   709→      explanation:
+   710→   710→        "The join decorates each employee with their department's name; the WHERE keeps current staff. Full names via ||, columns qualified — the readable-report habit in miniature.",
+   711→   711→      concepts: ["INNER JOIN", "labels via joins", "current-staff filter"],
+   712→   712→    },
+   713→   713→    {
+   714→   714→      id: "f-b4",
+   715→   715→      tier: "beginner",
+   716→   716→      mode: "sql",
+   717→   717→      title: "The open admissions list",
+   718→   718→      prompt: "Hospital patients currently admitted (discharged_at IS NULL) with their doctors: admission_id, patient full name, doctor full name and room, ordered by admission_id. Expected columns: admission_id, patient, doctor, room.",
+   719→   719→      dataset: "hospital",
+   720→   720→      sampleTables: ["admissions", "patients", "doctors"],
+   721→   721→      hint: "admissions holds both foreign keys — two joins fan out from it.",
+   722→   722→      starter: "SELECT a.admission_id,\n       -- patient, doctor, room\nFROM admissions a\n",
+   723→   723→      solution: `SELECT a.admission_id,
+   724→   724→       p.first_name || ' ' || p.last_name AS patient,
+   725→   725→       d.first_name || ' ' || d.last_name AS doctor,
+   726→   726→       a.room
+   727→   727→FROM admissions a
+   728→   728→JOIN patients p ON p.patient_id = a.patient_id
+   729→   729→JOIN doctors d  ON d.doctor_id = a.doctor_id
+   730→   730→WHERE a.discharged_at IS NULL
+   731→   731→ORDER BY a.admission_id;`,
+   732→   732→      ordered: true,
+   733→   733→      expected: { columns: ["admission_id", "patient", "doctor", "room"], rows: [
+   734→   734→        ["24", "Lucy Ramirez", "Daniel Park", "208"],
+   735→   735→        ["27", "Simon Vasquez", "Gloria Hernandez", "111"],
+   736→   736→        ["28", "Edith Barlow", "Robert Kowalczyk", "501"],
+   737→   737→        ["29", "Iris Thornbury", "Isabelle Moreau", "206"],
+   738→   738→      ] },
+   739→   739→      explanation:
+   740→   740→        "Two joins from one hub: admissions references patients and doctors, and the hub table fans out to both. The open-stay filter (IS NULL) is Part D's pattern doing clinical duty — four patients are on the wards right now.",
+   741→   741→      concepts: ["multi-join hub", "IS NULL filter", "full names"],
+   742→   742→    },
+   743→   743→    {
+   744→   744→      id: "f-i1",
+   745→   745→      tier: "intermediate",
+   746→   746→      mode: "sql",
+   747→   747→      title: "Products never ordered",
+   748→   748→      prompt: "Which products appear in NO order item — dead stock? Return product_id, name and price, ordered by product_id. Use the LEFT JOIN anti-join pattern (LEFT JOIN order_items ... WHERE the right key IS NULL). Expected columns: product_id, name, price — two rows.",
+   749→   749→      dataset: "ecommerce",
+   750→   750→      sampleTables: ["products", "order_items"],
+   751→   751→      hint: "LEFT JOIN oi ON oi.product_id = p.product_id; WHERE oi.order_id IS NULL.",
+   752→   752→      starter: "SELECT p.product_id, p.name, p.price\nFROM products p\n",
+   753→   753→      solution: `SELECT p.product_id, p.name, p.price
+   754→   754→FROM products p
+   755→   755→LEFT JOIN order_items oi ON oi.product_id = p.product_id
+   756→   756→WHERE oi.order_id IS NULL
+   757→   757→ORDER BY p.product_id;`,
+   758→   758→      ordered: true,
+   759→   759→      expected: { columns: ["product_id", "name", "price"], rows: [
+   760→   760→        ["5", "BudgetBook 11 Everyday", "399.00"],
+   761→   761→        ["19", "RacingWheel GT Set", "299.00"],
+   762→   762→      ] },
+   763→   763→      explanation:
+   764→   764→        "The anti-join from f-03, now on stock: products whose order-item padding is NULL were never in any order. The BudgetBook and the RacingWheel surface — merchandising's conversation starters. (NOT EXISTS from Part G does the same job; today the outer-join spelling.)",
+   765→   765→      concepts: ["anti-join", "LEFT JOIN", "dead stock"],
+   766→   766→    },
+   767→   767→    {
+   768→   768→      id: "f-i2",
+   769→   769→      tier: "intermediate",
+   770→   770→      mode: "sql",
+   771→   771→      title: "Revenue per customer, including never-buyers",
+   772→   772→      prompt: "Every customer with their order count and total value — INCLUDING customers who never ordered (0 and 0, or count 0; for the total use COALESCE(sum(o.total), 0) so never-buyers show 0.00 instead of NULL). Return customer full name, orders (count of matches) and value (2 decimals), highest value first, top 6 rows. Expected columns: customer, orders, value.",
+   773→   773→      dataset: "ecommerce",
+   774→   774→      sampleTables: ["customers", "orders"],
+   775→   775→      hint: "LEFT JOIN orders; count(o.order_id); COALESCE the sum for the zero-order customers.",
+   776→   776→      starter: "SELECT c.first_name || ' ' || c.last_name AS customer,\n       -- orders, value\nFROM customers c\n",
+   777→   777→      solution: `SELECT c.first_name || ' ' || c.last_name AS customer,
+   778→   778→       count(o.order_id) AS orders,
+   779→   779→       round(COALESCE(sum(o.total), 0), 2) AS value
+   780→   780→FROM customers c
+   781→   781→LEFT JOIN orders o ON o.customer_id = c.customer_id
+   782→   782→GROUP BY c.customer_id, c.first_name, c.last_name
+   783→   783→ORDER BY value DESC, c.customer_id
+   784→   784→LIMIT 6;`,
+   785→   785→      ordered: true,
+   786→   786→      expected: { columns: ["customer", "orders", "value"], rows: [
+   787→   787→        ["Grace Kim", "3", "3396.00"],
+   788→   788→        ["Victor Nguyen", "2", "2817.00"],
+   789→   789→        ["Tom Fletcher", "3", "2535.00"],
+   790→   790→        ["Owen Davis", "2", "2347.00"],
+   791→   791→        ["Sofia Rossi", "3", "2297.00"],
+   792→   792→        ["Marcus Chen", "4", "2125.00"],
+   793→   793→      ] },
+   794→   794→      explanation:
+   795→   795→        "Three patterns cooperate: the LEFT JOIN keeps everyone, count(o.order_id) counts matches honestly, and COALESCE turns the empty sum into a real 0.00. Grace Kim leads at $3,396; the never-buyers trail with zeros — visible, not vanished.",
+   796→   796→      concepts: ["census query", "COALESCE with aggregates", "LEFT JOIN"],
+   797→   797→    },
+   798→   798→    {
+   799→   799→      id: "f-i3",
+   800→   800→      tier: "intermediate",
+   801→   801→      mode: "sql",
+   802→   802→      title: "Manager of everyone",
+   803→   803→      prompt: "The full org chart for current staff: employee full name, job_title and manager full name (NULL for the CEO), ordered by employee_id. Expected columns: employee, job_title, manager — 28 rows... which exceeds the 15-row readability cap, so LIMIT 10. Expected columns: employee, job_title, manager — first 10 current employees by employee_id.",
+   804→   804→      dataset: "hr",
+   805→   805→      sampleTables: ["employees"],
+   806→   806→      hint: "Self join with LEFT (the CEO's NULL manager must survive), terminated IS NULL on the employee side only.",
+   807→   807→      starter: "SELECT e.first_name || ' ' || e.last_name AS employee,\n       -- job_title, manager\nFROM employees e\n",
+   808→   808→      solution: `SELECT e.first_name || ' ' || e.last_name AS employee,
+   809→   809→       e.job_title,
+   810→   810→       m.first_name || ' ' || m.last_name AS manager
+   811→   811→FROM employees e
+   812→   812→LEFT JOIN employees m ON m.employee_id = e.manager_id
+   813→   813→WHERE e.terminated IS NULL
+   814→   814→ORDER BY e.employee_id
+   815→   815→LIMIT 10;`,
+   816→   816→      ordered: true,
+   817→   817→      expected: { columns: ["employee", "job_title", "manager"], rows: [
+   818→   818→        ["Amara Osei", "Chief Executive Officer", null],
+   819→   819→        ["Daniel Kramer", "VP of Engineering", "Amara Osei"],
+   820→   820→        ["Sofia Mancini", "VP of Sales", "Amara Osei"],
+   821→   821→        ["Priya Nair", "VP of Product", "Amara Osei"],
+   822→   822→        ["Gerald Weiss", "Head of People", "Amara Osei"],
+   823→   823→        ["Lena Hoffman", "Engineering Manager", "Daniel Kramer"],
+   824→   824→        ["Marcus Tran", "Engineering Manager", "Daniel Kramer"],
+   825→   825→        ["Elena Petrova", "Senior Backend Engineer", "Lena Hoffman"],
+   826→   826→        ["James Okoro", "Senior Backend Engineer", "Lena Hoffman"],
+   827→   827→        ["Aisha Rahman", "Backend Engineer", "Lena Hoffman"],
+   828→   828→      ] },
+   829→   829→      explanation:
+   830→   830→        "One table, two roles: e reads employees as staff, m as their managers; the LEFT JOIN keeps Amara, whose NULL manager is the org chart's crown. The terminated filter applies to e only — a departed manager still names whom they managed.",
+   831→   831→      concepts: ["self join", "LEFT JOIN preserves the root", "org charts"],
+   832→   832→    },
+   833→   833→    {
+   834→   834→      id: "f-i4",
+   835→   835→      tier: "intermediate",
+   836→   836→      mode: "sql",
+   837→   837→      title: "The complete order detail",
+   838→   838→      prompt: "Order 29 in full: customer full name, order status, each product name with quantity and unit price — columns customer, status, product, quantity, unit_price, ordered by product_id. The four-table chain scoped to one order. Expected columns: customer, status, product, quantity, unit_price.",
+   839→   839→      dataset: "ecommerce",
+   840→   840→      sampleTables: ["orders", "order_items", "products", "customers"],
+   841→   841→      hint: "customers -> orders -> order_items -> products, then WHERE o.order_id = 29.",
+   842→   842→      starter: "SELECT c.first_name || ' ' || c.last_name AS customer,\n       -- status, product, quantity, unit_price\nFROM orders o\n",
+   843→   843→      solution: `SELECT c.first_name || ' ' || c.last_name AS customer,
+   844→   844→       o.status,
+   845→   845→       p.name AS product,
+   846→   846→       oi.quantity,
+   847→   847→       oi.unit_price
+   848→   848→FROM orders o
+   849→   849→JOIN customers c    ON c.customer_id = o.customer_id
+   850→   850→JOIN order_items oi ON oi.order_id = o.order_id
+   851→   851→JOIN products p     ON p.product_id = oi.product_id
+   852→   852→WHERE o.order_id = 29
+   853→   853→ORDER BY p.product_id;`,
+   854→   854→      ordered: true,
+   855→   855→      expected: { columns: ["customer", "status", "product", "quantity", "unit_price"], rows: [
+   856→   856→        ["Owen Davis", "delivered", "Zenith X20 Mirrorless", "1", "1499.00"],
+   857→   857→        ["Owen Davis", "delivered", "Optiq 50mm Prime Lens", "1", "299.00"],
+   858→   858→      ] },
+   859→   859→      explanation:
+   860→   860→        "Owen Davis's order: a delivered Zenith X20 camera and its 50mm lens. Four tables, four ONs, one WHERE — and the output reads like an invoice. This is the query behind every order-detail page you have ever used.",
+   861→   861→      concepts: ["four-table chain", "order detail", "qualification"],
+   862→   862→    },
+   863→   863→    {
+   864→   864→      id: "f-a1",
+   865→   865→      tier: "advanced",
+   866→   866→      mode: "sql",
+   867→   867→      title: "Category revenue leaderboard",
+   868→   868→      prompt: "Total revenue per product category (delivered orders only): category name, revenue (sum of quantity times unit_price over the order items, 2 decimals) — a LEFT JOIN from categories through products to items so categories with no sales still appear, but keep it simpler: JOIN categories -> products -> order_items -> orders (status delivered), GROUP BY the category, top revenue first, top 6. Expected columns: category, revenue.",
+   869→   869→      dataset: "ecommerce",
+   870→   870→      sampleTables: ["categories", "products", "order_items", "orders"],
+   871→   871→      hint: "The chain: c -> p -> oi -> o (for the status filter). sum(oi.quantity * oi.unit_price) is the line-item value.",
+   872→   872→      starter: "SELECT c.name AS category,\n       -- revenue\nFROM categories c\n",
+   873→   873→      solution: `SELECT c.name AS category,
+   874→   874→       round(sum(oi.quantity * oi.unit_price), 2) AS revenue
+   875→   875→FROM categories c
+   876→   876→JOIN products p     ON p.category_id = c.category_id
+   877→   877→JOIN order_items oi ON oi.product_id = p.product_id
+   878→   878→JOIN orders o       ON o.order_id = oi.order_id
+   879→   879→WHERE o.status = 'delivered'
+   880→   880→GROUP BY c.name
+   881→   881→ORDER BY revenue DESC
+   882→   882→LIMIT 6;`,
+   883→   883→      ordered: true,
+   884→   884→      expected: { columns: ["category", "revenue"], rows: [
+   885→   885→        ["Laptops", "7495.00"],
+   886→   886→        ["Photography", "6673.00"],
+   887→   887→        ["Audio", "1908.00"],
+   888→   888→        ["Tablets", "1676.00"],
+   889→   889→        ["Gaming", "1305.00"],
+   890→   890→        ["Wearables", "856.00"],
+   891→   891→      ] },
+   892→   892→      explanation:
+   893→   893→        "Four tables deep, the revenue is computed from the line items (quantity x price), not the order totals — the honest way, since each item belongs to exactly one category. Photography leads on Zenith camera sales; the join chain did the attributing.",
+   894→   894→      concepts: ["multi-table chains", "line-item revenue", "aggregate after join"],
+   895→   895→    },
+   896→   896→    {
+   897→   897→      id: "f-a2",
+   898→   898→      tier: "advanced",
+   899→   899→      mode: "sql",
+   900→   900→      title: "Doctors and their patient counts, zero included",
+   901→   901→      prompt: "The clinical census: every doctor with their department name and the number of admissions they have overseen — doctors with zero admissions included (Dr. Al-Rashid, the recent hire). Columns doctor, department, admissions; order by admissions ascending then doctor, and LIMIT 5 so the zero-and-low doctors lead the output. Expected columns: doctor, department, admissions.",
+   902→   902→      dataset: "hospital",
+   903→   903→      sampleTables: ["doctors", "admissions", "departments"],
+   904→   904→      hint: "LEFT JOIN admissions; count(a.admission_id) for honest zeros.",
+   905→   905→      starter: "SELECT d.first_name || ' ' || d.last_name AS doctor,\n       -- department, admissions\nFROM doctors d\n",
+   906→   906→      solution: `SELECT d.first_name || ' ' || d.last_name AS doctor,
+   907→   907→       dep.name AS department,
+   908→   908→       count(a.admission_id) AS admissions
+   909→   909→FROM doctors d
+   910→   910→JOIN departments dep ON dep.dept_id = d.dept_id
+   911→   911→LEFT JOIN admissions a ON a.doctor_id = d.doctor_id
+   912→   912→GROUP BY d.doctor_id, d.first_name, d.last_name, dep.name
+   913→   913→ORDER BY admissions ASC, doctor
+   914→   914→LIMIT 5;`,
+   915→   915→      ordered: true,
+   916→   916→      expected: { columns: ["doctor", "department", "admissions"], rows: [
+   917→   917→        ["Fatima Al-Rashid", "General Surgery", "0"],
+   918→   918→        ["Clara Nyberg", "Neurology", "2"],
+   919→   919→        ["Gloria Hernandez", "Orthopedics", "2"],
+   920→   920→        ["Isabelle Moreau", "Pediatrics", "2"],
+   921→   921→        ["Mei-Lin Chen", "Emergency", "2"],
+   922→   922→      ] },
+   923→   923→      explanation:
+   924→   924→        "The census shape from f-05's Q2, now yours to write: an inner join for the label (every doctor has a department), a LEFT join for the activity (not every doctor has admissions), and count-the-key for zeros. Fatima Al-Rashid's 0 leads the list — hired a month before the data cut, as the explanation goes.",
+   925→   925→      concepts: ["census", "mixed join kinds", "count the key"],
+   926→   926→    },
+   927→   927→    {
+   928→   928→      id: "f-a3",
+   929→   929→      tier: "advanced",
+   930→   930→      mode: "sql",
+   931→   931→      title: "Students who took no CS course",
+   932→   932→      prompt: "CS majors (major_dept_id = 1) who have NO enrollment in any CS-department course (courses.dept_id = 1) — the paradox club. Use the anti-join shape: LEFT JOIN enrollments-and-courses (join enrollments to courses first as a derived pairing via a LEFT JOIN chain, or simpler: NOT EXISTS-style is Part G — use LEFT JOIN (SELECT DISTINCT e.student_id FROM enrollments e JOIN courses c ON c.course_id = e.course_id WHERE c.dept_id = 1) cs ON cs.student_id = s.student_id WHERE cs.student_id IS NULL). Return student_id, first_name, last_name ordered by student_id. Expected columns: student_id, first_name, last_name — possibly zero rows, which is itself the finding.",
+   933→   933→      dataset: "university",
+   934→   934→      sampleTables: ["students", "enrollments", "courses"],
+   935→   935→      hint: "The derived table (SELECT DISTINCT student ids with a CS enrollment) is joined LEFT; NULL padding = no CS course ever.",
+   936→   936→      starter: "SELECT s.student_id, s.first_name, s.last_name\nFROM students s\n",
+   937→   937→      solution: `SELECT s.student_id, s.first_name, s.last_name
+   938→   938→FROM students s
+   939→   939→LEFT JOIN (
+   940→   940→    SELECT DISTINCT e.student_id
+   941→   941→    FROM enrollments e
+   942→   942→    JOIN courses c ON c.course_id = e.course_id
+   943→   943→    WHERE c.dept_id = 1
+   944→   944→) cs ON cs.student_id = s.student_id
+   945→   945→WHERE s.major_dept_id = 1
+   946→   946→  AND cs.student_id IS NULL
+   947→   947→ORDER BY s.student_id;`,
+   948→   948→      ordered: true,
+   949→   949→      expected: { columns: ["student_id", "first_name", "last_name"], rows: [] },
+   950→   950→      explanation:
+   951→   951→        "The derived table (a subquery in the FROM position — Part G's next subject, used here as a tool) precomputes 'students with any CS enrollment'; the LEFT join anti-pattern then finds CS majors absent from that set. The result is empty — every CS major has taken at least CS 101 — and an empty answer from a verified query is a finding, not a failure.",
+   952→   952→      concepts: ["anti-join", "derived tables", "empty results as findings"],
+   953→   953→    },
+   954→   954→    {
+   955→   955→      id: "f-a4",
+   956→   956→      tier: "advanced",
+   957→   957→      mode: "sql",
+   958→   958→      title: "The transaction trail with names",
+   959→   959→      prompt: "For account 1 only: every transaction with its account type and holder name — txn_id, occurred_at, txn_type, amount, account_type and holder (the customer's full name), ordered by occurred_at then txn_id, first 8 rows. The chain: transactions -> accounts -> customers. Expected columns: txn_id, occurred_at, txn_type, amount, account_type, holder.",
+   960→   960→      dataset: "banking",
+   961→   961→      sampleTables: ["transactions", "accounts", "customers"],
+   962→   962→      hint: "Two joins after the WHERE scoping — or scope in the ON; ordering by occurred_at then txn_id is fully deterministic.",
+   963→   963→      starter: "SELECT t.txn_id, t.occurred_at, t.txn_type, t.amount,\n       -- account_type, holder\nFROM transactions t\n",
+   964→   964→      solution: `SELECT t.txn_id, t.occurred_at, t.txn_type, t.amount,
+   965→   965→       a.account_type,
+   966→   966→       c.first_name || ' ' || c.last_name AS holder
+   967→   967→FROM transactions t
+   968→   968→JOIN accounts a  ON a.account_id = t.account_id
+   969→   969→JOIN customers c ON c.customer_id = a.customer_id
+   970→   970→WHERE t.account_id = 1
+   971→   971→ORDER BY t.occurred_at, t.txn_id
+   972→   972→LIMIT 8;`,
+   973→   973→      ordered: true,
+   974→   974→      expected: { columns: ["txn_id", "occurred_at", "txn_type", "amount", "account_type", "holder"], rows: [
+   975→   975→        ["1", "2026-01-05 09:15:00", "deposit", "2500.00", "checking", "Raymond Castillo"],
+   976→   976→        ["2", "2026-01-08 14:30:00", "withdrawal", "820.00", "checking", "Raymond Castillo"],
+   977→   977→        ["3", "2026-01-20 09:16:00", "deposit", "2500.00", "checking", "Raymond Castillo"],
+   978→   978→        ["4", "2026-01-31 23:59:00", "fee", "5.00", "checking", "Raymond Castillo"],
+   979→   979→        ["5", "2026-02-04 18:20:00", "withdrawal", "640.50", "checking", "Raymond Castillo"],
+   980→   980→        ["6", "2026-02-20 09:14:00", "deposit", "2500.00", "checking", "Raymond Castillo"],
+   981→   981→        ["7", "2026-03-02 10:40:00", "withdrawal", "985.00", "checking", "Raymond Castillo"],
+   982→   982→        ["8", "2026-03-15 11:00:00", "transfer_out", "1500.00", "checking", "Raymond Castillo"],
+   983→   983→      ] },
+   984→   984→      explanation:
+   985→   985→        "Raymond Castillo's ledger opens with his payroll deposit and its running balance story. The chain (transactions -> accounts -> customers) walks two references; the timestamp-plus-id sort makes the trail deterministic — the same double-key habit from Part C, applied to a ledger.",
+   986→   986→      concepts: ["ledger trails", "two-hop joins", "deterministic ordering"],
+   987→   987→    },
+   988→   988→  ],
+   989→   989→
+   990→   990→  assessment: [
+   991→   991→    {
+   992→   992→      id: "f-as-1",
+   993→   993→      prompt: "What does INNER JOIN do with rows that have no match on the other side?",
+   994→   994→      options: [
+   995→   995→        { text: "Keeps them with NULLs", correct: false, feedback: "That is the outer join's behavior." },
+   996→   996→        { text: "Drops them from the result", correct: true, feedback: "Correct — inner keeps pairs only." },
+   997→   997→        { text: "Raises an error", correct: false, feedback: "Unmatched rows are normal, not errors — they just vanish." },
+   998→   998→      ],
+   999→   999→      explanation: "INNER JOIN is the strict matchmaker: no pair, no row.",
+  1000→  1000→    },
+  1001→  1001→    {
+  1002→  1002→      id: "f-as-2",
+  1003→  1003→      prompt: "LEFT JOIN customers to orders: which customers appear?",
+  1004→  1004→      options: [
+  1005→  1005→        { text: "All customers — matched ones joined, unmatched NULL-padded", correct: true, feedback: "Correct — the left side is preserved entire." },
+  1006→  1006→        { text: "Only customers with orders", correct: false, feedback: "That is INNER JOIN." },
+  1007→  1007→        { text: "Only customers without orders", correct: false, feedback: "That requires the IS NULL filter on top of the LEFT JOIN." },
+  1008→  1008→      ],
+  1009→  1009→      explanation: "LEFT JOIN keeps every left row; the padding marks the unmatched.",
+  1010→  1010→    },
+  1011→  1011→    {
+  1012→  1012→      id: "f-as-3",
+  1013→  1013→      prompt: "The anti-join pattern 'customers who never ordered' is...",
+  1014→  1014→      options: [
+  1015→  1015→        { text: "LEFT JOIN orders + WHERE o.order_id IS NULL", correct: true, feedback: "Correct — the NULL padding IS the detector." },
+  1016→  1016→        { text: "INNER JOIN + WHERE total = 0", correct: false, feedback: "Never-buyers have no order rows at all — no total to filter." },
+  1017→  1017→        { text: "CROSS JOIN + DISTINCT", correct: false, feedback: "A cross join pairs everything — the opposite of detection." },
+  1018→  1018→      ],
+  1019→  1019→      explanation: "Outer join, then filter on the right side's NULL: the never-matched surface.",
+  1020→  1020→    },
+  1021→  1021→    {
+  1022→  1022→      id: "f-as-4",
+  1023→  1023→      prompt: "After LEFT JOIN orders, counting customers' orders should use...",
+  1024→  1024→      options: [
+  1025→  1025→        { text: "count(*)", correct: false, feedback: "Padded rows count 1 — never-buyers would show one phantom order." },
+  1026→  1026→        { text: "count(o.order_id)", correct: true, feedback: "Correct — NULLs skip, zeros surface." },
+  1027→  1027→        { text: "count(DISTINCT o.order_id)", correct: false, feedback: "Also honest per customer, but unnecessary here — and both sides of the debate should know why." },
+  1028→  1028→      ],
+  1029→  1029→      explanation: "Count the right side's key: matches counted, padding skipped.",
+  1030→  1030→    },
+  1031→  1031→    {
+  1032→  1032→      id: "f-as-5",
+  1033→  1033→      prompt: "A self join exists to...",
+  1034→  1034→      options: [
+  1035→  1035→        { text: "Relate rows WITHIN one table (managers, duplicates, pairs)", correct: true, feedback: "Correct — the table meets itself under two aliases." },
+  1036→  1036→        { text: "Join a table twice for performance", correct: false, feedback: "It is about expressing within-table relationships, not speed." },
+  1037→  1037→        { text: "Duplicate a table's rows", correct: false, feedback: "CROSS JOIN does that; self joins match." },
+  1038→  1038→      ],
+  1039→  1039→      explanation: "Self joins answer within-table questions: who manages whom, who shares what, which rows resemble each other.",
+  1040→  1040→    },
+  1041→  1041→    {
+  1042→  1042→      id: "f-as-6",
+  1043→  1043→      prompt: "Which join pairs every row of one table with every row of another?",
+  1044→  1044→      options: [
+  1045→  1045→        { text: "FULL OUTER JOIN", correct: false, feedback: "Full keeps unmatched rows on both sides — it does not multiply." },
+  1046→  1046→        { text: "CROSS JOIN", correct: true, feedback: "Correct — the deliberate every-combination join, no ON." },
+  1047→  1047→        { text: "LEFT JOIN", correct: false, feedback: "Left preserves one side; it does not pair everything." },
+  1048→  1048→      ],
+  1049→  1049→      explanation: "CROSS JOIN is the cartesian product — powerful for variant matrices, catastrophic when accidental.",
+  1050→  1050→    },
+  1051→  1051→    {
+  1052→  1052→      id: "f-as-7",
+  1053→  1053→      prompt: "Why does the org-chart self join use LEFT rather than INNER?",
+  1054→  1054→      options: [
+  1055→  1055→        { text: "The CEO's NULL manager matches nothing — INNER would delete the org chart's root", correct: true, feedback: "Correct — outer joins protect the bossless boss." },
+  1056→  1056→        { text: "INNER joins cannot use the same table twice", correct: false, feedback: "They can — they just drop the root." },
+  1057→  1057→        { text: "LEFT sorts the output", correct: false, feedback: "Sorting is ORDER BY's job, always." },
+  1058→  1058→      ],
+  1059→  1059→      explanation: "Roots (NULL parents) survive only in outer joins — the org chart keeps its head.",
+  1060→  1060→    },
+  1061→  1061→    {
+  1062→  1062→      id: "f-as-8",
+  1063→  1063→      prompt: "A three-table join's row count suddenly multiplies. The most likely cause?",
+  1064→  1064→      options: [
+  1065→  1065→        { text: "An ON matching several rows per input — a one-to-many link doubling rows", correct: true, feedback: "Correct — joins multiply by their matches; counts narrate the story." },
+  1066→  1066→        { text: "PostgreSQL added rows", correct: false, feedback: "Engines multiply predictably by the ONs you wrote." },
+  1067→  1067→        { text: "The aliases collided", correct: false, feedback: "Collisions error out; they never invent rows." },
+  1068→  1068→      ],
+  1069→  1069→      explanation: "Read row counts as join health reports: a jump names the ON that matches too much.",
+  1070→  1070→    },
+  1071→  1071→  ],
+  1072→  1072→
+  1073→  1073→  project: {
+  1074→  1074→    title: "The Connected Report",
+  1075→  1075→    brief:
+  1076→  1076→      "Pick any two tables in any sample database that share a foreign-key relationship, and write THE report a manager would want from that pair — then extend it: a third table, an outer join keeping the zero-rows, a count and a sum beside names, an anti-join finding the never-referenced. Your deliverable is one runnable script of six queries over your chosen chain, each preceded by its business question, every output verified in the Lab. The discipline: choose join kinds per question, count at every step, and let names (not bare ids) reach the reader.",
+  1077→  1077→    requirements: [
+  1078→  1078→      "A chain of at least three related tables from one sample database",
+  1079→  1079→      "At least one INNER JOIN report with concatenated full names as labels",
+  1080→  1080→      "One census report: an outer join keeping zero-count members with honest 0s",
+  1081→  1081→      "One anti-join: rows of one table never referenced by another",
+  1082→  1082→      "One joined aggregate: totals or averages per group after a join chain",
+  1083→  1083→      "Every query verified by reading its output, with row counts checked against expectations at each step",
+  1084→  1084→    ],
+  1085→  1085→    steps: [
+  1086→  1086→      "Choose your database and trace the reference chain in the schema explorer (the link icons are the bridges you will join).",
+  1087→  1087→      "Write the five business questions first, as comments — no SQL until the questions exist.",
+  1088→  1088→      "Build each query one join at a time, counting rows after every JOIN.",
+  1089→  1089→      "Choose inner versus outer deliberately per question — say why in a comment.",
+  1090→  1090→      "Aggregate where the question asks for totals, and label everything with names.",
+  1091→  1091→      "Finish with the anti-join and read its result carefully: what does each unmatched row mean in business language?",
+  1092→  1092→    ],
+  1093→  1093→    starter: `-- The Connected Report (Part F mini project)
+  1094→  1094→-- Database and chain: ??? -> ??? -> ???
+  1095→  1095→
+  1096→  1096→-- Q1 (inner join, full-name labels): ???
+  1097→  1097→-- Q2 (census: outer join, zeros kept): ???
+  1098→  1098→-- Q3 (anti-join: never-referenced rows): ???
+  1099→  1099→-- Q4 (joined aggregate: totals per group): ???
+  1100→  1100→-- Q5 (your hardest question, any shape): ???
+  1101→  1101→-- Q6 (one more of your choosing): ???`,
+  1102→  1102→    concepts: ["join chains", "outer joins", "anti-joins", "joined aggregates", "verification"],
+  1103→  1103→    extension:
+  1104→  1104→      "Rewrite your anti-join using NOT EXISTS (peek at Part G's lesson if you dare), and confirm both shapes return identical rows. Two tools, one question — professionals collect these equivalences deliberately.",
+  1105→  1105→  },
+  1106→  1106→};
+  1107→  1107→

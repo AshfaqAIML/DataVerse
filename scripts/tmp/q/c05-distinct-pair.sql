@@ -1,0 +1,1 @@
+SELECT DISTINCT dept_id, job_title FROM employees WHERE dept_id = 2 ORDER BY job_title;

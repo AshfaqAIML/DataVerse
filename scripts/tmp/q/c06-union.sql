@@ -1,0 +1,1 @@
+SELECT first_name, last_name, 'faculty' AS role FROM professors WHERE dept_id = 1 UNION SELECT first_name, last_name, 'student' AS role FROM students WHERE major_dept_id = 1 ORDER BY role, last_name;

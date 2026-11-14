@@ -1,0 +1,63 @@
+
+### h04-rx-duration [hospital]
+  cols: ["prescription_id","medication","start_date","end_date","days"]  rows: 6  command: SELECT
+  ["21", "Clopidogrel", "2025-08-29", "2025-10-01", "33"]
+  ["2", "Metoprolol", "2024-05-02", "2024-06-02", "31"]
+  ["7", "Furosemide", "2024-08-12", "2024-09-12", "31"]
+  ["26", "Furosemide", "2026-01-13", "2026-02-13", "31"]
+  ["6", "Sumatriptan", "2024-07-01", "2024-07-15", "14"]
+  ["10", "Nitroglycerin", "2024-10-21", "2024-11-04", "14"]
+
+### h04-plus-30 [hospital]
+  cols: ["prescription_id","medication","start_date","plus_30_int","plus_30_interval"]  rows: 5  command: SELECT
+  ["5", "Salbutamol", "2024-06-18", "2024-07-18", "2024-07-18"]
+  ["8", "Lisinopril", "2024-08-12", "2024-09-11", "2024-09-11"]
+  ["11", "Aspirin", "2024-11-30", "2024-12-30", "2024-12-30"]
+  ["12", "Atorvastatin", "2024-11-30", "2024-12-30", "2024-12-30"]
+  ["19", "Levetiracetam", "2025-07-23", "2025-08-22", "2025-08-22"]
+
+### h04-length-of-stay [hospital]
+  cols: ["admission_id","last_name","stay","nights"]  rows: 6  command: SELECT
+  ["1", "Boyle", "4 days 05:35:00", "4"]
+  ["2", "Webb", "12:25:00", "1"]
+  ["3", "Ramirez", "1 day 19:25:00", "2"]
+  ["4", "Pennington", "7 days 07:50:00", "7"]
+  ["5", "Abernathy", "7 days 04:15:00", "7"]
+  ["6", "Kimura", "3 days 20:15:00", "4"]
+
+### h04-date-trunc [hospital]
+  cols: ["admission_id","raw_ts","week_start","month_start"]  rows: 3  command: SELECT
+  ["1", "2024-05-02 08:40:00", "2024-04-29", "2024-05-01"]
+  ["2", "2024-05-10 22:05:00", "2024-05-06", "2024-05-01"]
+  ["3", "2024-06-18 16:20:00", "2024-06-17", "2024-06-01"]
+
+### h04-year-buckets [hospital]
+  cols: ["year","admissions"]  rows: 3  command: SELECT
+  ["2024-01-01", "8"]
+  ["2025-01-01", "14"]
+  ["2026-01-01", "8"]
+
+### h04-month-buckets-tochar [hospital]
+  cols: ["month","admissions"]  rows: 11  command: SELECT
+  ["2025-01", "1"]
+  ["2025-02", "1"]
+  ["2025-03", "2"]
+  ["2025-04", "1"]
+  ["2025-05", "1"]
+  ["2025-06", "1"]
+  ["2025-07", "1"]
+  ["2025-08", "2"]
+  ["2025-09", "1"]
+  ["2025-10", "2"]
+  ["2025-11", "1"]
+
+### h04-lab-po-lead [retail]
+  cols: ["po_id","status","ordered_on","expected_on","lead_days"]  rows: 6  command: SELECT
+  ["8", "pending", "2026-10-10", "2026-11-14", "35"]
+  ["11", "pending", "2026-10-29", null, null]
+  ["12", "pending", "2026-11-02", "2026-11-20", "18"]
+  ["13", "pending", "2026-11-05", "2026-11-24", "19"]
+  ["15", "pending", "2026-11-08", "2026-11-25", "17"]
+  ["16", "pending", "2026-11-09", "2026-12-08", "29"]
+
+--- done ---

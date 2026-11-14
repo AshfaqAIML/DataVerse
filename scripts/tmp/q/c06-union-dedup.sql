@@ -1,0 +1,1 @@
+SELECT term FROM enrollments WHERE course_id = 1 UNION SELECT term FROM enrollments WHERE course_id = 2 ORDER BY term;

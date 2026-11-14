@@ -1,0 +1,502 @@
+   401→   401→          why: "Each far-side row repeats the other side's values, so sums count copies: $1,407 becomes $4,221 without a single wrong input row.",
+   402→   402→          fix: "Aggregate each one-to-many side in its own derived table or CTE, then join the one-row-per-key summaries.",
+   403→   403→        },
+   404→   404→        {
+   405→   405→          mistake: "Forgetting the derived table's alias",
+   406→   406→          why: "PostgreSQL rejects it outright: 'subquery in FROM must have an alias'.",
+   407→   407→          fix: "Always close the parentheses with AS alias — the outer query needs a name to reference.",
+   408→   408→        },
+   409→   409→        {
+   410→   410→          mistake: "A SELECT-list subquery that returns several rows",
+   411→   411→          why: "Same refusal as a scalar comparison: one value per row is the contract, and the engine enforces it.",
+   412→   412→          fix: "Wrap the subquery in an aggregate (count, max, sum) so it yields exactly one value per outer row.",
+   413→   413→        },
+   414→   414→      ],
+   415→   415→      takeaways: [
+   416→   416→        "SELECT-list subqueries compute a value per row; FROM-clause subqueries (derived tables) build tables to join.",
+   417→   417→        "Derived tables need an alias and then behave exactly like tables.",
+   418→   418→        "Aggregate each one-to-many side before joining — sums through fan-outs lie.",
+   419→   419→        "Inner-joined summaries lose the zero groups — outer-join from the kept side when zeros matter.",
+   420→   420→      ],
+   421→   421→      quiz: [
+   422→   422→        {
+   423→   423→          id: "g-02-q1",
+   424→   424→          prompt: "Why did payments_summed report $4,221.00 for order 1?",
+   425→   425→          options: [
+   426→   426→            { text: "The one payment row repeats once per line item, and sum() adds every copy", correct: true, feedback: "Correct — 1,407 x 3 items = 4,221, the fan-out in action." },
+   427→   427→            { text: "The payment included tax and shipping", correct: false, feedback: "The payments table stores the plain amount — the multiplication is the whole story." },
+   428→   428→            { text: "round() doubled the value somewhere", correct: false, feedback: "round only formats; it never multiplies." },
+   429→   429→          ],
+   430→   430→          explanation: "A join repeats rows on the many side; sum() then counts the copies. Aggregate each side first, and the copies never meet.",
+   431→   431→        },
+   432→   432→        {
+   433→   433→          id: "g-02-q2",
+   434→   434→          prompt: "What is a derived table?",
+   435→   435→          options: [
+   436→   436→            { text: "A subquery in FROM with an alias, usable in the outer query like a table", correct: true, feedback: "Correct — a query-shaped temporary table for this one statement." },
+   437→   437→            { text: "A permanent table created by a SELECT statement", correct: false, feedback: "SELECT never creates tables — the derived table lives for one statement only." },
+   438→   438→            { text: "A view stored in the schema", correct: false, feedback: "Views are named schema objects; derived tables are anonymous and statement-local." },
+   439→   439→          ],
+   440→   440→          explanation: "Derived table = subquery in FROM + mandatory alias. The outer query joins, filters and sorts it exactly like a base table.",
+   441→   441→        },
+   442→   442→      ],
+   443→   443→    },
+   444→   444→
+   445→   445→    {
+   446→   446→      slug: "g-03",
+   447→   447→      title: "Correlated subqueries and EXISTS",
+   448→   448→      minutes: 14,
+   449→   449→      summary: "The inner query reads the outer row: correlated comparisons per row, and EXISTS / NOT EXISTS — the cleanest 'never' in SQL.",
+   450→   450→      kind: "coding",
+   451→   451→      dataset: "ecommerce",
+   452→   452→      objectives: [
+   453→   453→        "Write a correlated subquery that references the outer row",
+   454→   454→        "Answer 'does a related row exist?' with EXISTS",
+   455→   455→        "Find never-referenced rows with NOT EXISTS (the clean anti-join)",
+   456→   456→        "Say when EXISTS beats IN and when NOT IN breaks",
+   457→   457→      ],
+   458→   458→      why: "Uncorrelated subqueries run once, blind to the outer query. Correlated subqueries read the outer row: the inner query is evaluated once per row, asking a question ABOUT that row — 'does THIS customer have a delivered order?', 'is THIS salary above ITS department's average?'. That per-row question is exactly what EXISTS expresses, and NOT EXISTS is the cleanest 'no match exists anywhere' tool in SQL: immune to the NULL trap that poisons NOT IN, clearer than LEFT JOIN ... IS NULL, and the engine can stop scanning at the first matching row.",
+   459→   459→      blocks: [
+   460→   460→        {
+   461→   461→          kind: "text",
+   462→   462→          text: "A correlated subquery mentions the outer query's table inside itself — `e2.dept_id = e.dept_id` below. For every outer row, the inner query re-runs with that row's values in hand:",
+   463→   463→        },
+   464→   464→        {
+   465→   465→          kind: "sql",
+   466→   466→          title: "Above THEIR department's average",
+   467→   467→          dataset: "hr",
+   468→   468→          code: `SELECT e.first_name || ' ' || e.last_name AS employee,
+   469→   469→       e.job_title,
+   470→   470→       e.salary,
+   471→   471→       (SELECT round(avg(e2.salary), 2)
+   472→   472→        FROM employees e2
+   473→   473→        WHERE e2.dept_id = e.dept_id
+   474→   474→          AND e2.terminated IS NULL) AS dept_avg
+   475→   475→FROM employees e
+   476→   476→WHERE e.salary > (SELECT avg(e2.salary)
+   477→   477→                  FROM employees e2
+   478→   478→                  WHERE e2.dept_id = e.dept_id
+   479→   479→                    AND e2.terminated IS NULL)
+   480→   480→  AND e.terminated IS NULL
+   481→   481→ORDER BY e.salary DESC
+   482→   482→LIMIT 8;`,
+   483→   483→          result: { columns: ["employee", "job_title", "salary", "dept_avg"], rows: [
+   484→   484→        ["Daniel Kramer", "VP of Engineering", "245000.00", "155166.67"],
+   485→   485→        ["Sofia Mancini", "VP of Sales", "232000.00", "143500.00"],
+   486→   486→        ["Priya Nair", "VP of Product", "228000.00", "169800.00"],
+   487→   487→        ["Lena Hoffman", "Engineering Manager", "198000.00", "155166.67"],
+   488→   488→        ["Marcus Tran", "Engineering Manager", "192000.00", "155166.67"],
+   489→   489→        ["Robert McAllister", "Principal Product Manager", "186000.00", "169800.00"],
+   490→   490→        ["Elena Petrova", "Senior Backend Engineer", "168000.00", "155166.67"],
+   491→   491→        ["James Okoro", "Senior Backend Engineer", "162000.00", "155166.67"],
+   492→   492→      ] },
+   493→   493→          explain: [
+   494→   494→            "The inner average depends on the OUTER row: $155,166.67 for engineers, $143,500.00 for salespeople — a different bar for every department, computed row by row.",
+   495→   495→            "Daniel Kramer clears Engineering's bar; Sofia Mancini clears Sales'. One question — 'above your own department's average?' — answered per row, without a single GROUP BY.",
+   496→   496→            "The same correlation powers the dept_avg column: the displayed number and the comparison use the same inner query.",
+   497→   497→          ],
+   498→   498→        },
+   499→   499→        { kind: "heading", text: "EXISTS — the yes/no question" },
+   500→   500→        {
+   501→   501→          kind: "sql",
+   502→   502→          title: "Customers with at least one delivered order",
+   503→   503→          code: `SELECT c.customer_id,
+   504→   504→       c.first_name || ' ' || c.last_name AS customer
+   505→   505→FROM customers c
+   506→   506→WHERE EXISTS (SELECT 1
+   507→   507→              FROM orders o
+   508→   508→              WHERE o.customer_id = c.customer_id
+   509→   509→                AND o.status = 'delivered')
+   510→   510→ORDER BY c.customer_id
+   511→   511→LIMIT 6;`,
+   512→   512→          result: { columns: ["customer_id", "customer"], rows: [
+   513→   513→        ["1", "Amelia Watson"],
+   514→   514→        ["2", "Marcus Chen"],
+   515→   515→        ["3", "Priya Sharma"],
+   516→   516→        ["4", "Diego Alvarez"],
+   517→   517→        ["5", "Hannah Kowalski"],
+   518→   518→        ["6", "Tom Fletcher"],
+   519→   519→      ] },
+   520→   520→          explain: [
+   521→   521→            "EXISTS asks one thing per customer: are there ANY rows in orders with this id and status 'delivered'? Seventeen customers qualify; six shown.",
+   522→   522→            "SELECT 1 inside — the columns are irrelevant, EXISTS cares about existence, not values. SELECT * is equally correct; the 1 simply signals intent to human readers.",
+   523→   523→            "The engine can stop at the FIRST matching row: for 'has any', finding one is enough. That early exit is why EXISTS is often the cheapest way to ask 'does a related row exist?'.",
+   524→   524→          ],
+   525→   525→        },
+   526→   526→        {
+   527→   527→          kind: "sql",
+   528→   528→          title: "NOT EXISTS — the cleanest anti-join",
+   529→   529→          code: `SELECT p.product_id, p.name, p.price
+   530→   530→FROM products p
+   531→   531→WHERE NOT EXISTS (SELECT 1
+   532→   532→                  FROM order_items oi
+   533→   533→                  WHERE oi.product_id = p.product_id)
+   534→   534→ORDER BY p.product_id;`,
+   535→   535→          result: { columns: ["product_id", "name", "price"], rows: [
+   536→   536→        ["5", "BudgetBook 11 Everyday", "399.00"],
+   537→   537→        ["19", "RacingWheel GT Set", "299.00"],
+   538→   538→      ] },
+   539→   539→          explain: [
+   540→   540→            "NOT EXISTS flips the question: 'is there NO row?'. Two products have never appeared in any order item — the BudgetBook 11 and the RacingWheel GT Set.",
+   541→   541→            "Part F answered this same question with LEFT JOIN ... WHERE oi.order_id IS NULL. NOT EXISTS states it directly: no padding to interpret, no join to picture.",
+   542→   542→            "Both shapes are correct — professionals know both and pick the one that reads best in context.",
+   543→   543→          ],
+   544→   544→        },
+   545→   545→        {
+   546→   546→          kind: "sql",
+   547→   547→          title: "Nobody's manager — revisited, without the poison",
+   548→   548→          dataset: "hr",
+   549→   549→          code: `SELECT e.first_name || ' ' || e.last_name AS employee,
+   550→   550→       e.job_title
+   551→   551→FROM employees e
+   552→   552→WHERE NOT EXISTS (SELECT 1
+   553→   553→                  FROM employees e2
+   554→   554→                  WHERE e2.manager_id = e.employee_id)
+   555→   555→  AND e.terminated IS NULL
+   556→   556→ORDER BY e.employee_id
+   557→   557→LIMIT 6;`,
+   558→   558→          result: { columns: ["employee", "job_title"], rows: [
+   559→   559→        ["Gerald Weiss", "Head of People"],
+   560→   560→        ["Elena Petrova", "Senior Backend Engineer"],
+   561→   561→        ["James Okoro", "Senior Backend Engineer"],
+   562→   562→        ["Aisha Rahman", "Backend Engineer"],
+   563→   563→        ["Tom Lindqvist", "Backend Engineer"],
+   564→   564→        ["Grace Park", "Senior Frontend Engineer"],
+   565→   565→      ] },
+   566→   566→          explain: [
+   567→   567→            "g-01's poisoned query — employee_id NOT IN (SELECT manager_id ...) — returned zero rows because of the CEO's NULL manager_id.",
+   568→   568→            "NOT EXISTS never compares values: it only asks whether any employee's manager_id equals this id. NULLs have nothing to poison, and the eighteen non-managers surface (six shown).",
+   569→   569→            "Rule of thumb: when the inner column can be NULL, NOT EXISTS is the safe spelling of 'never'.",
+   570→   570→          ],
+   571→   571→        },
+   572→   572→        {
+   573→   573→          kind: "callout",
+   574→   574→          tone: "tip",
+   575→   575→          title: "When EXISTS beats IN",
+   576→   576→          text: "Three tells: (1) the inner column is nullable — IN dies on NULLs, EXISTS does not care; (2) the inner set is huge or duplicated — EXISTS stops at the first match instead of building the whole set; (3) the question is naturally 'does a related row exist?' — a correlated EXISTS reads exactly like the question, while IN hides a set you never look inside.",
+   577→   577→        },
+   578→   578→        {
+   579→   579→          kind: "lab",
+   580→   580→          title: "The course nobody takes",
+   581→   581→          task: "On Northgate: courses with ZERO enrollments, with the professor who teaches them — code, title and professor (full name), using NOT EXISTS over enrollments, ordered by code. The brand-new quantum computing course is the expected find. Expected columns: code, title, professor.",
+   582→   582→          code: `SELECT c.code,
+   583→   583→       c.title,
+   584→   584→       p.first_name || ' ' || p.last_name AS professor
+   585→   585→FROM courses c
+   586→   586→JOIN professors p ON p.prof_id = c.prof_id
+   587→   587→WHERE NOT EXISTS (SELECT 1
+   588→   588→                  FROM enrollments e
+   589→   589→                  WHERE e.course_id = c.course_id)
+   590→   590→ORDER BY c.code;`,
+   591→   591→          dataset: "university",
+   592→   592→          hint: "NOT EXISTS (any enrollment with this course_id) — one row is the answer, and one row is a finding, not a failure.",
+   593→   593→        },
+   594→   594→      ],
+   595→   595→      terms: [
+   596→   596→        { term: "Correlated subquery", definition: "A subquery that references the outer query's row — evaluated once per outer row." },
+   597→   597→        { term: "EXISTS", definition: "True when the subquery returns at least one row — a pure existence check." },
+   598→   598→        { term: "NOT EXISTS", definition: "True when no related row exists — the cleanest anti-join." },
+   599→   599→        { term: "Anti-join", definition: "'Rows with no match in the other table' — spelled LEFT JOIN ... IS NULL or NOT EXISTS." },
+   600→   600→      ],
+   601→   601→      mistakes: [
+   602→   602→        {
+   603→   603→          mistake: "Unqualified columns inside a correlated subquery",
+   604→   604→          why: "The engine resolves names innermost-first: a bare dept_id binds to the INNER table, silently comparing a column with itself (always true) instead of correlating.",
+   605→   605→          fix: "Alias both sides (e vs e2) and qualify every column — e2.dept_id = e.dept_id says exactly which row each side comes from.",
+   606→   606→        },
+   607→   607→        {
+   608→   608→          mistake: "Reaching for NOT IN on a nullable key",
+   609→   609→          why: "The g-01 trap: one NULL in the inner column empties the entire result.",
+   610→   610→          fix: "NOT EXISTS — it asks about existence, never compares values, and NULLs cannot touch it.",
+   611→   611→        },
+   612→   612→        {
+   613→   613→          mistake: "Selecting real columns inside EXISTS to 'return the data'",
+   614→   614→          why: "EXISTS ignores the inner columns entirely — the outer SELECT is the only thing that reaches the result.",
+   615→   615→          fix: "SELECT 1 inside EXISTS; put the data you want to show in the outer query's SELECT list.",
+   616→   616→        },
+   617→   617→      ],
+   618→   618→      takeaways: [
+   619→   619→        "Correlated subqueries ask a per-row question; uncorrelated ones compute one set.",
+   620→   620→        "EXISTS means 'at least one related row exists' — and the engine can stop at the first.",
+   621→   621→        "NOT EXISTS is the cleanest anti-join: immune to NULLs, no padding to interpret.",
+   622→   622→        "Nullable inner column? Never NOT IN — NOT EXISTS instead.",
+   623→   623→      ],
+   624→   624→      quiz: [
+   625→   625→        {
+   626→   626→          id: "g-03-q1",
+   627→   627→          prompt: "What makes a subquery correlated?",
+   628→   628→          options: [
+   629→   629→            { text: "It references a column from the outer query's current row", correct: true, feedback: "Correct — the inner query re-runs per outer row, reading that row." },
+   630→   630→            { text: "It contains a JOIN inside", correct: false, feedback: "Joins inside a subquery are common — and say nothing about correlation." },
+   631→   631→            { text: "It is nested at least two levels deep", correct: false, feedback: "Depth is not the test — the outer-row reference is." },
+   632→   632→          ],
+   633→   633→          explanation: "Correlation is a reference: e2.dept_id = e.dept_id ties the inner query to the outer row, so it is evaluated once per row.",
+   634→   634→        },
+   635→   635→        {
+   636→   636→          id: "g-03-q2",
+   637→   637→          prompt: "Why is NOT EXISTS safe where g-01's NOT IN returned zero rows?",
+   638→   638→          options: [
+   639→   639→            { text: "It only asks whether rows exist — it never compares values, so NULLs cannot poison it", correct: true, feedback: "Correct — existence has no NULL problem." },
+   640→   640→            { text: "It converts NULLs to zeros before comparing", correct: false, feedback: "No conversion happens — no comparison happens either." },
+   641→   641→            { text: "It sorts the inner set and skips the NULLs", correct: false, feedback: "There is no sorting and no skipping — just 'are there any rows?'." },
+   642→   642→          ],
+   643→   643→          explanation: "NOT IN compares values (NULL comparisons are unknown); NOT EXISTS counts rows (empty or not). The trap simply has no surface to stick to.",
+   644→   644→        },
+   645→   645→        {
+   646→   646→          id: "g-03-q3",
+   647→   647→          prompt: "Why write SELECT 1 inside EXISTS?",
+   648→   648→          options: [
+   649→   649→            { text: "EXISTS ignores the inner columns, so 1 signals 'existence only' to readers", correct: true, feedback: "Correct — it is a style convention that says exactly what the query means." },
+   650→   650→            { text: "SELECT * is an error inside EXISTS", correct: false, feedback: "SELECT * works fine — the 1 is for humans, not the engine." },
+   651→   651→            { text: "1 executes faster than other values", correct: false, feedback: "The engine skips the columns either way; readability is the whole point." },
+   652→   652→          ],
+   653→   653→          explanation: "The inner list never reaches the output — SELECT 1 documents that only existence matters.",
+   654→   654→        },
+   655→   655→      ],
+   656→   656→    },
+   657→   657→
+   658→   658→    {
+   659→   659→      slug: "g-04",
+   660→   660→      title: "CTEs — readable pipelines",
+   661→   661→      minutes: 13,
+   662→   662→      summary: "WITH names each step of a query at the top: one CTE, pipelines of several, and the debugging ritual that keeps them honest.",
+   663→   663→      kind: "coding",
+   664→   664→      dataset: "banking",
+   665→   665→      objectives: [
+   666→   666→        "Write a query as one named CTE with WITH",
+   667→   667→        "Chain multiple CTEs into a pipeline where later steps read earlier ones",
+   668→   668→        "Explain how CTEs and derived tables relate",
+   669→   669→        "Debug a pipeline step by step by running each CTE alone",
+   670→   670→      ],
+   671→   671→      why: "The fees report takes three steps: find the fee transactions, total them per account, attach customer names. As a nested derived table that reads inside-out — the totals hide two parentheses deep, and a fourth step makes the query unreviewable. Common Table Expressions flip the direction: WITH names each step at the top, the final SELECT reads them like tables, and any step can be run and read alone while you build. This is how professionals write the hundred-line queries that stay readable — pipelines with names.",
+   672→   672→      blocks: [
+   673→   673→        {
+   674→   674→          kind: "text",
+   675→   675→          text: "A **common table expression** (CTE) is a named subquery that exists for one statement: `WITH name AS (SELECT ...) SELECT ... FROM name`. The same fees story, told top-down:",
+   676→   676→        },
+   677→   677→        {
+   678→   678→          kind: "sql",
+   679→   679→          title: "One CTE: the fees report",
+   680→   680→          code: `WITH fee_totals AS (
+   681→   681→    SELECT account_id,
+   682→   682→           count(*) AS n_fees,
+   683→   683→           sum(amount) AS fees_paid
+   684→   684→    FROM transactions
+   685→   685→    WHERE txn_type = 'fee'
+   686→   686→    GROUP BY account_id
+   687→   687→)
+   688→   688→SELECT cu.first_name || ' ' || cu.last_name AS customer,
+   689→   689→       f.n_fees,
+   690→   690→       f.fees_paid
+   691→   691→FROM fee_totals f
+   692→   692→JOIN accounts a  ON a.account_id = f.account_id
+   693→   693→JOIN customers cu ON cu.customer_id = a.customer_id
+   694→   694→ORDER BY f.fees_paid DESC, customer;`,
+   695→   695→          result: { columns: ["customer", "n_fees", "fees_paid"], rows: [
+   696→   696→        ["Trevor Bishop", "2", "70.00"],
+   697→   697→        ["Kwame Mensah", "1", "35.00"],
+   698→   698→        ["Raymond Castillo", "3", "15.00"],
+   699→   699→        ["Diana Whitmore", "1", "5.00"],
+   700→   700→      ] },
+   701→   701→          explain: [
+   702→   702→            "fee_totals is built first: one row per account that ever paid a fee, with its count and total.",
+   703→   703→            "The final SELECT reads fee_totals exactly like a table — joining to accounts and customers for the names.",
+   704→   704→            "Four customers paid fees; Trevor Bishop's $70.00 in overdraft fees leads the sad parade. (His account ends the dataset at -$48.20 — the fees are working.)",
+   705→   705→          ],
+   706→   706→        },
+   707→   707→        { kind: "heading", text: "Multiple CTEs — a pipeline" },
+   708→   708→        {
+   709→   709→          kind: "sql",
+   710→   710→          title: "Step 1, step 2, then the final SELECT",
+   711→   711→          code: `WITH account_activity AS (
+   712→   712→    SELECT account_id,
+   713→   713→           count(*) AS txns,
+   714→   714→           max(amount) AS biggest
+   715→   715→    FROM transactions
+   716→   716→    GROUP BY account_id
+   717→   717→),
+   718→   718→busy_accounts AS (
+   719→   719→    SELECT account_id, txns
+   720→   720→    FROM account_activity
+   721→   721→    WHERE txns >= 10
+   722→   722→)
+   723→   723→SELECT a.account_id,
+   724→   724→       a.account_type,
+   725→   725→       b.txns
+   726→   726→FROM busy_accounts b
+   727→   727→JOIN accounts a ON a.account_id = b.account_id
+   728→   728→ORDER BY b.txns DESC, a.account_id;`,
+   729→   729→          result: { columns: ["account_id", "account_type", "txns"], rows: [
+   730→   730→        ["1", "checking", "28"],
+   731→   731→        ["4", "checking", "20"],
+   732→   732→        ["17", "checking", "20"],
+   733→   733→        ["6", "checking", "12"],
+   734→   734→        ["22", "checking", "10"],
+   735→   735→      ] },
+   736→   736→          explain: [
+   737→   737→            "Each CTE sees the ones defined before it: busy_accounts reads account_activity like a table.",
+   738→   738→            "Step 1 counts transactions per account. Step 2 keeps the busy ones (ten or more). Step 3 — the final SELECT — joins the account type. Every step is small enough to verify alone.",
+   739→   739→            "Five accounts cross the ten-transaction line; Raymond Castillo's checking account alone saw 28 movements in 2026.",
+   740→   740→          ],
+   741→   741→        },
+   742→   742→        {
+   743→   743→          kind: "sql",
+   744→   744→          title: "The same query, derived-table spelling",
+   745→   745→          code: `SELECT cu.first_name || ' ' || cu.last_name AS customer,
+   746→   746→       f.n_fees,
+   747→   747→       f.fees_paid
+   748→   748→FROM (SELECT account_id,
+   749→   749→             count(*) AS n_fees,
+   750→   750→             sum(amount) AS fees_paid
+   751→   751→      FROM transactions
+   752→   752→      WHERE txn_type = 'fee'
+   753→   753→      GROUP BY account_id) AS f
+   754→   754→JOIN accounts a   ON a.account_id = f.account_id
+   755→   755→JOIN customers cu ON cu.customer_id = a.customer_id
+   756→   756→ORDER BY f.fees_paid DESC, customer;`,
+   757→   757→          result: { columns: ["customer", "n_fees", "fees_paid"], rows: [
+   758→   758→        ["Trevor Bishop", "2", "70.00"],
+   759→   759→        ["Kwame Mensah", "1", "35.00"],
+   760→   760→        ["Raymond Castillo", "3", "15.00"],
+   761→   761→        ["Diana Whitmore", "1", "5.00"],
+   762→   762→      ] },
+   763→   763→          explain: [
+   764→   764→            "Identical output to the CTE version — WITH is not new machinery; it is a derived table hoisted to the top and given a name.",
+   765→   765→            "Compare the reading direction: the derived spelling buries the fees query inside FROM; the CTE spelling names it before using it.",
+   766→   766→            "Same result, same engine work — the difference is entirely who can read it six months later.",
+   767→   767→          ],
+   768→   768→        },
+   769→   769→        {
+   770→   770→          kind: "table",
+   771→   771→          title: "CTE versus derived table",
+   772→   772→          headers: ["", "Derived table", "CTE (WITH)"],
+   773→   773→          rows: [
+   774→   774→            ["Reading direction", "Inside-out, deepest first", "Top-down, in order"],
+   775→   775→            ["Naming", "One inline alias", "A name per step, up front"],
+   776→   776→            ["Debugging", "Unwrap the nesting to test a piece", "SELECT * FROM any step, alone"],
+   777→   777→            ["Many steps", "Nesting deepens each time", "The chain stays flat"],
+   778→   778→          ],
+   779→   779→        },
+   780→   780→        {
+   781→   781→          kind: "steps",
+   782→   782→          title: "The step-by-step debugging ritual",
+   783→   783→          items: [
+   784→   784→            "Write the first CTE alone: WITH step1 AS (...) SELECT * FROM step1; — run it and read the rows.",
+   785→   785→            "Add the second CTE that reads step1; run SELECT * FROM step2 the same way.",
+   786→   786→            "Only when every step's output looks right, write the final SELECT — the joins, labels and ORDER BY.",
+   787→   787→            "Keep the working query as a pipeline: the next reader (you, in six months) can re-verify any step alone.",
+   788→   788→          ],
+   789→   789→        },
+   790→   790→        {
+   791→   791→          kind: "lab",
+   792→   792→          title: "Branch stats with a CTE",
+   793→   793→          task: "On Meridian Trust: with a CTE branch_stats that counts active accounts per branch and totals their deposits (2 decimals), list each branch name with its accounts and total_deposits — biggest deposits first. Expected columns: name, accounts, total_deposits.",
+   794→   794→          code: `WITH branch_stats AS (
+   795→   795→    SELECT branch_id,
+   796→   796→           count(*) AS accounts,
+   797→   797→           round(sum(balance), 2) AS total_deposits
+   798→   798→    FROM accounts
+   799→   799→    WHERE is_active
+   800→   800→    GROUP BY branch_id
+   801→   801→)
+   802→   802→SELECT b.name,
+   803→   803→       bs.accounts,
+   804→   804→       bs.total_deposits
+   805→   805→FROM branches b
+   806→   806→JOIN branch_stats bs ON bs.branch_id = b.branch_id
+   807→   807→ORDER BY bs.total_deposits DESC;`,
+   808→   808→          hint: "The CTE aggregates; the final SELECT only attaches branch names — one job per step.",
+   809→   809→        },
+   810→   810→      ],
+   811→   811→      terms: [
+   812→   812→        { term: "CTE", definition: "A named subquery introduced by WITH, alive for exactly one statement." },
+   813→   813→        { term: "WITH", definition: "The keyword that opens the CTE list: WITH a AS (...), b AS (...) SELECT ..." },
+   814→   814→        { term: "Pipeline", definition: "A query built as named steps, each reading the ones defined before it." },
+   815→   815→      ],
+   816→   816→      mistakes: [
+   817→   817→        {
+   818→   818→          mistake: "Starting the second CTE with WITH again",
+   819→   819→          why: "WITH opens the list once; a second WITH inside the list is a syntax error.",
+   820→   820→          fix: "Chain with commas: WITH a AS (...), b AS (...) SELECT ... — the list reads like the pipeline it is.",
+   821→   821→        },
+   822→   822→        {
+   823→   823→          mistake: "Referencing a CTE before it is defined",
+   824→   824→          why: "CTEs only see earlier definitions in the same WITH list — step2 cannot feed step1.",
+   825→   825→          fix: "Order the pipeline so each step reads the ones above it; move shared logic earlier.",
+   826→   826→        },
+   827→   827→        {
+   828→   828→          mistake: "Expecting a CTE to persist for the next query",
+   829→   829→          why: "A CTE vanishes when its statement ends — the next query in the editor cannot see it.",
+   830→   830→          fix: "Re-run the WITH with the next statement, or create a VIEW when logic is genuinely shared.",
+   831→   831→        },
+   832→   832→      ],
+   833→   833→      takeaways: [
+   834→   834→        "WITH names each step; the final SELECT reads the names like tables.",
+   835→   835→        "Later CTEs can read earlier ones — that is the pipeline.",
+   836→   836→        "CTEs and derived tables are the same machinery; CTEs read top-down and debug stepwise.",
+   837→   837→        "Run SELECT * FROM any step alone while building — the ritual that keeps pipelines honest.",
+   838→   838→      ],
+   839→   839→      quiz: [
+   840→   840→        {
+   841→   841→          id: "g-04-q1",
+   842→   842→          prompt: "How is a second CTE added to the same statement?",
+   843→   843→          options: [
+   844→   844→            { text: "With a comma: WITH a AS (...), b AS (...) SELECT ...", correct: true, feedback: "Correct — one WITH, comma-separated steps." },
+   845→   845→            { text: "With a second WITH: WITH a AS (...) WITH b AS (...)", correct: false, feedback: "WITH opens the list exactly once — the mistake from this lesson's list." },
+   846→   846→            { text: "With a semicolon between the CTEs", correct: false, feedback: "A semicolon ends the statement; the CTEs belong to one statement." },
+   847→   847→          ],
+   848→   848→          explanation: "The WITH list is comma-separated: each entry names one step, and the final SELECT closes the statement.",
+   849→   849→        },
+   850→   850→        {
+   851→   851→          id: "g-04-q2",
+   852→   852→          prompt: "What can a CTE in the WITH list reference?",
+   853→   853→          options: [
+   854→   854→            { text: "The CTEs defined before it in the same list", correct: true, feedback: "Correct — pipelines flow downward through the list." },
+   855→   855→            { text: "The CTEs defined after it", correct: false, feedback: "Later definitions are not visible yet — order the steps top-down." },
+   856→   856→            { text: "CTEs from the previous statement", correct: false, feedback: "CTEs live for one statement only; the next query starts fresh." },
+   857→   857→          ],
+   858→   858→          explanation: "Definition order is dependency order: each step reads the ones above it, exactly like a pipeline.",
+   859→   859→        },
+   860→   860→      ],
+   861→   861→    },
+   862→   862→
+   863→   863→    {
+   864→   864→      slug: "g-05",
+   865→   865→      title: "CASE — logic inside a query",
+   866→   866→      minutes: 14,
+   867→   867→      summary: "Searched and simple CASE for labels, CASE in ORDER BY for business priorities, and conditional aggregation — SUM(CASE) beside FILTER.",
+   868→   868→      kind: "coding",
+   869→   869→      dataset: "ecommerce",
+   870→   870→      objectives: [
+   871→   871→        "Label rows with searched CASE (conditions) and simple CASE (exact matches)",
+   872→   872→        "Sort by a priority no column stores with CASE in ORDER BY",
+   873→   873→        "Count per category inside one grouped query with sum(CASE)",
+   874→   874→        "Explain the missing-ELSE NULL bug before it bites",
+   875→   875→      ],
+   876→   876→      why: "Databases store raw values — status codes, letter grades, prices — but reports speak human: 'premium', 'honors', 'overdrawn'. CASE is the if/then/else of SQL: it maps values to labels inside the query, sorts by business priorities no column stores ('pending orders first'), and — combined with aggregation — counts categories that do not exist as columns at all: how many of each customer's orders were delivered versus cancelled, from one grouped query. It is the last missing piece between the data you have and the report the business asked for.",
+   877→   877→      blocks: [
+   878→   878→        {
+   879→   879→          kind: "text",
+   880→   880→          text: "CASE picks a value per row, based on conditions — a tiny if/else evaluated anywhere an expression fits: the SELECT list, ORDER BY, even inside aggregates:",
+   881→   881→        },
+   882→   882→        {
+   883→   883→          kind: "sql",
+   884→   884→          title: "Searched CASE: label by condition",
+   885→   885→          code: `SELECT p.name,
+   886→   886→       p.price,
+   887→   887→       CASE
+   888→   888→           WHEN p.price >= 1000 THEN 'premium'
+   889→   889→           WHEN p.price >= 200  THEN 'mid-range'
+   890→   890→           ELSE 'budget'
+   891→   891→       END AS price_band
+   892→   892→FROM products p
+   893→   893→ORDER BY p.price DESC
+   894→   894→LIMIT 8;`,
+   895→   895→          result: { columns: ["name", "price", "price_band"], rows: [
+   896→   896→        ["StudioBook X Creator", "2499.00", "premium"],
+   897→   897→        ["AeroBook 16 Pro Laptop", "2199.00", "premium"],
+   898→   898→        ["Zenith X20 Mirrorless", "1499.00", "premium"],
+   899→   899→        ["AeroBook 14 Laptop", "1299.00", "premium"],
+   900→   900→        ["WorkMate 15 Business", "899.00", "mid-range"],
+
+[showing lines 401-900 of 1943; use offset=901 with limit to continue reading]

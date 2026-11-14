@@ -1,0 +1,1 @@
+SELECT first_name, last_name, enrollment_year, gpa FROM students WHERE enrollment_year >= 2024 ORDER BY gpa DESC;

@@ -1,0 +1,1 @@
+SELECT account_id, account_type, balance FROM accounts ORDER BY account_id LIMIT 5 OFFSET 5;

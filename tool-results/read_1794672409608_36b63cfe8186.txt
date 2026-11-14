@@ -1,0 +1,552 @@
+   850→        {
+   851→          id: "g-04-q2",
+   852→          prompt: "What can a CTE in the WITH list reference?",
+   853→          options: [
+   854→            { text: "The CTEs defined before it in the same list", correct: true, feedback: "Correct — pipelines flow downward through the list." },
+   855→            { text: "The CTEs defined after it", correct: false, feedback: "Later definitions are not visible yet — order the steps top-down." },
+   856→            { text: "CTEs from the previous statement", correct: false, feedback: "CTEs live for one statement only; the next query starts fresh." },
+   857→          ],
+   858→          explanation: "Definition order is dependency order: each step reads the ones above it, exactly like a pipeline.",
+   859→        },
+   860→      ],
+   861→    },
+   862→
+   863→    {
+   864→      slug: "g-05",
+   865→      title: "CASE — logic inside a query",
+   866→      minutes: 14,
+   867→      summary: "Searched and simple CASE for labels, CASE in ORDER BY for business priorities, and conditional aggregation — SUM(CASE) beside FILTER.",
+   868→      kind: "coding",
+   869→      dataset: "ecommerce",
+   870→      objectives: [
+   871→        "Label rows with searched CASE (conditions) and simple CASE (exact matches)",
+   872→        "Sort by a priority no column stores with CASE in ORDER BY",
+   873→        "Count per category inside one grouped query with sum(CASE)",
+   874→        "Explain the missing-ELSE NULL bug before it bites",
+   875→      ],
+   876→      why: "Databases store raw values — status codes, letter grades, prices — but reports speak human: 'premium', 'honors', 'overdrawn'. CASE is the if/then/else of SQL: it maps values to labels inside the query, sorts by business priorities no column stores ('pending orders first'), and — combined with aggregation — counts categories that do not exist as columns at all: how many of each customer's orders were delivered versus cancelled, from one grouped query. It is the last missing piece between the data you have and the report the business asked for.",
+   877→      blocks: [
+   878→        {
+   879→          kind: "text",
+   880→          text: "CASE picks a value per row, based on conditions — a tiny if/else evaluated anywhere an expression fits: the SELECT list, ORDER BY, even inside aggregates:",
+   881→        },
+   882→        {
+   883→          kind: "sql",
+   884→          title: "Searched CASE: label by condition",
+   885→          code: `SELECT p.name,
+   886→       p.price,
+   887→       CASE
+   888→           WHEN p.price >= 1000 THEN 'premium'
+   889→           WHEN p.price >= 200  THEN 'mid-range'
+   890→           ELSE 'budget'
+   891→       END AS price_band
+   892→FROM products p
+   893→ORDER BY p.price DESC
+   894→LIMIT 8;`,
+   895→          result: { columns: ["name", "price", "price_band"], rows: [
+   896→        ["StudioBook X Creator", "2499.00", "premium"],
+   897→        ["AeroBook 16 Pro Laptop", "2199.00", "premium"],
+   898→        ["Zenith X20 Mirrorless", "1499.00", "premium"],
+   899→        ["AeroBook 14 Laptop", "1299.00", "premium"],
+   900→        ["WorkMate 15 Business", "899.00", "mid-range"],
+   901→        ["TabSlate 11 Tablet", "649.00", "mid-range"],
+   902→        ["GameStation 5 Console", "549.00", "mid-range"],
+   903→        ["Altitude GPS Watch", "449.00", "mid-range"],
+   904→      ] },
+   905→          explain: [
+   906→            "Each WHEN is tested top to bottom, and the FIRST true branch wins — the rest are skipped. The $2,499 StudioBook satisfies both the first and second conditions, but answers premium and stops there.",
+   907→            "ELSE catches everything no WHEN caught; without it, unmatched rows would get NULL.",
+   908→            "price_band lands in the output as a real column — a label computed on the fly, never stored.",
+   909→          ],
+   910→        },
+   911→        {
+   912→          kind: "sql",
+   913→          title: "Simple CASE: match one expression",
+   914→          dataset: "university",
+   915→          code: `SELECT s.first_name,
+   916→       c.code,
+   917→       e.grade,
+   918→       CASE e.grade
+   919→           WHEN 'A' THEN 4.0
+   920→           WHEN 'B' THEN 3.0
+   921→           WHEN 'C' THEN 2.0
+   922→           WHEN 'D' THEN 1.0
+   923→           ELSE 0.0
+   924→       END AS grade_points
+   925→FROM enrollments e
+   926→JOIN students s ON s.student_id = e.student_id
+   927→JOIN courses c  ON c.course_id = e.course_id
+   928→WHERE e.grade IS NOT NULL
+   929→ORDER BY e.student_id, c.code
+   930→LIMIT 6;`,
+   931→          result: { columns: ["first_name", "code", "grade", "grade_points"], rows: [
+   932→        ["Jonah", "CS 101", "A", "4.0"],
+   933→        ["Jonah", "CS 201", "A", "4.0"],
+   934→        ["Jonah", "CS 301", "B", "3.0"],
+   935→        ["Jonah", "CS 340", "B", "3.0"],
+   936→        ["Jonah", "CS 410", "A", "4.0"],
+   937→        ["Alice", "CS 101", "A", "4.0"],
+   938→      ] },
+   939→          explain: [
+   940→            "Simple CASE compares ONE expression against a list of values: CASE grade WHEN 'A' THEN 4.0 — the equality-only twin of searched CASE.",
+   941→            "ELSE 0.0 catches F (and anything unexpected). Without it, an F row would produce NULL grade points — silent, and wrong in a GPA.",
+   942→            "The choice: searched CASE for conditions (ranges, IS NULL, inequalities); simple CASE for exact matches against one expression.",
+   943→          ],
+   944→        },
+   945→        { kind: "heading", text: "CASE in ORDER BY — the business priority" },
+   946→        {
+   947→          kind: "sql",
+   948→          title: "The operations worklist",
+   949→          code: `SELECT o.order_id,
+   950→       o.status,
+   951→       o.total
+   952→FROM orders o
+   953→WHERE o.order_date >= TIMESTAMP '2025-09-01'
+   954→ORDER BY CASE o.status
+   955→             WHEN 'pending'   THEN 1
+   956→             WHEN 'paid'      THEN 2
+   957→             WHEN 'shipped'   THEN 3
+   958→             WHEN 'delivered' THEN 4
+   959→             ELSE 5
+   960→         END,
+   961→         o.order_id
+   962→LIMIT 8;`,
+   963→          result: { columns: ["order_id", "status", "total"], rows: [
+   964→        ["49", "pending", "189.00"],
+   965→        ["50", "pending", "99.00"],
+   966→        ["38", "paid", "649.00"],
+   967→        ["48", "paid", "2499.00"],
+   968→        ["36", "shipped", "129.00"],
+   969→        ["37", "shipped", "98.00"],
+   970→        ["47", "shipped", "549.00"],
+   971→        ["34", "delivered", "179.00"],
+   972→      ] },
+   973→          explain: [
+   974→            "No column stores 'pending comes first' — the CASE builds the sort key on the fly: pending 1, paid 2, shipped 3, delivered 4, everything else 5.",
+   975→            "Within one status, order_id keeps the order deterministic — the tie-breaking habit from Part C, applied to a computed key.",
+   976→            "Operations reads the output as a worklist: the two pending orders first (act on them), then paid, then in transit — priority encoded in the query, not in a spreadsheet.",
+   977→          ],
+   978→        },
+   979→        { kind: "heading", text: "Conditional aggregation — counting categories" },
+   980→        {
+   981→          kind: "sql",
+   982→          title: "sum(CASE) beside FILTER",
+   983→          code: `SELECT cu.first_name || ' ' || cu.last_name AS customer,
+   984→       count(*) AS orders,
+   985→       sum(CASE WHEN o.status = 'delivered' THEN 1 ELSE 0 END) AS delivered,
+   986→       count(*) FILTER (WHERE o.status = 'delivered') AS delivered_too,
+   987→       sum(CASE WHEN o.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
+   988→FROM customers cu
+   989→JOIN orders o ON o.customer_id = cu.customer_id
+   990→GROUP BY cu.customer_id, cu.first_name, cu.last_name
+   991→ORDER BY orders DESC, cu.customer_id
+   992→LIMIT 6;`,
+   993→          result: { columns: ["customer", "orders", "delivered", "delivered_too", "cancelled"], rows: [
+   994→        ["Amelia Watson", "4", "4", "4", "0"],
+   995→        ["Marcus Chen", "4", "3", "3", "0"],
+   996→        ["Priya Sharma", "3", "3", "3", "0"],
+   997→        ["Diego Alvarez", "3", "1", "1", "1"],
+   998→        ["Hannah Kowalski", "3", "3", "3", "0"],
+   999→        ["Tom Fletcher", "3", "2", "2", "0"],
+  1000→      ] },
+  1001→          explain: [
+  1002→            "sum(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) counts delivered orders per customer: each matching row adds 1, every other row adds 0.",
+  1003→            "The ELSE 0 matters: without it, a customer with zero delivered orders would sum a group of NULLs into NULL, not 0.",
+  1004→            "count(*) FILTER (WHERE status = 'delivered') — Part E's tool — does the same job in one clause: delivered and delivered_too agree on every row, two spellings, one answer.",
+  1005→            "One grouped query now answers 'how many delivered, how many cancelled?' per customer — no extra column, no second pass.",
+  1006→          ],
+  1007→        },
+  1008→        {
+  1009→          kind: "callout",
+  1010→          tone: "warning",
+  1011→          title: "The missing ELSE is a silent bug",
+  1012→          text: "A row no WHEN catches produces NULL: in a label column it shows as blank; inside a sum it can turn a whole total NULL. Write the ELSE you mean, every time — even when it is just ELSE 0 — and the missing cases announce themselves instead of hiding.",
+  1013→        },
+  1014→        {
+  1015→          kind: "lab",
+  1016→          title: "Account health labels",
+  1017→          task: "On Meridian Trust: label every account by balance with a searched CASE — 'overdrawn' below 0, 'low' below 1000, else 'healthy' — account_id, account_type, balance and health, smallest balances first, first six rows. Expected columns: account_id, account_type, balance, health.",
+  1018→          code: `SELECT a.account_id,
+  1019→       a.account_type,
+  1020→       a.balance,
+  1021→       CASE
+  1022→           WHEN a.balance < 0    THEN 'overdrawn'
+  1023→           WHEN a.balance < 1000 THEN 'low'
+  1024→           ELSE 'healthy'
+  1025→       END AS health
+  1026→FROM accounts a
+  1027→ORDER BY a.balance
+  1028→LIMIT 6;`,
+  1029→          dataset: "banking",
+  1030→          hint: "Test the strictest condition first: a negative balance is also below 1000, and CASE stops at the first true WHEN.",
+  1031→        },
+  1032→      ],
+  1033→      terms: [
+  1034→        { term: "Searched CASE", definition: "CASE WHEN condition THEN value ... — branches on arbitrary conditions, first true WHEN wins." },
+  1035→        { term: "Simple CASE", definition: "CASE expr WHEN value THEN ... — equality matches against one expression." },
+  1036→        { term: "Conditional aggregation", definition: "sum(CASE ...) or count(*) FILTER (WHERE ...) — per-category counts inside one grouped query." },
+  1037→      ],
+  1038→      mistakes: [
+  1039→        {
+  1040→          mistake: "Relying on a missing ELSE",
+  1041→          why: "Unmatched rows silently become NULL — blank labels, and sums that can collapse to NULL.",
+  1042→          fix: "Write the ELSE explicitly, even when it only spells out the fallback you assume.",
+  1043→        },
+  1044→        {
+  1045→          mistake: "Testing ranges in the wrong order",
+  1046→          why: "CASE stops at the first true WHEN — put price >= 200 first and the $2,499 laptop is labeled mid-range forever.",
+  1047→          fix: "Order conditions strictest-first, so each row lands in the most specific branch.",
+  1048→        },
+  1049→        {
+  1050→          mistake: "Expecting simple CASE to handle ranges",
+  1051→          why: "CASE price WHEN 200 THEN ... only matches equality — a 499 price matches nothing.",
+  1052→          fix: "Ranges, comparisons and IS NULL need the searched form: CASE WHEN price >= 200 THEN ...",
+  1053→        },
+  1054→      ],
+  1055→      takeaways: [
+  1056→        "Searched CASE branches on conditions; simple CASE matches exact values; the first true WHEN wins.",
+  1057→        "CASE builds labels, sort keys and per-category counts — logic inside the query.",
+  1058→        "sum(CASE WHEN ... THEN 1 ELSE 0 END) equals count(*) FILTER (WHERE ...) — two spellings of one answer.",
+  1059→        "Write the ELSE you mean; a missing one silently means NULL.",
+  1060→      ],
+  1061→      quiz: [
+  1062→        {
+  1063→          id: "g-05-q1",
+  1064→          prompt: "With WHEN price >= 200 first and WHEN price >= 1000 second, where does a $2,499 product land?",
+  1065→          options: [
+  1066→            { text: "In the >= 200 branch — WHENs run in order and the first true one wins", correct: true, feedback: "Correct — order is meaning: test strictest first." },
+  1067→            { text: "In the >= 1000 branch — PostgreSQL picks the best match", correct: false, feedback: "There is no best-match search — just first-match wins." },
+  1068→            { text: "In neither — overlapping conditions are an error", correct: false, feedback: "Overlaps are legal; the order quietly decides the winner." },
+  1069→          ],
+  1070→          explanation: "CASE reads like a chain of ifs: the first true WHEN takes the row and the rest are never tested.",
+  1071→        },
+  1072→        {
+  1073→          id: "g-05-q2",
+  1074→          prompt: "A customer has zero delivered orders. What do the two delivered counts give?",
+  1075→          options: [
+  1076→            { text: "sum(CASE ... ELSE 0 END) gives 0; without the ELSE 0 it would give NULL — FILTER gives 0", correct: true, feedback: "Correct — ELSE 0 and FILTER both produce honest zeros." },
+  1077→            { text: "Both give NULL", correct: false, feedback: "FILTER over an empty group counts 0 — only the missing-ELSE CASE turns into NULL." },
+  1078→            { text: "Both give 0", correct: false, feedback: "Almost — the CASE only gives 0 because of the ELSE 0; without it, NULL." },
+  1079→          ],
+  1080→          explanation: "The ELSE 0 converts 'no matching rows' into an honest 0; a missing ELSE leaves NULL to poison the column.",
+  1081→        },
+  1082→        {
+  1083→          id: "g-05-q3",
+  1084→          prompt: "Which CASE form turns a letter grade into grade points?",
+  1085→          options: [
+  1086→            { text: "Simple CASE — one expression matched for equality against WHEN values", correct: true, feedback: "Correct — grade WHEN 'A' THEN 4.0 is exactly its shape." },
+  1087→            { text: "Searched CASE is required", correct: false, feedback: "Searched CASE also works, but it is the heavier tool for an equality job." },
+  1088→            { text: "Neither — grades need a join to a lookup table", correct: false, feedback: "A lookup table works too, but CASE answers it inline — no join needed." },
+  1089→          ],
+  1090→          explanation: "Exact matches against one value are simple CASE's whole purpose; conditions and ranges call for the searched form.",
+  1091→        },
+  1092→      ],
+  1093→    },
+  1094→
+  1095→    {
+  1096→      slug: "g-06",
+  1097→      title: "Recursive CTEs",
+  1098→      minutes: 14,
+  1099→      summary: "Seed plus recursive branch equals SQL's loop: counting, prerequisite chains and org-chart depth — always bounded.",
+  1100→      kind: "coding",
+  1101→      dataset: "university",
+  1102→      objectives: [
+  1103→        "Name the three parts of every recursive CTE: seed, recursive branch, bound",
+  1104→        "Count and walk graphs with a recursive CTE",
+  1105→        "Collect a course's transitive prerequisites",
+  1106→        "Measure an org chart's depth from its root",
+  1107→      ],
+  1108→      why: "Org charts, prerequisite chains, bill-of-materials, comment threads: data that points at rows of its own table forms TREES — and no fixed number of joins can walk a tree whose depth you do not know. The recursive CTE is SQL's loop: a seed row, plus a rule for producing the next rows from the ones you already have, repeated until nothing new appears. Walk down from the CEO or up from a new hire, collect every course a degree requires — one query, any depth. The power comes with one discipline: always bound the recursion, or a stray cycle will hang your query forever.",
+  1109→      blocks: [
+  1110→        {
+  1111→          kind: "text",
+  1112→          text: "A recursive CTE has exactly two parts joined by UNION ALL: the **seed** (a normal SELECT that starts the loop) and the **recursive branch** (a SELECT that reads the CTE itself to produce the next round). A WHERE inside the branch is the **bound** — the brake pedal:",
+  1113→        },
+  1114→        {
+  1115→          kind: "visual",
+  1116→          title: "The anatomy of a recursive CTE",
+  1117→          ascii: `  WITH RECURSIVE counting AS (
+  1118→      SELECT 1 AS n            <- seed: the first row(s)
+  1119→      UNION ALL
+  1120→      SELECT n + 1             <- recursive branch: reads
+  1121→      FROM counting            <-   the CTE itself
+  1122→      WHERE n < 10             <- the BOUND: the brake
+  1123→  )
+  1124→  SELECT n FROM counting ORDER BY n;
+  1125→
+  1126→  round 1:  1     (the seed)
+  1127→  round 2:  2     (1 + 1)
+  1128→  round 3:  3     (2 + 1)
+  1129→     ...
+  1130→  round 10: 10    (9 + 1)
+  1131→  round 11: none  (10 fails the WHERE -> loop ends)`,
+  1132→          caption: "Seed starts the loop; the branch feeds on its own previous rounds; the WHERE decides when to stop.",
+  1133→        },
+  1134→        {
+  1135→          kind: "sql",
+  1136→          title: "Counting to ten",
+  1137→          code: `WITH RECURSIVE counting AS (
+  1138→    SELECT 1 AS n
+  1139→    UNION ALL
+  1140→    SELECT n + 1
+  1141→    FROM counting
+  1142→    WHERE n < 10
+  1143→)
+  1144→SELECT n
+  1145→FROM counting
+  1146→ORDER BY n;`,
+  1147→          result: { columns: ["n"], rows: [
+  1148→        ["1"],
+  1149→        ["2"],
+  1150→        ["3"],
+  1151→        ["4"],
+  1152→        ["5"],
+  1153→        ["6"],
+  1154→        ["7"],
+  1155→        ["8"],
+  1156→        ["9"],
+  1157→        ["10"],
+  1158→      ] },
+  1159→          explain: [
+  1160→            "The seed emits 1. Round two adds 1 to every existing row; round three feeds on round two's output — the CTE accumulates 1, 2, 3, ...",
+  1161→            "WHERE n < 10 is the bound: once n reaches 10, the branch produces nothing new and the loop stops. Without it, this query never ends — you would close the tab.",
+  1162→            "UNION ALL keeps every round's rows; the final SELECT reads the whole accumulated result.",
+  1163→          ],
+  1164→        },
+  1165→        { kind: "heading", text: "The prerequisite chain of CS 410" },
+  1166→        {
+  1167→          kind: "sql",
+  1168→          title: "Everything Machine Learning requires",
+  1169→          code: `WITH RECURSIVE prereq_chain AS (
+  1170→    SELECT cp.prereq_id,
+  1171→           c.code,
+  1172→           1 AS depth
+  1173→    FROM course_prerequisites cp
+  1174→    JOIN courses c ON c.course_id = cp.prereq_id
+  1175→    WHERE cp.course_id = 6
+  1176→    UNION ALL
+  1177→    SELECT cp.prereq_id,
+  1178→           c.code,
+  1179→           pc.depth + 1
+  1180→    FROM prereq_chain pc
+  1181→    JOIN course_prerequisites cp ON cp.course_id = pc.prereq_id
+  1182→    JOIN courses c ON c.course_id = cp.prereq_id
+  1183→    WHERE pc.depth < 4
+  1184→)
+  1185→SELECT code, depth
+  1186→FROM prereq_chain
+  1187→ORDER BY depth, code;`,
+  1188→          result: { columns: ["code", "depth"], rows: [
+  1189→        ["CS 340", "1"],
+  1190→        ["MATH 201", "1"],
+  1191→        ["CS 201", "2"],
+  1192→        ["MATH 101", "2"],
+  1193→        ["CS 101", "3"],
+  1194→      ] },
+  1195→          explain: [
+  1196→            "The seed: the courses CS 410 (Machine Learning) directly requires — CS 340 and MATH 201, at depth 1.",
+  1197→            "The branch: for each course already in the chain, add ITS prerequisites at depth + 1 — CS 340 pulls in CS 201, MATH 201 pulls in MATH 101, CS 201 pulls in CS 101.",
+  1198→            "depth < 4 bounds the walk. The output reads as a study plan: two direct prerequisites, five courses in total, up to three levels deep.",
+  1199→            "Syllabus planning, dependency resolution, unlock trees — one shape covers them all.",
+  1200→          ],
+  1201→        },
+  1202→        {
+  1203→          kind: "sql",
+  1204→          title: "How deep is the org chart?",
+  1205→          dataset: "hr",
+  1206→          code: `WITH RECURSIVE org_chart AS (
+  1207→    SELECT employee_id,
+  1208→           1 AS depth
+  1209→    FROM employees
+  1210→    WHERE manager_id IS NULL
+  1211→    UNION ALL
+  1212→    SELECT e.employee_id,
+  1213→           oc.depth + 1
+  1214→    FROM employees e
+  1215→    JOIN org_chart oc ON e.manager_id = oc.employee_id
+  1216→    WHERE oc.depth < 6
+  1217→)
+  1218→SELECT depth,
+  1219→       count(*) AS employees
+  1220→FROM org_chart
+  1221→GROUP BY depth
+  1222→ORDER BY depth;`,
+  1223→          result: { columns: ["depth", "employees"], rows: [
+  1224→        ["1", "1"],
+  1225→        ["2", "6"],
+  1226→        ["3", "11"],
+  1227→        ["4", "12"],
+  1228→      ] },
+  1229→          explain: [
+  1230→            "The seed is the CEO (manager_id IS NULL) at depth 1; the branch attaches everyone reporting to anyone already in the tree.",
+  1231→            "Four levels: 1 CEO, 6 direct reports, 11 at level 3, 12 at level 4 — the whole 30-person company, walked from a single row.",
+  1232→            "The depth < 6 bound never fires here — the tree is only 4 deep. It is a safety net: it costs nothing on healthy data and saves the query on data that might someday loop.",
+  1233→          ],
+  1234→        },
+  1235→        {
+  1236→          kind: "callout",
+  1237→          tone: "warning",
+  1238→          title: "Always bound your recursion",
+  1239→          text: "A recursive CTE must be able to STOP: a WHERE on the depth (or a UNION that deduplicates) has to end the loop. On cyclic data an unbounded UNION ALL runs forever and hangs the engine. Bounds that never fire on healthy data still save you on dirty data — write one every single time, and keep it comfortably above the real depth.",
+  1240→        },
+  1241→        {
+  1242→          kind: "lab",
+  1243→          title: "The org chart, listed with depth",
+  1244→          task: "On HeliosWorks: walk the whole org chart top-down with a recursive CTE — employee (full name), job_title and depth (CEO = 1, each report one deeper), bounded with depth < 6, ordered by depth then employee_id, first six rows. Expected columns: employee, job_title, depth.",
+  1245→          code: `WITH RECURSIVE org_chart AS (
+  1246→    SELECT employee_id,
+  1247→           first_name || ' ' || last_name AS employee,
+  1248→           job_title,
+  1249→           1 AS depth
+  1250→    FROM employees
+  1251→    WHERE manager_id IS NULL
+  1252→    UNION ALL
+  1253→    SELECT e.employee_id,
+  1254→           e.first_name || ' ' || e.last_name,
+  1255→           e.job_title,
+  1256→           oc.depth + 1
+  1257→    FROM employees e
+  1258→    JOIN org_chart oc ON e.manager_id = oc.employee_id
+  1259→    WHERE oc.depth < 6
+  1260→)
+  1261→SELECT employee, job_title, depth
+  1262→FROM org_chart
+  1263→ORDER BY depth, employee_id
+  1264→LIMIT 6;`,
+  1265→          dataset: "hr",
+  1266→          hint: "Seed on manager_id IS NULL (the root of the tree); the branch joins employees to everyone already collected.",
+  1267→        },
+  1268→      ],
+  1269→      terms: [
+  1270→        { term: "Recursive CTE", definition: "A CTE whose recursive branch reads itself, seeded by a starter row — SQL's loop." },
+  1271→        { term: "Seed", definition: "The non-recursive first half of the UNION — the rows the loop starts from." },
+  1272→        { term: "Bound", definition: "The WHERE that stops the recursion (a depth or value limit) — mandatory equipment." },
+  1273→        { term: "Depth", definition: "A counter column incremented each round, measuring distance from the seed." },
+  1274→      ],
+  1275→      mistakes: [
+  1276→        {
+  1277→          mistake: "Forgetting the bound",
+  1278→          why: "On cycles or ever-growing data the loop never produces an empty round — the query runs forever and hangs the engine.",
+  1279→          fix: "Always write a WHERE in the branch that can stop it: depth < n, comfortably above the real depth.",
+  1280→        },
+  1281→        {
+  1282→          mistake: "UNION where you meant UNION ALL",
+  1283→          why: "UNION silently drops duplicate rows — on graphs where paths converge it can end the walk early or mask the fan-in you meant to see.",
+  1284→          fix: "UNION ALL plus an explicit bound by default; reach for UNION only when deduplication is exactly the goal.",
+  1285→        },
+  1286→        {
+  1287→          mistake: "Referencing the recursive CTE twice in the branch",
+  1288→          why: "PostgreSQL allows the branch to read the CTE exactly once — a second reference is a parse error.",
+  1289→          fix: "Keep the branch to one read of the CTE; extra joins to other tables belong there, self-joins to the CTE do not.",
+  1290→        },
+  1291→      ],
+  1292→      takeaways: [
+  1293→        "Seed + UNION ALL + recursive branch = SQL's loop.",
+  1294→        "The bound is not optional — write depth < n every single time.",
+  1295→        "Trees are everywhere: org charts, prerequisites, threads, categories.",
+  1296→        "A depth counter turns structure into data: levels, distances, hops.",
+  1297→      ],
+  1298→      quiz: [
+  1299→        {
+  1300→          id: "g-06-q1",
+  1301→          prompt: "What stops a recursive CTE from running forever?",
+  1302→          options: [
+  1303→            { text: "A bound in the recursive branch that eventually produces an empty round", correct: true, feedback: "Correct — when a round adds no rows, the loop ends." },
+  1304→            { text: "PostgreSQL's built-in 1000-row limit", correct: false, feedback: "There is no default row limit — the bound is your job." },
+  1305→            { text: "The final SELECT's LIMIT clause", correct: false, feedback: "LIMIT trims the output, not the loop — the CTE still computes every round." },
+  1306→          ],
+  1307→          explanation: "Recursion ends when a round returns no new rows; the bound's WHERE is what guarantees that round arrives.",
+  1308→        },
+  1309→        {
+  1310→          id: "g-06-q2",
+  1311→          prompt: "In the CS 410 chain, what does the recursive branch do each round?",
+  1312→          options: [
+  1313→            { text: "For each course already collected, adds the courses it requires, one level deeper", correct: true, feedback: "Correct — each round walks one more edge of the graph." },
+  1314→            { text: "Re-runs the seed and appends the direct prerequisites again", correct: false, feedback: "The seed runs once; the branch feeds on the accumulated rows." },
+  1315→            { text: "Joins the chain to students to check who has passed what", correct: false, feedback: "Nothing in this query touches enrollments — it walks courses only." },
+  1316→          ],
+  1317→          explanation: "The branch reads the CTE itself: every course collected so far contributes its own prerequisites at depth + 1.",
+  1318→        },
+  1319→        {
+  1320→          id: "g-06-q3",
+  1321→          prompt: "Why does the org-chart query keep depth < 6 when the tree is only four levels deep?",
+  1322→          options: [
+  1323→            { text: "As a safety net — it costs nothing on healthy data and stops runaway loops on dirty data", correct: true, feedback: "Correct — bounds are insurance you write before you need them." },
+  1324→            { text: "Because depth 5 and 6 exist but must stay hidden", correct: false, feedback: "No level 5 exists — the census shows exactly four levels." },
+  1325→            { text: "Because PostgreSQL requires a WHERE in every recursive branch", correct: false, feedback: "It is not required — which is exactly why the warning exists." },
+  1326→          ],
+  1327→          explanation: "The bound is protection against cycles and dirty data, not a description of this tree's shape.",
+  1328→        },
+  1329→      ],
+  1330→    },
+  1331→  ],
+  1332→
+  1333→  exercises: [
+  1334→    {
+  1335→      id: "g-b1",
+  1336→      tier: "beginner",
+  1337→      mode: "sql",
+  1338→      title: "Savings account holders",
+  1339→      prompt: "Meridian Trust wants to invite every customer who holds a savings account to a financial-planning session. Find them with a subquery: customer_id, first_name and last_name for every customer whose id appears IN the set of savings-account holders (SELECT customer_id FROM accounts WHERE account_type = 'savings'). Order by customer_id. Expected columns: customer_id, first_name, last_name.",
+  1340→      dataset: "banking",
+  1341→      sampleTables: ["customers", "accounts"],
+  1342→      hint: "The subquery builds the set of savings-holder ids; IN keeps the matching customers.",
+  1343→      starter: `SELECT c.customer_id, c.first_name, c.last_name
+  1344→FROM customers c
+  1345→-- WHERE c.customer_id IN (SELECT ... FROM accounts ...)
+  1346→`,
+  1347→      solution: `SELECT c.customer_id, c.first_name, c.last_name
+  1348→FROM customers c
+  1349→WHERE c.customer_id IN (SELECT a.customer_id
+  1350→                        FROM accounts a
+  1351→                        WHERE a.account_type = 'savings')
+  1352→ORDER BY c.customer_id;`,
+  1353→      ordered: true,
+  1354→      expected: { columns: ["customer_id", "first_name", "last_name"], rows: [
+  1355→        ["1", "Raymond", "Castillo"],
+  1356→        ["2", "Diana", "Whitmore"],
+  1357→        ["3", "Kwame", "Mensah"],
+  1358→        ["6", "Aisha", "Bello"],
+  1359→        ["9", "Vincent", "Cho"],
+  1360→        ["10", "Bridget", "Callahan"],
+  1361→        ["12", "Sandra", "Vance"],
+  1362→        ["14", "Yasmin", "Farouk"],
+  1363→        ["17", "Reginald", "Ashton"],
+  1364→      ] },
+  1365→      explanation:
+  1366→        "The inner SELECT computes the set of customer ids holding savings accounts; the outer query keeps exactly those customers. Nine holders surface, from Raymond Castillo (three accounts, one of them savings) to Reginald Ashton — and the query stays correct the day account 32 opens as a savings account, because the set is computed, never typed.",
+  1367→      concepts: ["IN subquery", "membership filtering"],
+  1368→    },
+  1369→    {
+  1370→      id: "g-b2",
+  1371→      tier: "beginner",
+  1372→      mode: "sql",
+  1373→      title: "The unreviewed shelf",
+  1374→      prompt: "ShopSphere's merchandising team wants to chase reviews for products nobody has rated yet. Find the unreviewed catalog with NOT IN: product_id, name and price for every product whose product_id does NOT appear in (SELECT product_id FROM reviews) — the inner column is NOT NULL here, so the g-01 trap cannot fire. Order by product_id. Expected columns: product_id, name, price.",
+  1375→      dataset: "ecommerce",
+  1376→      sampleTables: ["products", "reviews"],
+  1377→      hint: "reviews.product_id is NOT NULL, so NOT IN is safe on this column — still worth checking every time.",
+  1378→      starter: `SELECT p.product_id, p.name, p.price
+  1379→FROM products p
+  1380→-- WHERE p.product_id NOT IN (SELECT ... FROM reviews ...)
+  1381→`,
+  1382→      solution: `SELECT p.product_id, p.name, p.price
+  1383→FROM products p
+  1384→WHERE p.product_id NOT IN (SELECT r.product_id
+  1385→                           FROM reviews r)
+  1386→ORDER BY p.product_id;`,
+  1387→      ordered: true,
+  1388→      expected: { columns: ["product_id", "name", "price"], rows: [
+  1389→        ["4", "StudioBook X Creator", "2499.00"],
+  1390→        ["5", "BudgetBook 11 Everyday", "399.00"],
+  1391→        ["10", "WaveRider Waterproof Buds", "129.00"],
+  1392→        ["16", "TravelPod Tripod Kit", "79.00"],
+  1393→        ["19", "RacingWheel GT Set", "299.00"],
+  1394→        ["24", "FlexStand Aluminum Dock", "49.00"],
+  1395→      ] },
+  1396→      explanation:
+  1397→        "The subquery builds the set of reviewed product ids; NOT IN keeps everything else. Six products have never been reviewed — including the flagship StudioBook X Creator (too new) and the RacingWheel GT Set. Before writing NOT IN, you checked the inner column: reviews.product_id is NOT NULL, so no NULL can poison the set. (NOT EXISTS would work equally well here.)",
+  1398→      concepts: ["NOT IN", "anti-join", "NULL safety"],
+  1399→    },
+
+[showing lines 850-1399 of 1943; use offset=1400 with limit to continue reading]

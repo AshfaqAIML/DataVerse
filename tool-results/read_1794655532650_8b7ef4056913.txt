@@ -1,0 +1,399 @@
+  1140→  1140→        ["WA"],
+  1141→  1141→      ] },
+  1142→  1142→      explanation:
+  1143→  1143→        "DISTINCT collapses the twenty customers into the states they span; ORDER BY makes the list readable and stable. This one-column unique list is the most common DISTINCT shape — the inventory question every dashboard starts with.",
+  1144→  1144→      concepts: ["DISTINCT", "ORDER BY"],
+  1145→  1145→    },
+  1146→  1146→    {
+  1147→  1147→      id: "c-i1",
+  1148→  1148→      tier: "intermediate",
+  1149→  1149→      mode: "sql",
+  1150→  1150→      title: "The mid-range search",
+  1151→  1151→      prompt: "A shopper wants laptops (category_id 1) priced between 800 and 1500 dollars, both ends inclusive. Return name, price and stock for each, sorted by price descending. Expected columns: name, price, stock — with the laptops inside the range only, most expensive first.",
+  1152→  1152→      dataset: "ecommerce",
+  1153→  1153→      sampleTables: ["products"],
+  1154→  1154→      hint: "BETWEEN is inclusive on both ends — or write the two comparisons yourself.",
+  1155→  1155→      starter: "SELECT name, price, stock\nFROM products\n",
+  1156→  1156→      solution: `SELECT name, price, stock
+  1157→  1157→FROM products
+  1158→  1158→WHERE category_id = 1
+  1159→  1159→  AND price BETWEEN 800 AND 1500
+  1160→  1160→ORDER BY price DESC;`,
+  1161→  1161→      ordered: true,
+  1162→  1162→      expected: { columns: ["name", "price", "stock"], rows: [
+  1163→  1163→        ["AeroBook 14 Laptop", "1299.00", "14"],
+  1164→  1164→        ["WorkMate 15 Business", "899.00", "22"],
+  1165→  1165→      ] },
+  1166→  1166→      explanation:
+  1167→  1167→        "BETWEEN 800 AND 1500 keeps the WorkMate (899), AeroBook 14 (1299) and nothing else — the AeroBook 16 (2199) and BudgetBook (399) fall outside. Remember both endpoints count; the equivalent longhand is price >= 800 AND price <= 1500.",
+  1168→  1168→      concepts: ["BETWEEN", "AND", "ORDER BY DESC"],
+  1169→  1169→    },
+  1170→  1170→    {
+  1171→  1171→      id: "c-i2",
+  1172→  1172→      tier: "intermediate",
+  1173→  1173→      mode: "sql",
+  1174→  1174→      title: "Names and emails, filtered by domain",
+  1175→  1175→      prompt: "The university IT office wants professors with a northgate.edu email whose last name starts with a letter between A and L (inclusive) — for a directory page. Return first_name, last_name and email, sorted by last_name. Use LIKE with a character class for the name range. Expected columns: first_name, last_name, email.",
+  1176→  1176→      dataset: "university",
+  1177→  1177→      sampleTables: ["professors"],
+  1178→  1178→      hint: "LIKE '[A-L]%' is SQL Server syntax — PostgreSQL character classes are written like '^[A-L]' with regular expressions, OR simpler: last_name < 'M' does it with pure comparison. Pick the comparison route.",
+  1179→  1179→      starter: "SELECT first_name, last_name, email\nFROM professors\n",
+  1180→  1180→      solution: `SELECT first_name, last_name, email
+  1181→  1181→FROM professors
+  1182→  1182→WHERE email LIKE '%@northgate.edu'
+  1183→  1183→  AND last_name < 'M'
+  1184→  1184→ORDER BY last_name;`,
+  1185→  1185→      ordered: true,
+  1186→  1186→      expected: { columns: ["first_name", "last_name", "email"], rows: [
+  1187→  1187→        ["Gordon", "Blackwood", "g.blackwood@northgate.edu"],
+  1188→  1188→        ["Stefan", "Brandt", "s.brandt@northgate.edu"],
+  1189→  1189→        ["Rosa", "Delgado", "r.delgado@northgate.edu"],
+  1190→  1190→        ["Marcus", "Feld", "m.feld@northgate.edu"],
+  1191→  1191→        ["Isabel", "Ferreira", "i.ferreira@northgate.edu"],
+  1192→  1192→        ["Fatima", "Haddad", "f.haddad@northgate.edu"],
+  1193→  1193→        ["Tomas", "Lindqvist", "t.lindqvist@northgate.edu"],
+  1194→  1194→        ["Cheng", "Liu", "c.liu@northgate.edu"],
+  1195→  1195→      ] },
+  1196→  1196→      explanation:
+  1197→  1197→        "Text compares alphabetically: last_name < 'M' is exactly 'A through L'. LIKE '%@northgate.edu' anchors the domain check. Every professor has that domain here, so the name comparison does the real filtering — but the email condition documents intent and would matter the day an external address appears.",
+  1198→  1198→      concepts: ["LIKE", "text comparison", "AND"],
+  1199→  1199→    },
+  1200→  1200→    {
+  1201→  1201→      id: "c-i3",
+  1202→  1202→      tier: "intermediate",
+  1203→  1203→      mode: "sql",
+  1204→  1204→      title: "Stock value leaderboard",
+  1205→  1205→      prompt: "For each product in the retail chain, compute what its total stock is worth at cost: on_hand summed across stores times the product's cost. You cannot sum across stores yet (that is Part E's GROUP BY) — so restrict the question: for the DOWNTOWN FLAGSHIP store only (store_id 1), return product name, cost, on_hand and the computed stock_value (cost times on_hand), for every stocked product, sorted by stock_value descending, top 6 rows only. Expected columns: name, cost, on_hand, stock_value.",
+  1206→  1206→      dataset: "retail",
+  1207→  1207→      sampleTables: ["inventory", "products", "stores"],
+  1208→  1208→      hint: "inventory holds on_hand per (store, product); products holds cost. Filter inventory to store_id 1 first — the join to products comes in Part F; for now pick products whose ids appear... careful: without a join you cannot get names. ALTERNATIVE allowed in the solution preview: use the JOIN shape you saw in lesson c-07's Q4-style examples.",
+  1209→  1209→      starter: "-- join inventory (store 1) to products for names, compute, sort, limit\n",
+  1210→  1210→      solution: `SELECT p.name, p.cost, i.on_hand,
+  1211→  1211→       p.cost * i.on_hand AS stock_value
+  1212→  1212→FROM inventory i
+  1213→  1213→JOIN products p ON p.product_id = i.product_id
+  1214→  1214→WHERE i.store_id = 1
+  1215→  1215→ORDER BY stock_value DESC
+  1216→  1216→LIMIT 6;`,
+  1217→  1217→      ordered: true,
+  1218→  1218→      expected: { columns: ["name", "cost", "on_hand", "stock_value"], rows: [
+  1219→  1219→        ["StormShell Rain Jacket", "79.00", "20", "1580.00"],
+  1220→  1220→        ["Alpine 45L Backpack", "84.00", "18", "1512.00"],
+  1221→  1221→        ["Skyline 2P Tent", "138.00", "9", "1242.00"],
+  1222→  1222→        ["RidgeDay 22L Daypack", "28.00", "44", "1232.00"],
+  1223→  1223→        ["SummitDown 20F Sleeping Bag", "96.00", "12", "1152.00"],
+  1224→  1224→        ["Horizon Polarized Sunglasses", "34.00", "29", "986.00"],
+  1225→  1225→      ] },
+  1226→  1226→      explanation:
+  1227→  1227→        "The JOIN (Part F's subject, previewed here as in the lessons) matches each inventory row to its product for the name; the expression multiplies cost by units on hand; the sort and limit crown the flagship store's most capital-heavy stock. The pattern — join for names, compute on the way out, sort on the computed value — repeats across every report you will ever write.",
+  1228→  1228→      concepts: ["join preview", "expressions", "ORDER BY", "LIMIT"],
+  1229→  1229→    },
+  1230→  1230→    {
+  1231→  1231→      id: "c-i4",
+  1232→  1232→      tier: "intermediate",
+  1233→  1233→      mode: "sql",
+  1234→  1234→      title: "Page three of the roster",
+  1235→  1235→      prompt: "People Ops wants page three of the current-employee roster, five per page, ordered by hire_date ascending (earliest hires first) with employee_id as the tiebreaker. Return employee_id, first_name, last_name and hire_date. Expected columns in that order; exactly five rows — employees 11 through 15 of the sorted list.",
+  1236→  1236→      dataset: "hr",
+  1237→  1237→      sampleTables: ["employees"],
+  1238→  1238→      hint: "Page three at five per page: LIMIT 5 OFFSET 10. Filter to current staff (terminated IS NULL) and sort deterministically first.",
+  1239→  1239→      starter: "SELECT employee_id, first_name, last_name, hire_date\nFROM employees\n",
+  1240→  1240→      solution: `SELECT employee_id, first_name, last_name, hire_date
+  1241→  1241→FROM employees
+  1242→  1242→WHERE terminated IS NULL
+  1243→  1243→ORDER BY hire_date, employee_id
+  1244→  1244→LIMIT 5 OFFSET 10;`,
+  1245→  1245→      ordered: true,
+  1246→  1246→      expected: { columns: ["employee_id", "first_name", "last_name", "hire_date"], rows: [
+  1247→  1247→        ["12", "Grace", "Park", "2020-09-07"],
+  1248→  1248→        ["20", "Maria", "Gonzalez", "2020-10-19"],
+  1249→  1249→        ["9", "James", "Okoro", "2021-01-18"],
+  1250→  1250→        ["18", "Chloe", "Dubois", "2021-03-01"],
+  1251→  1251→        ["14", "Ingrid", "Sorensen", "2021-06-14"],
+  1252→  1252→      ] },
+  1253→  1253→      explanation:
+  1254→  1254→        "OFFSET 10 skips pages one and two; LIMIT 5 keeps page three. The tiebreaker employee_id guarantees the same employees land on page three every time the query runs — without it, two hires sharing a date could swap pages between clicks.",
+  1255→  1255→      concepts: ["LIMIT", "OFFSET", "paging", "tie-breaking"],
+  1256→  1256→    },
+  1257→  1257→    {
+  1258→  1258→      id: "c-a1",
+  1259→  1259→      tier: "advanced",
+  1260→  1260→      mode: "sql",
+  1261→  1261→      title: "The combined directory",
+  1262→  1262→      prompt: "Build one directory of the Northgate community's newest members: the 2026-enrolled students UNION the professors hired after 2015 — with each row labeled by origin. Return three columns: full_name (first and last concatenated with a space, labeled full_name), role (the literal 'student' for student rows, 'professor' for professor rows) and origin_value (for students: the enrollment_year as text; for professors: the title). Sort by full_name ascending. Expected columns: full_name, role, origin_value.",
+  1263→  1263→      dataset: "university",
+  1264→  1264→      sampleTables: ["students", "professors"],
+  1265→  1265→      hint: "Cast the year to text (::text) so both sides' third columns share a type; ORDER BY once, at the end.",
+  1266→  1266→      starter: "SELECT first_name || ' ' || last_name AS full_name,\n       'student' AS role,\n       enrollment_year::text AS origin_value\nFROM students\n-- WHERE ... UNION the professors half ... ORDER BY\n",
+  1267→  1267→      solution: `SELECT first_name || ' ' || last_name AS full_name,
+  1268→  1268→       'student' AS role,
+  1269→  1269→       enrollment_year::text AS origin_value
+  1270→  1270→FROM students
+  1271→  1271→WHERE enrollment_year = 2026
+  1272→  1272→UNION
+  1273→  1273→SELECT first_name || ' ' || last_name,
+  1274→  1274→       'professor',
+  1275→  1275→       title
+  1276→  1276→FROM professors
+  1277→  1277→WHERE hire_date > DATE '2015-12-31'
+  1278→  1278→ORDER BY full_name;`,
+  1279→  1279→      ordered: true,
+  1280→  1280→      expected: { columns: ["full_name", "role", "origin_value"], rows: [
+  1281→  1281→        ["Anika Rao", "professor", "associate"],
+  1282→  1282→        ["Cheng Liu", "professor", "assistant"],
+  1283→  1283→        ["Gordon Blackwood", "professor", "assistant"],
+  1284→  1284→        ["Isabel Ferreira", "professor", "associate"],
+  1285→  1285→        ["Jennifer Okafor", "professor", "assistant"],
+  1286→  1286→        ["Ravi Patel", "student", "2026"],
+  1287→  1287→        ["Rosa Delgado", "professor", "assistant"],
+  1288→  1288→        ["Yuki Ono", "student", "2026"],
+  1289→  1289→      ] },
+  1290→  1290→      explanation:
+  1291→  1291→        "Two different tables feed one directory: constant literals tag each row's origin, ::text unifies the third column's type, and the UNION (deduplicating, though no name collides here) stacks them. One ORDER BY at the end sorts the combined whole — per-side sorting is meaningless in a set operation.",
+  1292→  1292→      concepts: ["UNION", "literals", "casting", "concatenation"],
+  1293→  1293→    },
+  1294→  1294→    {
+  1295→  1295→      id: "c-a2",
+  1296→  1296→      tier: "advanced",
+  1297→  1297→      mode: "sql",
+  1298→  1298→      title: "The waiting-money report",
+  1299→  1299→      prompt: "Build a two-row-per-state report of where ShopSphere's money is waiting: one row for every distinct state customers live in, labeled source 'customers', UNION ALL one row for every distinct state containing a customer with a PENDING order (status 'pending', via the orders join, previewed in the lessons), labeled source 'pending' — then sort by state ascending, source ascending. States appearing under 'pending' are exactly where orders are waiting to be paid. Expected columns: state, source.",
+  1300→  1300→      dataset: "ecommerce",
+  1301→  1301→      sampleTables: ["customers", "orders"],
+  1302→  1302→      hint: "Two SELECT DISTINCT arms, each two columns; the pending arm filters o.status = 'pending' inside the join. UNION ALL, not UNION — the labels differ.",
+  1303→  1303→      starter: "SELECT DISTINCT state, 'customers' AS source\nFROM customers\nUNION ALL\n-- buyers: distinct states via the orders join, labeled 'buyers'\n",
+  1304→  1304→      solution: `SELECT DISTINCT state, 'customers' AS source
+  1305→  1305→FROM customers
+  1306→  1306→UNION ALL
+  1307→  1307→SELECT DISTINCT c.state, 'pending'
+  1308→  1308→FROM customers c
+  1309→  1309→JOIN orders o ON o.customer_id = c.customer_id
+  1310→  1310→WHERE o.status = 'pending'
+  1311→  1311→ORDER BY state, source;`,
+  1312→  1312→      ordered: true,
+  1313→  1313→      expected: { columns: ["state", "source"], rows: [
+  1314→  1314→        ["CA", "customers"],
+  1315→  1315→        ["CO", "customers"],
+  1316→  1316→        ["FL", "customers"],
+  1317→  1317→        ["GA", "customers"],
+  1318→  1318→        ["IL", "customers"],
+  1319→  1319→        ["MA", "customers"],
+  1320→  1320→        ["NJ", "customers"],
+  1321→  1321→        ["OR", "customers"],
+  1322→  1322→        ["TX", "customers"],
+  1323→  1323→        ["TX", "pending"],
+  1324→  1324→        ["WA", "customers"],
+  1325→  1325→        ["WA", "pending"],
+  1326→  1326→      ] },
+  1327→  1327→      explanation:
+  1328→  1328→        "Same-shaped lists from two different questions stack under UNION ALL: the whole customer map versus the states holding unpaid orders (status 'pending', via the orders join). Two states surface under 'pending' — Texas and Washington — pinpointing exactly where the money is waiting on checkout. The labels ride along as literal columns, and the two-key sort makes the report stable.",
+  1329→  1329→      concepts: ["UNION ALL", "DISTINCT", "join preview", "labels"],
+  1330→  1330→    },
+  1331→  1331→    {
+  1332→  1332→            id: "c-a3",
+  1333→  1333→      tier: "advanced",
+  1334→  1334→      mode: "sql",
+  1335→  1335→      title: "The exclusive club, three ways",
+  1336→  1336→      prompt: "Students who majored in Computer Science (dept_id 1) but have NEVER been enrolled in a CS course (dept_id 1 courses) — an exclusive club indeed. Return student_id, first_name, last_name for each such student, sorted by student_id. Use the EXCEPT shape: left side, the CS-major students' three columns; right side, the same three columns for CS majors WITH a CS-course enrollment (via the enrollments join to courses). Expected columns: student_id, first_name, last_name.",
+  1337→  1337→      dataset: "university",
+  1338→  1338→      sampleTables: ["students", "enrollments", "courses"],
+  1339→  1339→      hint: "Right side: students joined to enrollments joined to courses, filtered to the CS department on both tables.",
+  1340→  1340→      starter: "SELECT student_id, first_name, last_name\nFROM students\nWHERE major_dept_id = 1\nEXCEPT\n-- CS majors with at least one CS-course enrollment\n",
+  1341→  1341→      solution: `SELECT student_id, first_name, last_name
+  1342→  1342→FROM students
+  1343→  1343→WHERE major_dept_id = 1
+  1344→  1344→EXCEPT
+  1345→  1345→SELECT s.student_id, s.first_name, s.last_name
+  1346→  1346→FROM students s
+  1347→  1347→JOIN enrollments e ON e.student_id = s.student_id
+  1348→  1348→JOIN courses c ON c.course_id = e.course_id
+  1349→  1349→WHERE s.major_dept_id = 1
+  1350→  1350→  AND c.dept_id = 1
+  1351→  1351→ORDER BY student_id;`,
+  1352→  1352→      ordered: true,
+  1353→  1353→      expected: { columns: ["student_id", "first_name", "last_name"], rows: [] },
+  1354→  1354→      explanation:
+  1355→  1355→        "The left side is every CS major; the right side subtracts every CS major with even one CS enrollment (the double join walks students through enrollments to courses, keeping only CS-department courses). What survives EXCEPT is the paradox club: declared CS majors who never took a single CS course. Part G will show NOT EXISTS doing the same job — operators you can pick by taste.",
+  1356→  1356→      concepts: ["EXCEPT", "join preview", "anti-questions"],
+  1357→  1357→    },
+  1358→  1358→    {
+  1359→  1359→      id: "c-a4",
+  1360→  1360→      tier: "advanced",
+  1361→  1361→      mode: "sql",
+  1362→  1362→      title: "The comparative price report",
+  1363→  1363→      prompt: "The retail chain prices against the market: build a three-column report of every product (name, cost, price) where the markup percentage is at least 60 percent — that is, price is at least cost times 1.60 — top 10 only, sorted by the markup percentage descending (compute it as round(100.0 * (price - cost) / cost, 1) AS markup_pct and sort by that computed value; ties broken by name). Expected columns: name, cost, price, markup_pct — ten rows.",
+  1364→  1364→      dataset: "retail",
+  1365→  1365→      sampleTables: ["products"],
+  1366→  1366→      hint: "The filter can use the expression directly: price >= cost * 1.60. Multiply by 100.0 (not 100) before dividing to keep decimals.",
+  1367→  1367→      starter: "SELECT name, cost, price,\n       round(100.0 * (price - cost) / cost, 1) AS markup_pct\nFROM products\n",
+  1368→  1368→      solution: `SELECT name, cost, price,
+  1369→  1369→       round(100.0 * (price - cost) / cost, 1) AS markup_pct
+  1370→  1370→FROM products
+  1371→  1371→WHERE price >= cost * 1.60
+  1372→  1372→ORDER BY markup_pct DESC, name
+  1373→  1373→LIMIT 10;`,
+  1374→  1374→      ordered: true,
+  1375→  1375→      expected: { columns: ["name", "cost", "price", "markup_pct"], rows: [
+  1376→  1376→        ["RapidDry Towel Large", "11.00", "29.00", "163.6"],
+  1377→  1377→        ["Solstice Sun Hat", "9.50", "25.00", "163.2"],
+  1378→  1378→        ["Horizon Polarized Sunglasses", "34.00", "79.00", "132.4"],
+  1379→  1379→        ["PeakBrew Camp Coffee Kit", "28.00", "65.00", "132.1"],
+  1380→  1380→        ["AuroraHeadlamp 900lm", "36.00", "79.00", "119.4"],
+  1381→  1381→        ["Trailhead Merino Hiking Socks", "6.50", "14.00", "115.4"],
+  1382→  1382→        ["TrailRun Grip Gloves", "12.00", "25.00", "108.3"],
+  1383→  1383→        ["GraniteHeadlamp 400lm", "17.00", "34.00", "100.0"],
+  1384→  1384→        ["ThermalBase Layer Top", "23.00", "45.00", "95.7"],
+  1385→  1385→        ["CanyonStove Portable Burner", "31.00", "59.00", "90.3"],
+  1386→  1386→      ] },
+  1387→  1387→      explanation:
+  1388→  1388→        "The computed markup_pct column and the WHERE's threshold are the same logic written twice — once for display (rounded, labeled), once for filtering (exact, unrounded). The 100.0 multiplication is the integer-division guard: 100 * 1 / 3 is 33 in integer math but 33.33... with the decimal point. Ties in markup break by name so the order is fully determined.",
+  1389→  1389→      concepts: ["expressions", "percentage math", "integer division guard", "ORDER BY computed"],
+  1390→  1390→    },
+  1391→  1391→  ],
+  1392→  1392→
+  1393→  1393→  assessment: [
+  1394→  1394→    {
+  1395→  1395→      id: "c-as-1",
+  1396→  1396→      prompt: "Which SELECT list computes a per-row value rather than reading a stored column?",
+  1397→  1397→      options: [
+  1398→  1398→        { text: "SELECT name, price FROM products", correct: false, feedback: "Both are stored columns, read as-is." },
+  1399→  1399→        { text: "SELECT name, price * stock AS stock_value FROM products", correct: true, feedback: "Correct — an expression evaluated per row at query time." },
+  1400→  1400→        { text: "SELECT * FROM products", correct: false, feedback: "The star reads every stored column; it computes nothing." },
+  1401→  1401→      ],
+  1402→  1402→      explanation: "Expressions in the SELECT list are computed on the fly, per row, and can be aliased and sorted like stored columns.",
+  1403→  1403→    },
+  1404→  1404→    {
+  1405→  1405→      id: "c-as-2",
+  1406→  1406→      prompt: "Which filter keeps orders that are NOT cancelled and NOT pending?",
+  1407→  1407→      options: [
+  1408→  1408→        { text: "WHERE status <> 'cancelled' AND status <> 'pending'", correct: true, feedback: "Correct — both conditions must hold." },
+  1409→  1409→        { text: "WHERE status <> 'cancelled' OR status <> 'pending'", correct: false, feedback: "OR here is always true — a status is always different from at least one of them. A classic trap." },
+  1410→  1410→        { text: "WHERE NOT status = 'cancelled', 'pending'", correct: false, feedback: "Not valid SQL — lists compare with IN or NOT IN." },
+  1411→  1411→      ],
+  1412→  1412→      explanation: "AND joins the two exclusions. The OR version matches every row — the single most common logic bug in WHERE clauses.",
+  1413→  1413→    },
+  1414→  1414→    {
+  1415→  1415→      id: "c-as-3",
+  1416→  1416→      prompt: "ORDER BY price DESC, name — what does the second key do?",
+  1417→  1417→      options: [
+  1418→  1418→        { text: "Breaks ties: among equal prices, sorts by name", correct: true, feedback: "Correct — later keys order only the rows the earlier keys left tied." },
+  1419→  1419→        { text: "Sorts by name instead, ignoring price", correct: false, feedback: "The first key leads; the second only refines." },
+  1420→  1420→        { text: "Nothing — only one sort key is honored", correct: false, feedback: "PostgreSQL honors any number of keys, in order." },
+  1421→  1421→      ],
+  1422→  1422→      explanation: "Sort keys apply left to right: price first, name as tiebreaker — the recipe for deterministic ordering.",
+  1423→  1423→    },
+  1424→  1424→    {
+  1425→  1425→      id: "c-as-4",
+  1426→  1426→      prompt: "LIMIT 10 OFFSET 30 on a sorted list returns which rows?",
+  1427→  1427→      options: [
+  1428→  1428→        { text: "Rows 31 through 40", correct: true, feedback: "Correct — thirty skipped, ten kept: page four of ten-per-page." },
+  1429→  1429→        { text: "Rows 30 through 39", correct: false, feedback: "Off by one: OFFSET 30 discards rows 1-30, so the first kept row is the 31st." },
+  1430→  1430→        { text: "The first ten rows, then skips thirty", correct: false, feedback: "OFFSET applies before LIMIT, not after." },
+  1431→  1431→      ],
+  1432→  1432→      explanation: "The pipeline is filter, sort, skip (OFFSET), take (LIMIT) — page arithmetic: OFFSET = (page - 1) * size.",
+  1433→  1433→    },
+  1434→  1434→    {
+  1435→  1435→      id: "c-as-5",
+  1436→  1436→      prompt: "SELECT DISTINCT city, state FROM customers deduplicates...",
+  1437→  1437→      options: [
+  1438→  1438→        { text: "Each column independently", correct: false, feedback: "There is no per-column distinct — the whole row is the unit." },
+  1439→  1439→        { text: "Whole rows: unique city-and-state pairs", correct: true, feedback: "Correct — a row collapses only when every selected column matches." },
+  1440→  1440→        { text: "Only exact duplicate customers", correct: false, feedback: "It sees the SELECT list, nothing else — the customers' identities are not in it." },
+  1441→  1441→      ],
+  1442→  1442→      explanation: "DISTINCT compares complete result rows; with two columns, the pair is what must match to collapse.",
+  1443→  1443→    },
+  1444→  1444→    {
+  1445→  1445→      id: "c-as-6",
+  1446→  1446→      prompt: "Which statement about UNION vs UNION ALL is TRUE?",
+  1447→  1447→      options: [
+  1448→  1448→        { text: "UNION deduplicates; UNION ALL keeps every row and is faster", correct: true, feedback: "Correct — ALL skips the duplicate-check tax." },
+  1449→  1449→        { text: "UNION sorts the result; UNION ALL does not", correct: false, feedback: "Neither sorts — ORDER BY does that, once, at the end." },
+  1450→  1450→        { text: "UNION ALL allows mismatched column counts", correct: false, feedback: "The position-matching rule applies to every set operation." },
+  1451→  1451→      ],
+  1452→  1452→      explanation: "UNION returns the mathematical set; UNION ALL is the raw stack. Choose by whether repeats are meaningful.",
+  1453→  1453→    },
+  1454→  1454→    {
+  1455→  1455→      id: "c-as-7",
+  1456→  1456→      prompt: "'Products that were never ordered' is most directly...",
+  1457→  1457→      options: [
+  1458→  1458→        { text: "All products UNION ordered products", correct: false, feedback: "UNION merges — you get everything once." },
+  1459→  1459→        { text: "All products EXCEPT ordered products", correct: true, feedback: "Correct — subtraction leaves exactly the never-ordered." },
+  1460→  1460→        { text: "All products INTERSECT ordered products", correct: false, feedback: "That is the ordered ones — the opposite." },
+  1461→  1461→      ],
+  1462→  1462→      explanation: "EXCEPT is the anti-question operator: left minus right leaves the products with no order.",
+  1463→  1463→    },
+  1464→  1464→    {
+  1465→  1465→      id: "c-as-8",
+  1466→  1466→      prompt: "Why does 100 * 1 / 4 give 25 but 100 * (1/4) give 0 in PostgreSQL?",
+  1467→  1467→      options: [
+  1468→  1468→        { text: "Integer division: 1/4 is 0 before the multiplication runs", correct: true, feedback: "Correct — parentheses bound the integer division first, truncating to zero." },
+  1469→  1469→        { text: "PostgreSQL rounds down aggressively", correct: false, feedback: "It truncates integer division, yes — but the grouping is the whole story here." },
+  1470→  1470→        { text: "The second expression is invalid SQL", correct: false, feedback: "It is valid — and quietly zero, which is why the trap matters." },
+  1471→  1471→      ],
+  1472→  1472→      explanation: "Integer operands produce integer math: 1/4 is 0. Multiply by a decimal literal (100.0) to keep fractions alive.",
+  1473→  1473→    },
+  1474→  1474→  ],
+  1475→  1475→
+  1476→  1476→  project: {
+  1477→  1477→    title: "The One-Table Interrogation",
+  1478→  1478→    brief:
+  1479→  1479→      "Pick one sample database table — customers, products, students, employees, transactions or inventory — and interrogate it like an analyst who just joined the company. Your deliverable is a query file of ten questions about that one table, each written as a comment followed by the query that answers it, using ONLY this part's toolkit: column choice, expressions, aliases, WHERE (comparisons, AND/OR/NOT, IN, BETWEEN, LIKE), ORDER BY, LIMIT/OFFSET, DISTINCT and one set operation. The discipline is precision: every question must be answerable from one table alone, with outputs you have actually run and read.",
+  1480→  1480→    requirements: [
+  1481→  1481→      "Ten questions, each a business question in plain words (a comment) plus its query",
+  1482→  1482→      "At least three queries with expressions or concatenation in the SELECT list, aliased",
+  1483→  1483→      "At least four different WHERE operators used across the set (comparisons, IN, BETWEEN, LIKE, AND/OR/NOT)",
+  1484→  1484→      "At least two top-N queries with deterministic ORDER BY (tiebreakers included)",
+  1485→  1485→      "One paged query (LIMIT + OFFSET) with a stable sort",
+  1486→  1486→      "One DISTINCT question and one set operation (UNION, UNION ALL, INTERSECT or EXCEPT) — a same-table set operation is fine (e.g. two filters of one table UNIONed with origin labels)",
+  1487→  1487→      "Every query run in the Lab, with outputs you have read and believed",
+  1488→  1488→    ],
+  1489→  1489→    steps: [
+  1490→  1490→      "Choose your table and read it whole once in the Lab (SELECT * LIMIT 20) plus the schema explorer entry — know your columns before questioning.",
+  1491→  1491→      "Write the ten questions as comments first — no SQL yet. Make them questions a manager would actually ask.",
+  1492→  1492→      "For each question, say the shape out loud (columns? filter? sort? limit?) and then write the query.",
+  1493→  1493→      "Run each query, read each output like a skeptic, and adjust the question or the query until they agree.",
+  1494→  1494→      "Order your file from simplest to hardest — it becomes a tutorial for the next analyst.",
+  1495→  1495→      "Add a final comment: which questions wanted MORE than one table (joins, per-group counts), and name the Part of this course that will unlock each.",
+  1496→  1496→    ],
+  1497→  1497→    starter: `-- The One-Table Interrogation (Part C mini project)
+  1498→  1498→-- Table chosen: ???
+  1499→  1499→
+  1500→  1500→-- Q1: ???
+  1501→  1501→-- (query)
+  1502→  1502→
+  1503→  1503→-- Q2: ???
+  1504→  1504→-- (query)
+  1505→  1505→
+  1506→  1506→-- Q3 (expression + alias): ???
+  1507→  1507→-- (query)
+  1508→  1508→
+  1509→  1509→-- Q4 (IN or BETWEEN): ???
+  1510→  1510→-- (query)
+  1511→  1511→
+  1512→  1512→-- Q5 (LIKE): ???
+  1513→  1513→-- (query)
+  1514→  1514→
+  1515→  1515→-- Q6 (top-N, deterministic): ???
+  1516→  1516→-- (query)
+  1517→  1517→
+  1518→  1518→-- Q7 (paged, LIMIT + OFFSET): ???
+  1519→  1519→-- (query)
+  1520→  1520→
+  1521→  1521→-- Q8 (DISTINCT): ???
+  1522→  1522→-- (query)
+  1523→  1523→
+  1524→  1524→-- Q9 (set operation): ???
+  1525→  1525→-- (query)
+  1526→  1526→
+  1527→  1527→-- Q10 (hardest — combine freely): ???
+  1528→  1528→-- (query)
+  1529→  1529→
+  1530→  1530→-- QUESTIONS THAT NEED MORE THAN ONE TABLE:
+  1531→  1531→-- - ??? (needs Part E: ???)
+  1532→  1532→-- - ??? (needs Part F: ???)`,
+  1533→  1533→    concepts: ["SELECT", "WHERE", "ORDER BY", "LIMIT", "DISTINCT", "set operations", "translation"],
+  1534→  1534→    extension:
+  1535→  1535→      "Rewrite your hardest question three ways: once with BETWEEN, once with two comparisons AND-ed, once with NOT and a reversed condition. Confirm all three return identical rows in the Lab — then explain in a comment WHY they are equivalent. Equivalence-checking is how professionals trust their rewrites.",
+  1536→  1536→  },
+  1537→  1537→};
+  1538→  1538→

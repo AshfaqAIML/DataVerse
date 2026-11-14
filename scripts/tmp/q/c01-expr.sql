@@ -1,0 +1,1 @@
+SELECT name, price, stock, price * stock AS stock_value FROM products LIMIT 5;

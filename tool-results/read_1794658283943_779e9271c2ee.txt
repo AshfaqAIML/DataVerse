@@ -1,0 +1,1406 @@
+     1→/**
+     2→ * Part D — Changing Data & Data Integrity.
+     3→ *
+     4→ * UPDATE and DELETE, the constraint family, data types, the truth about
+     5→ * NULL, and identity columns. DDL lessons build on the scratch schema;
+     6→ * every verified result comes from the compute/verify pipeline.
+     7→ */
+     8→import type { Part } from "@/lib/sqlcourse/types";
+     9→
+    10→export const SQL_PART_D: Part = {
+    11→  letter: "D",
+    12→  title: "Changing Data & Data Integrity",
+    13→  tagline: "UPDATE, DELETE, constraints, data types and the truth about NULL.",
+    14→  description:
+    15→    "Data is not static and it is not trustworthy by default. This part teaches the write side of SQL — UPDATE and DELETE, with their safety rituals — and the schema features that make bad data impossible: NOT NULL, UNIQUE, CHECK, DEFAULT, primary and foreign keys. You will choose types like a professional, master NULL's three-valued logic, and let PostgreSQL number your rows with IDENTITY.",
+    16→  stub: false,
+    17→  lessons: [
+    18→    {
+    19→      slug: "d-01",
+    20→      title: "UPDATE — changing what is already stored",
+    21→      minutes: 13,
+    22→      summary: "SET columns on the rows a WHERE clause picks — and see what changed with RETURNING.",
+    23→      kind: "coding",
+    24→      objectives: [
+    25→        "Update one or several columns with SET",
+    26→        "Choose rows precisely with WHERE",
+    27→        "Prove the change with RETURNING",
+    28→        "Explain the danger of UPDATE without WHERE",
+    29→      ],
+    30→      why: "Prices change, statuses advance, customers move. UPDATE is how stored facts change, and its one verb — SET — hides the two most important habits in data work: choose rows precisely, and prove what you changed. Practicing on tables you build yourself makes the habits stick before you ever run an UPDATE on data anyone else cares about.",
+    31→      blocks: [
+    32→        {
+    33→          kind: "text",
+    34→          text: "This lesson builds a small product table on a blank schema and then changes it. First the setup — a price list for a corner bookshop:",
+    35→        },
+    36→        {
+    37→          kind: "sql",
+    38→          title: "The table we will change",
+    39→          code: "DROP TABLE IF EXISTS price_list CASCADE;\n\nCREATE TABLE price_list (\n  item_id   int PRIMARY KEY,\n  title     text NOT NULL,\n  price     numeric(10,2) NOT NULL,\n  status    text NOT NULL DEFAULT 'active'\n);\n\nINSERT INTO price_list (item_id, title, price) VALUES\n  (1, 'Field Guide to Browsers', 24.00),\n  (2, 'SQL for Cats', 15.50),\n  (3, 'Database Noir', 32.00);",
+    40→          result: { columns: [], rows: [], command: "INSERT" },
+    41→        },
+    42→        {
+    43→          kind: "sql",
+    44→          title: "One row, one column",
+    45→          code: "UPDATE price_list\nSET price = 26.00\nWHERE item_id = 1\nRETURNING item_id, title, price;",
+    46→          result: { columns: ["item_id", "title", "price"], rows: [
+    47→        ["1", "Field Guide to Browsers", "26.00"],
+    48→      ] },
+    49→          explain: [
+    50→            "WHERE picks the row(s); SET names the new value. Without WHERE, EVERY row would change — the most feared sentence in SQL.",
+    51→            "RETURNING is the receipt: the updated row, exactly as stored now.",
+    52→          ],
+    53→        },
+    54→        {
+    55→          kind: "sql",
+    56→          title: "Several columns and several rows at once",
+    57→          code: "UPDATE price_list\nSET price = price * 0.90,\n    status = 'sale'\nWHERE price > 20\nRETURNING item_id, title, price, status;",
+    58→          result: { columns: ["item_id", "title", "price", "status"], rows: [
+    59→        ["3", "Database Noir", "28.80", "sale"],
+    60→        ["1", "Field Guide to Browsers", "23.40", "sale"],
+    61→      ] },
+    62→          explain: [
+    63→            "SET accepts several columns, comma-separated.",
+    64→            "The new price reads the OLD price — `price * 0.90` is computed per row from the value before the update.",
+    65→            "Both rows above 20 dollars got the discount and the 'sale' tag; SQL for Cats (15.50) was untouched by the WHERE.",
+    66→          ],
+    67→        },
+    68→        {
+    69→          kind: "sql",
+    70→          title: "The state after the changes",
+    71→          code: "SELECT item_id, title, price, status\nFROM price_list\nORDER BY item_id;",
+    72→          result: { columns: ["item_id", "title", "price", "status"], rows: [
+    73→        ["1", "Field Guide to Browsers", "23.40", "sale"],
+    74→        ["2", "SQL for Cats", "15.50", "active"],
+    75→        ["3", "Database Noir", "28.80", "sale"],
+    76→      ] },
+    77→          explain: [
+    78→            "Reading the whole table back is the second half of the safety ritual: change, then look.",
+    79→          ],
+    80→        },
+    81→        {
+    82→          kind: "callout",
+    83→          tone: "warning",
+    84→          title: "The WHERE-less UPDATE",
+    85→          text: "UPDATE without WHERE updates every row of the table. The professional ritual: write the WHERE first, run a SELECT with the same WHERE to see the victims, then swap SELECT for UPDATE. In Part J, transactions give you an undo button too.",
+    86→        },
+    87→        {
+    88→          kind: "lab",
+    89→          title: "Change some prices yourself",
+    90→          task: "Blank schema in the Lab. Re-create the price_list (code below is the same setup), then: raise every 'sale' item back to active at its old price is impossible (old values are gone!) — instead give item 2 a new price of 16.00 with RETURNING, then list the whole table.",
+    91→          code: "DROP TABLE IF EXISTS price_list CASCADE;\n\nCREATE TABLE price_list (\n  item_id   int PRIMARY KEY,\n  title     text NOT NULL,\n  price     numeric(10,2) NOT NULL,\n  status    text NOT NULL DEFAULT 'active'\n);\n\nINSERT INTO price_list (item_id, title, price) VALUES\n  (1, 'Field Guide to Browsers', 24.00),\n  (2, 'SQL for Cats', 15.50),\n  (3, 'Database Noir', 32.00);\n\nUPDATE price_list SET price = 16.00 WHERE item_id = 2\nRETURNING item_id, title, price;\n\nSELECT * FROM price_list ORDER BY item_id;",
+    92→          hint: "The lesson's blocks are not there in your Lab run — the starter above rebuilds the same table so your UPDATE has something to change.",
+    93→        },
+    94→      ],
+    95→      terms: [
+    96→        { term: "UPDATE ... SET", definition: "Changes columns on the rows WHERE selects; SET names column = value pairs." },
+    97→        { term: "RETURNING", definition: "Echoes the rows an UPDATE (or INSERT/DELETE) actually changed." },
+    98→        { term: "Victim check", definition: "Running a SELECT with the same WHERE before an UPDATE, to see which rows will change." },
+    99→      ],
+   100→      mistakes: [
+   101→        {
+   102→          mistake: "UPDATE without WHERE",
+   103→          why: "Every row changes — instantly and silently. Whole tables have been repriced by one missing clause.",
+   104→          fix: "Write WHERE first; SELECT the victims; then UPDATE. Add RETURNING so the receipt proves the blast radius.",
+   105→        },
+   106→        {
+   107→          mistake: "Expecting to read the old value after the update",
+   108→          why: "UPDATE overwrites immediately — the previous value is gone unless you kept it somewhere (transactions in Part J are the real safety net).",
+   109→          fix: "RETURNING shows the new state; if you need old and new, store a history table or run inside a transaction you verify before COMMIT.",
+   110→        },
+   111→      ],
+   112→      takeaways: [
+   113→        "WHERE chooses the rows; SET names the new values.",
+   114→        "New values can be computed from old ones (price * 0.90), per row.",
+   115→        "RETURNING is the professional's receipt on every write.",
+   116→        "SELECT the victims before you UPDATE them — always.",
+   117→      ],
+   118→      quiz: [
+   119→        {
+   120→          id: "d-01-q1",
+   121→          prompt: "What does `UPDATE price_list SET status = 'sale'` (no WHERE) do?",
+   122→          options: [
+   123→            { text: "Fails: WHERE is required", correct: false, feedback: "It is legal — and that is exactly the danger." },
+   124→            { text: "Sets status on every row of the table", correct: true, feedback: "Correct — no WHERE means all rows are chosen." },
+   125→            { text: "Updates only the first row", correct: false, feedback: "There is no 'first row' without ORDER BY, and no such limit exists." },
+   126→          ],
+   127→          explanation: "A WHERE-less UPDATE rewrites the whole table — the reason the SELECT-the-victims ritual exists.",
+   128→        },
+   129→        {
+   130→          id: "d-01-q2",
+   131→          prompt: "Why attach RETURNING to an UPDATE?",
+   132→          options: [
+   133→            { text: "To see the rows exactly as changed, without a separate SELECT", correct: true, feedback: "Correct — the write's own receipt." },
+   134→            { text: "To undo the update", correct: false, feedback: "Undo is transactions' job (Part J); RETURNING only reports." },
+   135→            { text: "To make the update conditional", correct: false, feedback: "Conditions live in WHERE." },
+   136→          ],
+   137→          explanation: "RETURNING selects back the changed rows — proof and inspection in one statement.",
+   138→        },
+   139→      ],
+   140→    },
+   141→
+   142→    {
+   143→      slug: "d-02",
+   144→      title: "DELETE — removing rows, safely",
+   145→      minutes: 13,
+   146→      summary: "Remove the rows a WHERE picks, prove the removal with RETURNING, and know TRUNCATE's difference.",
+   147→      kind: "coding",
+   148→      objectives: [
+   149→        "Delete rows selected by WHERE",
+   150→        "Prove deletions with RETURNING",
+   151→        "Explain DELETE vs TRUNCATE",
+   152→        "Run the SELECT-first safety ritual on deletions",
+   153→      ],
+   154→      why: "Deleting data is the one SQL act you cannot over-undo. GDPR erasure requests, test-data cleanup, duplicate merges — deletions are routine professional work, and disasters almost always trace to a WHERE clause written too quickly. This lesson builds the habits on scratch data: select the victims, delete with a receipt, and read the table back.",
+   155→      blocks: [
+   156→        {
+   157→          kind: "text",
+   158→          text: "A signup sheet with some abandoned entries — the running example for this lesson:",
+   159→        },
+   160→        {
+   161→          kind: "sql",
+   162→          title: "Setup: signups with some junk",
+   163→          code: "DROP TABLE IF EXISTS signups CASCADE;\n\nCREATE TABLE signups (\n  signup_id int PRIMARY KEY,\n  email     text NOT NULL UNIQUE,\n  source    text NOT NULL,\n  verified  boolean NOT NULL DEFAULT false\n);\n\nINSERT INTO signups (signup_id, email, source, verified) VALUES\n  (1, 'ana@example.com', 'homepage', true),\n  (2, 'bo@example.com', 'homepage', true),\n  (3, 'test@test.test', 'qa', false),\n  (4, 'bot@spam.io', 'paid-ad', false),\n  (5, 'cleo@example.com', 'referral', true);",
+   164→          result: { columns: [], rows: [], command: "INSERT" },
+   165→        },
+   166→        {
+   167→          kind: "sql",
+   168→          title: "First, look at the victims",
+   169→          code: "SELECT signup_id, email, source\nFROM signups\nWHERE verified = false;",
+   170→          result: { columns: ["signup_id", "email", "source"], rows: [
+   171→        ["3", "test@test.test", "qa"],
+   172→        ["4", "bot@spam.io", "paid-ad"],
+   173→      ] },
+   174→          explain: [
+   175→            "The ritual's first half: this SELECT shows exactly what the DELETE will remove — two unverified rows, one QA artifact and one bot.",
+   176→          ],
+   177→        },
+   178→        {
+   179→          kind: "sql",
+   180→          title: "Then delete, with a receipt",
+   181→          code: "DELETE FROM signups\nWHERE verified = false\nRETURNING signup_id, email;",
+   182→          result: { columns: ["signup_id", "email"], rows: [
+   183→        ["3", "test@test.test"],
+   184→        ["4", "bot@spam.io"],
+   185→      ] },
+   186→          explain: [
+   187→            "Same WHERE as the SELECT — the two rows are gone, and RETURNING shows their final farewell.",
+   188→            "DELETE removes whole rows; there is no column list, because everything goes.",
+   189→          ],
+   190→        },
+   191→        {
+   192→          kind: "sql",
+   193→          title: "Read the table back",
+   194→          code: "SELECT signup_id, email, source, verified\nFROM signups\nORDER BY signup_id;",
+   195→          result: { columns: ["signup_id", "email", "source", "verified"], rows: [
+   196→        ["1", "ana@example.com", "homepage", "true"],
+   197→        ["2", "bo@example.com", "homepage", "true"],
+   198→        ["5", "cleo@example.com", "referral", "true"],
+   199→      ] },
+   200→          explain: [
+   201→            "Three verified humans remain. The ritual is complete: looked, deleted, receipt, re-read.",
+   202→          ],
+   203→        },
+   204→        {
+   205→          kind: "callout",
+   206→          tone: "warning",
+   207→          title: "DELETE without WHERE empties the table",
+   208→          text: "Like UPDATE, DELETE without a WHERE applies to every row. The table's structure survives — all rows are gone. TRUNCATE does the same job faster but cannot take a WHERE at all: it is all-or-nothing by design, and it resets identity counters.",
+   209→        },
+   210→        {
+   211→          kind: "table",
+   212→          title: "DELETE vs TRUNCATE",
+   213→          headers: ["", "DELETE", "TRUNCATE"],
+   214→          rows: [
+   215→            ["Scope", "Rows a WHERE selects", "Always the whole table"],
+   216→            ["WHERE allowed", "Yes", "No — syntax error"],
+   217→            ["RETURNING", "Yes — the receipt", "No"],
+   218→            ["Rollback (Part J)", "Row by row", "Statement-level"],
+   219→            ["Typical use", "Precise removals", "Wiping staging/test tables"],
+   220→          ],
+   221→        },
+   222→        {
+   223→          kind: "lab",
+   224→          title: "Delete with the ritual",
+   225→          task: "Blank schema: rebuild the signups table from the starter, then delete ONLY the QA artifact (source 'qa') with RETURNING, then re-read the table. Three statements, in that order — the whole ritual.",
+   226→          code: "DROP TABLE IF EXISTS signups CASCADE;\n\nCREATE TABLE signups (\n  signup_id int PRIMARY KEY,\n  email     text NOT NULL UNIQUE,\n  source    text NOT NULL,\n  verified  boolean NOT NULL DEFAULT false\n);\n\nINSERT INTO signups (signup_id, email, source, verified) VALUES\n  (1, 'ana@example.com', 'homepage', true),\n  (2, 'bo@example.com', 'homepage', true),\n  (3, 'test@test.test', 'qa', false),\n  (4, 'bot@spam.io', 'paid-ad', false),\n  (5, 'cleo@example.com', 'referral', true);\n\n-- 1. SELECT the victims\nSELECT signup_id, email FROM signups WHERE source = 'qa';\n\n-- 2. DELETE with RETURNING\nDELETE FROM signups WHERE source = 'qa' RETURNING signup_id, email;\n\n-- 3. Read back\nSELECT signup_id, email, source FROM signups ORDER BY signup_id;",
+   227→          hint: "Run the whole starter; the Lab executes each statement and shows the last result — scroll the history panel to see each.",
+   228→        },
+   229→      ],
+   230→      terms: [
+   231→        { term: "DELETE FROM", definition: "Removes whole rows selected by WHERE." },
+   232→        { term: "TRUNCATE", definition: "Removes every row of a table at once — faster, no WHERE, resets identity." },
+   233→        { term: "Safety ritual", definition: "SELECT victims, DELETE with RETURNING, re-read the table." },
+   234→      ],
+   235→      mistakes: [
+   236→        {
+   237→          mistake: "DELETE without WHERE, 'just to test'",
+   238→          why: "The table empties instantly — and on a shared database, that is someone's afternoon gone.",
+   239→          fix: "Always write the WHERE first. For practice tables, TRUNCATE is at least honest about being all-or-nothing.",
+   240→        },
+   241→        {
+   242→          mistake: "Deleting without checking children rows",
+   243→          why: "Foreign keys may refuse the delete (referenced rows exist) — or worse, you deleted parents a report needed.",
+   244→          fix: "Know the relationships (schema explorer shows the links) before removing anything referenced.",
+   245→        },
+   246→      ],
+   247→      takeaways: [
+   248→        "DELETE removes whole rows WHERE selects; RETURNING receipts them.",
+   249→        "SELECT the victims before deleting — the same ritual as UPDATE.",
+   250→        "TRUNCATE wipes whole tables fast: no WHERE, no RETURNING, identity reset.",
+   251→        "Deletion is the least forgiving verb: slow down, always.",
+   252→      ],
+   253→      quiz: [
+   254→        {
+   255→          id: "d-02-q1",
+   256→          prompt: "Which statement removes ONLY unverified signups?",
+   257→          options: [
+   258→            { text: "DELETE FROM signups WHERE verified = false;", correct: true, feedback: "Correct — WHERE selects the victims precisely." },
+   259→            { text: "TRUNCATE signups WHERE verified = false;", correct: false, feedback: "TRUNCATE takes no WHERE — that is a syntax error." },
+   260→            { text: "DELETE verified FROM signups;", correct: false, feedback: "DELETE removes rows, not columns; the condition belongs in WHERE." },
+   261→          ],
+   262→          explanation: "DELETE + WHERE is the precise tool; TRUNCATE is deliberately all-or-nothing.",
+   263→        },
+   264→        {
+   265→          id: "d-02-q2",
+   266→          prompt: "What is the practical difference between TRUNCATE and WHERE-less DELETE?",
+   267→          options: [
+   268→            { text: "None at all", correct: false, feedback: "Both empty the table, but speed, RETURNING and identity reset differ." },
+   269→            { text: "TRUNCATE is faster, cannot show the removed rows, and resets identity counters", correct: true, feedback: "Correct — a bulk operation by design." },
+   270→            { text: "TRUNCATE keeps the WHERE option open", correct: false, feedback: "The opposite: TRUNCATE refuses any condition." },
+   271→          ],
+   272→          explanation: "TRUNCATE is the sledgehammer: faster, dumber, identity-resetting. Precise removals belong to DELETE + WHERE.",
+   273→        },
+   274→      ],
+   275→    },
+   276→
+   277→    {
+   278→      slug: "d-03",
+   279→      title: "Constraints — the database that protects itself",
+   280→      minutes: 15,
+   281→      summary: "NOT NULL, UNIQUE, CHECK, DEFAULT, primary and foreign keys: rules the engine enforces on every write, forever.",
+   282→      kind: "coding",
+   283→      objectives: [
+   284→        "Declare NOT NULL, UNIQUE, CHECK and DEFAULT on columns",
+   285→        "Declare PRIMARY KEY and FOREIGN KEY in CREATE TABLE",
+   286→        "Read the errors rejected writes produce",
+   287→        "Explain ON DELETE CASCADE with a working demo",
+   288→      ],
+   289→      why: "Every constraint is a business rule turned into physics. 'Prices are never negative', 'emails identify a person', 'an order belongs to a real customer' — you can hope application code enforces these, or you can make the database refuse violations on every INSERT and UPDATE for the life of the system. This lesson makes each rule real: a working write, then a rejected write, with the exact error the engine returns.",
+   290→      blocks: [
+   291→        {
+   292→          kind: "text",
+   293→          text: "The scene: a concert ticket table with rules a promoter would insist on — tickets are identified, seats are unique per show, prices are never negative, and every booking belongs to a real guest. The setup (scratch schema, state accumulates through the lesson):",
+   294→        },
+   295→        {
+   296→          kind: "sql",
+   297→          title: "Rules written into the table",
+   298→          code: "DROP TABLE IF EXISTS ticket_notes CASCADE;\nDROP TABLE IF EXISTS tickets CASCADE;\nDROP TABLE IF EXISTS guests CASCADE;\n\nCREATE TABLE guests (\n  guest_id  int PRIMARY KEY,\n  name      text NOT NULL,\n  email     text NOT NULL UNIQUE\n);\n\nCREATE TABLE tickets (\n  ticket_id  int PRIMARY KEY,\n  guest_id   int NOT NULL REFERENCES guests(guest_id),\n  seat       text NOT NULL UNIQUE,\n  price      numeric(10,2) NOT NULL CHECK (price >= 0),\n  status     text NOT NULL DEFAULT 'open'\n);\n\nINSERT INTO guests (guest_id, name, email) VALUES\n  (1, 'Nina Novak', 'nina@example.com'),\n  (2, 'Omar Haddad', 'omar@example.com');\n\nINSERT INTO tickets (ticket_id, guest_id, seat, price) VALUES\n  (1, 1, 'A1', 85.00),\n  (2, 2, 'B7', 85.00);",
+   299→          result: { columns: [], rows: [], command: "INSERT" },
+   300→          explain: [
+   301→            "Six constraints in one definition: two primary keys, guest emails unique, seats unique, prices checked >= 0, status defaulted.",
+   302→            "The inserts obey every rule, so they succeed — and status filled itself with 'open'.",
+   303→          ],
+   304→        },
+   305→        {
+   306→          kind: "sql",
+   307→          title: "Now try to break each rule",
+   308→          code: "INSERT INTO tickets (ticket_id, guest_id, seat, price) VALUES (3, 1, 'A1', 70.00);",
+   309→          expectError: "duplicate key value violates unique constraint \"tickets_seat_key\"",
+   310→        },
+   311→        {
+   312→          kind: "sql",
+   313→          title: "A negative price, refused",
+   314→          code: "INSERT INTO tickets (ticket_id, guest_id, seat, price) VALUES (3, 1, 'C3', -10.00);",
+   315→          expectError: "new row for relation \"tickets\" violates check constraint \"tickets_price_check\"",
+   316→        },
+   317→        {
+   318→          kind: "sql",
+   319→          title: "A booking for a ghost guest, refused",
+   320→          code: "INSERT INTO tickets (ticket_id, guest_id, seat, price) VALUES (3, 99, 'C3', 70.00);",
+   321→          expectError: "insert or update on table \"tickets\" violates foreign key constraint \"tickets_guest_id_fkey\"",
+   322→        },
+   323→        {
+   324→          kind: "sql",
+   325→          title: "The table is unchanged — exactly as designed",
+   326→          code: "SELECT ticket_id, guest_id, seat, price, status\nFROM tickets\nORDER BY ticket_id;",
+   327→          result: { columns: ["ticket_id", "guest_id", "seat", "price", "status"], rows: [
+   328→        ["1", "1", "A1", "85.00", "open"],
+   329→        ["2", "2", "B7", "85.00", "open"],
+   330→      ] },
+   331→          explain: [
+   332→            "Three violations attempted, zero rows written: the seat duplicate, the negative price and the ghost guest all bounced at the door.",
+   333→            "Statements are atomic — a rejected INSERT leaves nothing behind.",
+   334→          ],
+   335→        },
+   336→        { kind: "heading", text: "Cascades: what happens to children" },
+   337→        {
+   338→          kind: "sql",
+   339→          title: "ON DELETE CASCADE, demonstrated",
+   340→          code: "CREATE TABLE ticket_notes (\n  note_id   int PRIMARY KEY,\n  ticket_id int NOT NULL REFERENCES tickets(ticket_id) ON DELETE CASCADE,\n  note      text NOT NULL\n);\n\nINSERT INTO ticket_notes (note_id, ticket_id, note) VALUES\n  (1, 1, 'wheelchair access requested'),\n  (2, 2, 'bought as a gift');\n\nDELETE FROM tickets WHERE ticket_id = 1\nRETURNING ticket_id, seat;\n\nSELECT note_id, ticket_id, note FROM ticket_notes ORDER BY note_id;",
+   341→          result: { columns: ["note_id", "ticket_id", "note"], rows: [
+   342→        ["2", "2", "bought as a gift"],
+   343→      ] },
+   344→          explain: [
+   345→            "Deleting ticket 1 cascades: its note went with it, because the foreign key declares ON DELETE CASCADE.",
+   346→            "Without CASCADE, the DELETE would have been refused — the note would dangle. Both are declared choices, never accidents.",
+   347→          ],
+   348→        },
+   349→        {
+   350→          kind: "callout",
+   351→          tone: "tip",
+   352→          title: "Where Part A's promises became syntax",
+   353→          text: "Primary keys (a-05) and foreign keys (a-06) were concepts then; here they are clauses — PRIMARY KEY and REFERENCES — with the engine enforcing uniqueness, presence and referential integrity on every write you will ever make.",
+   354→        },
+   355→        {
+   356→          kind: "lab",
+   357→          title: "Feel a constraint refuse you",
+   358→          task: "Blank schema: rebuild the two tables from the starter below, then attempt to insert a ticket with a DUPLICATE seat (A1) and watch the engine refuse it with the exact error this lesson showed. Then insert a legal ticket to confirm the table still works.",
+   359→          code: "DROP TABLE IF EXISTS tickets CASCADE;\nDROP TABLE IF EXISTS guests CASCADE;\n\nCREATE TABLE guests (\n  guest_id  int PRIMARY KEY,\n  name      text NOT NULL,\n  email     text NOT NULL UNIQUE\n);\nCREATE TABLE tickets (\n  ticket_id  int PRIMARY KEY,\n  guest_id   int NOT NULL REFERENCES guests(guest_id),\n  seat       text NOT NULL UNIQUE,\n  price      numeric(10,2) NOT NULL CHECK (price >= 0),\n  status     text NOT NULL DEFAULT 'open'\n);\nINSERT INTO guests (guest_id, name, email) VALUES (1, 'Nina Novak', 'nina@example.com');\nINSERT INTO tickets (ticket_id, guest_id, seat, price) VALUES (1, 1, 'A1', 85.00);\n\n-- YOUR MOVE (uncomment, run, read the refusal):\n-- INSERT INTO tickets (ticket_id, guest_id, seat, price) VALUES (2, 1, 'A1', 70.00);\n\n-- then add the LEGAL ticket (seat 'C3', 70.00):\nINSERT INTO tickets (ticket_id, guest_id, seat, price) VALUES (2, 1, 'C3', 70.00);",
+   360→          hint: "The Lab's error panel names the constraint — the engine telling you which rule you met.",
+   361→        },
+   362→      ],
+   363→      terms: [
+   364→        { term: "NOT NULL", definition: "Column rule: every row must carry a value." },
+   365→        { term: "UNIQUE", definition: "Column rule: no two rows share the value." },
+   366→        { term: "CHECK", definition: "Column rule: a boolean condition every written value must satisfy." },
+   367→        { term: "ON DELETE CASCADE", definition: "Foreign-key behavior: deleting the referenced row also deletes rows referencing it." },
+   368→      ],
+   369→      mistakes: [
+   370→        {
+   371→          mistake: "Enforcing business rules only in application code",
+   372→          why: "Every new script, import and 2am fix bypasses hope-only rules. The database is the one gate nothing slips past.",
+   373→          fix: "Rules that must never break become constraints; code handles the friendly errors they produce.",
+   374→        },
+   375→        {
+   376→          mistake: "Adding constraints after the data is dirty",
+   377→          why: "Existing violations block the ALTER from succeeding — cleanup first, constraint second.",
+   378→          fix: "Design constraints in (this lesson), or clean data before retrofitting them.",
+   379→        },
+   380→      ],
+   381→      takeaways: [
+   382→        "Constraints are business rules enforced by the engine on every write.",
+   383→        "NOT NULL, UNIQUE, CHECK, DEFAULT, PRIMARY KEY, REFERENCES — the family.",
+   384→        "Violations are rejected atomically, with named, readable errors.",
+   385→        "ON DELETE CASCADE / RESTRICT is a declared choice about children rows.",
+   386→      ],
+   387→      quiz: [
+   388→        {
+   389→          id: "d-03-q1",
+   390→          prompt: "INSERT a row with price -10 into a table declaring CHECK (price >= 0). What happens?",
+   391→          options: [
+   392→            { text: "The row is stored with a warning", correct: false, feedback: "There is no warning tier — the write is refused." },
+   393→            { text: "The INSERT fails with a check-constraint violation; nothing is stored", correct: true, feedback: "Correct — refused at the door, atomically." },
+   394→            { text: "The price is silently changed to 0", correct: false, feedback: "The engine refuses; it never invents values for you." },
+   395→          ],
+   396→          explanation: "CHECK conditions are enforced on every write; violations abort the statement whole.",
+   397→        },
+   398→        {
+   399→          id: "d-03-q2",
+   400→          prompt: "A foreign key declares ON DELETE CASCADE. Deleting the parent row will...",
+   401→          options: [
+   402→            { text: "Also delete the rows referencing it", correct: true, feedback: "Correct — the cascade sweeps the children along." },
+   403→            { text: "Be refused if any row references it", correct: false, feedback: "That is the default (RESTRICT-like) behavior — CASCADE is the declared alternative." },
+   404→            { text: "Set the referencing column to NULL", correct: false, feedback: "That is ON DELETE SET NULL — a third declared choice." },
+   405→          ],
+   406→          explanation: "CASCADE, RESTRICT and SET NULL are the designer's menu; the demo showed CASCADE sweeping ticket 1's note away.",
+   407→        },
+   408→      ],
+   409→    },
+   410→
+   411→    {
+   412→      slug: "d-04",
+   413→      title: "Choosing data types",
+   414→      minutes: 14,
+   415→      summary: "int, numeric, text, date, timestamp, boolean, uuid, jsonb — the right home for every kind of fact.",
+   416→      kind: "coding",
+   417→      objectives: [
+   418→        "Match each kind of fact to its natural type",
+   419→        "Explain why money uses numeric, never floating point",
+   420→        "Choose between date, timestamp and timestamptz",
+   421→        "Recognize when jsonb and uuid earn their place",
+   422→      ],
+   423→      why: "Types are the schema's first line of defense (lesson b-04 promised this deep dive). Choose wrong and the database happily stores nonsense: dates that never existed, money that drifts by fractions of a cent, timestamps that mean different things in different countries. Choose right and the engine rejects garbage for free, your comparisons mean what they say, and your aggregates come out exact. This lesson is the field guide.",
+   424→      blocks: [
+   425→        {
+   426→          kind: "table",
+   427→          title: "The type field guide",
+   428→          headers: ["Type", "Holds", "Use it for"],
+   429→          rows: [
+   430→            ["int / bigint", "Whole numbers (32/64-bit)", "Counts, quantities, ids"],
+   431→            ["numeric(p,s)", "Exact decimals", "MONEY — always"],
+   432→            ["text / varchar(n)", "Text of any/bounded length", "Names, emails, descriptions"],
+   433→            ["date / timestamp / timestamptz", "Day / moment / moment+zone", "Calendar days, events, global systems"],
+   434→            ["boolean", "true / false", "Flags: is_active, verified"],
+   435→            ["uuid", "Globally unique id", "Distributed systems, non-guessable ids"],
+   436→            ["jsonb", "Structured documents", "Flexible attributes you still want to query"],
+   437→          ],
+   438→        },
+   439→        { kind: "heading", text: "The money rule" },
+   440→        {
+   441→          kind: "text",
+   442→          text: "Floating-point types (real, double precision) trade exactness for speed: 0.1 cannot be stored exactly in binary, and penny-perfect arithmetic on approximations drifts. numeric is exact — every value is stored as decimal digits, so 0.10 + 0.20 is exactly 0.30. The rule professionals never break: **money is numeric, always**.",
+   443→        },
+   444→        {
+   445→          kind: "table",
+   446→          title: "What float drift looks like (illustrative)",
+   447→          headers: ["Arithmetic", "Exact (numeric)", "Approximate (float)"],
+   448→          rows: [
+   449→            ["0.10 + 0.20", "0.30", "0.30000000000000004"],
+   450→            ["1.10 * 3", "3.30", "3.3000000000000003"],
+   451→            ["sum of 10,000 x 0.19", "1900.00", "1899.9999999999998"],
+   452→          ],
+   453→          caption: "A tenth of a cent here, a tenth there — until reconciliation fails at scale.",
+   454→        },
+   455→        { kind: "heading", text: "Times and zones" },
+   456→        {
+   457→          kind: "text",
+   458→          text: "date is a calendar day (a birthday is a day, not a moment). timestamp is a moment without a zone — fine for single-timezone systems. timestamptz records the moment WITH its zone reference: the professional default for anything global, because '10:00' means different instants in Portland and Berlin. The course's datasets use date and plain timestamp to keep outputs stable; in production you reach for timestamptz.",
+   459→        },
+   460→        {
+   461→          kind: "sql",
+   462→          title: "Types in action: a small, honest table",
+   463→          code: "DROP TABLE IF EXISTS readings CASCADE;\n\nCREATE TABLE readings (\n  reading_id   int PRIMARY KEY,\n  taken_on     date NOT NULL,\n  taken_at     timestamp NOT NULL,\n  temp_c       numeric(5,2) NOT NULL CHECK (temp_c BETWEEN -80 AND 60),\n  is_valid     boolean NOT NULL DEFAULT true,\n  metadata     jsonb\n);\n\nINSERT INTO readings (reading_id, taken_on, taken_at, temp_c, metadata)\nVALUES (1, DATE '2026-11-14', TIMESTAMP '2026-11-14 09:30:00', 21.40,\n        '{\"sensor\": \"north-wall\", \"battery\": 88}');\n\nSELECT reading_id, taken_on, taken_at, temp_c, is_valid,\n       metadata ->> 'sensor' AS sensor\nFROM readings;",
+   464→          result: { columns: ["reading_id", "taken_on", "taken_at", "temp_c", "is_valid", "sensor"], rows: [
+   465→        ["1", "2026-11-14", "2026-11-14 09:30:00", "21.40", "true", "north-wall"],
+   466→      ] },
+   467→          explain: [
+   468→            "Each column's type matches its fact: a day, a moment, an exact decimal with a sanity CHECK, a flag, a document.",
+   469→            "metadata ->> 'sensor' pulls a value OUT of the jsonb as text — a preview of Part J's json lesson.",
+   470→          ],
+   471→        },
+   472→        {
+   473→          kind: "callout",
+   474→          tone: "warning",
+   475→          title: "Types reject nonsense for free",
+   476→          text: "Insert '2026-02-30' into a date column and PostgreSQL refuses. That is not an error to be annoyed by — it is a type doing the job you gave it. Every rejected impossible value is a bug that never reached production.",
+   477→        },
+   478→        {
+   479→          kind: "lab",
+   480→          title: "Watch a type refuse garbage",
+   481→          task: "The starter drops, rebuilds and loads one legal reading. Your move: uncomment the impossible date (February 30th) and run — the type refuses. Comment it back out, run the rest, and see the legal reading selected back.",
+   482→          code: "DROP TABLE IF EXISTS readings CASCADE;\n\nCREATE TABLE readings (\n  reading_id   int PRIMARY KEY,\n  taken_on     date NOT NULL,\n  taken_at     timestamp NOT NULL,\n  temp_c       numeric(5,2) NOT NULL CHECK (temp_c BETWEEN -80 AND 60),\n  is_valid     boolean NOT NULL DEFAULT true,\n  metadata     jsonb\n);\n\n-- YOUR MOVE (uncomment and run to see the refusal):\n-- INSERT INTO readings (reading_id, taken_on, taken_at, temp_c)\n-- VALUES (1, DATE '2026-02-30', TIMESTAMP '2026-02-28 09:30:00', 21.40);\n\nINSERT INTO readings (reading_id, taken_on, taken_at, temp_c)\nVALUES (1, DATE '2026-11-14', TIMESTAMP '2026-11-14 09:30:00', 21.40);\n\nSELECT reading_id, taken_on, temp_c FROM readings;",
+   483→          hint: "The error will say the date/time field value is out of range — the type's honest refusal.",
+   484→        },
+   485→      ],
+   486→      terms: [
+   487→        { term: "numeric(p,s)", definition: "Exact decimal with precision and scale — the only correct home for money." },
+   488→        { term: "timestamptz", definition: "A moment recorded with its time-zone reference — the production default." },
+   489→        { term: "jsonb", definition: "Binary JSON documents, queryable field by field inside a column." },
+   490→        { term: "uuid", definition: "A 128-bit globally unique identifier — ids that never collide across systems." },
+   491→      ],
+   492→      mistakes: [
+   493→        {
+   494→          mistake: "Storing money as float/double",
+   495→          why: "Binary cannot represent 0.1 exactly; sums drift by fractions of cents and reconciliation eventually fails.",
+   496→          fix: "numeric(10,2) (or a fitting precision) for every money column. No exceptions.",
+   497→        },
+   498→        {
+   499→          mistake: "Storing dates as text",
+   500→          why: "'2026-11-14' as text sorts luckily, but '11/14/2026' does not, comparisons misbehave, and impossible dates sail through.",
+   501→          fix: "Real date columns: comparisons, ranges and calendar arithmetic come free — and garbage is refused.",
+   502→        },
+   503→      ],
+   504→      takeaways: [
+   505→        "Every kind of fact has a natural type; choose it deliberately.",
+   506→        "Money is numeric — floats drift; decimals do not.",
+   507→        "date for days, timestamp for moments, timestamptz for global moments.",
+   508→        "Types reject impossible values for free: errors at the door beat bugs in production.",
+   509→      ],
+   510→      quiz: [
+   511→        {
+   512→          id: "d-04-q1",
+   513→          prompt: "Why is numeric the rule for money columns?",
+   514→          options: [
+   515→            { text: "It is faster than float", correct: false, feedback: "It is not — exactness is the reason, not speed." },
+   516→            { text: "It stores exact decimal digits, so cents never drift", correct: true, feedback: "Correct — 0.10 + 0.20 is exactly 0.30, forever." },
+   517→            { text: "It supports currency symbols", correct: false, feedback: "Formatting is presentation; numeric stores the number exactly." },
+   518→          ],
+   519→          explanation: "Floats approximate binary fractions and drift; numeric is exact — the property money requires.",
+   520→        },
+   521→        {
+   522→          id: "d-04-q2",
+   523→          prompt: "A customer's birth date belongs in which type?",
+   524→          options: [
+   525→            { text: "date — a birthday is a calendar day, not a moment", correct: true, feedback: "Correct — no time, no zone; just the day." },
+   526→            { text: "timestamptz — maximum information", correct: false, feedback: "A birth day has no meaningful time-of-day; the extra precision is noise." },
+   527→            { text: "text — flexible for future formats", correct: false, feedback: "Text dates mis-sort, mis-compare and accept impossibilities like February 30th." },
+   528→          ],
+   529→          explanation: "Match the type to the fact: a day is a date. Moments get timestamps; documents get jsonb.",
+   530→        },
+   531→      ],
+   532→    },
+   533→
+   534→    {
+   535→      slug: "d-05",
+   536→      title: "The truth about NULL",
+   537→      minutes: 14,
+   538→      summary: "NULL means unknown — not zero, not empty — and it plays by three-valued logic that surprises everyone once.",
+   539→      kind: "coding",
+   540→      dataset: "ecommerce",
+   541→      objectives: [
+   542→        "Test for NULL with IS NULL and IS NOT NULL",
+   543→        "Explain why = NULL never matches",
+   544→        "Replace missing values with COALESCE, compare with NULLIF",
+   545→        "Predict how aggregates treat NULL (count(*) vs count(col))",
+   546→      ],
+   547→      why: "NULL is the most misunderstood value in SQL — it is not zero, not an empty string, not false. It is 'unknown', and unknown propagates through comparisons in three-valued logic that catches every professional once (usually on a NOT IN that silently returns nothing). Mastering NULL means your missing data behaves predictably, your reports do not silently drop rows, and the hospital's open admissions and the shop's unrated products stop surprising you.",
+   548→      blocks: [
+   549→        {
+   550→          kind: "text",
+   551→          text: "The ShopSphere customers table carries NULLs on purpose: customers who never gave a phone number. NULL is the honest record of that fact — 'no value known' — and it is NOT the same as an empty string or zero:",
+   552→        },
+   553→        {
+   554→          kind: "sql",
+   555→          title: "Finding the missing",
+   556→          code: "SELECT customer_id, first_name, last_name, phone\nFROM customers\nWHERE phone IS NULL\nORDER BY customer_id;",
+   557→          result: { columns: ["customer_id", "first_name", "last_name", "phone"], rows: [
+   558→        ["3", "Priya", "Sharma", null],
+   559→        ["7", "Sofia", "Rossi", null],
+   560→        ["12", "Victor", "Nguyen", null],
+   561→        ["17", "Lucia", "Moreno", null],
+   562→      ] },
+   563→          explain: [
+   564→            "IS NULL is the only honest test for missing values — three customers have no phone on file.",
+   565→            "IS NOT NULL finds the rest. These two operators are your entire toolkit for detecting absence.",
+   566→          ],
+   567→        },
+   568→        { kind: "heading", text: "The trap: = NULL" },
+   569→        {
+   570→          kind: "sql",
+   571→          title: "A comparison that matches nobody",
+   572→          code: "SELECT count(*) AS matched\nFROM customers\nWHERE phone = NULL;",
+   573→          result: { columns: ["matched"], rows: [
+   574→        ["0"],
+   575→      ] },
+   576→          explain: [
+   577→            "Zero rows — forever. Comparing anything to unknown yields unknown, and WHERE keeps only TRUE.",
+   578→            "Even NULL = NULL is unknown — two unknowns are not thereby equal. This is three-valued logic: TRUE, FALSE, UNKNOWN.",
+   579→          ],
+   580→        },
+   581→        {
+   582→          kind: "visual",
+   583→          title: "Three-valued logic in one picture",
+   584→          ascii: `  comparison outcomes:   TRUE   -> row kept
+   585→                          FALSE  -> row dropped
+   586→                          UNKNOWN-> row dropped (silently!)
+   587→
+   588→  phone = NULL          -> UNKNOWN  (even when phone IS null!)
+   589→  phone IS NULL         -> TRUE/FALSE  (the honest test)
+   590→
+   591→  NULL AND FALSE        -> FALSE
+   592→  NULL AND TRUE         -> UNKNOWN
+   593→  NOT NULL              -> UNKNOWN`,
+   594→          caption: "Unknown poisons logic: any comparison touching NULL yields unknown, which WHERE treats as false.",
+   595→        },
+   596→        { kind: "heading", text: "Working with missing values" },
+   597→        {
+   598→          kind: "sql",
+   599→          title: "COALESCE — a polite stand-in",
+   600→          code: "SELECT first_name || ' ' || last_name AS customer,\n       COALESCE(phone, 'no phone on file') AS contact\nFROM customers\nWHERE city = 'Austin'\nORDER BY customer_id;",
+   601→          result: { columns: ["customer", "contact"], rows: [
+   602→        ["Priya Sharma", "no phone on file"],
+   603→        ["Ayesha Khan", "+1-512-555-0148"],
+   604→      ] },
+   605→          explain: [
+   606→            "COALESCE returns its first non-NULL argument: the phone when present, the stand-in text when missing.",
+   607→            "It never changes stored data — it dresses the output for humans.",
+   608→          ],
+   609→        },
+   610→        {
+   611→          kind: "sql",
+   612→          title: "NULLIF — a guarded comparison",
+   613→          code: "SELECT 10 / NULLIF(0, 0) AS guarded_division;",
+   614→          result: { columns: ["guarded_division"], rows: [
+   615→        [null],
+   616→      ] },
+   617→          explain: [
+   618→            "NULLIF(a, b) returns NULL when a equals b — here, dividing by zero becomes dividing by NULL,",
+   619→            "which yields NULL instead of an error. A tiny guard used in real reporting code everywhere.",
+   620→          ],
+   621→        },
+   622→        {
+   623→          kind: "sql",
+   624→          title: "Aggregates quietly skip NULLs",
+   625→          code: "SELECT count(*) AS all_rows,\n       count(phone) AS with_phone,\n       count(DISTINCT city) AS distinct_cities\nFROM customers;",
+   626→          result: { columns: ["all_rows", "with_phone", "distinct_cities"], rows: [
+   627→        ["20", "16", "11"],
+   628→      ] },
+   629→          explain: [
+   630→            "count(*) counts rows; count(phone) counts the non-NULL phones — twenty and seventeen here.",
+   631→            "Every aggregate except count(*) ignores NULLs. State that out loud whenever you average or count columns.",
+   632→          ],
+   633→        },
+   634→        {
+   635→          kind: "lab",
+   636→          title: "The NOT IN trap, observed",
+   637→          task: "Run the query: customers whose city is NOT IN a list containing NULL (SELECT DISTINCT NULL). Then fix it by removing the NULL from the subquery shape and re-run. Watch the first return zero rows — unknown poisoning an entire NOT IN list.",
+   638→          code: "SELECT customer_id, first_name\nFROM customers\nWHERE city NOT IN (SELECT 'Boston' UNION ALL SELECT NULL)\nORDER BY customer_id\nLIMIT 5;",
+   639→          dataset: "ecommerce",
+   640→          hint: "The fix: NOT IN (SELECT 'Boston') alone. The lesson: if a NOT IN list can contain NULL, use NOT EXISTS instead (Part G).",
+   641→        },
+   642→      ],
+   643→      terms: [
+   644→        { term: "NULL", definition: "The absence of a value — unknown, distinct from zero, empty string and false." },
+   645→        { term: "Three-valued logic", definition: "Comparisons yield TRUE, FALSE or UNKNOWN; WHERE keeps only TRUE." },
+   646→        { term: "COALESCE", definition: "Returns its first non-NULL argument — a display-time stand-in for missing values." },
+   647→        { term: "NULLIF", definition: "Returns NULL when its two arguments are equal — a guard for division-by-zero and more." },
+   648→      ],
+   649→      mistakes: [
+   650→        {
+   651→          mistake: "WHERE phone = NULL",
+   652→          why: "The comparison is UNKNOWN for every row — the query returns nothing, with no error to explain why.",
+   653→          fix: "IS NULL / IS NOT NULL are the only missing-value tests.",
+   654→        },
+   655→        {
+   656→          mistake: "NOT IN against a list that might contain NULL",
+   657→          why: "One NULL in the list makes every NOT IN comparison UNKNOWN — the whole result silently empties.",
+   658→          fix: "Guarantee no NULLs, or use NOT EXISTS (the Part G pattern professionals prefer).",
+   659→        },
+   660→        {
+   661→          mistake: "Treating count(col) as 'number of rows'",
+   662→          why: "It counts non-NULL values of col — a different number whenever col carries NULLs.",
+   663→          fix: "count(*) for rows, count(col) deliberately, and say which you mean in code review.",
+   664→        },
+   665→      ],
+   666→      takeaways: [
+   667→        "NULL means unknown — not zero, not '', not false.",
+   668→        "= NULL never matches; IS NULL is the honest test.",
+   669→        "Unknown poisons logic: AND/OR/NOT with NULL yield unknown, which WHERE drops.",
+   670→        "COALESCE dresses missing values for display; aggregates skip NULLs (except count(*)).",
+   671→      ],
+   672→      quiz: [
+   673→        {
+   674→          id: "d-05-q1",
+   675→          prompt: "How many rows match WHERE phone = NULL on a table with 3 NULL phones?",
+   676→          options: [
+   677→            { text: "3 — the NULL phones match", correct: false, feedback: "NULL = NULL is UNKNOWN, not TRUE — the match never happens." },
+   678→            { text: "0 — the comparison is UNKNOWN for every row", correct: true, feedback: "Correct — and silently so, which is the trap." },
+   679→            { text: "An error is raised", correct: false, feedback: "It is legal SQL — it just quietly returns nothing." },
+   680→          ],
+   681→          explanation: "Comparisons with NULL yield UNKNOWN, and WHERE keeps only TRUE. IS NULL exists precisely for this.",
+   682→        },
+   683→        {
+   684→          id: "d-05-q2",
+   685→          prompt: "count(*) returns 20 and count(phone) returns 17 on the customers table. Why?",
+   686→          options: [
+   687→            { text: "Three rows are duplicates", correct: false, feedback: "count(*) counts rows regardless of duplication." },
+   688→            { text: "Three phones are NULL, and count(phone) skips NULLs", correct: true, feedback: "Correct — aggregates ignore NULL values; count(*) counts rows." },
+   689→            { text: "A bug in PostgreSQL", correct: false, feedback: "It is the documented, deliberate behavior of every SQL engine." },
+   690→          ],
+   691→          explanation: "count(col) counts non-NULL values; count(*) counts rows. The 3-row gap is your NULL census.",
+   692→        },
+   693→      ],
+   694→    },
+   695→
+   696→    {
+   697→      slug: "d-06",
+   698→      title: "IDENTITY — letting PostgreSQL number your rows",
+   699→      minutes: 11,
+   700→      summary: "GENERATED ALWAYS AS IDENTITY hands out ids so two writers never collide — the modern auto-numbering.",
+   701→      kind: "coding",
+   702→      objectives: [
+   703→        "Declare an identity column",
+   704→        "Insert without supplying the id",
+   705→        "Explain why hand-numbering ids fails",
+   706→        "Recognize the older SERIAL pattern",
+   707→      ],
+   708→      why: "Primary keys need values, and humans are terrible at supplying them: two clerks number the next customer 101 simultaneously, and the second write bounces. Identity columns move the job into the engine — each insert receives the next number, atomically, no matter how many writers are running. Every serious table you will ever build uses this, and recognizing the older SERIAL in existing schemas is a professional survival skill.",
+   709→      blocks: [
+   710→        {
+   711→          kind: "text",
+   712→          text: "The declaration is one phrase; the effect is that the id column fills itself. Watch the INSERT statements below deliberately omit the id — and the rows arrive numbered anyway:",
+   713→        },
+   714→        {
+   715→          kind: "sql",
+   716→          title: "The self-numbering table",
+   717→          code: "DROP TABLE IF EXISTS visits CASCADE;\n\nCREATE TABLE visits (\n  visit_id   int GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  visitor    text NOT NULL,\n  came_on   date NOT NULL\n);\n\nINSERT INTO visits (visitor, came_on) VALUES\n  ('Ana Petrov', DATE '2026-11-10'),\n  ('Bo Okafor', DATE '2026-11-11'),\n  ('Cleo Fontaine', DATE '2026-11-13');\n\nSELECT visit_id, visitor, came_on FROM visits ORDER BY visit_id;",
+   718→          result: { columns: ["visit_id", "visitor", "came_on"], rows: [
+   719→        ["1", "Ana Petrov", "2026-11-10"],
+   720→        ["2", "Bo Okafor", "2026-11-11"],
+   721→        ["3", "Cleo Fontaine", "2026-11-13"],
+   722→      ] },
+   723→          explain: [
+   724→            "The INSERT lists only visitor and came_on; visit_id took 1, 2, 3 from the identity generator.",
+   725→            "GENERATED ALWAYS means exactly that — supplying an id yourself is refused (try it in the Lab!).",
+   726→          ],
+   727→        },
+   728→        {
+   729→          kind: "sql",
+   730→          title: "RETURNING receives the generated id",
+   731→          code: "INSERT INTO visits (visitor, came_on)\nVALUES ('Dana Whitmore', DATE '2026-11-14')\nRETURNING visit_id, visitor;",
+   732→          result: { columns: ["visit_id", "visitor"], rows: [
+   733→        ["4", "Dana Whitmore"],
+   734→      ] },
+   735→          explain: [
+   736→            "The application never guesses the id — RETURNING hands it back after the engine assigns it.",
+   737→            "This pairing (identity + RETURNING) is how every web application saves a row and learns its own id.",
+   738→          ],
+   739→        },
+   740→        {
+   741→          kind: "callout",
+   742→          tone: "info",
+   743→          title: "The ancestor: SERIAL",
+   744→          text: "Older schemas (you will read plenty) declare `visit_id serial PRIMARY KEY`. It achieves the same self-numbering through a default wired to a sequence. Read it confidently, write GENERATED ALWAYS AS IDENTITY in new tables — it is the SQL-standard, less footgun-y form.",
+   745→        },
+   746→        {
+   747→          kind: "callout",
+   748→          tone: "warning",
+   749→          title: "Gaps are normal",
+   750→          text: "Identity numbers have gaps — a rolled-back transaction consumes its number, deletes leave holes. Identities exist to be unique, not gapless or ordered: never read meaning into their values (Part A's a-08 order ids made the same point).",
+   751→        },
+   752→        {
+   753→          kind: "lab",
+   754→          title: "Two clerks, no collision",
+   755→          task: "Blank schema: create the visits table, insert two visitors WITHOUT ids (one statement), then a third with RETURNING to catch its id. Then attempt an insert that supplies its own visit_id — read the refusal, then check the table shows exactly your three legal rows.",
+   756→          code: "DROP TABLE IF EXISTS visits CASCADE;\n\nCREATE TABLE visits (\n  visit_id   int GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  visitor    text NOT NULL,\n  came_on   date NOT NULL\n);\n\nINSERT INTO visits (visitor, came_on) VALUES\n  ('Ana Petrov', DATE '2026-11-10'),\n  ('Bo Okafor', DATE '2026-11-11');\n\nINSERT INTO visits (visitor, came_on)\nVALUES ('Cleo Fontaine', DATE '2026-11-13')\nRETURNING visit_id, visitor;\n\n-- YOUR MOVE (uncomment and run to see the refusal):\n-- INSERT INTO visits (visit_id, visitor, came_on) VALUES (99, 'Imposter', DATE '2026-11-14');\n\nSELECT visit_id, visitor FROM visits ORDER BY visit_id;",
+   757→          hint: "GENERATED ALWAYS refuses manual ids — the error is the feature.",
+   758→        },
+   759→      ],
+   760→      terms: [
+   761→        { term: "IDENTITY", definition: "A column the engine numbers automatically on insert — GENERATED ALWAYS AS IDENTITY." },
+   762→        { term: "Sequence", definition: "The server-side counter behind identity and serial columns." },
+   763→        { term: "SERIAL", definition: "The older auto-numbering idiom, built on a default from a sequence." },
+   764→      ],
+   765→      mistakes: [
+   766→        {
+   767→          mistake: "Hand-assigning ids in application code",
+   768→          why: "Concurrent writers pick the same 'next' number and collide; gaps and retries make it worse.",
+   769→          fix: "Identity columns assign atomically in the engine; applications receive ids via RETURNING.",
+   770→        },
+   771→        {
+   772→          mistake: "Assuming ids are gapless or chronological",
+   773→          why: "Rollbacks and deletes leave gaps; ids only promise uniqueness.",
+   774→          fix: "Order by a real timestamp or date column when time matters; ids are names, not clocks.",
+   775→        },
+   776→      ],
+   777→      takeaways: [
+   778→        "GENERATED ALWAYS AS IDENTITY numbers rows atomically — no writer collisions.",
+   779→        "Insert without the id; get it back with RETURNING.",
+   780→        "SERIAL is the legacy form — read it, do not write it.",
+   781→        "Ids promise uniqueness only — never gaps, never order.",
+   782→      ],
+   783→      quiz: [
+   784→        {
+   785→          id: "d-06-q1",
+   786→          prompt: "An INSERT omits the identity column. What happens?",
+   787→          options: [
+   788→            { text: "The insert fails: the column is NOT NULL", correct: false, feedback: "The generator supplies the value — the NOT NULL is satisfied automatically." },
+   789→            { text: "The engine assigns the next number and stores the row", correct: true, feedback: "Correct — that is the entire job of identity." },
+   790→            { text: "The column becomes NULL", correct: false, feedback: "A NULL identity would violate its primary key — the generator prevents that." },
+   791→          ],
+   792→          explanation: "Identity fills the column from its sequence; your INSERT simply does not mention it.",
+   793→        },
+   794→        {
+   795→          id: "d-06-q2",
+   796→          prompt: "visit_id values run 1, 2, 4. What is the honest conclusion?",
+   797→          options: [
+   798→            { text: "A row was deleted or a number was consumed without committing", correct: true, feedback: "Correct — gaps are normal and carry no scandal." },
+   799→            { text: "The sequence is broken", correct: false, feedback: "Sequences skip numbers by design under concurrency and rollbacks." },
+   800→            { text: "Row 3 was corrupted", correct: false, feedback: "Gaps say nothing about corruption — uniqueness is the only promise." },
+   801→          ],
+   802→          explanation: "Identity gaps come from deletes, rollbacks and concurrent grabs. Uniqueness is the contract; contiguity never was.",
+   803→        },
+   804→      ],
+   805→    },
+   806→
+   807→    {
+   808→      slug: "d-07",
+   809→      title: "Practice: rescue the messy table",
+   810→      minutes: 15,
+   811→      summary: "A table full of realistic problems — duplicates, wrong formats, missing values — diagnosed and repaired with this part's toolkit.",
+   812→      kind: "coding",
+   813→      objectives: [
+   814→        "Diagnose data problems with SELECT before repairing with UPDATE",
+   815→        "Add constraints to lock a cleaned table",
+   816→        "Delete safely with receipts",
+   817→        "Work the diagnose-fix-verify loop",
+   818→      ],
+   819→      why: "Real jobs hand you messy data: a customer table pasted from three spreadsheets, with duplicate emails in different cases, phones in five formats, and prices that are sometimes text. This lesson is that day, on a small scale. You will diagnose each problem with a SELECT, repair it with UPDATE or DELETE, then bolt constraints on so the mess cannot return — the full write-side toolkit in one honest workflow.",
+   820→      blocks: [
+   821→        {
+   822→          kind: "text",
+   823→          text: "Meet the imported customer list — three sources merged badly. Every lab below works on this same table (the Lab re-seeds a blank schema per lesson, so run the setup first each time, or work in one continuous session):",
+   824→        },
+   825→        {
+   826→          kind: "lab",
+   827→          title: "The patient: build and inspect the mess",
+   828→          task: "Create the messy table and look at it whole. Read every row like a skeptic: what is wrong here? Make a written list before the next lab — diagnosing IS the skill.",
+   829→          code: "CREATE TABLE imported_customers (\n  customer_id int PRIMARY KEY,\n  name        text,\n  email       text,\n  price_tier  text,\n  active      text\n);\n\nINSERT INTO imported_customers (customer_id, name, email, price_tier, active) VALUES\n  (1, 'ana silva', 'ANA@Example.COM', 'gold', 'yes'),\n  (2, 'Ana Silva', 'ana@example.com', 'GOLD', '1'),\n  (3, 'bo trent', 'BO@Example.com', 'silver', 'no'),\n  (4, 'cleo ray', NULL, 'bronze', 'yes'),\n  (5, 'dana watt', 'dana@ ', 'gold', 'TRUE'),\n  (6, 'eli ford', 'eli@example.com', 'platinum', 'maybe');\n\nSELECT customer_id, name, email, price_tier, active\nFROM imported_customers\nORDER BY customer_id;",
+   830→          hint: "My list: same person twice with different case; an email that is just whitespace; a NULL email; tiers in mixed case plus an invalid 'platinum'; active as a three-way text mess.",
+   831→        },
+   832→        {
+   833→          kind: "lab",
+   834→          title: "Diagnosis 1 — the duplicate, found by evidence",
+   835→          task: "Before deleting anything, FIND the duplicate: same email in different cases. Fold the case away with lower(email) and count per folded email, keeping only counts above one. (The per-email count needs GROUP BY — Part E. For now, the starter's self-join shape does the same job: two rows whose folded emails match but whose ids differ.)",
+   836→          code: "SELECT a.customer_id AS id_a, b.customer_id AS id_b,\n       lower(a.email) AS shared_email\nFROM imported_customers a\nJOIN imported_customers b\n  ON lower(a.email) = lower(b.email)\n AND a.customer_id < b.customer_id;",
+   837→          hint: "The join compares the table to itself (aliases a and b) — the self-join from Part F's preview. id pair (1,2) is your duplicate.",
+   838→        },
+   839→        {
+   840→          kind: "lab",
+   841→          title: "Repair 1 — delete the duplicate, keep the better row",
+   842→          task: "Row 2 is the later duplicate import — delete exactly customer_id 2 with RETURNING, then re-read the table to confirm one Ana remains.",
+   843→          code: "DELETE FROM imported_customers\nWHERE customer_id = 2\nRETURNING customer_id, name;\n\nSELECT customer_id, name, email FROM imported_customers ORDER BY customer_id;",
+   844→          hint: "One WHERE equality on the primary key — the safest delete there is.",
+   845→        },
+   846→        {
+   847→          kind: "lab",
+   848→          title: "Repair 2 — normalize the text fields",
+   849→          task: "Two UPDATEs: (1) name and email in tidy case — initcap(name), lower(email); (2) the price_tier mess — map 'platinum' (an invalid tier from a bad import) to 'bronze', and lowercase everything, using a CASE inside the SET. Then re-read the table.",
+   850→          code: "UPDATE imported_customers\nSET name  = initcap(name),\n    email = lower(email);\n\nUPDATE imported_customers\nSET price_tier = CASE lower(price_tier)\n                    WHEN 'platinum' THEN 'bronze'\n                    ELSE lower(price_tier)\n                 END;\n\nSELECT customer_id, name, email, price_tier, active\nFROM imported_customers\nORDER BY customer_id;",
+   851→          hint: "UPDATE without WHERE is safe HERE because every row needs the fix — you chose that deliberately, after looking. CASE appears again in Part G; here it is a tidy value-mapping machine.",
+   852→        },
+   853→        {
+   854→          kind: "lab",
+   855→          title: "Repair 3 — the active flag, and the final guard rails",
+   856→          task: "Map the active mess ('yes'/'1'/'TRUE'/'no'/'maybe') to real text values: 'yes' and '1' and 'TRUE' become 'active', everything else 'inactive'. Then add the constraints that make the mess impossible to re-import: a CHECK on price_tier membership, and NOT NULL on name. Finish by reading the whole, rescued table.",
+   857→          code: "UPDATE imported_customers\nSET active = CASE WHEN active IN ('yes', '1', 'TRUE') THEN 'active'\n                 ELSE 'inactive' END;\n\nALTER TABLE imported_customers\n  ADD CONSTRAINT tier_check CHECK (price_tier IN ('bronze', 'silver', 'gold'));\n\nALTER TABLE imported_customers\n  ALTER COLUMN name SET NOT NULL;\n\nSELECT customer_id, name, email, price_tier, active\nFROM imported_customers\nORDER BY customer_id;",
+   858→          hint: "ALTER TABLE ... ADD CONSTRAINT retrofits rules to a table that already exists — the same constraints from d-03, added later. From now on, a 'platinum' import bounces at the door.",
+   859→        },
+   860→        {
+   861→          kind: "callout",
+   862→          tone: "analogy",
+   863→          title: "Data janitor, data doctor",
+   864→          text: "Cleaning data is 80% diagnosis. The SELECT-first habit is the stethoscope: look, list the problems, then prescribe one UPDATE or DELETE per ailment — and vaccinate the table with constraints when you are done.",
+   865→        },
+   866→      ],
+   867→      terms: [
+   868→        { term: "Data cleaning", definition: "Diagnosing and repairing broken data: duplicates, case chaos, invalid categories, missing values." },
+   869→        { term: "Normalization (of text)", definition: "Folding values into one canonical form — lower(email), initcap(name)." },
+   870→        { term: "Retrofit constraint", definition: "A rule added to an existing table with ALTER TABLE ... ADD CONSTRAINT." },
+   871→      ],
+   872→      mistakes: [
+   873→        {
+   874→          mistake: "Repairing before diagnosing",
+   875→          why: "UPDATEs written from impressions hit the wrong rows and miss the real ones.",
+   876→          fix: "Every repair begins as a SELECT that shows the exact problem rows.",
+   877→        },
+   878→        {
+   879→          mistake: "Cleaning once and walking away",
+   880→          why: "The next import re-delivers the same mess.",
+   881→          fix: "End every cleanup with constraints — the vaccination that keeps the table healthy.",
+   882→        },
+   883→      ],
+   884→      takeaways: [
+   885→        "Diagnose with SELECT, repair with UPDATE/DELETE, verify by re-reading.",
+   886→        "lower()/initcap() fold text chaos into canonical forms.",
+   887→        "CASE inside SET maps messy values to clean ones.",
+   888→        "ALTER TABLE retrofits constraints — the cleanup's last, lasting step.",
+   889→      ],
+   890→      quiz: [
+   891→        {
+   892→          id: "d-07-q1",
+   893→          prompt: "Why did the duplicate hunt fold emails with lower() before comparing?",
+   894→          options: [
+   895→            { text: "lower() is faster than comparing raw text", correct: false, feedback: "Speed is irrelevant here — case is the enemy." },
+   896→            { text: "'ANA@Example.COM' and 'ana@example.com' are the same person despite case", correct: true, feedback: "Correct — case-insensitive identity is the point of the fold." },
+   897→            { text: "Because emails must always be lowercase by law", correct: false, feedback: "Convention, not law — the fold is for matching, storage came after." },
+   898→          ],
+   899→          explanation: "Folding with lower() makes case-variant duplicates comparable — then you keep one and delete the other, with a receipt.",
+   900→        },
+   901→        {
+   902→          id: "d-07-q2",
+   903→          prompt: "What does ALTER TABLE ... ADD CONSTRAINT CHECK (price_tier IN ('bronze','silver','gold')) accomplish after the cleanup?",
+   904→          options: [
+   905→            { text: "It cleans the existing rows again", correct: false, feedback: "It enforces the future — existing rows were already repaired." },
+   906→            { text: "Future writes with any other tier are rejected", correct: true, feedback: "Correct — the mess cannot be re-imported." },
+   907→            { text: "It renames the price_tier column", correct: false, feedback: "Renaming is RENAME — this adds a rule." },
+   908→          ],
+   909→          explanation: "Constraints police every future INSERT and UPDATE — the cleanup's vaccine.",
+   910→        },
+   911→      ],
+   912→    },
+   913→  ],
+   914→
+   915→  exercises: [
+   916→    {
+   917→      id: "d-b1",
+   918→      tier: "beginner",
+   919→      mode: "sql",
+   920→      title: "Update one product's stock",
+   921→      prompt: "ShopSphere restocks: product 1 (the AeroBook 14) receives 6 more units — its stock rises from 14 to 20. Write an UPDATE on the products table that adds 6 to the stock of product 1 (compute it as stock + 6, not a hard-coded 20), and make your final statement a SELECT of product_id, name and stock for product 1 so the grader sees the result. Expected columns: product_id, name, stock — one row, stock 20.",
+   922→      dataset: "ecommerce",
+   923→      sampleTables: ["products"],
+   924→      hint: "UPDATE products SET stock = stock + 6 WHERE product_id = 1; then the SELECT. The grader re-seeds fresh data, so the starting stock is always 14.",
+   925→      starter: "-- update, then prove with a SELECT\n",
+   926→      solution: `UPDATE products
+   927→SET stock = stock + 6
+   928→WHERE product_id = 1;
+   929→
+   930→SELECT product_id, name, stock
+   931→FROM products
+   932→WHERE product_id = 1;`,
+   933→      ordered: false,
+   934→      expected: { columns: ["product_id", "name", "stock"], rows: [
+   935→        ["1", "AeroBook 14 Laptop", "20"],
+   936→      ] },
+   937→      explanation:
+   938→        "The arithmetic form (stock + 6) matters: it works no matter what the starting stock is, while a hard-coded 20 breaks the day the shelf starts at 15. UPDATE with a primary-key WHERE touches exactly one row; the SELECT proves the change landed.",
+   939→      concepts: ["UPDATE", "arithmetic in SET", "safety ritual"],
+   940→    },
+   941→    {
+   942→      id: "d-b2",
+   943→      tier: "beginner",
+   944→      mode: "sql",
+   945→      title: "Delete the QA artifact",
+   946→      prompt: "This exercise runs on a blank schema. Create a table named bookings2 (booking_id int primary key, guest text not null, source text not null) and insert three rows: (1, 'Ana', 'homepage'), (2, 'Bo', 'referral'), (3, 'QA Test', 'qa'). The QA row is an artifact. Delete exactly the row with source 'qa' using RETURNING booking_id, guest as your final statement. Expected columns: booking_id, guest — one row: 3, QA Test.",
+   947→      dataset: "ecommerce",
+   948→      sampleTables: ["customers"],
+   949→      hint: "CREATE + INSERT (setup), then DELETE ... WHERE source = 'qa' RETURNING ...",
+   950→      starter: "-- build the table, insert three rows, then delete the qa row with RETURNING\n",
+   951→      solution: `CREATE TABLE bookings2 (
+   952→  booking_id int PRIMARY KEY,
+   953→  guest      text NOT NULL,
+   954→  source     text NOT NULL
+   955→);
+   956→INSERT INTO bookings2 (booking_id, guest, source) VALUES
+   957→  (1, 'Ana', 'homepage'),
+   958→  (2, 'Bo', 'referral'),
+   959→  (3, 'QA Test', 'qa');
+   960→
+   961→DELETE FROM bookings2
+   962→WHERE source = 'qa'
+   963→RETURNING booking_id, guest;`,
+   964→      ordered: false,
+   965→      expected: { columns: ["booking_id", "guest"], rows: [
+   966→        ["3", "QA Test"],
+   967→      ] },
+   968→      explanation:
+   969→        "The RETURNING clause makes the deletion provable: the receipt shows exactly which row left. In real cleanup scripts this is the difference between 'I think it worked' and 'here is what I removed'.",
+   970→      concepts: ["DELETE", "RETURNING", "cleanup"],
+   971→    },
+   972→    {
+   973→      id: "d-b3",
+   974→      tier: "beginner",
+   975→      mode: "sql",
+   976→      title: "Find the missing phones",
+   977→      prompt: "List the customers who have no phone number on file: return customer_id, first_name and last_name for every customer whose phone is NULL, sorted by customer_id. Expected columns: customer_id, first_name, last_name — the three phone-less customers in id order.",
+   978→      dataset: "ecommerce",
+   979→      sampleTables: ["customers"],
+   980→      hint: "IS NULL — never = NULL.",
+   981→      starter: "SELECT customer_id, first_name, last_name\nFROM customers\n",
+   982→      solution: `SELECT customer_id, first_name, last_name
+   983→FROM customers
+   984→WHERE phone IS NULL
+   985→ORDER BY customer_id;`,
+   986→      ordered: true,
+   987→      expected: { columns: ["customer_id", "first_name", "last_name"], rows: [
+   988→        ["3", "Priya", "Sharma"],
+   989→        ["7", "Sofia", "Rossi"],
+   990→        ["12", "Victor", "Nguyen"],
+   991→        ["17", "Lucia", "Moreno"],
+   992→      ] },
+   993→      explanation:
+   994→        "IS NULL is the only honest test for absence — = NULL would return nothing, silently. Three customers (Priya, Sofia, Victor) never gave a phone; knowing exactly who they are is the first step of any contactability report.",
+   995→      concepts: ["IS NULL", "missing data"],
+   996→    },
+   997→    {
+   998→      id: "d-b4",
+   999→      tier: "beginner",
+  1000→      mode: "sql",
+  1001→      title: "Count rows vs count values",
+  1002→      prompt: "On the customers table, show the difference between counting rows and counting values: return three columns in one row — all_customers (count of all rows), with_phone (count of non-NULL phone values) and missing_phone (the difference: rows minus non-NULL phones). Expected columns: all_customers, with_phone, missing_phone — one row.",
+  1003→      dataset: "ecommerce",
+  1004→      sampleTables: ["customers"],
+  1005→      hint: "count(*) and count(phone) in one SELECT; subtract them for the third column.",
+  1006→      starter: "SELECT count(*) AS all_customers,\n       -- with_phone and missing_phone here\nFROM customers;\n",
+  1007→      solution: `SELECT count(*) AS all_customers,
+  1008→       count(phone) AS with_phone,
+  1009→       count(*) - count(phone) AS missing_phone
+  1010→FROM customers;`,
+  1011→      ordered: false,
+  1012→      expected: { columns: ["all_customers", "with_phone", "missing_phone"], rows: [
+  1013→        ["20", "16", "4"],
+  1014→      ] },
+  1015→      explanation:
+  1016→        "count(*) counts rows; count(phone) skips NULLs — 20 versus 17, so exactly 3 phones are missing. That difference is your NULL census, computed with arithmetic instead of a WHERE IS NULL count.",
+  1017→      concepts: ["count(*) vs count(col)", "NULL census"],
+  1018→    },
+  1019→    {
+  1020→      id: "d-i1",
+  1021→      tier: "intermediate",
+  1022→      mode: "sql",
+  1023→      title: "The sale campaign",
+  1024→      prompt: "ShopSphere runs a flash sale: every product in category 5 (Gaming) gets 10 percent off — update price to price * 0.90 for those products only. Then prove it: your final statement selects product_id, name and price for the Gaming products after the discount, sorted by product_id. Expected columns: product_id, name, price — the discounted prices to two decimals.",
+  1025→      dataset: "ecommerce",
+  1026→      sampleTables: ["products"],
+  1027→      hint: "UPDATE with WHERE category_id = 5, then the SELECT. The grader re-seeds, so original prices always start fresh.",
+  1028→      starter: "-- update the gaming prices, then select the proof\n",
+  1029→      solution: `UPDATE products
+  1030→SET price = round(price * 0.90, 2)
+  1031→WHERE category_id = 5;
+  1032→
+  1033→SELECT product_id, name, price
+  1034→FROM products
+  1035→WHERE category_id = 5
+  1036→ORDER BY product_id;`,
+  1037→      ordered: true,
+  1038→      expected: { columns: ["product_id", "name", "price"], rows: [
+  1039→        ["17", "GameStation 5 Console", "494.10"],
+  1040→        ["18", "ProPad Elite Controller", "62.10"],
+  1041→        ["19", "RacingWheel GT Set", "269.10"],
+  1042→      ] },
+  1043→      explanation:
+  1044→        "round(price * 0.90, 2) keeps money exact — a numeric times a decimal stays numeric, and rounding to cents matches how prices display. The WHERE scopes the campaign precisely; the SELECT proves the new prices to anyone who asks.",
+  1045→      concepts: ["UPDATE", "money math", "round"],
+  1046→    },
+  1047→    {
+  1048→      id: "d-i2",
+  1049→      tier: "intermediate",
+  1050→      mode: "sql",
+  1051→      title: "COALESCE the contact report",
+  1052→      prompt: "A contact report must never show blank cells: for every customer, return customer_id, first_name, last_name and a contact column built as COALESCE(phone, 'no phone') — the phone when present, the stand-in text otherwise — for customers in Chicago, sorted by customer_id. Expected columns: customer_id, first_name, last_name, contact.",
+  1053→      dataset: "ecommerce",
+  1054→      sampleTables: ["customers"],
+  1055→      hint: "COALESCE(phone, 'no phone') — display dressing, storage untouched.",
+  1056→      starter: "SELECT customer_id, first_name, last_name,\n       -- contact here\nFROM customers\n",
+  1057→      solution: `SELECT customer_id, first_name, last_name,
+  1058→       COALESCE(phone, 'no phone') AS contact
+  1059→FROM customers
+  1060→WHERE city = 'Chicago'
+  1061→ORDER BY customer_id;`,
+  1062→      ordered: true,
+  1063→      expected: { columns: ["customer_id", "first_name", "last_name", "contact"], rows: [
+  1064→        ["5", "Hannah", "Kowalski", "+1-312-555-0110"],
+  1065→        ["13", "Elena", "Petrova", "+1-312-555-0171"],
+  1066→      ] },
+  1067→      explanation:
+  1068→        "COALESCE substitutes at display time only — the table still holds NULL. Chicago's two customers split exactly one apiece: Elena shows her phone, Hannah shows the stand-in. Reports built this way never render empty cells.",
+  1069→      concepts: ["COALESCE", "display-time substitution"],
+  1070→    },
+  1071→    {
+  1072→      id: "d-i3",
+  1073→      tier: "intermediate",
+  1074→      mode: "sql",
+  1075→      title: "Constraint violations, one of each",
+  1076→      prompt: "This exercise runs on a blank schema. Create a table named clubs (club_id int primary key, name text not null unique, max_members int not null check (max_members between 4 and 40), founded date not null). Insert one legal club: (1, 'Hiking Club', 20, DATE '2019-04-01'). Then attempt a SECOND insert that violates the CHECK constraint: (2, 'Chess Club', 99, DATE '2020-01-01') — but because a failing statement ends the run, your SOLUTION must not include it. Instead: your final statement is a SELECT of club_id, name, max_members FROM clubs (proving only the legal club exists), and the ATTEMPT of the bad insert is for you to try afterwards in the Lab. Expected final output: columns club_id, name, max_members with exactly one row: 1, Hiking Club, 20.",
+  1077→      dataset: "ecommerce",
+  1078→      sampleTables: ["products"],
+  1079→      hint: "The bad insert is your private experiment; the solution builds, inserts legally, and proves the state with a SELECT.",
+  1080→      starter: "CREATE TABLE clubs (\n  club_id     int PRIMARY KEY,\n  name        text NOT NULL UNIQUE,\n  max_members int NOT NULL CHECK (max_members BETWEEN 4 AND 40),\n  founded     date NOT NULL\n);\n\n-- legal insert, then the proving SELECT\n",
+  1081→      solution: `CREATE TABLE clubs (
+  1082→  club_id     int PRIMARY KEY,
+  1083→  name        text NOT NULL UNIQUE,
+  1084→  max_members int NOT NULL CHECK (max_members BETWEEN 4 AND 40),
+  1085→  founded     date NOT NULL
+  1086→);
+  1087→INSERT INTO clubs (club_id, name, max_members, founded)
+  1088→VALUES (1, 'Hiking Club', 20, DATE '2019-04-01');
+  1089→
+  1090→SELECT club_id, name, max_members
+  1091→FROM clubs;`,
+  1092→      ordered: false,
+  1093→      expected: { columns: ["club_id", "name", "max_members"], rows: [
+  1094→        ["1", "Hiking Club", "20"],
+  1095→      ] },
+  1096→      explanation:
+  1097→        "The table enforces a real club rule: sizes between 4 and 40 members. An insert of 99 would be refused with a check-constraint violation — try it in the Lab and read the error. The solution proves the surviving state: exactly the one legal club.",
+  1098→      concepts: ["CHECK", "constraint enforcement", "prove with SELECT"],
+  1099→    },
+  1100→    {
+  1101→      id: "d-i4",
+  1102→      tier: "intermediate",
+  1103→      mode: "sql",
+  1104→      title: "Cancel the pending orders",
+  1105→      prompt: "Two ShopSphere orders are stuck pending payment. Management cancels them: UPDATE the status of every order whose status is 'pending' to 'cancelled', using UPDATE ... RETURNING order_id, status AS new_status as the receipt (that RETURNING statement can be your final statement). Expected columns: order_id, new_status — two rows, both cancelled.",
+  1106→      dataset: "ecommerce",
+  1107→      sampleTables: ["orders"],
+  1108→      hint: "UPDATE orders SET status = 'cancelled' WHERE status = 'pending' RETURNING order_id, status AS new_status;",
+  1109→      starter: "-- one UPDATE with RETURNING does everything\n",
+  1110→      solution: `UPDATE orders
+  1111→SET status = 'cancelled'
+  1112→WHERE status = 'pending'
+  1113→RETURNING order_id, status AS new_status;`,
+  1114→      ordered: false,
+  1115→      expected: { columns: ["order_id", "new_status"], rows: [
+  1116→        ["49", "cancelled"],
+  1117→        ["50", "cancelled"],
+  1118→      ] },
+  1119→      explanation:
+  1120→        "One statement selects the victims (WHERE status = 'pending'), changes them, and receipts the result — orders 49 and 50, now cancelled. This is the professional shape of every status-transition write: condition, change, proof.",
+  1121→      concepts: ["UPDATE", "RETURNING", "status transitions"],
+  1122→    },
+  1123→    {
+  1124→      id: "d-a1",
+  1125→      tier: "advanced",
+  1126→      mode: "sql",
+  1127→      title: "Identity and RETURNING, end to end",
+  1128→      prompt: "This exercise runs on a blank schema. Create a table named arrivals (arrival_id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, ship text not null, arrived date not null). Insert three ships WITHOUT supplying ids in one multi-row statement: ('Atlas', DATE '2026-11-01'), ('Boreas', DATE '2026-11-05'), ('Calypso', DATE '2026-11-09') — then a fourth ('Diana', DATE '2026-11-12') with RETURNING arrival_id, ship. Finally SELECT arrival_id, ship, arrived FROM arrivals ORDER BY arrival_id as your last statement. Expected columns: arrival_id, ship, arrived — four rows, ids 1 to 4.",
+  1129→      dataset: "ecommerce",
+  1130→      sampleTables: ["products"],
+  1131→      hint: "The INSERT lists only (ship, arrived); the identity column numbers itself.",
+  1132→      starter: "CREATE TABLE arrivals (\n  arrival_id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  ship       text NOT NULL,\n  arrived    date NOT NULL\n);\n\n-- three ships in one statement, the fourth with RETURNING, then the SELECT\n",
+  1133→      solution: `CREATE TABLE arrivals (
+  1134→  arrival_id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  1135→  ship       text NOT NULL,
+  1136→  arrived    date NOT NULL
+  1137→);
+  1138→INSERT INTO arrivals (ship, arrived) VALUES
+  1139→  ('Atlas', DATE '2026-11-01'),
+  1140→  ('Boreas', DATE '2026-11-05'),
+  1141→  ('Calypso', DATE '2026-11-09');
+  1142→INSERT INTO arrivals (ship, arrived)
+  1143→VALUES ('Diana', DATE '2026-11-12')
+  1144→RETURNING arrival_id, ship;
+  1145→SELECT arrival_id, ship, arrived
+  1146→FROM arrivals
+  1147→ORDER BY arrival_id;`,
+  1148→      ordered: true,
+  1149→      expected: { columns: ["arrival_id", "ship", "arrived"], rows: [
+  1150→        ["1", "Atlas", "2026-11-01"],
+  1151→        ["2", "Boreas", "2026-11-05"],
+  1152→        ["3", "Calypso", "2026-11-09"],
+  1153→        ["4", "Diana", "2026-11-12"],
+  1154→      ] },
+  1155→      explanation:
+  1156→        "The identity column numbered all four arrivals by itself; RETURNING handed back Diana's id (4) the moment the engine assigned it. This create-insert-return-select chain is the exact shape applications use to save rows and learn their primary keys.",
+  1157→      concepts: ["IDENTITY", "RETURNING", "insert patterns"],
+  1158→    },
+  1159→    {
+  1160→      id: "d-a2",
+  1161→      tier: "advanced",
+  1162→      mode: "sql",
+  1163→      title: "The cascade, observed",
+  1164→      prompt: "This exercise runs on a blank schema. Build the parent-child pair: playlists (playlist_id int primary key, name text not null) and tracks2 (track_id int primary key, playlist_id int not null references playlists(playlist_id) on delete cascade, title text not null). Insert playlists (1, 'Road Trip'), (2, 'Focus'); tracks (10, 1, 'Highway Song'), (11, 1, 'Dust Devil'), (12, 2, 'Deep Work'). Then DELETE playlist 1 — the cascade — and make your final statement SELECT track_id, playlist_id, title FROM tracks2 ORDER BY track_id (the surviving tracks). Expected columns: track_id, playlist_id, title — exactly one row: track 12 on playlist 2. The deleted playlist's two tracks vanish with it.",
+  1165→      dataset: "ecommerce",
+  1166→      sampleTables: ["orders", "order_items"],
+  1167→      hint: "The children table's foreign key carries ON DELETE CASCADE — that clause does the vanishing.",
+  1168→      starter: "-- parents, children (with ON DELETE CASCADE), data, the cascade delete, the proof\n",
+  1169→      solution: `CREATE TABLE playlists (
+  1170→  playlist_id int PRIMARY KEY,
+  1171→  name        text NOT NULL
+  1172→);
+  1173→CREATE TABLE tracks2 (
+  1174→  track_id    int PRIMARY KEY,
+  1175→  playlist_id int NOT NULL REFERENCES playlists(playlist_id) ON DELETE CASCADE,
+  1176→  title       text NOT NULL
+  1177→);
+  1178→INSERT INTO playlists (playlist_id, name) VALUES (1, 'Road Trip'), (2, 'Focus');
+  1179→INSERT INTO tracks2 (track_id, playlist_id, title) VALUES
+  1180→  (10, 1, 'Highway Song'),
+  1181→  (11, 1, 'Dust Devil'),
+  1182→  (12, 2, 'Deep Work');
+  1183→DELETE FROM playlists WHERE playlist_id = 1;
+  1184→SELECT track_id, playlist_id, title
+  1185→FROM tracks2
+  1186→ORDER BY track_id;`,
+  1187→      ordered: true,
+  1188→      expected: { columns: ["track_id", "playlist_id", "title"], rows: [
+  1189→        ["12", "2", "Deep Work"],
+  1190→      ] },
+  1191→      explanation:
+  1192→        "The single DELETE on playlists touched one parent row — and the cascade removed both of its tracks automatically, exactly as the foreign key declared. Track 12, belonging to the surviving playlist, is untouched. The same mechanism powers ShopSphere's order_items (deleting an order takes its line items).",
+  1193→      concepts: ["ON DELETE CASCADE", "foreign keys", "referential integrity"],
+  1194→    },
+  1195→    {
+  1196→      id: "d-a3",
+  1197→      tier: "advanced",
+  1198→      mode: "sql",
+  1199→      title: "The three-valued logic exam",
+  1200→      prompt: "NULL behaves by rules, not vibes — prove them with data. This exercise runs on a blank schema. Create a table named truth_tests (test_id int primary key, a_text text, b_text text) and insert exactly: (1, 'left', 'right'), (2, NULL, 'right'), (3, 'left', NULL). Now the exam, as ONE final SELECT with five columns in one row: both_present (count of rows where a_text IS NOT NULL AND b_text IS NOT NULL), either_missing (count where a_text IS NULL OR b_text IS NULL), eq_null_rows (count where a_text = NULL), notnull_or_count (count where NOT (a_text IS NULL) OR b_text = 'right'), coalesced_count (count where COALESCE(a_text, b_text) = 'right'). Expected columns: both_present, either_missing, eq_null_rows, notnull_or_count, coalesced_count — one row.",
+  1201→      dataset: "ecommerce",
+  1202→      sampleTables: ["customers"],
+  1203→      hint: "Think each count through BEFORE running: row 1 has both; rows 2 and 3 miss one each; a_text = NULL matches nothing anywhere; NOT(a IS NULL) is TRUE only for row 1 and 3 — OR b_text='right' adds row 2; COALESCE(a,b) is 'right' for rows 2 and 3.",
+  1204→      starter: "CREATE TABLE truth_tests (\n  test_id int PRIMARY KEY,\n  a_text  text,\n  b_text  text\n);\n\nINSERT INTO truth_tests (test_id, a_text, b_text) VALUES\n  (1, 'left', 'right'),\n  (2, NULL, 'right'),\n  (3, 'left', NULL);\n\n-- the five counts in one SELECT\n",
+  1205→      solution: `CREATE TABLE truth_tests (
+  1206→  test_id int PRIMARY KEY,
+  1207→  a_text  text,
+  1208→  b_text  text
+  1209→);
+  1210→INSERT INTO truth_tests (test_id, a_text, b_text) VALUES
+  1211→  (1, 'left', 'right'),
+  1212→  (2, NULL, 'right'),
+  1213→  (3, 'left', NULL);
+  1214→SELECT count(*) FILTER (WHERE a_text IS NOT NULL AND b_text IS NOT NULL) AS both_present,
+  1215→       count(*) FILTER (WHERE a_text IS NULL OR b_text IS NULL) AS either_missing,
+  1216→       count(*) FILTER (WHERE a_text = NULL) AS eq_null_rows,
+  1217→       count(*) FILTER (WHERE NOT (a_text IS NULL) OR b_text = 'right') AS notnull_or_count,
+  1218→       count(*) FILTER (WHERE COALESCE(a_text, b_text) = 'right') AS coalesced_count
+  1219→FROM truth_tests;`,
+  1220→      ordered: false,
+  1221→      expected: { columns: ["both_present", "either_missing", "eq_null_rows", "notnull_or_count", "coalesced_count"], rows: [
+  1222→        ["1", "2", "0", "3", "1"],
+  1223→      ] },
+  1224→      explanation:
+  1225→        "The answers: both_present 1 (row 1), either_missing 2 (rows 2 and 3), eq_null_rows 0 (comparisons with NULL are UNKNOWN — matched by nothing), notnull_or_count 3 (rows 1 and 3 pass the NOT test; row 2 passes via b_text='right'), coalesced_count 2 (COALESCE returns 'right' for rows 2 and 3). If any of these surprised you, re-read lesson d-05's logic table — this exercise IS that lesson, made permanent.",
+  1226→      concepts: ["three-valued logic", "IS NULL", "COALESCE", "FILTER"],
+  1227→    },
+  1228→    {
+  1229→      id: "d-a4",
+  1230→      tier: "advanced",
+  1231→      mode: "sql",
+  1232→      title: "Clean and vaccinate a real mess",
+  1233→      prompt: "This exercise runs on a blank schema. Create table messy_scores (student_id int primary key, name text not null, score text) and insert: (1, 'Ana', '90'), (2, 'Bo', 'seventy'), (3, 'Cleo', '85'), (4, 'Dana', ''), (5, 'Eli', '75'). Clean it: (1) an UPDATE that maps the score text to a new column is impossible without ALTER — instead UPDATE score itself: set score = 'unknown' where score = '' and set score = 'unknown' where score = 'seventy' (two updates or one with OR). Then (2) ALTER the table to add a CHECK constraint requiring score to be either a two-digit number string or 'unknown' is too fancy — simpler: add a NOT NULL on name (already there) and a CHECK that score IN ('unknown') OR (score ~ '^[0-9]+$') using a regular expression. Finally SELECT student_id, name, score FROM messy_scores ORDER BY student_id. Expected columns: student_id, name, score — five rows with the two bad scores replaced by 'unknown'.",
+  1234→      dataset: "university",
+  1235→      sampleTables: ["students"],
+  1236→      hint: "One UPDATE with OR handles both bad values; the regex CHECK (~ '^[0-9]+$') allows digit strings or the word unknown.",
+  1237→      starter: "CREATE TABLE messy_scores (\n  student_id int PRIMARY KEY,\n  name       text NOT NULL,\n  score      text\n);\n\nINSERT INTO messy_scores (student_id, name, score) VALUES\n  (1, 'Ana', '90'),\n  (2, 'Bo', 'seventy'),\n  (3, 'Cleo', '85'),\n  (4, 'Dana', ''),\n  (5, 'Eli', '75');\n\n-- fix, vaccinate, prove\n",
+  1238→      solution: `CREATE TABLE messy_scores (
+  1239→  student_id int PRIMARY KEY,
+  1240→  name       text NOT NULL,
+  1241→  score      text
+  1242→);
+  1243→INSERT INTO messy_scores (student_id, name, score) VALUES
+  1244→  (1, 'Ana', '90'),
+  1245→  (2, 'Bo', 'seventy'),
+  1246→  (3, 'Cleo', '85'),
+  1247→  (4, 'Dana', ''),
+  1248→  (5, 'Eli', '75');
+  1249→UPDATE messy_scores
+  1250→SET score = 'unknown'
+  1251→WHERE score IN ('', 'seventy');
+  1252→ALTER TABLE messy_scores
+  1253→  ADD CONSTRAINT score_shape CHECK (score = 'unknown' OR score ~ '^[0-9]+$');
+  1254→SELECT student_id, name, score
+  1255→FROM messy_scores
+  1256→ORDER BY student_id;`,
+  1257→      ordered: true,
+  1258→      expected: { columns: ["student_id", "name", "score"], rows: [
+  1259→        ["1", "Ana", "90"],
+  1260→        ["2", "Bo", "unknown"],
+  1261→        ["3", "Cleo", "85"],
+  1262→        ["4", "Dana", "unknown"],
+  1263→        ["5", "Eli", "75"],
+  1264→      ] },
+  1265→      explanation:
+  1266→        "The UPDATE replaces the two bad values in one WHERE; the ALTER vaccinates the table — any future 'seventy' import now bounces off the regex CHECK (digit strings or the word unknown only). The final SELECT shows the rescued roster. This diagnose-repair-vaccinate loop is the d-07 workflow compressed into an exercise.",
+  1267→      concepts: ["UPDATE", "ALTER TABLE", "CHECK with regex", "data cleaning"],
+  1268→    },
+  1269→  ],
+  1270→
+  1271→  assessment: [
+  1272→    {
+  1273→      id: "d-as-1",
+  1274→      prompt: "What does UPDATE without a WHERE clause do?",
+  1275→      options: [
+  1276→        { text: "Fails with a syntax error", correct: false, feedback: "It is legal — that is the danger." },
+  1277→        { text: "Updates every row in the table", correct: true, feedback: "Correct — the whole table takes the SET." },
+  1278→        { text: "Updates only the first row", correct: false, feedback: "No such rule exists; no WHERE means all rows." },
+  1279→      ],
+  1280→      explanation: "WHERE-less UPDATE rewrites every row — hence the SELECT-the-victims ritual.",
+  1281→    },
+  1282→    {
+  1283→      id: "d-as-2",
+  1284→      prompt: "Which statement removes only rows WHERE verified = false, with a receipt?",
+  1285→      options: [
+  1286→        { text: "DELETE FROM t WHERE verified = false RETURNING *;", correct: true, feedback: "Correct — precise WHERE plus the RETURNING receipt." },
+  1287→        { text: "TRUNCATE t WHERE verified = false;", correct: false, feedback: "TRUNCATE accepts no WHERE at all." },
+  1288→        { text: "DELETE verified = false FROM t;", correct: false, feedback: "Inverted syntax; conditions live in WHERE." },
+  1289→      ],
+  1290→      explanation: "DELETE + WHERE + RETURNING is the professional deletion shape.",
+  1291→    },
+  1292→    {
+  1293→      id: "d-as-3",
+  1294→      prompt: "An INSERT violates a CHECK constraint. What is stored?",
+  1295→      options: [
+  1296→        { text: "The row with the offending value changed", correct: false, feedback: "The engine refuses; it never invents replacements." },
+  1297→        { text: "Nothing — the whole statement is rejected atomically", correct: true, feedback: "Correct — refused at the door, nothing half-landed." },
+  1298→        { text: "The row, flagged for review", correct: false, feedback: "There is no flagging tier; constraints are hard refusals." },
+  1299→      ],
+  1300→      explanation: "Statements are atomic: a constraint violation aborts the entire INSERT.",
+  1301→    },
+  1302→    {
+  1303→      id: "d-as-4",
+  1304→      prompt: "Which type must money always use?",
+  1305→      options: [
+  1306→        { text: "numeric — exact decimals, cents never drift", correct: true, feedback: "Correct — the one unbreakable money rule." },
+  1307→        { text: "double precision — fastest math", correct: false, feedback: "Binary floats cannot represent 0.1 exactly; sums drift." },
+  1308→        { text: "text — maximum flexibility", correct: false, feedback: "Text money cannot be summed safely or validated at all." },
+  1309→      ],
+  1310→      explanation: "numeric stores exact decimal digits; floats approximate and drift — reconciliation eventually fails.",
+  1311→    },
+  1312→    {
+  1313→      id: "d-as-5",
+  1314→      prompt: "WHERE phone = NULL returns zero rows even when phones are missing. Why?",
+  1315→      options: [
+  1316→        { text: "NULL cannot be compared, so the result is UNKNOWN — and WHERE keeps only TRUE", correct: true, feedback: "Correct — three-valued logic in action." },
+  1317→        { text: "The column is indexed incorrectly", correct: false, feedback: "Indexes are irrelevant; the logic itself yields unknown." },
+  1318→        { text: "NULL rows are always hidden", correct: false, feedback: "IS NULL finds them happily — only the = comparison is doomed." },
+  1319→      ],
+  1320→      explanation: "Any comparison touching NULL yields UNKNOWN, which WHERE treats as false. IS NULL is the honest test.",
+  1321→    },
+  1322→    {
+  1323→      id: "d-as-6",
+  1324→      prompt: "COALESCE(phone, 'no phone') does what?",
+  1325→      options: [
+  1326→        { text: "Replaces NULL phones with the stand-in text, at display time only", correct: true, feedback: "Correct — output dressing; storage untouched." },
+  1327→        { text: "Updates the stored phone values", correct: false, feedback: "COALESCE never writes — it is a SELECT-list function." },
+  1328→        { text: "Deletes rows without phones", correct: false, feedback: "It keeps rows and dresses their missing cells." },
+  1329→      ],
+  1330→      explanation: "COALESCE returns its first non-NULL argument — a display-time stand-in, leaving the table exactly as it was.",
+  1331→    },
+  1332→    {
+  1333→      id: "d-as-7",
+  1334→      prompt: "A column declared GENERATED ALWAYS AS IDENTITY means...",
+  1335→      options: [
+  1336→        { text: "The engine numbers it on insert; supplying your own value is refused", correct: true, feedback: "Correct — always generated, never hand-written." },
+  1337→        { text: "The column recomputes from other columns automatically", correct: false, feedback: "That is a generated COLUMN — a different feature." },
+  1338→        { text: "The values restart at 1 every day", correct: false, feedback: "Sequences only grow; they never reset on a schedule." },
+  1339→      ],
+  1340→      explanation: "IDENTITY hands out the next number atomically; 'ALWAYS' means manual values bounce with an error.",
+  1341→    },
+  1342→    {
+  1343→      id: "d-as-8",
+  1344→      prompt: "tickets references guests with ON DELETE CASCADE. Deleting a guest with tickets will...",
+  1345→      options: [
+  1346→        { text: "Delete their tickets too", correct: true, feedback: "Correct — the cascade sweeps the children along." },
+  1347→        { text: "Be refused until the tickets go first", correct: false, feedback: "That is the default RESTRICT behavior; CASCADE is the declared alternative." },
+  1348→        { text: "Set the tickets' guest_id to NULL", correct: false, feedback: "That is ON DELETE SET NULL — a different declaration." },
+  1349→      ],
+  1350→      explanation: "CASCADE, refuse, or set NULL — the designer chooses, the engine remembers, the demo in d-03 proved it.",
+  1351→    },
+  1352→  ],
+  1353→
+  1354→  project: {
+  1355→    title: "The Data Repair Kit",
+  1356→    brief:
+  1357→      "You are handed a deliberately damaged table and a mandate: 'make it clean, and make it stay clean.' Working on the blank Lab schema, you will create and load a realistic damaged dataset — duplicate customers, inconsistent casing, mixed-format phone numbers, an impossible date or two, and a status column speaking three dialects — then run the full Part D workflow: diagnose every problem with SELECT, repair each with a targeted UPDATE or a safe DELETE, and finish by bolting on the constraints (CHECK, NOT NULL, UNIQUE) that make re-importing the mess impossible. The deliverable is one runnable SQL script: setup, diagnosis comments, repairs, vaccinations, and a final clean readout.",
+  1358→    requirements: [
+  1359→      "A setup section creating and loading a table with at least eight rows exhibiting at least four DIFFERENT kinds of data problems (documented in comments)",
+  1360→      "At least one diagnosis SELECT per problem, committed as a comment plus query",
+  1361→      "At least three UPDATE repairs, including one arithmetic (stock + n, price * x) and one CASE-based value mapping",
+  1362→      "At least one DELETE with a WHERE precise enough to spare innocent rows, plus its RETURNING receipt",
+  1363→      "At least two constraints added at the end (a CHECK and a NOT NULL or UNIQUE) with a comment on the mess each prevents",
+  1364→      "A final SELECT proving the table is clean, plus one deliberate constraint-violation attempt (in a comment, marked 'run me separately')",
+  1365→    ],
+  1366→    steps: [
+  1367→      "Design the damage: list the four-plus problems before writing a single row — the mess should be realistic (think: three merged spreadsheets).",
+  1368→      "Write the setup: CREATE TABLE with sensible types (money as numeric, dates as date) — damage lives in the VALUES, not the types.",
+  1369→      "Diagnose one problem at a time: a SELECT that shows exactly the offending rows. If you cannot isolate them, you cannot fix them.",
+  1370→      "Repair with the smallest UPDATE/DELETE that does the job — WHERE first, receipt attached.",
+  1371→      "Re-read the table after each repair; never stack changes on unverified assumptions.",
+  1372→      "Vaccinate: add the constraints, each with a one-line comment naming the disease it prevents.",
+  1373→      "Run the whole script from a fresh schema once, top to bottom — a repair kit must work cold.",
+  1374→    ],
+  1375→    starter: `-- The Data Repair Kit (Part D mini project)
+  1376→-- SETUP: the damaged table
+  1377→-- CREATE TABLE ??? (...);
+  1378→-- INSERT ... (8+ rows, 4+ kinds of damage, documented below)
+  1379→-- DAMAGE MANIFEST:
+  1380→--   1. ??? (e.g. duplicate customer, case-variant)
+  1381→--   2. ???
+  1382→--   3. ???
+  1383→--   4. ???
+  1384→
+  1385→-- DIAGNOSIS: one SELECT per problem
+  1386→-- D1: ???
+  1387→-- REPAIR: UPDATE/DELETE + RETURNING
+  1388→-- R1: ???
+  1389→
+  1390→-- (repeat per problem)
+  1391→
+  1392→-- VACCINATIONS
+  1393→-- V1: ALTER TABLE ??? ADD CONSTRAINT ??? CHECK (...)  -- prevents: ???
+  1394→-- V2: ???
+  1395→
+  1396→-- PROOF
+  1397→-- SELECT ... FROM ??? ORDER BY ???;
+  1398→
+  1399→-- RUN ME SEPARATELY (should bounce off the constraint):
+  1400→-- INSERT/UPDATE that violates V1 or V2`,
+  1401→    concepts: ["UPDATE", "DELETE", "constraints", "data cleaning", "safety rituals"],
+  1402→    extension:
+  1403→      "Add a CHECK with a regular expression (like d-a4's digit-string rule) that enforces a format rule of your choice — phone digits only, emails containing one @, or codes matching a pattern. Regex CHECKs are the tightest vaccination PostgreSQL offers.",
+  1404→  },
+  1405→};
+  1406→

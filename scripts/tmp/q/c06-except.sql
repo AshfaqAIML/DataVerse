@@ -1,0 +1,1 @@
+SELECT student_id FROM enrollments WHERE course_id IN (12, 13) EXCEPT SELECT student_id FROM enrollments WHERE course_id IN (10, 11) ORDER BY student_id;

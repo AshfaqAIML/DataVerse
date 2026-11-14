@@ -1,0 +1,59 @@
+
+### h05-tochar-dates [ecommerce]
+  cols: ["order_id","order_date","pretty","iso_like"]  rows: 5  command: SELECT
+  ["1", "2024-03-01 10:15:00", "Fri 01 Mar 2024", "2024/03/01"]
+  ["2", "2024-03-04 16:40:00", "Mon 04 Mar 2024", "2024/03/04"]
+  ["3", "2024-03-18 09:05:00", "Mon 18 Mar 2024", "2024/03/18"]
+  ["4", "2024-04-02 21:30:00", "Tue 02 Apr 2024", "2024/04/02"]
+  ["5", "2024-04-20 14:25:00", "Sat 20 Apr 2024", "2024/04/20"]
+
+### h05-tochar-money [ecommerce]
+  cols: ["name","price","price_tag"]  rows: 5  command: SELECT
+  ["StudioBook X Creator", "2499.00", "$2,499.00"]
+  ["AeroBook 16 Pro Laptop", "2199.00", "$2,199.00"]
+  ["Zenith X20 Mirrorless", "1499.00", "$1,499.00"]
+  ["AeroBook 14 Laptop", "1299.00", "$1,299.00"]
+  ["WorkMate 15 Business", "899.00", "$899.00"]
+
+### h05-formatted-vs-typed [ecommerce]
+  cols: ["method","n","raw_total","formatted_total"]  rows: 4  command: SELECT
+  ["card", "22", "16721.00", "$16,721.00"]
+  ["bank_transfer", "3", "4715.00", "$4,715.00"]
+  ["paypal", "9", "2347.00", "$2,347.00"]
+  ["apple_pay", "7", "753.00", "$753.00"]
+
+### h05-parse-dates [ecommerce]
+  cols: ["parsed_date","parsed_ts"]  rows: 1  command: SELECT
+  ["2026-11-14", "2026-11-14 09:30:00"]
+
+### h05-todate-fail [ecommerce]
+  ERROR: date/time field value out of range: "2026-02-30"
+
+### h05-todate-fail2 [ecommerce]
+  ERROR: date/time field value out of range: "14/11/2026"
+
+### h05-room-cast-fail [hospital]
+  ERROR: invalid input syntax for type integer: "E-4"
+
+### h05-safe-room-cast [hospital]
+  cols: ["admission_id","room","room_no"]  rows: 6  command: SELECT
+  ["1", "301", "301"]
+  ["2", "E-4", null]
+  ["3", "208", "208"]
+  ["4", "401", "401"]
+  ["5", "305", "305"]
+  ["6", "112", "112"]
+
+### h05-division-cast [university]
+  cols: ["enrollments","students","int_math","real_math"]  rows: 1  command: SELECT
+  ["63", "22", "2", "2.86"]
+
+### h05-lab-top-orders [ecommerce]
+  cols: ["order_id","order_date","total","total_formatted","ordered_pretty"]  rows: 5  command: SELECT
+  ["48", "2026-10-19 15:20:00", "2499.00", "$2,499.00", "Mon, 19 Oct 2026"]
+  ["21", "2025-02-02 09:25:00", "2348.00", "$2,348.00", "Sun, 02 Feb 2025"]
+  ["40", "2026-02-14 12:20:00", "2199.00", "$2,199.00", "Sat, 14 Feb 2026"]
+  ["29", "2025-06-19 16:50:00", "1798.00", "$1,798.00", "Thu, 19 Jun 2025"]
+  ["43", "2026-05-27 14:40:00", "1798.00", "$1,798.00", "Wed, 27 May 2026"]
+
+--- done ---

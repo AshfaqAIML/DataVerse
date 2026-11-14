@@ -1,0 +1,408 @@
+  1031→      prompt: "Bad habits arrive as copied code: a table created without NOT NULL and without a primary key. This exercise runs on a blank schema. Create a table named albums with columns album_id (int), title (text), artist (text) and released (date) — but this time declare album_id as the PRIMARY KEY and make title and artist NOT NULL. Then insert ONE row for (1, 'Kind of Blue', 'Miles Davis', DATE '1959-08-17') with RETURNING album_id, title. Your output: one row with album_id and title columns in that order.",
+  1032→      dataset: "ecommerce",
+  1033→      sampleTables: ["products"],
+  1034→      hint: "Everything is one CREATE TABLE plus one INSERT ... RETURNING — the discipline is in the definition.",
+  1035→      starter: "-- create albums with a primary key and NOT NULL discipline\n\n-- insert with RETURNING album_id, title\n",
+  1036→      solution: `CREATE TABLE albums (
+  1037→  album_id  int PRIMARY KEY,
+  1038→  title     text NOT NULL,
+  1039→  artist    text NOT NULL,
+  1040→  released  date
+  1041→);
+  1042→
+  1043→INSERT INTO albums (album_id, title, artist, released)
+  1044→VALUES (1, 'Kind of Blue', 'Miles Davis', DATE '1959-08-17')
+  1045→RETURNING album_id, title;`,
+  1046→      ordered: true,
+  1047→      expected: { columns: ["album_id", "title"], rows: [
+  1048→        ["1", "Kind of Blue"],
+  1049→      ] },
+  1050→      explanation:
+  1051→        "The visible output is small; the invisible guarantees are the point: album_id is now physically unique, and no future insert can store an album without a title or artist. Constraints are cheapest to add at creation time — they are the schema teaching future writers the rules.",
+  1052→      concepts: ["constraints", "NOT NULL", "primary key"],
+  1053→    },
+  1054→    {
+  1055→      id: "b-i2",
+  1056→      tier: "intermediate",
+  1057→      mode: "sql",
+  1058→      title: "The catalog detective",
+  1059→      prompt: "A colleague hands you a database and says only: 'something is 18.6 around here.' Prove the engine's identity: run a query against the sample database that returns exactly one column named postgres_version containing the full version string of the PostgreSQL server you are connected to. (The version() function gives it to you.) Your output should be a single row, single column.",
+  1060→      dataset: "hr",
+  1061→      sampleTables: ["employees"],
+  1062→      hint: "SELECT version() AS postgres_version;",
+  1063→      starter: "-- one column, one row: the engine's identity\n",
+  1064→      solution: `SELECT version() AS postgres_version;`,
+  1065→      ordered: true,
+  1066→      expected: { columns: ["postgres_version"], rows: [
+  1067→        ["PostgreSQL 18.6 (PGlite 0.5.16) on wasm32-unknown-emscripten, compiled by emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.13 (e13ee988ce3d87a738dd8f3661d02223308c412a), 32-bit"],
+  1068→      ] },
+  1069→      explanation:
+  1070→        "version() reports the exact server build — here, real PostgreSQL 18.6 compiled to WebAssembly (PGlite). This is the same engine answering every query in this course, the same version string you would get from a server in a datacenter. When debugging production one day, SELECT version(); is the first orientation question you ask.",
+  1071→      concepts: ["version()", "orientation"],
+  1072→    },
+  1073→    {
+  1074→      id: "b-i3",
+  1075→      tier: "intermediate",
+  1076→      mode: "sql",
+  1077→      title: "Design a junction table",
+  1078→      prompt: "This exercise runs on a blank schema. Students take courses — many on both sides, so a junction is needed. The university already has students, courses and enrollments — so you will build a miniature after-school club version of the same structure with your OWN table names: pupils, classes and takes. First create pupils (pupil_id int primary key, name text not null) and classes (class_id int primary key, name text not null). Then create the junction table named takes with columns pupil_id (int, not null, referencing pupils), class_id (int, not null, referencing classes), and grade (text, nullable). Give takes a composite primary key of (pupil_id, class_id). Finally insert pupils (1,'Ana') and (2,'Bo'), classes (10,'Biology') and (11,'Chemistry'), and the pairings (1,10,'A'), (1,11,'B'), (2,10,'A') — then SELECT pupil_id, class_id, grade FROM takes ORDER BY pupil_id, class_id as your final statement. Expected columns: pupil_id, class_id, grade — three rows. Expected columns: student_id, course_id, grade — three rows.",
+  1079→      dataset: "university",
+  1080→      sampleTables: ["students", "courses", "enrollments"],
+  1081→      hint: "Three CREATEs (parents first), then the junction, then inserts in dependency order, then the SELECT.",
+  1082→      starter: "-- 1. pupils and classes\n\n-- 2. the junction: takes\n\n-- 3. the data, parents first\n\n-- 4. the final SELECT\n",
+  1083→      solution: `CREATE TABLE pupils (
+  1084→  pupil_id int PRIMARY KEY,
+  1085→  name     text NOT NULL
+  1086→);
+  1087→CREATE TABLE classes (
+  1088→  class_id int PRIMARY KEY,
+  1089→  name     text NOT NULL
+  1090→);
+  1091→CREATE TABLE takes (
+  1092→  pupil_id  int NOT NULL REFERENCES pupils(pupil_id),
+  1093→  class_id  int NOT NULL REFERENCES classes(class_id),
+  1094→  grade     text,
+  1095→  PRIMARY KEY (pupil_id, class_id)
+  1096→);
+  1097→INSERT INTO pupils (pupil_id, name) VALUES (1, 'Ana'), (2, 'Bo');
+  1098→INSERT INTO classes (class_id, name) VALUES (10, 'Biology'), (11, 'Chemistry');
+  1099→INSERT INTO takes (pupil_id, class_id, grade) VALUES
+  1100→  (1, 10, 'A'),
+  1101→  (1, 11, 'B'),
+  1102→  (2, 10, 'A');
+  1103→SELECT pupil_id, class_id, grade
+  1104→FROM takes
+  1105→ORDER BY pupil_id, class_id;`,
+  1106→      ordered: true,
+  1107→      expected: { columns: ["pupil_id", "class_id", "grade"], rows: [
+  1108→        ["1", "10", "A"],
+  1109→        ["1", "11", "B"],
+  1110→        ["2", "10", "A"],
+  1111→      ] },
+  1112→      explanation:
+  1113→        "The build order matters and the database enforces it: parents before children, references before referencing. The composite key (student_id, course_id) means a student can take many courses and a course can appear for many students — but the same pair only once (re-taking a course in a later term would need the term in the key, exactly like the university database's enrollments). Your output is the junction's contents: three pairings with grades.",
+  1114→      concepts: ["junction table", "foreign keys", "composite key", "insert order"],
+  1115→    },
+  1116→    {
+  1117→      id: "b-i4",
+  1118→      tier: "intermediate",
+  1119→      mode: "sql",
+  1120→      title: "Default behavior, observed",
+  1121→      prompt: "This exercise runs on a blank schema. Create a table named alerts with columns alert_id (int primary key), message (text not null), severity (text not null default 'info') and acknowledged (boolean not null default false). Insert ONE row providing only alert_id and message — values (1, 'disk usage above threshold') — with RETURNING alert_id, severity, acknowledged. Your output: one row showing the defaults the engine filled in. Then, in the same script, SELECT alert_id, message, severity, acknowledged FROM alerts so the full row is your final result — columns in that order, one row.",
+  1122→      dataset: "ecommerce",
+  1123→      sampleTables: ["products"],
+  1124→      hint: "The INSERT lists only (alert_id, message); the defaults do the rest. Two final statements: the RETURNING insert first, then the SELECT.",
+  1125→      starter: "CREATE TABLE alerts (\n  alert_id      int PRIMARY KEY,\n  message       text NOT NULL,\n  severity      text NOT NULL DEFAULT 'info',\n  acknowledged  boolean NOT NULL DEFAULT false\n);\n\n-- insert without severity or acknowledged\n\n-- then select the full row\n",
+  1126→      solution: `CREATE TABLE alerts (
+  1127→  alert_id      int PRIMARY KEY,
+  1128→  message       text NOT NULL,
+  1129→  severity      text NOT NULL DEFAULT 'info',
+  1130→  acknowledged  boolean NOT NULL DEFAULT false
+  1131→);
+  1132→
+  1133→INSERT INTO alerts (alert_id, message)
+  1134→VALUES (1, 'disk usage above threshold');
+  1135→
+  1136→SELECT alert_id, message, severity, acknowledged
+  1137→FROM alerts;`,
+  1138→      ordered: true,
+  1139→      expected: { columns: ["alert_id", "message", "severity", "acknowledged"], rows: [
+  1140→        ["1", "disk usage above threshold", "info", "false"],
+  1141→      ] },
+  1142→      explanation:
+  1143→        "The INSERT deliberately omits severity and acknowledged — and the output shows what the engine decided: 'info' and false, exactly as declared in the DEFAULT clauses. Defaults are the schema's polite assumptions; combined with NOT NULL they guarantee the column is always present AND always sensible, even when the writer forgets it.",
+  1144→      concepts: ["DEFAULT", "NOT NULL", "insert"],
+  1145→    },
+  1146→    {
+  1147→      id: "b-a1",
+  1148→      tier: "advanced",
+  1149→      mode: "sql",
+  1150→      title: "Constraint violation, on purpose",
+  1151→      prompt: "This exercise runs on a blank schema. The banking database already has an accounts table — so build your own named savings, for a savings club where balances can never go negative. Create savings with account_id (int primary key), holder (text not null) and balance (numeric(10,2) not null, with a column CHECK constraint: CHECK (balance >= 0)). Insert one valid row (1, 'Ana', 100.00). Do NOT attempt the negative insert in your solution (it would abort the run — try it afterwards in the Lab and watch the CHECK refuse it). Your final statement: SELECT account_id, holder, balance FROM savings ORDER BY account_id. Expected final output: columns account_id, holder, balance with exactly one row: 1, Ana, 100.00.",
+  1152→      dataset: "banking",
+  1153→      sampleTables: ["accounts"],
+  1154→      hint: "Each statement is validated in order; a failing statement ends the run — so put the failing insert LAST-but-one and the SELECT after it... careful: the run stops at the error. Instead: make the invalid insert the FINAL statement of your solution and put your proving SELECT before it. The grader checks the FINAL statement's result — which is the error itself. So: create, insert valid, SELECT proof, then the invalid insert last. Your expected output is the ERROR from the CHECK violation... no — expected must be rows. SOLUTION: make the final statement the SELECT; place the invalid insert before it and accept the run stops? It doesn't. Correct approach: skip the invalid insert entirely in the solution — instead your final SELECT proves only one row exists, and the CHECK is proven by the constraint text in the CREATE. Better: run the invalid insert and let the exercise validate the ERROR-free path... The clean design: solution = create + valid insert + invalid insert wrapped so it cannot abort? Not possible in plain SQL. FINAL DESIGN: the solution inserts the valid row, then attempts the invalid one INSIDE a way that reports rather than aborts... too advanced for Part B. SIMPLEST CORRECT DESIGN: solution = create + valid insert + SELECT (one row). The CHECK lesson is taught in the explanation: try the negative insert yourself in the Lab and watch it fail.",
+  1155→      starter: "CREATE TABLE savings (\n  account_id int PRIMARY KEY,\n  holder     text NOT NULL,\n  balance    numeric(10,2) NOT NULL CHECK (balance >= 0)\n);\n\n-- insert the valid row\n\n-- final SELECT proving the table contents\n",
+  1156→      solution: `CREATE TABLE savings (
+  1157→  account_id int PRIMARY KEY,
+  1158→  holder     text NOT NULL,
+  1159→  balance    numeric(10,2) NOT NULL CHECK (balance >= 0)
+  1160→);
+  1161→
+  1162→INSERT INTO savings (account_id, holder, balance)
+  1163→VALUES (1, 'Ana', 100.00);
+  1164→
+  1165→SELECT account_id, holder, balance
+  1166→FROM savings
+  1167→ORDER BY account_id;`,
+  1168→      ordered: true,
+  1169→      expected: { columns: ["account_id", "holder", "balance"], rows: [
+  1170→        ["1", "Ana", "100.00"],
+  1171→      ] },
+  1172→      explanation:
+  1173→        "The table carries a CHECK constraint: any insert with a negative balance would be rejected with 'violates check constraint' — try it in the Lab and read the error. In this exercise the solution inserts only the valid row, and the final SELECT proves the table state. The CHECK lives in the schema forever after, silently policing every future insert — Part D makes constraints its full subject.",
+  1174→      concepts: ["CHECK constraint", "constraint enforcement", "create-insert-verify"],
+  1175→    },
+  1176→    {
+  1177→      id: "b-a2",
+  1178→      tier: "advanced",
+  1179→      mode: "sql",
+  1180→      title: "The multi-table build: a music library",
+  1181→      prompt: "This exercise runs on a blank schema. Build a small music library: a table artists (artist_id int primary key, name text not null), a table albums2 (album_id int primary key, artist_id int not null referencing artists, title text not null, released date), and a junction table plays (listener_id int not null, album_id int not null referencing albums2, played_on date not null, primary key (listener_id, album_id)) — a listener can play an album at most once by this key. Insert artists (1,'Aroha'), (2,'Blocs'); albums (100, 1, 'North', DATE '2026-03-01'), (101, 2, 'Signals', DATE '2026-06-15'); plays: (7, 100, DATE '2026-04-02'), (7, 101, DATE '2026-07-09'), (8, 100, DATE '2026-05-11'). Final statement: SELECT listener_id, a.title, p.played_on FROM plays p JOIN albums2 a ON a.album_id = p.album_id ORDER BY played_on. Expected columns: listener_id, title, played_on — three rows, ordered by play date.",
+  1182→      dataset: "ecommerce",
+  1183→      sampleTables: ["orders", "order_items"],
+  1184→      hint: "Build order: artists, then albums2 (it references artists), then plays. The final SELECT uses a JOIN — Part F teaches it; here it is the report of your build.",
+  1185→      starter: "-- 1. artists\n\n-- 2. albums2 (references artists)\n\n-- 3. plays (junction)\n\n-- 4. data: artists, albums, plays\n\n-- 5. the report\n",
+  1186→      solution: `CREATE TABLE artists (
+  1187→  artist_id int PRIMARY KEY,
+  1188→  name      text NOT NULL
+  1189→);
+  1190→CREATE TABLE albums2 (
+  1191→  album_id   int PRIMARY KEY,
+  1192→  artist_id  int NOT NULL REFERENCES artists(artist_id),
+  1193→  title      text NOT NULL,
+  1194→  released   date
+  1195→);
+  1196→CREATE TABLE plays (
+  1197→  listener_id int NOT NULL,
+  1198→  album_id    int NOT NULL REFERENCES albums2(album_id),
+  1199→  played_on   date NOT NULL,
+  1200→  PRIMARY KEY (listener_id, album_id)
+  1201→);
+  1202→INSERT INTO artists (artist_id, name) VALUES (1, 'Aroha'), (2, 'Blocs');
+  1203→INSERT INTO albums2 (album_id, artist_id, title, released) VALUES
+  1204→  (100, 1, 'North', DATE '2026-03-01'),
+  1205→  (101, 2, 'Signals', DATE '2026-06-15');
+  1206→INSERT INTO plays (listener_id, album_id, played_on) VALUES
+  1207→  (7, 100, DATE '2026-04-02'),
+  1208→  (7, 101, DATE '2026-07-09'),
+  1209→  (8, 100, DATE '2026-05-11');
+  1210→SELECT listener_id, a.title, p.played_on
+  1211→FROM plays p
+  1212→JOIN albums2 a ON a.album_id = p.album_id
+  1213→ORDER BY played_on;`,
+  1214→      ordered: true,
+  1215→      expected: { columns: ["listener_id", "title", "played_on"], rows: [
+  1216→        ["7", "North", "2026-04-02"],
+  1217→        ["8", "North", "2026-05-11"],
+  1218→        ["7", "Signals", "2026-07-09"],
+  1219→      ] },
+  1220→      explanation:
+  1221→        "Three tables, three relationships, one report. The build order is forced by the foreign keys — parents before children — and the junction's composite key means a listener plays an album once (a repeat play would need played_on in the key, or an UPDATE). The final JOIN reads across the keys: plays to albums to produce a human-readable listening log. You have just built a miniature of every streaming service's data model.",
+  1222→      concepts: ["multi-table build", "foreign keys", "junction", "join report"],
+  1223→    },
+  1224→    {
+  1225→      id: "b-a3",
+  1226→      tier: "advanced",
+  1227→      mode: "sql",
+  1228→      title: "Recreate safely with IF NOT EXISTS and RETURNING",
+  1229→      prompt: "Scripts that run twice need self-protection. This exercise runs on a blank schema. Create a table named counters (counter_id int primary key, label text not null, value int not null default 0) using CREATE TABLE IF NOT EXISTS. Then insert (1, 'page_views', 500) with RETURNING counter_id, label, value. Then — the self-protection test — run the SAME CREATE TABLE IF NOT EXISTS statement again (it must not error), and finish with SELECT counter_id, label, value FROM counters. Expected final output: columns counter_id, label, value, one row (1, page_views, 500). The point: your script is idempotent — running its schema part twice is harmless.",
+  1230→      dataset: "ecommerce",
+  1231→      sampleTables: ["products"],
+  1232→      hint: "The second CREATE TABLE IF NOT EXISTS produces no error and no rows — then the SELECT proves the data survived.",
+  1233→      starter: "CREATE TABLE IF NOT EXISTS counters (\n  counter_id int PRIMARY KEY,\n  label      text NOT NULL,\n  value      int NOT NULL DEFAULT 0\n);\n\n-- insert with RETURNING\n\n-- run the same CREATE again (must be harmless)\n\n-- final SELECT\n",
+  1234→      solution: `CREATE TABLE IF NOT EXISTS counters (
+  1235→  counter_id int PRIMARY KEY,
+  1236→  label      text NOT NULL,
+  1237→  value      int NOT NULL DEFAULT 0
+  1238→);
+  1239→INSERT INTO counters (counter_id, label, value)
+  1240→VALUES (1, 'page_views', 500)
+  1241→RETURNING counter_id, label, value;
+  1242→CREATE TABLE IF NOT EXISTS counters (
+  1243→  counter_id int PRIMARY KEY,
+  1244→  label      text NOT NULL,
+  1245→  value      int NOT NULL DEFAULT 0
+  1246→);
+  1247→SELECT counter_id, label, value
+  1248→FROM counters;`,
+  1249→      ordered: true,
+  1250→      expected: { columns: ["counter_id", "label", "value"], rows: [
+  1251→        ["1", "page_views", "500"],
+  1252→      ] },
+  1253→      explanation:
+  1254→        "The first CREATE builds, the RETURNING receipts, the second CREATE IF NOT EXISTS is a deliberate no-op (had you used plain CREATE TABLE, the run would have died with 'already exists'), and the SELECT proves the data intact. Idempotent schema scripts are a professional baseline: setup files that can be re-run after partial failures without hand-cleaning.",
+  1255→      concepts: ["IF NOT EXISTS", "idempotent scripts", "RETURNING"],
+  1256→    },
+  1257→    {
+  1258→      id: "b-a4",
+  1259→      tier: "advanced",
+  1260→      mode: "sql",
+  1261→      title: "Reverse-engineer a real table",
+  1262→      prompt: "Professionals reconstruct CREATE TABLE statements from existing databases. Your turn: the hr database's employees table has this definition (from the catalog): employee_id (integer, not null, primary key), first_name (text, not null), last_name (text, not null), email (text, not null, unique), dept_id (integer, not null), job_title (text, not null), manager_id (integer, nullable), hire_date (date, not null), salary (numeric(10,2), not null), terminated (date, nullable), is_remote (boolean, not null, default false). On the blank schema, recreate this table as employees2 — the same columns, types, nullability and default; include the PRIMARY KEY on employee_id and a UNIQUE on email (you may skip the foreign keys to keep the exercise focused). Then insert ONE row copying employee 1 from the real table is not possible cross-schema — instead insert a literal row: (1, 'Ada', 'Lovelace', 'ada@example.com', 1, 'Chief Analyst', NULL, DATE '2026-01-05', 120000.00, NULL, false) with RETURNING employee_id, email, is_remote. Then final statement: SELECT employee_id, job_title, salary FROM employees2. Expected output: one row, three columns: 1, Chief Analyst, 120000.00.",
+  1263→      dataset: "hr",
+  1264→      sampleTables: ["employees"],
+  1265→      hint: "Column constraints in order: PRIMARY KEY after employee_id, UNIQUE after email, DEFAULT false on is_remote.",
+  1266→      starter: "CREATE TABLE employees2 (\n  employee_id int PRIMARY KEY,\n  first_name  text NOT NULL,\n  -- continue the definition...\n);\n\n-- insert the Ada row with RETURNING\n\n-- final SELECT\n",
+  1267→      solution: `CREATE TABLE employees2 (
+  1268→  employee_id int PRIMARY KEY,
+  1269→  first_name  text NOT NULL,
+  1270→  last_name   text NOT NULL,
+  1271→  email       text NOT NULL UNIQUE,
+  1272→  dept_id     int NOT NULL,
+  1273→  job_title   text NOT NULL,
+  1274→  manager_id  int,
+  1275→  hire_date   date NOT NULL,
+  1276→  salary      numeric(10,2) NOT NULL,
+  1277→  terminated  date,
+  1278→  is_remote   boolean NOT NULL DEFAULT false
+  1279→);
+  1280→INSERT INTO employees2 (employee_id, first_name, last_name, email, dept_id, job_title, manager_id, hire_date, salary, terminated, is_remote)
+  1281→VALUES (1, 'Ada', 'Lovelace', 'ada@example.com', 1, 'Chief Analyst', NULL, DATE '2026-01-05', 120000.00, NULL, false)
+  1282→RETURNING employee_id, email, is_remote;
+  1283→SELECT employee_id, job_title, salary
+  1284→FROM employees2;`,
+  1285→      ordered: true,
+  1286→      expected: { columns: ["employee_id", "job_title", "salary"], rows: [
+  1287→        ["1", "Chief Analyst", "120000.00"],
+  1288→      ] },
+  1289→      explanation:
+  1290→        "Reading a catalog and writing the definition back is a daily professional move — 'give me that table in staging'. Every nullability choice and default you copied is a business rule in disguise: manager_id nullable because the CEO has none, terminated nullable for current staff, is_remote defaulting false. You reproduced them all, and the RETURNING receipt plus final SELECT prove the clone behaves.",
+  1291→      concepts: ["schema reconstruction", "catalog reading", "unique", "default"],
+  1292→    },
+  1293→  ],
+  1294→
+  1295→  assessment: [
+  1296→    {
+  1297→      id: "b-as-1",
+  1298→      prompt: "Which statement creates a table with a required text column and an optional date column?",
+  1299→      options: [
+  1300→        { text: "CREATE TABLE t (name text NOT NULL, seen date);", correct: true, feedback: "Correct — NOT NULL makes name required; seen with no rule allows NULL." },
+  1301→        { text: "CREATE TABLE t (name text, seen date NOT NULL);", correct: false, feedback: "Reversed: here name is optional and seen is required." },
+  1302→        { text: "CREATE TABLE t (name text REQUIRED, seen date OPTIONAL);", correct: false, feedback: "REQUIRED/OPTIONAL are not PostgreSQL keywords — NOT NULL is the mechanism." },
+  1303→      ],
+  1304→      explanation: "NOT NULL is how a column becomes required; its absence means NULL is allowed.",
+  1305→    },
+  1306→    {
+  1307→      id: "b-as-2",
+  1308→      prompt: "An INSERT omits a column that has DEFAULT 42 and is NOT NULL. What is stored?",
+  1309→      options: [
+  1310→        { text: "The statement fails", correct: false, feedback: "NOT NULL only forbids a missing value AFTER defaults apply — and a default exists here." },
+  1311→        { text: "42", correct: true, feedback: "Correct — DEFAULT fills the omission, satisfying NOT NULL." },
+  1312→        { text: "NULL, then the constraint complains", correct: false, feedback: "Defaults apply before constraints are checked; NULL is never attempted here." },
+  1313→      ],
+  1314→      explanation: "DEFAULT supplies 42 when the column is omitted; the NOT NULL rule sees a present value and is satisfied.",
+  1315→    },
+  1316→    {
+  1317→      id: "b-as-3",
+  1318→      prompt: "In PostgreSQL's hierarchy, what contains what?",
+  1319→      options: [
+  1320→        { text: "Server contains databases; databases contain schemas; schemas contain tables", correct: true, feedback: "Correct — the containment ladder from b-03." },
+  1321→        { text: "Schemas contain databases; databases contain servers", correct: false, feedback: "Exactly inverted." },
+  1322→        { text: "Tables contain databases directly, no intermediate levels", correct: false, feedback: "Two levels are missing — schemas and databases both exist." },
+  1323→      ],
+  1324→      explanation: "One server, many databases (hard isolation), each with schemas (soft folders), each holding tables.",
+  1325→    },
+  1326→    {
+  1327→      id: "b-as-4",
+  1328→      prompt: "You run a bare `CREATE TABLE books (...);` and PostgreSQL refuses with 'relation \"books\" already exists'. The least surprising cause?",
+  1329→      options: [
+  1330→        { text: "You already created books earlier in this session", correct: true, feedback: "Correct — the most common cause by far; the name is taken." },
+  1331→        { text: "books is reserved by PostgreSQL", correct: false, feedback: "It is not, and reserved words give syntax errors, not this message." },
+  1332→        { text: "The server is out of disk", correct: false, feedback: "Disk problems look nothing like a name conflict." },
+  1333→      ],
+  1334→      explanation: "The message names the exact conflict. Drop the old table deliberately, choose another name, or use IF NOT EXISTS.",
+  1335→    },
+  1336→    {
+  1337→      id: "b-as-5",
+  1338→      prompt: "What does `INSERT ... RETURNING book_id, title` give you?",
+  1339→      options: [
+  1340→        { text: "The rows as actually stored, as a query result", correct: true, feedback: "Correct — a receipt over the written rows." },
+  1341→        { text: "A preview without inserting", correct: false, feedback: "RETURNING does not roll anything back — the rows are stored." },
+  1342→        { text: "Only the number of rows inserted", correct: false, feedback: "That is the command tag; RETURNING gives the full rows." },
+  1343→      ],
+  1344→      explanation: "RETURNING selects back what was written — proof, generated ids, and a saved round-trip.",
+  1345→    },
+  1346→    {
+  1347→      id: "b-as-6",
+  1348→      prompt: "At a psql prompt, which pair lists all tables and then describes one named books?",
+  1349→      options: [
+  1350→        { text: "\\dt then \\d books", correct: true, feedback: "Correct — list, then describe." },
+  1351→        { text: "\\l then \\c books", correct: false, feedback: "\\l lists databases; \\c connects to one — not table operations." },
+  1352→        { text: "LIST TABLES; then DESCRIBE books;", correct: false, feedback: "No such SQL here — psql's meta-commands start with a backslash." },
+  1353→      ],
+  1354→      explanation: "\\dt lists tables; \\d <name> describes one. Backslash commands are psql features, not SQL.",
+  1355→    },
+  1356→    {
+  1357→      id: "b-as-7",
+  1358→      prompt: "This course's browser Lab runs which engine?",
+  1359→      options: [
+  1360→        { text: "A SQL simulator written in JavaScript", correct: false, feedback: "Not a simulation — the queries hit the real engine." },
+  1361→        { text: "Genuine PostgreSQL 18 compiled to WebAssembly", correct: true, feedback: "Correct — real PostgreSQL, via PGlite, in a worker in your browser." },
+  1362→        { text: "A remote PostgreSQL server", correct: false, feedback: "Nothing leaves your machine — the engine is local to the tab." },
+  1363→      ],
+  1364→      explanation: "The Lab is real PostgreSQL 18 (WASM/PGlite) with an in-memory sample database — isolated by design.",
+  1365→    },
+  1366→    {
+  1367→      id: "b-as-8",
+  1368→      prompt: "Why do the lessons keep insisting on explicit column lists in INSERT statements?",
+  1369→      options: [
+  1370→        { text: "They make the insert run faster", correct: false, feedback: "Speed is not the reason — resilience is." },
+  1371→        { text: "They keep working when the table later gains columns", correct: true, feedback: "Correct — position-dependent inserts break on schema growth; named ones do not." },
+  1372→        { text: "PostgreSQL requires them by default", correct: false, feedback: "Bare value lists are accepted — the discipline is about the future, not the parser." },
+  1373→      ],
+  1374→      explanation: "Naming columns binds your insert to MEANINGS, not positions — the schema can grow without breaking your code.",
+  1375→    },
+  1376→  ],
+  1377→
+  1378→  project: {
+  1379→    title: "The Personal Collections Database",
+  1380→    brief:
+  1381→      "You have finished Part B knowing how to create databases' building blocks: schemas, tables, constraints and rows. The mini project makes it yours: pick something you genuinely collect or track — books, vinyl, recipes, plants, board games, running routes — and design its database from a blank page. You will decide the things (tables), their facts (columns with types and rules), their identities (primary keys) and their connections (foreign keys), then load a starter set of rows and prove the design works by querying it. The discipline is Part A's thinking plus Part B's syntax: every design decision written as CREATE TABLE, every fact stored once.",
+  1382→    requirements: [
+  1383→      "At least three tables: two 'thing' tables and one junction or event table connecting them",
+  1384→      "Every table has a primary key, and you can say in one sentence why it is the identity",
+  1385→      "At least one NOT NULL, one DEFAULT and one UNIQUE across your schema, each justified by a real rule of your domain",
+  1386→      "Every reference is a real foreign key (REFERENCES), with parents created before children",
+  1387→      "At least ten rows of realistic data inserted, using multi-row INSERT statements with explicit column lists",
+  1388→      "Three questions your database can now answer, each written out with the query that answers it",
+  1389→    ],
+  1390→    steps: [
+  1391→      "Choose your domain and list the things: what are the nouns? (For a music collection: albums, artists, listens.)",
+  1392→      "For each thing, list its facts and pick types: text for names, date for days, numeric(10,2) for money, boolean for flags.",
+  1393→      "Decide relationships: which thing refers to which? Where many-meets-many, design the junction table and its own facts.",
+  1394→      "Write the CREATE TABLE statements in dependency order (parents first) and run them in the Lab on a blank schema.",
+  1395→      "Load data with multi-row INSERTs; use RETURNING at least once to receipt a load.",
+  1396→      "Try one insert that should fail (a duplicate key or a missing required column) and read the error proudly — your constraints work.",
+  1397→      "Write your three questions as queries; if a question needs something you cannot express yet (joining, grouping), write it in words and note which Part of the course will unlock it.",
+  1398→      "Reset and re-run your whole script from scratch — it should rebuild everything cleanly. That is your schema's birth certificate.",
+  1399→    ],
+  1400→    starter: `-- The Personal Collections Database (Part B mini project)
+  1401→-- Domain: ???
+  1402→
+  1403→-- THING 1: ???
+  1404→CREATE TABLE ??? (
+  1405→  ???_id  int PRIMARY KEY,
+  1406→  name    text NOT NULL,
+  1407→  ???     ???
+  1408→);
+  1409→
+  1410→-- THING 2: ???
+  1411→CREATE TABLE ??? (
+  1412→  ???_id  int PRIMARY KEY,
+  1413→  ???     text NOT NULL UNIQUE,   -- justify this UNIQUE in a comment
+  1414→  ???     ???
+  1415→);
+  1416→
+  1417→-- THE CONNECTION: junction or event table
+  1418→CREATE TABLE ??? (
+  1419→  ???_id int NOT NULL REFERENCES ???(???_id),
+  1420→  ???_id int NOT NULL REFERENCES ???(???_id),
+  1421→  ???    date NOT NULL,
+  1422→  ???    text DEFAULT '???' NOT NULL,
+  1423→  PRIMARY KEY (???_id, ???_id)
+  1424→);
+  1425→
+  1426→-- DATA (at least 10 rows across the tables; use multi-row INSERT)
+  1427→-- INSERT INTO ... VALUES ..., ..., ... RETURNING ...;
+  1428→
+  1429→-- QUESTIONS (write each question in a comment with its query below)
+  1430→-- Q1: ???
+  1431→-- Q2: ???
+  1432→-- Q3: ???`,
+  1433→    concepts: ["schema design", "primary keys", "foreign keys", "constraints", "insert"],
+  1434→    extension:
+  1435→      "Add a CHECK constraint expressing a real rule of your domain (a rating between 1 and 5, a quantity >= 0, a year no earlier than 1900). Then try to violate it on purpose and read the error. Part D will make constraints second nature — you will have met them first.",
+  1436→  },
+  1437→};
+  1438→

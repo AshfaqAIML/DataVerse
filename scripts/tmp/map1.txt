@@ -1,0 +1,10 @@
+ecommerce b01-version.sql
+ecommerce b02-categories.sql
+retail c02-camping.sql
+retail c02-price100.sql
+retail c02-parens.sql
+retail c02-noparens.sql
+retail c02-between.sql
+retail c02-like.sql
+retail c02-suppliers.sql
+retail c02-nulltrap.sql

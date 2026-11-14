@@ -1,0 +1,1 @@
+SELECT first_name, last_name, dept_id, salary FROM professors ORDER BY dept_id, salary DESC;

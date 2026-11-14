@@ -1,0 +1,1 @@
+SELECT name, category, price FROM products WHERE category = 'Camping';

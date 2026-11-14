@@ -23,8 +23,10 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { GraduationCap, Map, Moon, Sun, Terminal } from "lucide-react";
+import { Database, GraduationCap, Map, Moon, Sun, Terminal } from "lucide-react";
 import { PYTHON_COURSE } from "@/content/python";
+import { SQL_COURSE } from "@/content/sql";
+import { SQL_CASE_STUDIES } from "@/content/sql/case-studies";
 import { AcademyHome } from "@/components/academy/home";
 import { SchoolView } from "@/components/academy/school";
 import { SubjectView } from "@/components/academy/subject";
@@ -34,6 +36,11 @@ import { HomeView } from "@/components/course/home";
 import { PartView } from "@/components/course/part";
 import { LessonView } from "@/components/course/lesson";
 import { PlaygroundView } from "@/components/course/playground-page";
+import { SqlHomeView } from "@/components/sqlcourse/home";
+import { SqlPartView } from "@/components/sqlcourse/part";
+import { SqlLessonView } from "@/components/sqlcourse/lesson";
+import { SqlCaseStudiesHub, SqlCaseView } from "@/components/sqlcourse/case";
+import { SqlLab } from "@/components/sql-lab/SqlLab";
 import { Button } from "@/components/ui/button";
 
 type Route =
@@ -46,13 +53,39 @@ type Route =
   | { view: "placement-test"; slug: string }
   | { view: "part"; letter: string }
   | { view: "lesson"; slug: string }
-  | { view: "playground" };
+  | { view: "playground" }
+  | { view: "sql-home" }
+  | { view: "sql-part"; letter: string }
+  | { view: "sql-lesson"; slug: string }
+  | { view: "sql-lab"; db?: string }
+  | { view: "sql-cases" }
+  | { view: "sql-case"; id: string };
 
 function parseHash(hash: string): Route {
   const clean = hash.replace(/^#\/?/, "");
   const [pathPart, queryPart] = clean.split("?");
   const params = new URLSearchParams(queryPart ?? "");
   const [head, arg] = pathPart.split("/");
+  if (head === "sql") {
+    const [sub, subArg] = (pathPart.split("/").slice(1) as string[]);
+    switch (sub) {
+      case undefined:
+      case "":
+        return { view: "sql-home" };
+      case "part":
+        return subArg ? { view: "sql-part", letter: subArg.toUpperCase() } : { view: "sql-home" };
+      case "lesson":
+        return subArg ? { view: "sql-lesson", slug: subArg.toLowerCase() } : { view: "sql-home" };
+      case "lab":
+        return { view: "sql-lab", db: params.get("db") ?? undefined };
+      case "cases":
+        return { view: "sql-cases" };
+      case "case":
+        return subArg ? { view: "sql-case", id: subArg.toLowerCase() } : { view: "sql-cases" };
+      default:
+        return { view: "sql-home" };
+    }
+  }
   switch (head) {
     case "":
       return { view: "academy" };
@@ -118,11 +151,16 @@ function ThemeToggle() {
 export default function Page() {
   const { route, navigate } = useHashRoute();
   const part = route.view === "part" ? PYTHON_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
+  const sqlPart = route.view === "sql-part" ? SQL_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
+  const sqlCase = route.view === "sql-case" ? SQL_CASE_STUDIES.find((c) => c.id === route.id) : undefined;
 
   const inAcademy =
     route.view === "academy" || route.view === "school" || route.view === "subject" ||
     route.view === "roadmap" || route.view === "placement-hub" || route.view === "placement-test";
   const inCourse = route.view === "course" || route.view === "part" || route.view === "lesson";
+  const inSql =
+    route.view === "sql-home" || route.view === "sql-part" || route.view === "sql-lesson" ||
+    route.view === "sql-lab" || route.view === "sql-cases" || route.view === "sql-case";
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -139,7 +177,7 @@ export default function Page() {
             </span>
             <span className="hidden flex-col leading-tight sm:flex">
               <span className="text-sm font-bold text-foreground">DataVerse Academy</span>
-              <span className="text-[11px] text-muted-foreground">9 schools · 77 subjects · Python course</span>
+              <span className="text-[11px] text-muted-foreground">9 schools · 77 subjects · Python + SQL courses</span>
             </span>
           </button>
 
@@ -168,6 +206,15 @@ export default function Page() {
               className={inCourse ? "bg-muted text-foreground" : "text-muted-foreground"}
             >
               Python Course
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("#/sql")}
+              className={inSql ? "bg-muted text-foreground" : "text-muted-foreground"}
+            >
+              <Database className="mr-1.5 h-4 w-4" />
+              SQL Course
             </Button>
             <Button
               variant="ghost"
@@ -213,16 +260,48 @@ export default function Page() {
         {route.view === "lesson" && <LessonView course={PYTHON_COURSE} slug={route.slug} navigate={navigate} />}
 
         {route.view === "playground" && <PlaygroundView />}
+
+        {route.view === "sql-home" && <SqlHomeView course={SQL_COURSE} cases={SQL_CASE_STUDIES} navigate={navigate} />}
+
+        {route.view === "sql-part" &&
+          (sqlPart ? (
+            <SqlPartView course={SQL_COURSE} part={sqlPart} navigate={navigate} />
+          ) : (
+            <div className="rounded-xl border bg-card p-8 text-center">
+              <p className="text-lg font-semibold text-foreground">Part {route.letter} not found</p>
+              <button onClick={() => navigate("#/sql")} className="mt-3 text-sm font-medium text-sky-600 hover:underline">
+                Back to the SQL course home
+              </button>
+            </div>
+          ))}
+
+        {route.view === "sql-lesson" && <SqlLessonView course={SQL_COURSE} slug={route.slug} navigate={navigate} />}
+
+        {route.view === "sql-lab" && <SqlLab initialDataset={route.db as "ecommerce" | undefined} />}
+
+        {route.view === "sql-cases" && <SqlCaseStudiesHub cases={SQL_CASE_STUDIES} navigate={navigate} />}
+
+        {route.view === "sql-case" &&
+          (sqlCase ? (
+            <SqlCaseView study={sqlCase} navigate={navigate} />
+          ) : (
+            <div className="rounded-xl border bg-card p-8 text-center">
+              <p className="text-lg font-semibold text-foreground">Case study not found: {route.id}</p>
+              <button onClick={() => navigate("#/sql/cases")} className="mt-3 text-sm font-medium text-sky-600 hover:underline">
+                All case studies
+              </button>
+            </div>
+          ))}
       </main>
 
       <footer className="border-t bg-muted/30">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
-            DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus a fully
-            interactive Python course. Every program output is machine-verified: it was produced by actually running
-            the code.
+            DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus fully
+            interactive Python and SQL courses. Every program output and every query result is machine-verified:
+            they were produced by actually running the code on real engines.
           </p>
-          <p className="shrink-0">Progress saved in your browser · Python runs locally via WebAssembly</p>
+          <p className="shrink-0">Progress saved in your browser · Python & PostgreSQL run locally via WebAssembly</p>
         </div>
       </footer>
     </div>

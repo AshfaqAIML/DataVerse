@@ -1,0 +1,1 @@
+SELECT name, price, price * 1.08 AS price_with_tax FROM products WHERE price < 500 ORDER BY price DESC LIMIT 5;

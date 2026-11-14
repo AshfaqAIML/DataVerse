@@ -1,0 +1,1 @@
+SELECT name, contact_name, phone FROM suppliers;

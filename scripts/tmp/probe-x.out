@@ -1,0 +1,138 @@
+
+### SANITY-extract [ecommerce]
+  cols: ["yr","mo","hr","dp_mo"]  rows: 1  command: SELECT
+  ["2024", "5", "8", "5"]
+
+### h03-extract-admissions [hospital]
+  cols: ["admission_id","admitted_at","yr","mon","hr","dp_hour"]  rows: 5  command: SELECT
+  ["1", "2024-05-02 08:40:00", "2024", "5", "8", "8"]
+  ["2", "2024-05-10 22:05:00", "2024", "5", "22", "22"]
+  ["3", "2024-06-18 16:20:00", "2024", "6", "16", "16"]
+  ["4", "2024-07-01 09:10:00", "2024", "7", "9", "9"]
+  ["5", "2024-08-12 07:55:00", "2024", "8", "7", "7"]
+
+### h04-rx-duration [hospital]
+  cols: ["prescription_id","medication","start_date","end_date","days"]  rows: 6  command: SELECT
+  ["21", "Clopidogrel", "2025-08-29", "2025-10-01", "33"]
+  ["2", "Metoprolol", "2024-05-02", "2024-06-02", "31"]
+  ["7", "Furosemide", "2024-08-12", "2024-09-12", "31"]
+  ["26", "Furosemide", "2026-01-13", "2026-02-13", "31"]
+  ["6", "Sumatriptan", "2024-07-01", "2024-07-15", "14"]
+  ["10", "Nitroglycerin", "2024-10-21", "2024-11-04", "14"]
+
+### xb1-hr-handles [hr]
+  cols: ["employee_id","employee","handle","handle_chars"]  rows: 4  command: SELECT
+  ["17", "Robert McAllister", "robert.mcallister", "17"]
+  ["26", "Beatrice Laurent", "beatrice.laurent", "16"]
+  ["14", "Ingrid Sorensen", "ingrid.sorensen", "15"]
+  ["24", "Freya Johansson", "freya.johansson", "15"]
+
+### xb2-hospital-extensions [hospital]
+  cols: ["dept_id","name","phone","extension"]  rows: 5  command: SELECT
+  ["1", "Cardiology", "ext. 3010", "3010"]
+  ["2", "Neurology", "ext. 4010", "4010"]
+  ["3", "Pediatrics", "ext. 2010", "2010"]
+  ["4", "Orthopedics", "ext. 1010", "1010"]
+  ["6", "General Surgery", "ext. 5010", "5010"]
+
+### xb3-ecommerce-contact-cards [ecommerce]
+  cols: ["customer_id","customer","contact_card"]  rows: 6  command: SELECT
+  ["1", "Amelia Watson", "Amelia Watson <+1-503-555-0142>"]
+  ["2", "Marcus Chen", "Marcus Chen <+1-206-555-0198>"]
+  ["3", "Priya Sharma", "Priya Sharma <no phone>"]
+  ["4", "Diego Alvarez", "Diego Alvarez <+1-305-555-0177>"]
+  ["5", "Hannah Kowalski", "Hannah Kowalski <+1-312-555-0110>"]
+  ["6", "Tom Fletcher", "Tom Fletcher <+1-720-555-0166>"]
+
+### xb4-university-codes [university]
+  cols: ["course_id","code","subject","number","credits"]  rows: 7  command: SELECT
+  ["1", "CS 101", "CS", "101", "4"]
+  ["2", "CS 201", "CS", "201", "4"]
+  ["3", "CS 220", "CS", "220", "3"]
+  ["4", "CS 301", "CS", "301", "4"]
+  ["5", "CS 340", "CS", "340", "4"]
+  ["6", "CS 410", "CS", "410", "4"]
+  ["19", "CS 495", "CS", "495", "3"]
+
+### xi1-hr-email-mismatch [hr]
+  cols: ["employee_id","employee","last_name","surname_in_email"]  rows: 2  command: SELECT
+  ["19", "Hassan Al-Farsi", "Al-Farsi", "alfarsi"]
+  ["21", "Kevin O'Brien", "O'Brien", "obrien"]
+
+### xi2-hospital-65plus [hospital]
+  cols: ["patient_id","patient","dob","age_years"]  rows: 9  command: SELECT
+  ["5", "Rose Abernathy", "1939-09-25", "87"]
+  ["11", "Edith Barlow", "1941-12-29", "84"]
+  ["8", "Walter Osei", "1944-06-02", "82"]
+  ["18", "Oscar Hartley", "1946-09-07", "80"]
+  ["1", "Margaret Boyle", "1948-02-11", "78"]
+  ["15", "Iris Thornbury", "1952-07-09", "74"]
+  ["2", "Harold Webb", "1955-07-30", "71"]
+  ["7", "Beatrice Lavigne", "1957-11-19", "68"]
+  ["12", "George Fitzgerald", "1959-05-21", "67"]
+
+### xi3-banking-monthly [banking]
+  cols: ["month","txns","moved"]  rows: 11  command: SELECT
+  ["2026-01", "4", "5825.00"]
+  ["2026-02", "2", "3140.50"]
+  ["2026-03", "3", "4985.00"]
+  ["2026-04", "3", "3705.00"]
+  ["2026-05", "2", "4060.00"]
+  ["2026-06", "2", "3480.00"]
+  ["2026-07", "2", "4510.00"]
+  ["2026-08", "2", "5000.00"]
+  ["2026-09", "2", "4000.00"]
+  ["2026-10", "2", "3620.00"]
+  ["2026-11", "4", "6735.00"]
+
+### xi4-retail-lead-promises [retail]
+  cols: ["po_id","supplier","promised_days","standard_days"]  rows: 9  command: SELECT
+  ["16", "Nordic Sleep Systems", "29", "28"]
+  ["5", "CanyonCook Ltd.", "24", "18"]
+  ["9", "SummitTextile Co.", "21", "14"]
+  ["14", "SummitTextile Co.", "18", "14"]
+  ["6", "SummitTextile Co.", "17", "14"]
+  ["7", "RidgePole Tents", "17", "12"]
+  ["15", "RidgePole Tents", "17", "12"]
+  ["1", "SummitTextile Co.", "16", "14"]
+  ["3", "RidgePole Tents", "14", "12"]
+
+### xa1-ecommerce-ltv [ecommerce]
+  cols: ["customer_id","customer","orders","lifetime_value","value_formatted","first_order"]  rows: 5  command: SELECT
+  ["11", "Grace Kim", "3", "3396.00", "$3,396.00", "Sep 2024"]
+  ["12", "Victor Nguyen", "2", "2817.00", "$2,817.00", "Nov 2024"]
+  ["6", "Tom Fletcher", "3", "2535.00", "$2,535.00", "May 2024"]
+  ["10", "Owen Davis", "2", "2347.00", "$2,347.00", "Aug 2024"]
+  ["7", "Sofia Rossi", "3", "2297.00", "$2,297.00", "Jun 2024"]
+
+### xa2-hospital-los [hospital]
+  cols: ["department","stays","avg_nights","avg_bill"]  rows: 6  command: SELECT
+  ["Neurology", "4", "6.0", "$18,050.00"]
+  ["Cardiology", "8", "4.6", "$13,987.50"]
+  ["Orthopedics", "3", "3.7", "$15,316.67"]
+  ["General Surgery", "2", "3.0", "$15,575.00"]
+  ["Pediatrics", "3", "2.0", "$5,216.67"]
+  ["Emergency", "6", "0.8", "$2,273.33"]
+
+### xa3-banking-loans [banking]
+  cols: ["loan_id","years_old","payments","total_paid","total_paid_fmt"]  rows: 8  command: SELECT
+  ["4", "5", "7", "4135.25", "$4,135.25"]
+  ["1", "3", "7", "3298.40", "$3,298.40"]
+  ["9", "1", "7", "2065.70", "$2,065.70"]
+  ["2", "4", "5", "1763.00", "$1,763.00"]
+  ["7", "3", "4", "1699.40", "$1,699.40"]
+  ["12", "2", "4", "1384.80", "$1,384.80"]
+  ["11", "1", "4", "1382.40", "$1,382.40"]
+  ["5", "3", "3", "1113.00", "$1,113.00"]
+
+### xa4-retail-margins [retail]
+  cols: ["category","products","avg_margin_pct","priciest"]  rows: 7  command: SELECT
+  ["Apparel", "5", "53.7", "$149.00"]
+  ["Running", "1", "52.0", "$25.00"]
+  ["Camping", "9", "48.5", "$299.00"]
+  ["Paddling", "2", "46.5", "$109.00"]
+  ["Optics", "1", "45.6", "$169.00"]
+  ["Backpacking", "1", "43.6", "$149.00"]
+  ["Hiking", "5", "34.7", "$79.00"]
+
+--- done ---

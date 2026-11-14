@@ -1,0 +1,6 @@
+b exit=0
+a exit=0
+c exit=0
+f exit=0
+h exit=0
+g exit=0

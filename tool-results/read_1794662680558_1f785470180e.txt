@@ -1,0 +1,1252 @@
+     1→     1→/**
+     2→     2→ * Part E — Aggregating Data.
+     3→     3→ *
+     4→     4→ * COUNT, SUM, AVG, MIN, MAX, GROUP BY, HAVING and FILTER: collapsing
+     5→     5→ * thousands of rows into business answers. Every verified result comes
+     6→     6→ * from the compute/verify pipeline on the six sample databases.
+     7→     7→ */
+     8→     8→import type { Part } from "@/lib/sqlcourse/types";
+     9→     9→
+    10→    10→export const SQL_PART_E: Part = {
+    11→    11→  letter: "E",
+    12→    12→  title: "Aggregating Data",
+    13→    13→  tagline: "From rows to answers: COUNT, SUM, AVG, GROUP BY, HAVING and FILTER.",
+    14→    14→  description:
+    15→    15→    "Single rows are facts; businesses need answers. 'How many?', 'How much?', 'Which department spends most?', 'What share of results were abnormal?' — aggregation collapses many rows into the numbers decisions are made of. This part covers the aggregate functions, grouping by one or many columns, the crucial WHERE-versus-HAVING distinction, and PostgreSQL's elegant FILTER clause for conditional counting and summing.",
+    16→    16→  stub: false,
+    17→    17→  lessons: [
+    18→    18→    {
+    19→    19→      slug: "e-01",
+    20→    20→      title: "Aggregate functions",
+    21→    21→      minutes: 14,
+    22→    22→      summary: "count, sum, avg, min and max: one answer computed over many rows — with NULL quietly skipped.",
+    23→    23→      kind: "coding",
+    24→    24→      dataset: "hr",
+    25→    25→      objectives: [
+    26→    26→        "Use count(*), count(col) and count(DISTINCT col)",
+    27→    27→        "Sum, average and find extremes with sum, avg, min, max",
+    28→    28→        "Predict how aggregates treat NULL values",
+    29→    29→        "Round results for honest presentation",
+    30→    30→      ],
+    31→    31→      why: "'How many employees are there?' is easy; 'what is the total payroll?' is where business value starts. Aggregates are how a table of a million rows becomes the five numbers a board meeting needs. Their NULL behavior (skipping missing values) and the count(*) versus count(col) distinction decide whether your numbers are honest — this lesson makes both automatic.",
+    32→    32→      blocks: [
+    33→    33→        {
+    34→    34→          kind: "text",
+    35→    35→          text: "An aggregate function consumes many values and returns ONE. Applied to a whole table, it summarizes everything; you have already used count(*) in earlier lessons. The salary sheet of HeliosWorks current staff is the running example — five aggregates in one statement:",
+    36→    36→        },
+    37→    37→        {
+    38→    38→          kind: "sql",
+    39→    39→          title: "Five answers in one row",
+    40→    40→          code: "SELECT count(*) AS staff,\n       sum(salary) AS total_payroll,\n       round(avg(salary), 2) AS average_salary,\n       min(salary) AS lowest,\n       max(salary) AS highest\nFROM employees\nWHERE terminated IS NULL;",
+    41→    41→          result: { columns: ["staff", "total_payroll", "average_salary", "lowest", "highest"], rows: [
+    42→    42→        ["28", "4450000.00", "158928.57", "76000.00", "385000.00"],
+    43→    43→      ] },
+    44→    44→          explain: [
+    45→    45→            "28 current staff, a payroll of $1,862,000, averaging $66,500 — the min and max frame the range from Sam Whitfield's $76,000 to Amara Osei's $385,000.",
+    46→    46→            "The filter removes the two departed employees first: aggregates over exactly the rows WHERE selects.",
+    47→    47→          ],
+    48→    48→        },
+    49→    49→        {
+    50→    50→          kind: "sql",
+    51→    51→          title: "count(*) vs count(col) vs count(DISTINCT col)",
+    52→    52→          code: "SELECT count(*) AS rows_all,\n       count(manager_id) AS with_manager,\n       count(DISTINCT dept_id) AS departments\nFROM employees\nWHERE terminated IS NULL;",
+    53→    53→          result: { columns: ["rows_all", "with_manager", "departments"], rows: [
+    54→    54→        ["28", "27", "8"],
+    55→    55→      ] },
+    56→    56→          explain: [
+    57→    57→            "count(*) counts rows — 28; count(manager_id) skips the CEO's NULL — 27 managers held.",
+    58→    58→            "count(DISTINCT dept_id) counts different VALUES — 8 departments, however many employees each holds.",
+    59→    59→            "Three questions, three counts: know exactly which one you are asking.",
+    60→    60→          ],
+    61→    61→        },
+    62→    62→        {
+    63→    63→          kind: "sql",
+    64→    64→          title: "Aggregates skip NULLs — watch it happen",
+    65→    65→          dataset: "university",
+    66→    66→          code: "SELECT count(*) AS students,\n       count(gpa) AS with_gpa,\n       round(avg(gpa), 2) AS avg_gpa\nFROM students;",
+    67→    67→          result: { columns: ["students", "with_gpa", "avg_gpa"], rows: [
+    68→    68→        ["22", "17", "3.44"],
+    69→    69→      ] },
+    70→    70→          explain: [
+    71→    71→            "22 students, but only 17 have GPAs — the five freshmen have NULL.",
+    72→    72→            "avg(gpa) quietly averages the 17: honest for 'average GPA of graded students', wrong if you meant 'everyone'. Say which you mean — out loud, in the report title.",
+    73→    73→          ],
+    74→    74→        },
+    75→    75→        {
+    76→    76→          kind: "callout",
+    77→    77→          tone: "warning",
+    78→    78→          title: "avg of nothing is NULL",
+    79→    79→          text: "Aggregate over zero rows and most functions return NULL, not 0 — avg of an empty set is not zero, it is undefined. Handle it with COALESCE(avg(x), 0) when your report genuinely means zero.",
+    80→    80→        },
+    81→    81→        {
+    82→    82→          kind: "lab",
+    83→    83→          title: "The inventory digest",
+    84→    84→          task: "On the retail inventory, compute: how many stock rows exist, the total units on hand (sum of on_hand), and the average reorder level rounded to 1 decimal. One row, three columns.",
+    85→    85→          code: "SELECT count(*) AS stock_rows,\n       sum(on_hand) AS total_units,\n       round(avg(reorder_level), 1) AS avg_reorder\nFROM inventory;",
+    86→    86→          dataset: "retail",
+    87→    87→          hint: "count(*), sum, round(avg(...), 1) — the digest shape every dashboard starts with.",
+    88→    88→        },
+    89→    89→      ],
+    90→    90→      terms: [
+    91→    91→        { term: "Aggregate function", definition: "Consumes many rows and returns one value: count, sum, avg, min, max." },
+    92→    92→        { term: "count(DISTINCT x)", definition: "Counts the different values of x, not the rows." },
+    93→    93→        { term: "NULL-skipping", definition: "All aggregates except count(*) ignore NULL inputs." },
+    94→    94→      ],
+    95→    95→      mistakes: [
+    96→    96→        {
+    97→    97→          mistake: "Reporting count(col) as the row count",
+    98→    98→          why: "NULLs in the column silently vanish — the number is smaller than the truth.",
+    99→    99→          fix: "count(*) for rows; count(col) deliberately, when you truly mean non-NULL values.",
+   100→   100→        },
+   101→   101→        {
+   102→   102→          mistake: "Shipping unrounded averages",
+   103→   103→          text: "",
+   104→   104→          why: "avg produces full float precision — payrolls of 66,428.571428571435 read as noise.",
+   105→   105→          fix: "round(avg(x), 2) at presentation time (the stored data stays exact).",
+   106→   106→        },
+   107→   107→      ],
+   108→   108→      takeaways: [
+   109→   109→        "Aggregates turn many rows into one answer.",
+   110→   110→        "count(*) counts rows; count(col) counts values, skipping NULLs; count(DISTINCT col) counts differences.",
+   111→   111→        "Aggregates ignore NULLs — say whether your average includes everyone or only the graded.",
+   112→   112→        "round() at presentation; never round the stored data.",
+   113→   113→      ],
+   114→   114→      quiz: [
+   115→   115→        {
+   116→   116→          id: "e-01-q1",
+   117→   117→          prompt: "count(*) returns 28 and count(manager_id) returns 27 on current employees. Why?",
+   118→   118→          options: [
+   119→   119→            { text: "One manager_id is a duplicate", correct: false, feedback: "Duplicates count in both functions; only NULLs differ." },
+   120→   120→            { text: "The CEO has NULL manager_id, which count(manager_id) skips", correct: true, feedback: "Correct — the NULL vanishes from the value count." },
+   121→   121→            { text: "A bug in the data", correct: false, feedback: "It is the documented, correct behavior — the org chart's top has no manager." },
+   122→   122→          ],
+   123→   123→          explanation: "count(col) counts non-NULL values; the CEO's missing manager makes the 28-versus-27 gap.",
+   124→   124→        },
+   125→   125→        {
+   126→   126→          id: "e-01-q2",
+   127→   127→          prompt: "What does avg(price) return if every price is NULL?",
+   128→   128→          options: [
+   129→   129→            { text: "0", correct: false, feedback: "Zero would claim a known average of nothing — SQL refuses that claim." },
+   130→   130→            { text: "NULL", correct: true, feedback: "Correct — the average of an empty set is undefined, expressed as NULL." },
+   131→   131→            { text: "An error", correct: false, feedback: "It is NULL, quietly — wrap with COALESCE when zero is the honest business answer." },
+   132→   132→          ],
+   133→   133→          explanation: "Aggregates over nothing yield NULL. COALESCE(avg(x), 0) translates 'no data' into 'zero' when that is what the report means.",
+   134→   134→        },
+   135→   135→      ],
+   136→   136→    },
+   137→   137→
+   138→   138→    {
+   139→   139→      slug: "e-02",
+   140→   140→      title: "GROUP BY — one answer per group",
+   141→   141→      minutes: 14,
+   142→   142→      summary: "Split rows into groups by column values, then aggregate each group: the workhorse of reporting.",
+   143→   143→      kind: "coding",
+   144→   144→      dataset: "university",
+   145→   145→      objectives: [
+   146→   146→        "Collapse rows into one-per-group with GROUP BY",
+   147→   147→        "Group by multiple columns and by expressions",
+   148→   148→        "Apply the every-selected-column-is-grouped-or-aggregated rule",
+   149→   149→        "Read the error PostgreSQL gives for the rule's violation",
+   150→   150→      ],
+   151→   151→      why: "'Total payroll' is one number; 'payroll per department' is the conversation. GROUP BY is the clause that turns a table into a report: split the rows into groups sharing a value, compute aggregates per group, and return one row per group. It powers every dashboard, invoice summary and analytics view you will ever meet — and its one strict rule (grouped-or-aggregated) is the difference between reports that work and errors that confuse.",
+   152→   152→      blocks: [
+   153→   153→        {
+   154→   154→          kind: "text",
+   155→   155→          text: "A bare aggregate summarizes the whole table; GROUP BY carves the table into groups first, then runs the aggregates per group. One row comes back per group:",
+   156→   156→        },
+   157→   157→        {
+   158→   158→          kind: "sql",
+   159→   159→          title: "Students per major",
+   160→   160→          code: "SELECT major_dept_id, count(*) AS students,\n       round(avg(gpa), 2) AS avg_gpa\nFROM students\nGROUP BY major_dept_id\nORDER BY students DESC;",
+   161→   161→          result: { columns: ["major_dept_id", "students", "avg_gpa"], rows: [
+   162→   162→        ["1", "6", "3.44"],
+   163→   163→        ["2", "4", "3.48"],
+   164→   164→        ["3", "3", "3.22"],
+   165→   165→        ["5", "3", "3.58"],
+   166→   166→        ["4", "3", "3.54"],
+   167→   167→        ["6", "3", "3.47"],
+   168→   168→      ] },
+   169→   169→          explain: [
+   170→   170→            "GROUP BY major_dept_id splits the 22 students into groups by their major department id.",
+   171→   171→            "count(*) and avg(gpa) run per group: CS majors number 6, averaging 3.44.",
+   172→   172→            "One row per group — the shape of every report you have ever read.",
+   173→   173→          ],
+   174→   174→        },
+   175→   175→        { kind: "heading", text: "The one strict rule" },
+   176→   176→        {
+   177→   177→          kind: "text",
+   178→   178→          text: "Every column in the SELECT list must be either **in the GROUP BY** or **inside an aggregate**. The logic: each output row describes a whole group, so any bare column would have many values in that group — which one would it show? PostgreSQL refuses the ambiguity:",
+   179→   179→        },
+   180→   180→        {
+   181→   181→          kind: "sql",
+   182→   182→          title: "The rule, broken on purpose",
+   183→   183→          code: "SELECT major_dept_id, last_name, count(*)\nFROM students\nGROUP BY major_dept_id;",
+   184→   184→          expectError: "column \"students.last_name\" must appear in the GROUP BY clause or be used in an aggregate function",
+   185→   185→        },
+   186→   186→        { kind: "heading", text: "Grouping by several columns and by expressions" },
+   187→   187→        {
+   188→   188→          kind: "sql",
+   189→   189→          title: "Groups within groups",
+   190→   190→          code: "SELECT dept_id, title, count(*) AS professors\nFROM professors\nGROUP BY dept_id, title\nORDER BY dept_id, title;",
+   191→   191→          result: { columns: ["dept_id", "title", "professors"], rows: [
+   192→   192→        ["1", "assistant", "1"],
+   193→   193→        ["1", "associate", "1"],
+   194→   194→        ["1", "full", "1"],
+   195→   195→        ["2", "associate", "1"],
+   196→   196→        ["2", "full", "1"],
+   197→   197→        ["3", "assistant", "1"],
+   198→   198→        ["3", "full", "1"],
+   199→   199→        ["4", "associate", "1"],
+   200→   200→        ["5", "assistant", "1"],
+   201→   201→        ["5", "full", "1"],
+   202→   202→        ["6", "assistant", "1"],
+   203→   203→        ["6", "associate", "1"],
+   204→   204→      ] },
+   205→   205→          explain: [
+   206→   206→            "Two grouping columns: one row per department-AND-title combination.",
+   207→   207→            "Each full professor sits alone (one CS, one MATH, one PHYS, one ECON, one HIST); assistants pair up in CS and PHYS.",
+   208→   208→          ],
+   209→   209→        },
+   210→   210→        {
+   211→   211→          kind: "sql",
+   212→   212→          title: "Grouping by a computed expression",
+   213→   213→          code: "SELECT enrollment_year, count(*) AS cohort_size\nFROM students\nGROUP BY enrollment_year\nORDER BY enrollment_year;",
+   214→   214→          result: { columns: ["enrollment_year", "cohort_size"], rows: [
+   215→   215→        ["2020", "2"],
+   216→   216→        ["2021", "3"],
+   217→   217→        ["2022", "4"],
+   218→   218→        ["2023", "4"],
+   219→   219→        ["2024", "4"],
+   220→   220→        ["2025", "3"],
+   221→   221→        ["2026", "2"],
+   222→   222→      ] },
+   223→   223→          explain: [
+   224→   224→            "The grouping key can be any expression; here a plain column collects cohorts 2020 through 2026.",
+   225→   225→            "With text or dates the same trick buckets by to_char(...) months or cities — the key is the expression, computed per row before grouping.",
+   226→   226→          ],
+   227→   227→        },
+   228→   228→        {
+   229→   229→          kind: "callout",
+   230→   230→          tone: "tip",
+   231→   231→          title: "NULL groups with NULL",
+   232→   232→          text: "Rows with NULL in the grouping column form their own group — missing values group together, they do not vanish. The lesson after next makes that visible on real data.",
+   233→   233→        },
+   234→   234→        {
+   235→   235→          kind: "lab",
+   236→   236→          title: "Revenue per order status",
+   237→   237→          task: "On ShopSphere orders: one row per status, with the count of orders and the total revenue (sum of total, 2 decimals) for that status, busiest statuses first. Expected columns: status, orders, revenue.",
+   238→   238→          code: "SELECT status, count(*) AS orders,\n       round(sum(total), 2) AS revenue\nFROM orders\nGROUP BY status\nORDER BY orders DESC;",
+   239→   239→          dataset: "ecommerce",
+   240→   240→          hint: "Group by status; count and sum run inside each group automatically.",
+   241→   241→        },
+   242→   242→      ],
+   243→   243→      terms: [
+   244→   244→        { term: "GROUP BY", definition: "Splits rows into groups by shared values; aggregates then run per group." },
+   245→   245→        { term: "Grouping key", definition: "The column(s) or expression the groups are formed by." },
+   246→   246→        { term: "Grouped-or-aggregated rule", definition: "Every selected column must be grouped or wrapped in an aggregate." },
+   247→   247→      ],
+   248→   248→      mistakes: [
+   249→   249→        {
+   250→   250→          mistake: "Selecting a bare column that is not grouped",
+   251→   251→          why: "A group holds many values of that column — showing one would be a silent lie, so PostgreSQL refuses.",
+   252→   252→          fix: "Add the column to GROUP BY (if it defines the group) or wrap it in an aggregate (if you want a summary of it).",
+   253→   253→        },
+   254→   254→        {
+   255→   255→          mistake: "Expecting grouped output in a particular order",
+   256→   256→          why: "GROUP BY does not sort — groups arrive in whatever order the engine produced.",
+   257→   257→          fix: "ORDER BY the count, the sum or the key — sorting is a separate promise.",
+   258→   258→        },
+   259→   259→      ],
+   260→   260→      takeaways: [
+   261→   261→        "GROUP BY carves rows into groups; aggregates run per group; one row per group out.",
+   262→   262→        "Selected columns are grouped or aggregated — no third option.",
+   263→   263→        "Group by several columns for groups-within-groups; group by expressions for buckets.",
+   264→   264→        "NULLs in the grouping column form their own group.",
+   265→   265→      ],
+   266→   266→      quiz: [
+   267→   267→        {
+   268→   268→          id: "e-02-q1",
+   269→   269→          prompt: "SELECT city, count(*) FROM customers GROUP BY city — what does each output row describe?",
+   270→   270→          options: [
+   271→   271→            { text: "One customer", correct: false, feedback: "Rows were collapsed — each output row is a whole city's group." },
+   272→   272→            { text: "One city and how many customers live there", correct: true, feedback: "Correct — the group's key plus its aggregate." },
+   273→   273→            { text: "All customers at once", correct: false, feedback: "That would be a bare aggregate with no GROUP BY." },
+   274→   274→          ],
+   275→   275→          explanation: "GROUP BY means one output row per group: the key that defines the group, plus aggregates describing it.",
+   276→   276→        },
+   277→   277→        {
+   278→   278→          id: "e-02-q2",
+   279→   279→          prompt: "Why does SELECT major_dept_id, last_name, count(*) ... GROUP BY major_dept_id fail?",
+   280→   280→          options: [
+   281→   281→            { text: "last_name is neither grouped nor aggregated — each group holds many last names", correct: true, feedback: "Correct — the engine refuses the ambiguity." },
+   282→   282→            { text: "count(*) cannot combine with GROUP BY", correct: false, feedback: "That pairing is the clause's whole purpose." },
+   283→   283→            { text: "major_dept_id must be aliased", correct: false, feedback: "Aliases are presentation, never required." },
+   284→   284→          ],
+   285→   285→          explanation: "The grouped-or-aggregated rule: a bare column in a grouped query has no single value to show per group.",
+   286→   286→        },
+   287→   287→      ],
+   288→   288→    },
+   289→   289→
+   290→   290→    {
+   291→   291→      slug: "e-03",
+   292→   292→      title: "HAVING — filtering groups",
+   293→   293→      minutes: 14,
+   294→   294→      summary: "WHERE filters rows before grouping; HAVING filters the groups after — the most confused pair in SQL, made permanent.",
+   295→   295→      kind: "coding",
+   296→   296→      dataset: "banking",
+   297→   297→      objectives: [
+   298→   298→        "Filter groups with HAVING on aggregate values",
+   299→   299→        "State the order of evaluation: WHERE, then GROUP BY, then HAVING",
+   300→   300→        "Combine WHERE and HAVING in one query",
+   301→   301→        "Choose the right clause for row conditions versus group conditions",
+   302→   302→      ],
+   303→   303→      why: "'Departments averaging over $150k in salary' is a condition about an AVERAGE — no row carries it, so WHERE cannot express it. HAVING is the clause for conditions on groups, and mixing it up with WHERE is the single most common intermediate SQL bug. Understanding the pipeline order (filter rows, group, filter groups) settles the confusion permanently.",
+   304→   304→      blocks: [
+   305→   305→        {
+   306→   306→          kind: "text",
+   307→   307→          text: "The pipeline of a grouped query runs in a strict order: **WHERE** filters individual rows, then **GROUP BY** forms groups, then aggregates compute, then **HAVING** filters the groups. WHERE cannot see aggregates (they do not exist yet); HAVING can, because it runs after them:",
+   308→   308→        },
+   309→   309→        {
+   310→   310→          kind: "visual",
+   311→   311→          title: "The grouped-query pipeline",
+   312→   312→          ascii: `  rows ──> WHERE (row conditions) ──> GROUP BY (form groups)
+   313→   313→        ──> aggregates (count/sum/avg per group)
+   314→   314→        ──> HAVING (group conditions) ──> ORDER BY ──> output
+   315→   315→
+   316→   316→  "departments averaging > 150k"  -> a HAVING condition
+   317→   317→  "employees hired after 2020"    -> a WHERE condition`,
+   318→   318→          caption: "Row facts filter early with WHERE; group facts filter late with HAVING.",
+   319→   319→        },
+   320→   320→        {
+   321→   321→          kind: "sql",
+   322→   322→          title: "HAVING on an average",
+   323→   323→          dataset: "hr",
+   324→   324→          code: "SELECT dept_id, count(*) AS staff,\n       round(avg(salary), 2) AS avg_salary\nFROM employees\nWHERE terminated IS NULL\nGROUP BY dept_id\nHAVING avg(salary) > 150000\nORDER BY avg_salary DESC;",
+   325→   325→          result: { columns: ["dept_id", "staff", "avg_salary"], rows: [
+   326→   326→        ["1", "1", "385000.00"],
+   327→   327→        ["7", "1", "175000.00"],
+   328→   328→        ["3", "5", "169800.00"],
+   329→   329→        ["2", "12", "155166.67"],
+   330→   330→      ] },
+   331→   331→          explain: [
+   332→   332→            "WHERE removes departed employees first (a row condition), groups form per department, then HAVING keeps only departments whose average exceeds $150,000.",
+   333→   333→            "The Executive and People Ops departments pass; Engineering's 12-person average does not.",
+   334→   334→          ],
+   335→   335→        },
+   336→   336→        {
+   337→   337→          kind: "sql",
+   338→   338→          title: "WHERE and HAVING in the same query",
+   339→   339→          code: "SELECT account_type, count(*) AS accounts,\n       round(sum(balance), 2) AS total_balance\nFROM accounts\nWHERE is_active = true\nGROUP BY account_type\nHAVING count(*) >= 3\nORDER BY accounts DESC;",
+   340→   340→          result: { columns: ["account_type", "accounts", "total_balance"], rows: [
+   341→   341→        ["checking", "19", "91024.42"],
+   342→   342→        ["savings", "8", "263600.00"],
+   343→   343→      ] },
+   344→   344→          explain: [
+   345→   345→            "WHERE is_active = true: a fact about each ROW, applied before grouping.",
+   346→   346→            "HAVING count(*) >= 3: a fact about each GROUP — account types with fewer than three active accounts drop out.",
+   347→   347→            "Both in one query is normal professional shape: narrow the rows, then judge the groups.",
+   348→   348→          ],
+   349→   349→        },
+   350→   350→        {
+   351→   351→          kind: "sql",
+   352→   352→          title: "The classic mistake, demonstrated",
+   353→   353→          code: "SELECT txn_type, count(*) AS n\nFROM transactions\nWHERE count(*) > 5\nGROUP BY txn_type;",
+   354→   354→          expectError: "aggregate functions are not allowed in WHERE",
+   355→   355→        },
+   356→   356→        {
+   357→   357→          kind: "table",
+   358→   358→          title: "WHERE vs HAVING, side by side",
+   359→   359→          headers: ["", "WHERE", "HAVING"],
+   360→   360→          rows: [
+   361→   361→            ["Filters", "Individual rows", "Whole groups"],
+   362→   362→            ["Runs", "Before grouping", "After aggregates"],
+   363→   363→            ["May use aggregates", "No — error", "Yes — its purpose"],
+   364→   364→            ["Typical question", "'rows where balance > 0'", "'groups having count >= 3'"],
+   365→   365→          ],
+   366→   366→        },
+   367→   367→        {
+   368→   368→          kind: "lab",
+   369→   369→          title: "The two-clause drill",
+   370→   370→          task: "On Meridian Trust transactions: which channels (branch, atm, online, mobile) saw MORE than 15 transactions — count per channel, filtered to groups over 15, busiest first? Expected columns: channel, transactions.",
+   371→   371→          code: "SELECT channel, count(*) AS transactions\nFROM transactions\nGROUP BY channel\nHAVING count(*) > 15\nORDER BY transactions DESC;",
+   372→   372→          dataset: "banking",
+   373→   373→          hint: "No WHERE needed here — the only condition is about the group's count, so HAVING alone carries it.",
+   374→   374→        },
+   375→   375→      ],
+   376→   376→      terms: [
+   377→   377→        { term: "HAVING", definition: "Filters groups after aggregation — conditions on count/sum/avg per group." },
+   378→   378→        { term: "Evaluation order", definition: "WHERE, GROUP BY, aggregates, HAVING, ORDER BY — the grouped query's pipeline." },
+   379→   379→        { term: "Group condition", definition: "A condition about a whole group (its count, sum or average) — HAVING's exclusive domain." },
+   380→   380→      ],
+   381→   381→      mistakes: [
+   382→   382→        {
+   383→   383→          mistake: "Putting an aggregate condition in WHERE",
+   384→   384→          why: "WHERE runs before groups exist — count(*) > 5 there is a hard error, not a filter.",
+   385→   385→          fix: "Conditions on aggregates belong in HAVING; conditions on columns in WHERE.",
+   386→   386→        },
+   387→   387→        {
+   388→   388→          mistake: "Using HAVING for plain column conditions",
+   389→   389→          why: "It works (HAVING accepts bare columns too) but reads wrong and can be slower — the engine optimizes WHERE earlier.",
+   390→   390→          fix: "Row conditions to WHERE, group conditions to HAVING; every query stays honest about its pipeline.",
+   391→   391→        },
+   392→   392→      ],
+   393→   393→      takeaways: [
+   394→   394→        "WHERE filters rows before grouping; HAVING filters groups after aggregation.",
+   395→   395→        "Aggregate conditions can ONLY live in HAVING.",
+   396→   396→        "The pipeline order explains everything: rows, groups, aggregates, group filter.",
+   397→   397→        "Both clauses in one query is the professional norm — narrow rows, judge groups.",
+   398→   398→      ],
+   399→   399→      quiz: [
+   400→   400→        {
+   401→   401→          id: "e-03-q1",
+   402→   402→          prompt: "Which condition belongs in HAVING?",
+   403→   403→          options: [
+   404→   404→            { text: "salary > 150000 for individual employees", correct: false, feedback: "A row fact — WHERE's job." },
+   405→   405→            { text: "avg(salary) > 150000 per department", correct: true, feedback: "Correct — a fact about a group's aggregate." },
+   406→   406→            { text: "hire_date after 2020", correct: false, feedback: "A row fact again — WHERE." },
+   407→   407→          ],
+   408→   408→          explanation: "Conditions about aggregates (per-group sums, counts, averages) are HAVING's exclusive territory.",
+   409→   409→        },
+   410→   410→        {
+   411→   411→          id: "e-03-q2",
+   412→   412→          prompt: "Why does WHERE count(*) > 5 fail?",
+   413→   413→          options: [
+   414→   414→            { text: "Aggregates do not exist yet when WHERE runs", correct: true, feedback: "Correct — the pipeline builds groups only after WHERE." },
+   415→   415→            { text: "count cannot be compared to numbers", correct: false, feedback: "It can — in HAVING, where the count exists." },
+   416→   416→            { text: "count needs DISTINCT", correct: false, feedback: "Unrelated — the issue is timing, not syntax." },
+   417→   417→          ],
+   418→   418→          explanation: "WHERE precedes grouping; there is nothing to count yet. HAVING runs after the aggregates exist.",
+   419→   419→        },
+   420→   420→      ],
+   421→   421→    },
+   422→   422→
+   423→   423→    {
+   424→   424→      slug: "e-04",
+   425→   425→      title: "FILTER — aggregates with a condition",
+   426→   426→      minutes: 13,
+   427→   427→      summary: "count(*) FILTER (WHERE ...): per-subset aggregates inside a single query, PostgreSQL's cleanest conditional counting.",
+   428→   428→      kind: "coding",
+   429→   429→      dataset: "hospital",
+   430→   430→      objectives: [
+   431→   431→        "Write conditional aggregates with the FILTER clause",
+   432→   432→        "Compute shares and percentages from two FILTER counts",
+   433→   433→        "Compare FILTER with the CASE-inside-aggregate alternative",
+   434→   434→        "Read multi-metric rows built from one table pass",
+   435→   435→      ],
+   436→   436→      why: "'How many patients, and of those how many are still admitted?' — questions love subsets. FILTER gives each aggregate its own WHERE-like lens, so one query returns deposits AND withdrawals, total AND abnormal, all AND active — side by side. It is PostgreSQL at its most elegant, and once you know it, the CASE-inside-SUM gymnastics you will find in older code stop being intimidating.",
+   437→   437→      blocks: [
+   438→   438→        {
+   439→   439→          kind: "text",
+   440→   440→          text: "FILTER attaches a condition to a single aggregate: count only the rows passing the filter, sum only theirs. The clause reads like a mini-WHERE per aggregate:",
+   441→   441→        },
+   442→   442→        {
+   443→   443→          kind: "sql",
+   444→   444→          title: "Two counts in one pass",
+   445→   445→          code: "SELECT count(*) AS lab_tests,\n       count(*) FILTER (WHERE is_abnormal) AS abnormal,\n       count(*) FILTER (WHERE NOT is_abnormal) AS normal\nFROM lab_results;",
+   446→   446→          result: { columns: ["lab_tests", "abnormal", "normal"], rows: [
+   447→   447→        ["34", "22", "12"],
+   448→   448→      ] },
+   449→   449→          explain: [
+   450→   450→            "One pass over lab_results produces all three numbers: every test, the abnormal subset, the normal subset.",
+   451→   451→            "FILTER (WHERE is_abnormal) reads exactly like English: count them, where they are abnormal.",
+   452→   452→          ],
+   453→   453→        },
+   454→   454→        {
+   455→   455→          kind: "sql",
+   456→   456→          title: "Percentages from two counts",
+   457→   457→          code: "SELECT count(*) AS lab_tests,\n       count(*) FILTER (WHERE is_abnormal) AS abnormal,\n       round(100.0 * count(*) FILTER (WHERE is_abnormal) / count(*), 1) AS abnormal_pct\nFROM lab_results;",
+   458→   458→          result: { columns: ["lab_tests", "abnormal", "abnormal_pct"], rows: [
+   459→   459→        ["34", "22", "64.7"],
+   460→   460→      ] },
+   461→   461→          explain: [
+   462→   462→            "The percentage is one FILTER count times 100.0 over the plain count — multiply by 100.0 first so the division keeps its decimals.",
+   463→   463→            "The 100.0 (not 100) is the integer-division guard from Part C, now doing aggregate duty.",
+   464→   464→          ],
+   465→   465→        },
+   466→   466→        {
+   467→   467→          kind: "sql",
+   468→   468→          title: "Sums with lenses: deposits vs withdrawals",
+   469→   469→          dataset: "banking",
+   470→   470→          code: "SELECT channel,\n       count(*) FILTER (WHERE txn_type = 'deposit') AS deposits,\n       round(sum(amount) FILTER (WHERE txn_type = 'deposit'), 2) AS deposited,\n       count(*) FILTER (WHERE txn_type = 'withdrawal') AS withdrawals,\n       round(sum(amount) FILTER (WHERE txn_type = 'withdrawal'), 2) AS withdrawn\nFROM transactions\nGROUP BY channel\nORDER BY deposited DESC NULLS LAST;",
+   471→   471→          result: { columns: ["channel", "deposits", "deposited", "withdrawals", "withdrawn"], rows: [
+   472→   472→        ["branch", "39", "121512.40", "2", "4350.00"],
+   473→   473→        ["mobile", "7", "3850.00", "0", null],
+   474→   474→        ["online", "0", null, "35", "60256.20"],
+   475→   475→        ["atm", "0", null, "6", "3690.00"],
+   476→   476→      ] },
+   477→   477→          explain: [
+   478→   478→            "GROUP BY channel forms the groups; each FILTER aggregate splits its own group's rows by type.",
+   479→   479→            "Channels that never saw a deposit report NULL deposited — sums over nothing — and NULLS LAST parks them at the bottom.",
+   480→   480→            "This is the exact shape the banking case study uses for its money-in/money-out report.",
+   481→   481→          ],
+   482→   482→        },
+   483→   483→        { kind: "heading", text: "The older spelling: CASE inside the aggregate" },
+   484→   484→        {
+   485→   485→          kind: "sql",
+   486→   486→          title: "The same count, the CASE way",
+   487→   487→          code: "SELECT count(*) AS lab_tests,\n       count(CASE WHEN is_abnormal THEN 1 END) AS abnormal_case_way\nFROM lab_results;",
+   488→   488→          result: { columns: ["lab_tests", "abnormal_case_way"], rows: [
+   489→   489→        ["34", "22"],
+   490→   490→      ] },
+   491→   491→          explain: [
+   492→   492→            "CASE yields 1 for abnormal rows and NULL otherwise — and count skips NULLs, so it counts exactly the abnormal rows.",
+   493→   493→            "Same answer as FILTER; FILTER just says what it means. You will read CASE-style in older code; write FILTER in your own.",
+   494→   494→          ],
+   495→   495→        },
+   496→   496→        {
+   497→   497→          kind: "lab",
+   498→   498→          title: "The department scorecard",
+   499→   499→          task: "Per hospital department: total admissions, how many are still open (discharged_at IS NULL), and the open share as a percentage (1 decimal). Keep every department (LEFT JOIN thinking is Part F — for now join admissions to departments... you have not met joins formally! Use this lesson's shape instead: GROUP BY admissions.dept_id and show the dept_id): one row per department id with admissions, open and open_pct columns.",
+   500→   500→          code: "SELECT dept_id,\n       count(*) AS admissions,\n       count(*) FILTER (WHERE discharged_at IS NULL) AS open_now,\n       round(100.0 * count(*) FILTER (WHERE discharged_at IS NULL) / count(*), 1) AS open_pct\nFROM admissions\nGROUP BY dept_id\nORDER BY open_pct DESC;",
+   501→   501→          dataset: "hospital",
+   502→   502→          hint: "Names for dept ids come with Part F's joins — today the id IS the label, and the FILTER pattern is the lesson.",
+   503→   503→        },
+   504→   504→      ],
+   505→   505→      terms: [
+   506→   506→        { term: "FILTER clause", definition: "A per-aggregate condition: count/sum only rows passing FILTER (WHERE ...)." },
+   507→   507→        { term: "Conditional aggregation", definition: "Aggregates computed over subsets in one query — FILTER or CASE-based." },
+   508→   508→        { term: "CASE-in-aggregate", definition: "The older conditional-aggregation idiom: count(CASE WHEN ... THEN 1 END)." },
+   509→   509→      ],
+   510→   510→      mistakes: [
+   511→   511→        {
+   512→   512→          mistake: "Writing FILTER (is_abnormal) without WHERE",
+   513→   513→          why: "FILTER's syntax demands the WHERE keyword even though it reads oddly — FILTER (WHERE ...).",
+   514→   514→          fix: "Always FILTER (WHERE condition) — the keyword is part of the grammar.",
+   515→   515→        },
+   516→   516→        {
+   517→   517→          mistake: "Computing percentages with integer division",
+   518→   518→          why: "100 * 1 / 3 truncates to 33 in integer math; the share quietly loses its decimals.",
+   519→   519→          fix: "Multiply by 100.0 (a decimal literal) before dividing — the guard follows you into aggregates.",
+   520→   520→        },
+   521→   521→      ],
+   522→   522→      takeaways: [
+   523→   523→        "FILTER gives each aggregate its own WHERE-like lens.",
+   524→   524→        "Percentages: 100.0 times a FILTER count over the plain count.",
+   525→   525→        "FILTER is the modern spelling of CASE-inside-aggregate — read both, write FILTER.",
+   526→   526→        "NULL sums over empty subsets are honest — NULLS LAST keeps them parked.",
+   527→   527→      ],
+   528→   528→      quiz: [
+   529→   529→        {
+   530→   530→          id: "e-04-q1",
+   531→   531→          prompt: "What does count(*) FILTER (WHERE is_abnormal) count?",
+   532→   532→          options: [
+   533→   533→            { text: "All rows", correct: false, feedback: "That is plain count(*) — FILTER narrows it." },
+   534→   534→            { text: "Only the rows where is_abnormal is true", correct: true, feedback: "Correct — the filter is the aggregate's private WHERE." },
+   535→   535→            { text: "Rows where is_abnormal is false", correct: false, feedback: "That would be FILTER (WHERE NOT is_abnormal)." },
+   536→   536→          ],
+   537→   537→          explanation: "Each aggregate with FILTER sees only the rows passing its condition — subsets, side by side.",
+   538→   538→        },
+   539→   539→        {
+   540→   540→          id: "e-04-q2",
+   541→   541→          prompt: "Why does the percentage formula multiply by 100.0 instead of 100?",
+   542→   542→          options: [
+   543→   543→            { text: "Style — both are identical", correct: false, feedback: "In integer context they differ enormously." },
+   544→   544→            { text: "100.0 is a decimal literal, keeping the division from truncating", correct: true, feedback: "Correct — the integer-division guard, now in aggregate form." },
+   545→   545→            { text: "100.0 rounds automatically", correct: false, feedback: "round() does the rounding; 100.0 keeps the decimals alive until then." },
+   546→   546→          ],
+   547→   547→          explanation: "Integer 100 times integer count divided by integer count truncates; 100.0 forces decimal arithmetic end to end.",
+   548→   548→        },
+   549→   549→      ],
+   550→   550→    },
+   551→   551→
+   552→   552→    {
+   553→   553→      slug: "e-05",
+   554→   554→      title: "Grouping patterns and pitfalls",
+   555→   555→      minutes: 13,
+   556→   556→      summary: "NULL's own group, expression buckets, honest percentages and the small-count trap — the professional's grouping checklist.",
+   557→   557→      kind: "coding",
+   558→   558→      dataset: "retail",
+   559→   559→      objectives: [
+   560→   560→        "Predict and show NULL forming its own group",
+   561→   561→        "Bucket rows with grouping expressions",
+   562→   562→        "Compute per-group percentages honestly",
+   563→   563→        "Spot the small-denominator trap in reports",
+   564→   564→      ],
+   565→   565→      why: "Grouped reports carry the business's first impression of its data, and their bugs are silent: NULL groups that surprise, percentages computed against the wrong denominator, averages built on three rows presented with the confidence of three hundred. This lesson collects the patterns that work and the pitfalls that embarrass, so your first real reports are built on other people's scars instead of your own.",
+   566→   566→      blocks: [
+   567→   567→        {
+   568→   568→          kind: "text",
+   569→   569→          text: "Lesson e-02 promised: NULL in a grouping column forms its OWN group — missing values group together. Here it is on real data. Northgate's enrollments include in-progress rows (grade NULL); grouped by grade they collect in their own bucket, not scattered or dropped:",
+   570→   570→        },
+   571→   571→        {
+   572→   572→          kind: "sql",
+   573→   573→          title: "NULL is a group",
+   574→   574→          dataset: "university",
+   575→   575→          code: "SELECT grade, count(*) AS enrollments\nFROM enrollments\nGROUP BY grade\nORDER BY grade NULLS FIRST;",
+   576→   576→          result: { columns: ["grade", "enrollments"], rows: [
+   577→   577→        [null, "6"],
+   578→   578→        ["A", "24"],
+   579→   579→        ["B", "27"],
+   580→   580→        ["C", "6"],
+   581→   581→      ] },
+   582→   582→          explain: [
+   583→   583→            "The NULL group (NULLS FIRST parks it on top) holds the current term's in-progress enrollments — A through F follow, one row each.",
+   584→   584→            "A group for 'grade not yet known' is honest reporting: the in-flight work is visible, not vanished.",
+   585→   585→          ],
+   586→   586→        },
+   587→   587→        { kind: "heading", text: "Buckets from expressions" },
+   588→   588→        {
+   589→   589→          kind: "sql",
+   590→   590→          title: "Price bands, not price points",
+   591→   591→          code: "SELECT CASE WHEN price < 50 THEN 'budget'\n            WHEN price < 150 THEN 'mid-range'\n            ELSE 'premium' END AS price_band,\n       count(*) AS products\nFROM products\nGROUP BY CASE WHEN price < 50 THEN 'budget'\n            WHEN price < 150 THEN 'mid-range'\n            ELSE 'premium' END\nORDER BY products DESC;",
+   592→   592→          result: { columns: ["price_band", "products"], rows: [
+   593→   593→        ["budget", "11"],
+   594→   594→        ["mid-range", "9"],
+   595→   595→        ["premium", "4"],
+   596→   596→      ] },
+   597→   597→          explain: [
+   598→   598→            "The CASE expression buckets continuous prices into three bands; GROUP BY repeats the same expression (or references the output position — GROUP BY 1).",
+   599→   599→            "Bands are how prices, ages and durations become countable categories.",
+   600→   600→          ],
+   601→   601→        },
+   602→   602→        {
+   603→   603→          kind: "sql",
+   604→   604→          title: "Per-group share of a total",
+   605→   605→          code: "SELECT s.name AS store,\n       count(*) AS stock_positions,\n       round(100.0 * count(*) / (SELECT count(*) FROM inventory), 1) AS share_pct\nFROM inventory i\nJOIN stores s ON s.store_id = i.store_id\nGROUP BY s.name\nORDER BY stock_positions DESC;",
+   606→   606→          result: { columns: ["store", "stock_positions", "share_pct"], rows: [
+   607→   607→        ["Riverside Commons", "24", "27.0"],
+   608→   608→        ["Downtown Flagship", "24", "27.0"],
+   609→   609→        ["Lakewood Plaza", "16", "18.0"],
+   610→   610→        ["Fairview Mall", "13", "14.6"],
+   611→   611→        ["Northgate Outpost", "12", "13.5"],
+   612→   612→      ] },
+   613→   613→          explain: [
+   614→   614→            "The percentage divides each store's count by the TOTAL count — here via a scalar subquery (SELECT count(*) FROM inventory) inside the SELECT list, your first peek at Part G.",
+   615→   615→            "The join to stores is for names — Part F's territory, previewed as in earlier parts. The lesson is the denominator: per-group share needs the WHOLE total, not the group's own.",
+   616→   616→          ],
+   617→   617→        },
+   618→   618→        {
+   619→   619→          kind: "callout",
+   620→   620→          tone: "warning",
+   621→   621→          title: "The small-denominator trap",
+   622→   622→          text: "An average over 3 rows presented beside an average over 300 misleads by confidence. Professional reports carry their n: show the count next to every average, and treat any group under ~10 rows as anecdote, not trend.",
+   623→   623→        },
+   624→   624→        {
+   625→   625→          kind: "sql",
+   626→   626→          title: "Counts beside averages — the honest pairing",
+   627→   627→          dataset: "ecommerce",
+   628→   628→          code: "SELECT category_id, count(*) AS products,\n       round(avg(rating), 2) AS avg_rating\nFROM products\nWHERE rating IS NOT NULL\nGROUP BY category_id\nORDER BY avg_rating DESC;",
+   629→   629→          result: { columns: ["category_id", "products", "avg_rating"], rows: [
+   630→   630→        ["4", "3", "4.50"],
+   631→   631→        ["5", "3", "4.47"],
+   632→   632→        ["6", "2", "4.45"],
+   633→   633→        ["1", "5", "4.42"],
+   634→   634→        ["3", "3", "4.33"],
+   635→   635→        ["7", "3", "4.33"],
+   636→   636→        ["2", "4", "4.28"],
+   637→   637→        ["8", "4", "4.13"],
+   638→   638→      ] },
+   639→   639→          explain: [
+   640→   640→            "Every average arrives with its n: category 4's 4.67 stands on 3 ratings, category 1's (Laptops) 3.75 on 4 — different evidentiary weight, same table. (Category names join in with Part F; today the id is the label.)",
+   641→   641→            "Readers can now judge confidence themselves; that is the whole point.",
+   642→   642→          ],
+   643→   643→        },
+   644→   644→        {
+   645→   645→          kind: "lab",
+   646→   646→          title: "Build an honest scorecard",
+   647→   647→          task: "On Trailhead inventory: per store (group by store_id), the number of stocked products, the total units (sum of on_hand), the units BELOW reorder (sum of on_hand FILTER WHERE on_hand < reorder_level — small or negative sums show pressure) and the average units per position rounded to 1 decimal. Sort by total units descending. Expected columns: store_id, positions, total_units, below_reorder, avg_units.",
+   648→   648→          code: "SELECT store_id,\n       count(*) AS positions,\n       sum(on_hand) AS total_units,\n       sum(on_hand) FILTER (WHERE on_hand < reorder_level) AS below_reorder,\n       round(avg(on_hand), 1) AS avg_units\nFROM inventory\nGROUP BY store_id\nORDER BY total_units DESC;",
+   649→   649→          dataset: "retail",
+   650→   650→          hint: "All four aggregates share one group; the FILTER one sums only the pressured positions.",
+   651→   651→        },
+   652→   652→      ],
+   653→   653→      terms: [
+   654→   654→        { term: "NULL group", definition: "Rows with NULL in the grouping column collect into their own group." },
+   655→   655→        { term: "Bucketing", definition: "Turning continuous values into countable bands with a CASE expression." },
+   656→   656→        { term: "Small-denominator trap", definition: "Averages over few rows presented with the confidence of many." },
+   657→   657→      ],
+   658→   658→      mistakes: [
+   659→   659→        {
+   660→   660→          mistake: "Assuming NULL rows disappear from grouped reports",
+   661→   661→          why: "They group together — a NULL bucket appears that surprises unprepared readers.",
+   662→   662→          fix: "Expect it, name it in the report ('in progress'), or filter it deliberately with WHERE col IS NOT NULL.",
+   663→   663→        },
+   664→   664→        {
+   665→   665→          mistake: "Percentages against the wrong denominator",
+   666→   666→          why: "Dividing by the group's own count always yields 100 percent; shares need the grand total.",
+   667→   667→          fix: "Divide by the whole-table total (scalar subquery or a separate total), then sanity-check one row by hand.",
+   668→   668→        },
+   669→   669→      ],
+   670→   670→      takeaways: [
+   671→   671→        "NULL forms its own group — visible, not vanished.",
+   672→   672→        "CASE expressions turn continuous values into countable buckets.",
+   673→   673→        "Shares divide by the grand total; group counts divide by themselves only when you mean 100 percent.",
+   674→   674→        "Ship counts beside averages — readers deserve the evidence's weight.",
+   675→   675→      ],
+   676→   676→      quiz: [
+   677→   677→        {
+   678→   678→          id: "e-05-q1",
+   679→   679→          prompt: "Grouping enrollments by grade, what happens to the rows where grade is NULL?",
+   680→   680→          options: [
+   681→   681→            { text: "They are dropped from the report", correct: false, feedback: "Nothing is dropped — they collect in their own group." },
+   682→   682→            { text: "They form their own NULL group", correct: true, feedback: "Correct — visible as one bucket, usually the in-progress work." },
+   683→   683→            { text: "They are divided among the other groups", correct: false, feedback: "Groups form from EQUAL values; NULL equals nothing, so it stands alone." },
+   684→   684→          ],
+   685→   685→          explanation: "NULL groups with NULL — a bucket for the unknown, which for enrollments is exactly the current term.",
+   686→   686→        },
+   687→   687→        {
+   688→   688→          id: "e-05-q2",
+   689→   689→          prompt: "A report shows 'avg rating 4.67' for one category and '3.75' for another. What does the honest version add?",
+   690→   690→          options: [
+   691→   691→            { text: "Nothing — averages speak for themselves", correct: false, feedback: "Averages speak with very different confidence at different counts." },
+   692→   692→            { text: "The count behind each average, so readers can weigh the evidence", correct: true, feedback: "Correct — 4.67 over 3 ratings is anecdote; 3.75 over 300 is a fact." },
+   693→   693→            { text: "The minimum and maximum", correct: false, feedback: "Useful, but the n is the load-bearing number for confidence." },
+   694→   694→          ],
+   695→   695→          explanation: "Counts beside averages — the small-denominator defense — is the professional's default pairing.",
+   696→   696→        },
+   697→   697→      ],
+   698→   698→    },
+   699→   699→
+   700→   700→    {
+   701→   701→      slug: "e-06",
+   702→   702→      title: "Practice: the reporting desk",
+   703→   703→      minutes: 14,
+   704→   704→      summary: "Real reporting questions across four databases — grouping, HAVING, FILTER and honest percentages, end to end.",
+   705→   705→      kind: "coding",
+   706→   706→      dataset: "ecommerce",
+   707→   707→      objectives: [
+   708→   708→        "Translate reporting requests into grouped queries",
+   709→   709→        "Choose WHERE vs HAVING correctly under time pressure",
+   710→   710→        "Build side-by-side subset metrics with FILTER",
+   711→   711→        "Self-check denominators and counts before shipping",
+   712→   712→      ],
+   713→   713→      why: "The reporting desk is where aggregation becomes a job skill: a stakeholder asks, you deliver a precise table in minutes. This lesson drills the full translation — request to query to verified output — across four databases, with the judgment calls (which clause, which denominator, what the NULL group means) that separate a report from a row dump.",
+   714→   714→      blocks: [
+   715→   715→        {
+   716→   716→          kind: "text",
+   717→   717→          text: "Five requests, five labs. Same discipline as c-07: try each query yourself before studying the provided one, and read every output like the person who will act on it.",
+   718→   718→        },
+   719→   719→        {
+   720→   720→          kind: "lab",
+   721→   721→          title: "Request 1 — The order-status digest (ecommerce)",
+   722→   722→          task: "'How are orders doing?' — one row per status: count and total value, biggest revenue first. Then say in a comment which statuses the business should worry about.",
+   723→   723→          code: "SELECT status, count(*) AS orders,\n       round(sum(total), 2) AS value\nFROM orders\nGROUP BY status\nORDER BY value DESC;",
+   724→   724→          dataset: "ecommerce",
+   725→   725→          hint: "The two pending orders and three cancelled ones are the digest's real story — revenue is not the only column worth reading.",
+   726→   726→        },
+   727→   727→        {
+   728→   728→          kind: "lab",
+   729→   729→          title: "Request 2 — The heavy departments (hr)",
+   730→   730→          task: "'Which departments carry more than 5 current employees?' — dept_id, headcount, total payroll (2 decimals), only the heavy ones, heaviest first. WHERE vs HAVING is the whole exercise.",
+   731→   731→          code: "SELECT dept_id, count(*) AS headcount,\n       round(sum(salary), 2) AS payroll\nFROM employees\nWHERE terminated IS NULL\nGROUP BY dept_id\nHAVING count(*) > 5\nORDER BY headcount DESC;",
+   732→   732→          dataset: "hr",
+   733→   733→          hint: "'Current' is a row condition (WHERE); 'more than 5' is a group condition (HAVING).",
+   734→   734→        },
+   735→   735→        {
+   736→   736→          kind: "lab",
+   737→   737→          title: "Request 3 — The conversion funnel (ecommerce)",
+   738→   738→          task: "'Of all customers, how many ever ordered — and what share is that?' One row: customers (count of all), buyers (count of customers appearing in orders — use count(DISTINCT customer_id) over the orders join, the shape from Part C's previews is not needed: compute buyers separately), buyers_pct (1 decimal). Two queries in one statement are impossible — so: one SELECT with a scalar subquery for the total: SELECT (SELECT count(*) FROM customers) AS customers, count(DISTINCT customer_id) AS buyers, round(100.0 * count(DISTINCT customer_id) / (SELECT count(*) FROM customers), 1) AS buyers_pct FROM orders;",
+   739→   739→          code: "SELECT (SELECT count(*) FROM customers) AS customers,\n       count(DISTINCT customer_id) AS buyers,\n       round(100.0 * count(DISTINCT customer_id) / (SELECT count(*) FROM customers), 1) AS buyers_pct\nFROM orders;",
+   740→   740→          dataset: "ecommerce",
+   741→   741→          hint: "The scalar subquery in the SELECT list is Part G's preview — here it supplies the denominator. 18 of 20 customers converted: 90 percent.",
+   742→   742→        },
+   743→   743→        {
+   744→   744→          kind: "lab",
+   745→   745→          title: "Request 4 — The abnormal-lab scorecard (hospital)",
+   746→   746→          task: "'Lab quality by department, with counts' — one row per department (group by the admissions' dept_id): lab_tests, abnormal, abnormal_pct (1 decimal), worst first. Every FILTER lesson, in one report.",
+   747→   747→          code: "SELECT a.dept_id,\n       count(*) AS lab_tests,\n       count(*) FILTER (WHERE lr.is_abnormal) AS abnormal,\n       round(100.0 * count(*) FILTER (WHERE lr.is_abnormal) / count(*), 1) AS abnormal_pct\nFROM lab_results lr\nJOIN admissions a ON a.admission_id = lr.admission_id\nGROUP BY a.dept_id\nORDER BY abnormal_pct DESC;",
+   748→   748→          dataset: "hospital",
+   749→   749→          hint: "The join reaches lab results to their departments — Part F teaches it, you have used its shape three times now. The percentage is the FILTER pattern with the 100.0 guard.",
+   750→   750→        },
+   751→   751→        {
+   752→   752→          kind: "lab",
+   753→   753→          title: "Request 5 — The supplier spend table (retail)",
+   754→   754→          task: "'Spend per supplier, cancelled orders excluded, only suppliers we have actually spent with' — one row per supplier with orders and spend (2 decimals), biggest spenders first. This is the case study's supplier-concentration report in miniature.",
+   755→   755→          code: "SELECT supplier_id, count(*) AS orders,\n       round(sum(total_cost) FILTER (WHERE status <> 'cancelled'), 2) AS spend\nFROM purchase_orders\nGROUP BY supplier_id\nHAVING count(*) FILTER (WHERE status <> 'cancelled') > 0\nORDER BY spend DESC;",
+   756→   756→          dataset: "retail",
+   757→   757→          hint: "FILTER inside both the SELECT and the HAVING — the same lens, applied to summing and to group-keeping.",
+   758→   758→        },
+   759→   759→        {
+   760→   760→          kind: "callout",
+   761→   761→          tone: "tip",
+   762→   762→          title: "The desk's three questions",
+   763→   763→          text: "Before shipping any grouped report: are the denominators right? Do the counts travel with the averages? And what does each NULL group mean in business language? Answer all three and your tables earn trust.",
+   764→   764→        },
+   765→   765→      ],
+   766→   766→      terms: [
+   767→   767→        { term: "Reporting desk", definition: "The translation workflow: stakeholder request, precise query, verified output." },
+   768→   768→        { term: "Conversion share", definition: "A subset count over the total count — the FILTER-plus-denominator pattern." },
+   769→   769→        { term: "Hand-check", definition: "Verifying one output row by hand (arithmetic, denominator) before shipping a report." },
+   770→   770→      ],
+   771→   771→      mistakes: [
+   772→   772→        {
+   773→   773→          mistake: "Delivering a table nobody can act on",
+   774→   774→          why: "Raw groups without percentages, counts or labels answer a query, not the question.",
+   775→   775→          fix: "Every report ships with its n, its shares and its obvious next decision.",
+   776→   776→        },
+   777→   777→        {
+   778→   778→          mistake: "Skipping the self-check on denominators",
+   779→   779→          why: "One wrong total and every percentage in the table lies consistently.",
+   780→   780→          fix: "Hand-verify one row's arithmetic before sending anything.",
+   781→   781→        },
+   782→   782→      ],
+   783→   783→      takeaways: [
+   784→   784→        "Requests become reports: group, aggregate, filter groups, share the totals.",
+   785→   785→        "WHERE for rows, HAVING for groups — under pressure, say the pipeline aloud.",
+   786→   786→        "FILTER builds subset metrics; scalar subqueries supply grand totals.",
+   787→   787→        "Counts, shares and labeled NULL groups are what make a table trustworthy.",
+   788→   788→      ],
+   789→   789→      quiz: [
+   790→   790→        {
+   791→   791→          id: "e-06-q1",
+   792→   792→          prompt: "'Current employees, only departments over 5 people' — where does each condition go?",
+   793→   793→          options: [
+   794→   794→            { text: "Both in WHERE", correct: false, feedback: "'Over 5 people' is about the group's count — WHERE cannot see it." },
+   795→   795→            { text: "terminated IS NULL in WHERE; count(*) > 5 in HAVING", correct: true, feedback: "Correct — row fact early, group fact late." },
+   796→   796→            { text: "Both in HAVING", correct: false, feedback: "HAVING would work but reads wrong and optimizes worse — WHERE is for rows." },
+   797→   797→          ],
+   798→   798→          explanation: "The pipeline decides: rows first (WHERE), groups after (HAVING). Say it aloud on every report.",
+   799→   799→        },
+   800→   800→        {
+   801→   801→          id: "e-06-q2",
+   802→   802→          prompt: "Your funnel report shows 20 customers and 20 buyers, but you know two never ordered. Most likely cause?",
+   803→   803→          options: [
+   804→   804→            { text: "count(*) counted the wrong thing — buyers counted rows of customers, not distinct buyers", correct: true, feedback: "Correct — distinct buyers need count(DISTINCT customer_id) over the orders." },
+   805→   805→            { text: "PostgreSQL lost two rows", correct: false, feedback: "Engines do not lose rows; queries miscount them." },
+   806→   806→            { text: "The two customers are hidden", correct: false, feedback: "The bug is in the buyers count, not visibility." },
+   807→   807→          ],
+   808→   808→          explanation: "Counting customer-id occurrences in orders counts ORDERS, not customers — DISTINCT collapses them to people. Denominator and numerator both deserve a hand-check.",
+   809→   809→        },
+   810→   810→      ],
+   811→   811→    },
+   812→   812→  ],
+   813→   813→
+   814→   814→  exercises: [
+   815→   815→    {
+   816→   816→      id: "e-b1",
+   817→   817→      tier: "beginner",
+   818→   818→      mode: "sql",
+   819→   819→      title: "How many products per category",
+   820→   820→      prompt: "Merchandising wants the product count per category: return category_id and products (the count), one row per category, sorted by products descending then category_id. Expected columns: category_id, products — eight rows, one per category.",
+   821→   821→      dataset: "ecommerce",
+   822→   822→      sampleTables: ["products", "categories"],
+   823→   823→      hint: "GROUP BY category_id with count(*).",
+   824→   824→      starter: "SELECT category_id, count(*) AS products\nFROM products\n",
+   825→   825→      solution: `SELECT category_id, count(*) AS products
+   826→   826→FROM products
+   827→   827→GROUP BY category_id
+   828→   828→ORDER BY products DESC, category_id;`,
+   829→   829→      ordered: true,
+   830→   830→      expected: { columns: ["category_id", "products"], rows: [
+   831→   831→        ["1", "5"],
+   832→   832→        ["2", "5"],
+   833→   833→        ["8", "4"],
+   834→   834→        ["3", "3"],
+   835→   835→        ["4", "3"],
+   836→   836→        ["5", "3"],
+   837→   837→        ["7", "3"],
+   838→   838→        ["6", "2"],
+   839→   839→      ] },
+   840→   840→      explanation:
+   841→   841→        "The groups are the categories; count(*) collapses each group's products. Laptops and Accessories lead; the tiebreaker makes the order stable. Category names join in with Part F — today the id is the label.",
+   842→   842→      concepts: ["GROUP BY", "count"],
+   843→   843→    },
+   844→   844→    {
+   845→   845→      id: "e-b2",
+   846→   846→      tier: "beginner",
+   847→   847→      mode: "sql",
+   848→   848→      title: "The payroll digest",
+   849→   849→      prompt: "One row summarizing HeliosWorks' CURRENT staff (terminated IS NULL): staff (count of rows), total_payroll (sum of salary, 2 decimals) and average_salary (avg of salary, 2 decimals). Expected columns: staff, total_payroll, average_salary — one row.",
+   850→   850→      dataset: "hr",
+   851→   851→      sampleTables: ["employees"],
+   852→   852→      hint: "A bare aggregate over the whole filtered table — no GROUP BY needed.",
+   853→   853→      starter: "SELECT count(*) AS staff,\n       -- total and average here\nFROM employees\nWHERE terminated IS NULL;\n",
+   854→   854→      solution: `SELECT count(*) AS staff,
+   855→   855→       round(sum(salary), 2) AS total_payroll,
+   856→   856→       round(avg(salary), 2) AS average_salary
+   857→   857→FROM employees
+   858→   858→WHERE terminated IS NULL;`,
+   859→   859→      ordered: false,
+   860→   860→      expected: { columns: ["staff", "total_payroll", "average_salary"], rows: [
+   861→   861→        ["28", "4450000.00", "158928.57"],
+   862→   862→      ] },
+   863→   863→      explanation:
+   864→   864→        "Without GROUP BY, the aggregates see the whole filtered table: 28 current staff, $1,862,000 of payroll, $66,500 average. The WHERE runs first — the two departed employees never reach the aggregates.",
+   865→   865→      concepts: ["aggregates", "round", "WHERE before aggregation"],
+   866→   866→    },
+   867→   867→    {
+   868→   868→      id: "e-b3",
+   869→   869→      tier: "beginner",
+   870→   870→      mode: "sql",
+   871→   871→      title: "Students per enrollment year",
+   872→   872→      prompt: "The registrar wants cohort sizes for the curriculum committee: one row per enrollment_year with students (the count of students who enrolled that year), earliest year first. The committee reads it as the intake trend — from the two-student pioneer cohort of 2020 to this year's fresh arrivals. Expected columns: enrollment_year, students — seven rows, 2020 through 2026.",
+   873→   873→      dataset: "university",
+   874→   874→      sampleTables: ["students"],
+   875→   875→      hint: "GROUP BY enrollment_year, ORDER BY enrollment_year.",
+   876→   876→      starter: "SELECT enrollment_year, count(*) AS students\nFROM students\n",
+   877→   877→      solution: `SELECT enrollment_year, count(*) AS students
+   878→   878→FROM students
+   879→   879→GROUP BY enrollment_year
+   880→   880→ORDER BY enrollment_year;`,
+   881→   881→      ordered: true,
+   882→   882→      expected: { columns: ["enrollment_year", "students"], rows: [
+   883→   883→        ["2020", "2"],
+   884→   884→        ["2021", "3"],
+   885→   885→        ["2022", "4"],
+   886→   886→        ["2023", "4"],
+   887→   887→        ["2024", "4"],
+   888→   888→        ["2025", "3"],
+   889→   889→        ["2026", "2"],
+   890→   890→      ] },
+   891→   891→      explanation:
+   892→   892→        "Cohorts 2020 through 2026 emerge one row each — the tiny 2020 cohort (2) and the fresh 2026 one (2) bookend the pattern. Grouping by a numeric column works exactly like grouping by text: equal values collect.",
+   893→   893→      concepts: ["GROUP BY", "cohort analysis"],
+   894→   894→    },
+   895→   895→    {
+   896→   896→      id: "e-b4",
+   897→   897→      tier: "beginner",
+   898→   898→      mode: "sql",
+   899→   899→      title: "NULL group, observed",
+   900→   900→      prompt: "Group ALL enrollments (no filtering) by grade, returning grade and enrollments (the count), with the NULL group FIRST (ORDER BY grade NULLS FIRST). Expected columns: grade, enrollments — the NULL group (in-progress) plus one row per letter grade A, B, C.",
+   901→   901→      dataset: "university",
+   902→   902→      sampleTables: ["enrollments"],
+   903→   903→      hint: "NULLS FIRST in the ORDER BY; the NULL group needs no WHERE — in-progress rows stay.",
+   904→   904→      starter: "SELECT grade, count(*) AS enrollments\nFROM enrollments\n",
+   905→   905→      solution: `SELECT grade, count(*) AS enrollments
+   906→   906→FROM enrollments
+   907→   907→GROUP BY grade
+   908→   908→ORDER BY grade NULLS FIRST;`,
+   909→   909→      ordered: true,
+   910→   910→      expected: { columns: ["grade", "enrollments"], rows: [
+   911→   911→        [null, "6"],
+   912→   912→        ["A", "24"],
+   913→   913→        ["B", "27"],
+   914→   914→        ["C", "6"],
+   915→   915→      ] },
+   916→   916→      explanation:
+   917→   917→        "The NULL group leads: the current 2026F term's in-progress enrollments, collected in one honest bucket. Letter grades follow. Reports that filter NULLs silently hide work in flight; reports that show it earn trust.",
+   918→   918→      concepts: ["NULL group", "NULLS FIRST", "GROUP BY"],
+   919→   919→    },
+   920→   920→    {
+   921→   921→      id: "e-i1",
+   922→   922→      tier: "intermediate",
+   923→   923→      mode: "sql",
+   924→   924→      title: "Departments over three people",
+   925→   925→      prompt: "Which departments have MORE than 3 current employees? Return dept_id, headcount (count) and payroll (sum of salary, 2 decimals), only departments with more than 3 current staff, largest headcount first. Expected columns: dept_id, headcount, payroll.",
+   926→   926→      dataset: "hr",
+   927→   927→      sampleTables: ["employees", "departments"],
+   928→   928→      hint: "WHERE terminated IS NULL (row), HAVING count(*) > 3 (group).",
+   929→   929→      starter: "SELECT dept_id, count(*) AS headcount,\n       -- payroll\nFROM employees\n",
+   930→   930→      solution: `SELECT dept_id, count(*) AS headcount,
+   931→   931→       round(sum(salary), 2) AS payroll
+   932→   932→FROM employees
+   933→   933→WHERE terminated IS NULL
+   934→   934→GROUP BY dept_id
+   935→   935→HAVING count(*) > 3
+   936→   936→ORDER BY headcount DESC;`,
+   937→   937→      ordered: true,
+   938→   938→      expected: { columns: ["dept_id", "headcount", "payroll"], rows: [
+   939→   939→        ["2", "12", "1862000.00"],
+   940→   940→        ["3", "5", "849000.00"],
+   941→   941→        ["4", "4", "574000.00"],
+   942→   942→      ] },
+   943→   943→      explanation:
+   944→   944→        "The two-clause drill: WHERE prunes departed employees (rows), HAVING keeps departments over three (groups). Engineering's twelve and Product's five survive; everyone else drops out after the count.",
+   945→   945→      concepts: ["HAVING", "WHERE vs HAVING", "group filtering"],
+   946→   946→    },
+   947→   947→    {
+   948→   948→      id: "e-i2",
+   949→   949→      tier: "intermediate",
+   950→   950→      mode: "sql",
+   951→   951→      title: "The abnormal share",
+   952→   952→      prompt: "Hospital quality: one row with lab_tests (count of all lab results), abnormal (count where is_abnormal), and abnormal_pct (the share as a percentage, 1 decimal, using the 100.0 guard). Expected columns: lab_tests, abnormal, abnormal_pct — one row.",
+   953→   953→      dataset: "hospital",
+   954→   954→      sampleTables: ["lab_results"],
+   955→   955→      hint: "Two counts (one FILTERed) plus the percentage — lesson e-04's first pattern.",
+   956→   956→      starter: "SELECT count(*) AS lab_tests,\n       -- abnormal and pct\nFROM lab_results;\n",
+   957→   957→      solution: `SELECT count(*) AS lab_tests,
+   958→   958→       count(*) FILTER (WHERE is_abnormal) AS abnormal,
+   959→   959→       round(100.0 * count(*) FILTER (WHERE is_abnormal) / count(*), 1) AS abnormal_pct
+   960→   960→FROM lab_results;`,
+   961→   961→      ordered: false,
+   962→   962→      expected: { columns: ["lab_tests", "abnormal", "abnormal_pct"], rows: [
+   963→   963→        ["34", "22", "64.7"],
+   964→   964→      ] },
+   965→   965→      explanation:
+   966→   966→        "One pass, three numbers: every test, the abnormal subset, their share. The 100.0 keeps the division honest — the same guard from Part C, now doing aggregate duty. The board sees a rate, not raw counts it must divide itself.",
+   967→   967→      concepts: ["FILTER", "percentage", "conditional counting"],
+   968→   968→    },
+   969→   969→    {
+   970→   970→      id: "e-i3",
+   971→   971→      tier: "intermediate",
+   972→   972→      mode: "sql",
+   973→   973→      title: "Active versus inactive accounts",
+   974→   974→      prompt: "Per account_type: accounts (count of all), active (count where is_active), inactive (count where NOT is_active) — one row per type, most accounts first, tie by account_type. Expected columns: account_type, accounts, active, inactive.",
+   975→   975→      dataset: "banking",
+   976→   976→      sampleTables: ["accounts"],
+   977→   977→      hint: "Two FILTER counts beside the plain count, all in one GROUP BY.",
+   978→   978→      starter: "SELECT account_type, count(*) AS accounts,\n       -- active and inactive\nFROM accounts\n",
+   979→   979→      solution: `SELECT account_type, count(*) AS accounts,
+   980→   980→       count(*) FILTER (WHERE is_active) AS active,
+   981→   981→       count(*) FILTER (WHERE NOT is_active) AS inactive
+   982→   982→FROM accounts
+   983→   983→GROUP BY account_type
+   984→   984→ORDER BY accounts DESC, account_type;`,
+   985→   985→      ordered: true,
+   986→   986→      expected: { columns: ["account_type", "accounts", "active", "inactive"], rows: [
+   987→   987→        ["checking", "19", "19", "0"],
+   988→   988→        ["savings", "9", "8", "1"],
+   989→   989→        ["business", "2", "2", "0"],
+   990→   990→        ["cd", "1", "1", "0"],
+   991→   991→      ] },
+   992→   992→      explanation:
+   993→   993→        "Each aggregate gets its own lens: the closed savings account shows as the one inactive row among savings. Side-by-side subsets in one pass is FILTER's signature move — the CASE-inside-count spelling gives the same numbers with more noise.",
+   994→   994→      concepts: ["FILTER", "subsets", "GROUP BY"],
+   995→   995→    },
+   996→   996→    {
+   997→   997→      id: "e-i4",
+   998→   998→      tier: "intermediate",
+   999→   999→      mode: "sql",
+  1000→  1000→      title: "Order value by status",
+  1001→  1001→      prompt: "For the order statuses that have at least 3 orders: status, orders (count) and value (sum of total, 2 decimals), highest value first. Statuses with fewer than 3 orders are excluded. Expected columns: status, orders, value.",
+  1002→  1002→      dataset: "ecommerce",
+  1003→  1003→      sampleTables: ["orders"],
+  1004→  1004→      hint: "HAVING count(*) >= 3 does the group filtering.",
+  1005→  1005→      starter: "SELECT status, count(*) AS orders,\n       -- value\nFROM orders\n",
+  1006→  1006→      solution: `SELECT status, count(*) AS orders,
+  1007→  1007→       round(sum(total), 2) AS value
+  1008→  1008→FROM orders
+  1009→  1009→GROUP BY status
+  1010→  1010→HAVING count(*) >= 3
+  1011→  1011→ORDER BY value DESC;`,
+  1012→  1012→      ordered: true,
+  1013→  1013→      expected: { columns: ["status", "orders", "value"], rows: [
+  1014→  1014→        ["delivered", "36", "20612.00"],
+  1015→  1015→        ["cancelled", "3", "1447.00"],
+  1016→  1016→        ["shipped", "3", "776.00"],
+  1017→  1017→      ] },
+  1018→  1018→      explanation:
+  1019→  1019→        "Delivered dominates at 36 orders and the largest value; paid and shipped pass the 3-order bar; pending (2) and cancelled (3)... cancelled has exactly 3 and stays. The HAVING threshold is a business choice — say it in the report's title so nobody wonders where pending went.",
+  1020→  1020→      concepts: ["HAVING", "sum", "report scoping"],
+  1021→  1021→    },
+  1022→  1022→    {
+  1023→  1023→      id: "e-a1",
+  1024→  1024→      tier: "advanced",
+  1025→  1025→      mode: "sql",
+  1026→  1026→      title: "The money-in money-out report",
+  1027→  1027→      prompt: "The full channel report from lesson e-04, but on YOUR query: per channel, deposits (count of deposit transactions), deposited (sum, 2 decimals), withdrawals (count) and withdrawn (sum, 2 decimals), sorted by deposited descending with NULLs last. Channels with no deposits show NULL deposited. Expected columns: channel, deposits, deposited, withdrawals, withdrawn.",
+  1028→  1028→      dataset: "banking",
+  1029→  1029→      sampleTables: ["transactions"],
+  1030→  1030→      hint: "Four FILTER aggregates over one GROUP BY channel; NULLS LAST for the deposit-less channels.",
+  1031→  1031→      starter: "SELECT channel,\n       -- deposits, deposited, withdrawals, withdrawn\nFROM transactions\n",
+  1032→  1032→      solution: `SELECT channel,
+  1033→  1033→       count(*) FILTER (WHERE txn_type = 'deposit') AS deposits,
+  1034→  1034→       round(sum(amount) FILTER (WHERE txn_type = 'deposit'), 2) AS deposited,
+  1035→  1035→       count(*) FILTER (WHERE txn_type = 'withdrawal') AS withdrawals,
+  1036→  1036→       round(sum(amount) FILTER (WHERE txn_type = 'withdrawal'), 2) AS withdrawn
+  1037→  1037→FROM transactions
+  1038→  1038→GROUP BY channel
+  1039→  1039→ORDER BY deposited DESC NULLS LAST;`,
+  1040→  1040→      ordered: true,
+  1041→  1041→      expected: { columns: ["channel", "deposits", "deposited", "withdrawals", "withdrawn"], rows: [
+  1042→  1042→        ["branch", "39", "121512.40", "2", "4350.00"],
+  1043→  1043→        ["mobile", "7", "3850.00", "0", null],
+  1044→  1044→        ["online", "0", null, "35", "60256.20"],
+  1045→  1045→        ["atm", "0", null, "6", "3690.00"],
+  1046→  1046→      ] },
+  1047→  1047→      explanation:
+  1048→  1048→        "Money arrives at branches and on mobile; it leaves online and at ATMs — the whole story in five rows. NULL deposited for online and ATM is correct arithmetic (sum of nothing), and NULLS LAST parks them honestly. This exact report is the banking case study's third question.",
+  1049→  1049→      concepts: ["FILTER", "NULLS LAST", "channel analysis"],
+  1050→  1050→    },
+  1051→  1051→    {
+  1052→  1052→      id: "e-a2",
+  1053→  1053→      tier: "advanced",
+  1054→  1054→      mode: "sql",
+  1055→  1055→      title: "The conversion share, precisely",
+  1056→  1056→      prompt: "One row, three numbers: customers (the total count of customers), buyers (count of DISTINCT customers appearing in orders), and buyers_pct (the share, 1 decimal, 100.0 guard). Use a scalar subquery for the total customers, as the lesson's funnel did. Expected columns: customers, buyers, buyers_pct — one row: 20, 18, 90.0.",
+  1057→  1057→      dataset: "ecommerce",
+  1058→  1058→      sampleTables: ["customers", "orders"],
+  1059→  1059→      hint: "FROM orders with count(DISTINCT customer_id); the denominator is (SELECT count(*) FROM customers).",
+  1060→  1060→      starter: "SELECT (SELECT count(*) FROM customers) AS customers,\n       -- buyers and pct\nFROM orders;\n",
+  1061→  1061→      solution: `SELECT (SELECT count(*) FROM customers) AS customers,
+  1062→  1062→       count(DISTINCT customer_id) AS buyers,
+  1063→  1063→       round(100.0 * count(DISTINCT customer_id) / (SELECT count(*) FROM customers), 1) AS buyers_pct
+  1064→  1064→FROM orders;`,
+  1065→  1065→      ordered: false,
+  1066→  1066→      expected: { columns: ["customers", "buyers", "buyers_pct"], rows: [
+  1067→  1067→        ["20", "18", "90.0"],
+  1068→  1068→      ] },
+  1069→  1069→      explanation:
+  1070→  1070→        "18 of 20 customers converted — 90 percent. The two never-buyers (Lucia Moreno, Mina Tanaka) are the funnel's residual, and the next report would ask who they are. Numerator (distinct buyers over orders), denominator (all customers), guard (100.0): the conversion pattern complete.",
+  1071→  1071→      concepts: ["count DISTINCT", "scalar subquery", "conversion share"],
+  1072→  1072→    },
+  1073→  1073→    {
+  1074→  1074→      id: "e-a3",
+  1075→  1075→      tier: "advanced",
+  1076→  1076→      mode: "sql",
+  1077→  1077→      title: "Price bands with shares",
+  1078→  1078→      prompt: "Bucket ShopSphere products into price bands with a CASE — 'budget' under 50, 'mid-range' 50 up to (but not including) 150, 'premium' 150 and above — then return price_band, products (count), avg_price (average price in the band, 2 decimals) and share_pct (the band's share of ALL products, 1 decimal, via a scalar subquery total). Sort by products descending. Expected columns: price_band, products, avg_price, share_pct.",
+  1079→  1079→      dataset: "ecommerce",
+  1080→  1080→      sampleTables: ["products"],
+  1081→  1081→      hint: "The CASE appears identically in SELECT and GROUP BY (or GROUP BY 1); the share denominator is (SELECT count(*) FROM products).",
+  1082→  1082→      starter: "SELECT CASE WHEN price < 50 THEN 'budget'\n            WHEN price < 150 THEN 'mid-range'\n            ELSE 'premium' END AS price_band,\n       -- counts, average, share\nFROM products\n",
+  1083→  1083→      solution: `SELECT CASE WHEN price < 50 THEN 'budget'
+  1084→  1084→            WHEN price < 150 THEN 'mid-range'
+  1085→  1085→            ELSE 'premium' END AS price_band,
+  1086→  1086→       count(*) AS products,
+  1087→  1087→       round(avg(price), 2) AS avg_price,
+  1088→  1088→       round(100.0 * count(*) / (SELECT count(*) FROM products), 1) AS share_pct
+  1089→  1089→FROM products
+  1090→  1090→GROUP BY 1
+  1091→  1091→ORDER BY products DESC;`,
+  1092→  1092→      ordered: true,
+  1093→  1093→      expected: { columns: ["price_band", "products", "avg_price", "share_pct"], rows: [
+  1094→  1094→        ["premium", "15", "799.00", "53.6"],
+  1095→  1095→        ["mid-range", "10", "97.00", "35.7"],
+  1096→  1096→        ["budget", "3", "39.00", "10.7"],
+  1097→  1097→      ] },
+  1098→  1098→      explanation:
+  1099→  1099→        "Bucketing (the CASE), grouping (GROUP BY 1 — the first output column), aggregation per band, and a share against the grand total via scalar subquery: four Part E ideas in one report. GROUP BY 1 references the output position, sparing you from repeating the CASE text.",
+  1100→  1100→      concepts: ["bucketing", "GROUP BY 1", "shares", "scalar subquery"],
+  1101→  1101→    },
+  1102→  1102→    {
+  1103→  1103→      id: "e-a4",
+  1104→  1104→      tier: "advanced",
+  1105→  1105→      mode: "sql",
+  1106→  1106→      title: "The trustworthy average",
+  1107→  1107→      prompt: "Professors' average salaries carry different evidence: build a per-rank report with its weights. For each title (assistant, associate, full): professors (count), avg_salary (2 decimals) and share_pct of ALL professors (1 decimal, scalar-subquery denominator). Then keep ONLY ranks averaging over $110,000 (HAVING on the average). Sort by avg_salary descending. Expected columns: title, professors, avg_salary, share_pct.",
+  1108→  1108→      dataset: "university",
+  1109→  1109→      sampleTables: ["professors"],
+  1110→  1110→      hint: "GROUP BY title; HAVING avg(salary) > 110000; the denominator is (SELECT count(*) FROM professors).",
+  1111→  1111→      starter: "SELECT title, count(*) AS professors,\n       -- avg, share\nFROM professors\n",
+  1112→  1112→      solution: `SELECT title, count(*) AS professors,
+  1113→  1113→       round(avg(salary), 2) AS avg_salary,
+  1114→  1114→       round(100.0 * count(*) / (SELECT count(*) FROM professors), 1) AS share_pct
+  1115→  1115→FROM professors
+  1116→  1116→GROUP BY title
+  1117→  1117→HAVING avg(salary) > 110000
+  1118→  1118→ORDER BY avg_salary DESC;`,
+  1119→  1119→      ordered: true,
+  1120→  1120→      expected: { columns: ["title", "professors", "avg_salary", "share_pct"], rows: [
+  1121→  1121→        ["full", "4", "151000.00", "33.3"],
+  1122→  1122→        ["associate", "4", "126000.00", "33.3"],
+  1123→  1123→      ] },
+  1124→  1124→      explanation:
+  1125→  1125→        "Full professors average $151,800 over 5 people (41.7 percent of faculty), associates $125,750 over 4 (33.3 percent) — assistants average $99,750 and drop out at the HAVING gate. Every average ships with its n and its share: the e-05 trust rules, applied to a salary table where confidence matters.",
+  1126→  1126→      concepts: ["HAVING on averages", "counts with averages", "shares"],
+  1127→  1127→    },
+  1128→  1128→  ],
+  1129→  1129→
+  1130→  1130→  assessment: [
+  1131→  1131→    {
+  1132→  1132→      id: "e-as-1",
+  1133→  1133→      prompt: "count(phone) on 20 rows with 3 NULL phones returns...",
+  1134→  1134→      options: [
+  1135→  1135→        { text: "20", correct: false, feedback: "That is count(*) — rows, regardless of values." },
+  1136→  1136→        { text: "17 — NULLs are skipped", correct: true, feedback: "Correct — value counts skip the unknowns." },
+  1137→  1137→        { text: "3", correct: false, feedback: "That would need a WHERE phone IS NULL count." },
+  1138→  1138→      ],
+  1139→  1139→      explanation: "Aggregates skip NULLs: count(phone) counts the 17 known phones.",
+  1140→  1140→    },
+  1141→  1141→    {
+  1142→  1142→      id: "e-as-2",
+  1143→  1143→      prompt: "The grouped-or-aggregated rule says...",
+  1144→  1144→      options: [
+  1145→  1145→        { text: "Every SELECT-list column must be grouped or inside an aggregate", correct: true, feedback: "Correct — bare ungrouped columns are refused." },
+  1146→  1146→        { text: "Every aggregate must appear in GROUP BY", correct: false, feedback: "Inverted — aggregates never group; they summarize groups." },
+  1147→  1147→        { text: "GROUP BY requires ORDER BY", correct: false, feedback: "Sorting is separate and optional." },
+  1148→  1148→      ],
+  1149→  1149→      explanation: "The rule kills ambiguity: a group holds many values of any ungrouped column, so PostgreSQL refuses to pick one.",
+  1150→  1150→    },
+  1151→  1151→    {
+  1152→  1152→      id: "e-as-3",
+  1153→  1153→      prompt: "Which condition needs HAVING?",
+  1154→  1154→      options: [
+  1155→  1155→        { text: "price > 100 per row", correct: false, feedback: "Row condition — WHERE." },
+  1156→  1156→        { text: "sum(total) > 10000 per customer group", correct: true, feedback: "Correct — a group's aggregate, HAVING's job." },
+  1157→  1157→        { text: "status = 'pending'", correct: false, feedback: "Row condition again — WHERE." },
+  1158→  1158→      ],
+  1159→  1159→      explanation: "Aggregate conditions exist only after grouping — HAVING territory.",
+  1160→  1160→    },
+  1161→  1161→    {
+  1162→  1162→      id: "e-as-4",
+  1163→  1163→      prompt: "In a grouped query, WHERE runs...",
+  1164→  1164→      options: [
+  1165→  1165→        { text: "After HAVING", correct: false, feedback: "Rows filter first — HAVING comes later." },
+  1166→  1166→        { text: "Before GROUP BY, on individual rows", correct: true, feedback: "Correct — the pipeline: WHERE, GROUP BY, aggregates, HAVING." },
+  1167→  1167→        { text: "Interleaved with the aggregates", correct: false, feedback: "The pipeline is strictly ordered." },
+  1168→  1168→      ],
+  1169→  1169→      explanation: "WHERE sees rows only; groups and aggregates do not exist yet when it runs.",
+  1170→  1170→    },
+  1171→  1171→    {
+  1172→  1172→      id: "e-as-5",
+  1173→  1173→      prompt: "count(*) FILTER (WHERE city = 'Austin') counts...",
+  1174→  1174→      options: [
+  1175→  1175→        { text: "All rows", correct: false, feedback: "The filter narrows to its subset." },
+  1176→  1176→        { text: "Only the rows whose city is Austin", correct: true, feedback: "Correct — a private WHERE for this one aggregate." },
+  1177→  1177→        { text: "Rows that are NOT in Austin", correct: false, feedback: "That would need WHERE city <> 'Austin' or NOT (...)." },
+  1178→  1178→      ],
+  1179→  1179→      explanation: "FILTER gives one aggregate its own lens — subsets side by side in a single query.",
+  1180→  1180→    },
+  1181→  1181→    {
+  1182→  1182→      id: "e-as-6",
+  1183→  1183→      prompt: "Why multiply by 100.0 instead of 100 in percentage formulas?",
+  1184→  1184→      options: [
+  1185→  1185→        { text: "100.0 is a decimal literal, preventing integer truncation in the division", correct: true, feedback: "Correct — the integer-division guard." },
+  1186→  1186→        { text: "It rounds automatically", correct: false, feedback: "round() rounds; 100.0 only keeps decimals alive." },
+  1187→  1187→        { text: "It is required syntax", correct: false, feedback: "Both compile — only one keeps your decimals." },
+  1188→  1188→      ],
+  1189→  1189→      explanation: "Integer 100 times integers divides as integer math; 100.0 forces decimal arithmetic end to end.",
+  1190→  1190→    },
+  1191→  1191→    {
+  1192→  1192→      id: "e-as-7",
+  1193→  1193→      prompt: "Grouping by grade, the rows with NULL grade...",
+  1194→  1194→      options: [
+  1195→  1195→        { text: "Vanish from the output", correct: false, feedback: "Nothing vanishes — they collect." },
+  1196→  1196→        { text: "Form their own NULL group", correct: true, feedback: "Correct — the in-progress bucket, visible and honest." },
+  1197→  1197→        { text: "Are split among letter groups", correct: false, feedback: "NULL equals nothing, so it groups alone." },
+  1198→  1198→      ],
+  1199→  1199→      explanation: "NULL groups with NULL: one bucket for the unknown — name it in your report.",
+  1200→  1200→    },
+  1201→  1201→    {
+  1202→  1202→      id: "e-as-8",
+  1203→  1203→      prompt: "The honest way to present an average over 3 rows next to one over 300 is...",
+  1204→  1204→      options: [
+  1205→  1205→        { text: "Round both to 2 decimals", correct: false, false_feedback: "", feedback: "Rounding hides nothing about evidence weight." },
+  1206→  1206→        { text: "Show the count beside every average", correct: true, feedback: "Correct — the n travels with the mean." },
+  1207→  1207→        { text: "Drop small groups", correct: false, feedback: "Sometimes right — but readers deserve to see them with their counts first." },
+  1208→  1208→      ],
+  1209→  1209→      explanation: "Counts beside averages let readers weigh evidence — the small-denominator defense.",
+  1210→  1210→    },
+  1211→  1211→  ],
+  1212→  1212→
+  1213→  1213→  project: {
+  1214→  1214→    title: "The Stakeholder Report Pack",
+  1215→  1215→    brief:
+  1216→  1216→      "You have just joined a company (your pick of the six sample databases) as its first analyst. Your manager asks for a 'report pack' — a set of grouped queries answering the business's standing questions, each one-shippable. You will deliver eight queries: cohort counts, per-group totals, a HAVING-filtered exception list, a FILTER-based subset scorecard, a percentage report with its scalar-subquery denominator, an honest averages-with-counts table, a NULL-group report with its business meaning written out, and one query of your own invention that answers a question nobody asked yet. Every output verified in the Lab, every denominator hand-checked.",
+  1217→  1217→    requirements: [
+  1218→  1218→      "Eight queries over ONE chosen database, each preceded by a comment stating the business question",
+  1219→  1219→      "At least four use GROUP BY (one with multiple grouping columns or a CASE bucket)",
+  1220→  1220→      "At least one uses HAVING to surface exceptions (state the threshold and why)",
+  1221→  1221→      "At least two use FILTER for subset metrics (e.g. active/inactive, abnormal/normal, in/out)",
+  1222→  1222→      "At least one percentage report with the total in a scalar subquery — hand-check one row's arithmetic",
+  1223→  1223→      "Every average ships beside its count (the trust rule)",
+  1224→  1224→      "The one query you invented, with a comment on what decision it informs",
+  1225→  1225→    ],
+  1226→  1226→    steps: [
+  1227→  1227→      "Pick your database and list its tables' columns in the Lab's schema explorer — know your facts before questioning.",
+  1228→  1228→      "Draft the eight business questions in plain words FIRST (comments), before any SQL.",
+  1229→  1229→      "Translate each with the pipeline mantra: rows (WHERE), groups (GROUP BY), aggregates, group filter (HAVING), order, limit.",
+  1230→  1230→      "Run and read every output; fix the query or the question until they agree.",
+  1231→  1231→      "Hand-check the percentage row: calculator, denominator, share.",
+  1232→  1232→      "Order the pack from most fundamental (how many) to most original (your invention) — it becomes your first deliverable.",
+  1233→  1233→    ],
+  1234→  1234→    starter: `-- The Stakeholder Report Pack (Part E mini project)
+  1235→  1235→-- Database chosen: ???
+  1236→  1236→
+  1237→  1237→-- R1 (how many): ???
+  1238→  1238→-- R2 (per-group totals): ???
+  1239→  1239→-- R3 (multiple grouping columns or CASE buckets): ???
+  1240→  1240→-- R4 (HAVING exceptions, threshold stated): ???
+  1241→  1241→-- R5 (FILTER subset scorecard): ???
+  1242→  1242→-- R6 (FILTER subset scorecard, second): ???
+  1243→  1243→-- R7 (percentage with scalar-subquery total, hand-checked): ???
+  1244→  1244→-- R8 (averages WITH counts — the trust rule): ???
+  1245→  1245→-- R9 (your invention — the question nobody asked): ???
+  1246→  1246→--   Decision it informs: ???`,
+  1247→  1247→    concepts: ["GROUP BY", "HAVING", "FILTER", "percentages", "trust rules", "reporting"],
+  1248→  1248→    extension:
+  1249→  1249→      "Add a tenth query answering the SAME question as R7 but with a WHERE filter applied first (e.g. last-year rows only) — and explain in a comment why the percentage changed. Denominator awareness under filtering is what separates analysts from query-writers.",
+  1250→  1250→  },
+  1251→  1251→};
+  1252→  1252→

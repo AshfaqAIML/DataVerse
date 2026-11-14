@@ -1,0 +1,1 @@
+SELECT name, category, price FROM products WHERE category = 'Apparel' OR category = 'Hiking' AND price > 45;

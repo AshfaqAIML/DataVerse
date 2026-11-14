@@ -1,0 +1,338 @@
+
+### g01-remote-depts [hr] -> 3 rows
+    cols: ["employee","job_title","department"]
+    ["Freya Johansson","Marketing Manager","Marketing"]
+    ["Omar Haddad","Content Strategist","Marketing"]
+    ["Tara Singh","Analytics Engineer","Data"]
+
+### g01-notin-trap [hr] -> 0 rows
+    cols: ["employee"]
+
+### g01-notin-fixed [hr] -> 6 rows
+    cols: ["employee","job_title"]
+    ["Gerald Weiss","Head of People"]
+    ["Elena Petrova","Senior Backend Engineer"]
+    ["James Okoro","Senior Backend Engineer"]
+    ["Aisha Rahman","Backend Engineer"]
+    ["Tom Lindqvist","Backend Engineer"]
+    ["Grace Park","Senior Frontend Engineer"]
+
+### g01-all-sales [hr] -> 2 rows
+    cols: ["employee","job_title","salary"]
+    ["Amara Osei","Chief Executive Officer","385000.00"]
+    ["Daniel Kramer","VP of Engineering","245000.00"]
+
+### g01-any-check [hr] -> 6 rows
+    cols: ["employee","job_title","salary"]
+    ["Daniel Kramer","VP of Engineering","245000.00"]
+    ["Lena Hoffman","Engineering Manager","198000.00"]
+    ["Marcus Tran","Engineering Manager","192000.00"]
+    ["Elena Petrova","Senior Backend Engineer","168000.00"]
+    ["James Okoro","Senior Backend Engineer","162000.00"]
+    ["Grace Park","Senior Frontend Engineer","158000.00"]
+
+### g01-scalar-avg [hr] -> 10 rows
+    cols: ["employee","job_title","salary"]
+    ["Amara Osei","Chief Executive Officer","385000.00"]
+    ["Daniel Kramer","VP of Engineering","245000.00"]
+    ["Sofia Mancini","VP of Sales","232000.00"]
+    ["Priya Nair","VP of Product","228000.00"]
+    ["Lena Hoffman","Engineering Manager","198000.00"]
+    ["Marcus Tran","Engineering Manager","192000.00"]
+    ["Robert McAllister","Principal Product Manager","186000.00"]
+    ["Gerald Weiss","Head of People","175000.00"]
+    ["Elena Petrova","Senior Backend Engineer","168000.00"]
+    ["James Okoro","Senior Backend Engineer","162000.00"]
+
+### g01-scalar-error [hr] -> ERROR: more than one row returned by a subquery used as an expression
+
+### g03-correlated-dept-avg [hr] -> 8 rows
+    cols: ["employee","job_title","salary","dept_avg"]
+    ["Daniel Kramer","VP of Engineering","245000.00","155166.67"]
+    ["Sofia Mancini","VP of Sales","232000.00","143500.00"]
+    ["Priya Nair","VP of Product","228000.00","169800.00"]
+    ["Lena Hoffman","Engineering Manager","198000.00","155166.67"]
+    ["Marcus Tran","Engineering Manager","192000.00","155166.67"]
+    ["Robert McAllister","Principal Product Manager","186000.00","169800.00"]
+    ["Elena Petrova","Senior Backend Engineer","168000.00","155166.67"]
+    ["James Okoro","Senior Backend Engineer","162000.00","155166.67"]
+
+### g03-exists-beats-in [hr] -> 6 rows
+    cols: ["employee","job_title"]
+    ["Gerald Weiss","Head of People"]
+    ["Elena Petrova","Senior Backend Engineer"]
+    ["James Okoro","Senior Backend Engineer"]
+    ["Aisha Rahman","Backend Engineer"]
+    ["Tom Lindqvist","Backend Engineer"]
+    ["Grace Park","Senior Frontend Engineer"]
+
+### g03-notin-safe-check [hr] -> 1 rows
+    cols: ["nonmanagers"]
+    ["18"]
+
+### g06-org-depth [hr] -> 4 rows
+    cols: ["depth","employees"]
+    ["1","1"]
+    ["2","6"]
+    ["3","11"]
+    ["4","12"]
+
+### ex-b4-remote-emps [hr] -> 8 rows
+    cols: ["employee","job_title","department"]
+    ["Sofia Mancini","VP of Sales","Sales"]
+    ["Kevin O'Brien","Enterprise Account Exec","Sales"]
+    ["Nadia Cheung","Account Executive","Sales"]
+    ["Victor Adeyemi","Sales Development Rep","Sales"]
+    ["Freya Johansson","Marketing Manager","Marketing"]
+    ["Omar Haddad","Content Strategist","Marketing"]
+    ["Beatrice Laurent","Customer Success Manager","Customer Success"]
+    ["Sam Whitfield","Support Specialist","Customer Success"]
+
+### ex-i1-not-exists-managers [hr] -> 10 rows
+    cols: ["employee_id","employee","job_title"]
+    ["5","Gerald Weiss","Head of People"]
+    ["8","Elena Petrova","Senior Backend Engineer"]
+    ["9","James Okoro","Senior Backend Engineer"]
+    ["10","Aisha Rahman","Backend Engineer"]
+    ["11","Tom Lindqvist","Backend Engineer"]
+    ["12","Grace Park","Senior Frontend Engineer"]
+    ["13","Noah Feldman","Frontend Engineer"]
+    ["14","Ingrid Sorensen","DevOps Engineer"]
+    ["15","Diego Fuentes","QA Engineer"]
+    ["16","Yuki Tanaka","QA Engineer"]
+
+### ex-a3-org-chain-up [hr] -> 3 rows
+    cols: ["employee","job_title","depth"]
+    ["Tara Singh","Analytics Engineer","1"]
+    ["Daniel Kramer","VP of Engineering","2"]
+    ["Amara Osei","Chief Executive Officer","3"]
+
+### lab-g06-org-paths [hr] -> 6 rows
+    cols: ["employee","job_title","depth"]
+    ["Amara Osei","Chief Executive Officer","1"]
+    ["Daniel Kramer","VP of Engineering","2"]
+    ["Sofia Mancini","VP of Sales","2"]
+    ["Priya Nair","VP of Product","2"]
+    ["Gerald Weiss","Head of People","2"]
+    ["Freya Johansson","Marketing Manager","2"]
+
+### g02-scalar-select [ecommerce] -> 6 rows
+    cols: ["name","price","reviews"]
+    ["StudioBook X Creator","2499.00","0"]
+    ["AeroBook 16 Pro Laptop","2199.00","1"]
+    ["Zenith X20 Mirrorless","1499.00","1"]
+    ["AeroBook 14 Laptop","1299.00","1"]
+    ["WorkMate 15 Business","899.00","2"]
+    ["TabSlate 11 Tablet","649.00","1"]
+
+### g02-derived-table [ecommerce] -> 6 rows
+    cols: ["name","n_reviews","avg_stars"]
+    ["SoundCore ANC Headphones","6","4.67"]
+    ["WorkMate 15 Business","2","2.50"]
+    ["PulseFit 5 Smartwatch","2","3.50"]
+    ["PulseFit SE Tracker","2","4.50"]
+    ["Altitude GPS Watch","2","4.50"]
+    ["Optiq 50mm Prime Lens","2","4.50"]
+
+### g02-agg-then-join [ecommerce] -> 6 rows
+    cols: ["order_id","status","n_products","order_value"]
+    ["48","paid","1","2499.00"]
+    ["21","delivered","2","2348.00"]
+    ["40","delivered","1","2199.00"]
+    ["43","delivered","2","1798.00"]
+    ["29","delivered","2","1798.00"]
+    ["10","delivered","1","1499.00"]
+
+### g02-fanout-wrong [ecommerce] -> 3 rows
+    cols: ["order_id","n_products","order_value"]
+    ["48","1","2499.00"]
+    ["21","2","2348.00"]
+    ["40","1","2199.00"]
+
+### g03-exists [ecommerce] -> 6 rows
+    cols: ["customer_id","customer"]
+    ["1","Amelia Watson"]
+    ["2","Marcus Chen"]
+    ["3","Priya Sharma"]
+    ["4","Diego Alvarez"]
+    ["5","Hannah Kowalski"]
+    ["6","Tom Fletcher"]
+
+### g03-not-exists [ecommerce] -> 2 rows
+    cols: ["product_id","name","price"]
+    ["5","BudgetBook 11 Everyday","399.00"]
+    ["19","RacingWheel GT Set","299.00"]
+
+### g05-searched [ecommerce] -> 8 rows
+    cols: ["name","price","price_band"]
+    ["StudioBook X Creator","2499.00","premium"]
+    ["AeroBook 16 Pro Laptop","2199.00","premium"]
+    ["Zenith X20 Mirrorless","1499.00","premium"]
+    ["AeroBook 14 Laptop","1299.00","premium"]
+    ["WorkMate 15 Business","899.00","mid-range"]
+    ["TabSlate 11 Tablet","649.00","mid-range"]
+    ["GameStation 5 Console","549.00","mid-range"]
+    ["Altitude GPS Watch","449.00","mid-range"]
+
+### g05-order-by [ecommerce] -> 8 rows
+    cols: ["order_id","status","total"]
+    ["49","pending","189.00"]
+    ["50","pending","99.00"]
+    ["38","paid","649.00"]
+    ["48","paid","2499.00"]
+    ["36","shipped","129.00"]
+    ["37","shipped","98.00"]
+    ["47","shipped","549.00"]
+    ["34","delivered","179.00"]
+
+### g05-conditional-agg [ecommerce] -> 6 rows
+    cols: ["customer","delivered","cancelled","delivered_filter"]
+    ["Amelia Watson","4","0","4"]
+    ["Marcus Chen","3","0","3"]
+    ["Priya Sharma","3","0","3"]
+    ["Hannah Kowalski","3","0","3"]
+    ["Tom Fletcher","2","0","2"]
+    ["Sofia Rossi","2","0","2"]
+
+### g06-count-10 [ecommerce] -> 10 rows
+    cols: ["n"]
+    ["1"]
+    ["2"]
+    ["3"]
+    ["4"]
+    ["5"]
+    ["6"]
+    ["7"]
+    ["8"]
+    ["9"]
+    ["10"]
+
+### ex-b2-never-reviewed [ecommerce] -> 6 rows
+    cols: ["product_id","name","price"]
+    ["4","StudioBook X Creator","2499.00"]
+    ["5","BudgetBook 11 Everyday","399.00"]
+    ["10","WaveRider Waterproof Buds","129.00"]
+    ["16","TravelPod Tripod Kit","79.00"]
+    ["19","RacingWheel GT Set","299.00"]
+    ["24","FlexStand Aluminum Dock","49.00"]
+
+### ex-i2-derived-orders [ecommerce] -> 5 rows
+    cols: ["order_id","status","n_products","order_value"]
+    ["48","paid","1","2499.00"]
+    ["21","delivered","2","2348.00"]
+    ["40","delivered","1","2199.00"]
+    ["29","delivered","2","1798.00"]
+    ["43","delivered","2","1798.00"]
+
+### ex-a1-conditional-agg [ecommerce] -> 3 rows
+    cols: ["customer","orders","delivered","cancelled"]
+    ["Diego Alvarez","3","1","1"]
+    ["Ethan Brooks","2","1","1"]
+    ["Noah Berger","1","0","1"]
+
+### g04-one-cte [banking] -> 4 rows
+    cols: ["customer","n_fees","fees_paid"]
+    ["Trevor Bishop","2","70.00"]
+    ["Kwame Mensah","1","35.00"]
+    ["Raymond Castillo","3","15.00"]
+    ["Diana Whitmore","1","5.00"]
+
+### g04-multi-cte [banking] -> 5 rows
+    cols: ["account_id","account_type","txns"]
+    ["1","checking","28"]
+    ["4","checking","20"]
+    ["17","checking","20"]
+    ["6","checking","12"]
+    ["22","checking","10"]
+
+### g04-cte-vs-derived [banking] -> 4 rows
+    cols: ["account_id","account_type","txns"]
+    ["1","checking","28"]
+    ["4","checking","20"]
+    ["17","checking","20"]
+    ["6","checking","12"]
+
+### ex-b1-savings [banking] -> 9 rows
+    cols: ["customer_id","first_name","last_name"]
+    ["1","Raymond","Castillo"]
+    ["2","Diana","Whitmore"]
+    ["3","Kwame","Mensah"]
+    ["6","Aisha","Bello"]
+    ["9","Vincent","Cho"]
+    ["10","Bridget","Callahan"]
+    ["12","Sandra","Vance"]
+    ["14","Yasmin","Farouk"]
+    ["17","Reginald","Ashton"]
+
+### ex-i3-cte-busy [banking] -> 4 rows
+    cols: ["account_id","account_type","txns"]
+    ["1","checking","28"]
+    ["4","checking","20"]
+    ["17","checking","20"]
+    ["6","checking","12"]
+
+### ex-a4-cte-pivot [banking] -> 5 rows
+    cols: ["customer","total_in","total_out","net"]
+    ["Kwame Mensah","2792.40","2865.00","-72.60"]
+    ["Trevor Bishop","3570.00","3548.20","21.80"]
+    ["Sandra Vance","900.00","155.00","745.00"]
+    ["Reginald Ashton","2000.00","0.00","2000.00"]
+    ["Colin Doyle","9600.00","5901.75","3698.25"]
+
+### lab-g05-account-health [banking] -> 6 rows
+    cols: ["account_id","account_type","balance","health"]
+    ["22","checking","-48.20","overdrawn"]
+    ["9","checking","154.67","low"]
+    ["19","checking","620.10","low"]
+    ["31","checking","745.00","low"]
+    ["6","checking","892.40","low"]
+    ["26","checking","940.60","low"]
+
+### g05-simple-case [university] -> 6 rows
+    cols: ["student_id","first_name","code","grade","grade_points"]
+    ["1","Jonah","CS 101","A","4.0"]
+    ["1","Jonah","CS 201","A","4.0"]
+    ["1","Jonah","CS 301","B","3.0"]
+    ["1","Jonah","CS 340","B","3.0"]
+    ["1","Jonah","CS 410","A","4.0"]
+    ["2","Alice","CS 101","A","4.0"]
+
+### g06-prereq-chain [university] -> 5 rows
+    cols: ["code","depth"]
+    ["CS 340","1"]
+    ["MATH 201","1"]
+    ["CS 201","2"]
+    ["MATH 101","2"]
+    ["CS 101","3"]
+
+### ex-b3-above-avg-gpa [university] -> 9 rows
+    cols: ["student_id","first_name","last_name","gpa"]
+    ["4","Sophie","Laurent","3.90"]
+    ["2","Alice","Bennett","3.82"]
+    ["8","Mila","Novak","3.75"]
+    ["12","Nadia","Rahman","3.68"]
+    ["1","Jonah","Reyes","3.65"]
+    ["21","Clara","Duarte","3.61"]
+    ["6","Grace","Sullivan","3.58"]
+    ["19","Marcus","Diallo","3.52"]
+    ["10","Leah","Brennan","3.47"]
+
+### ex-i4-correlated-capacity [university] -> 8 rows
+    cols: ["code","title","capacity","dept_avg_capacity"]
+    ["MATH 101","Calculus I","150","110.0"]
+    ["ECON 101","Principles of Microeconomics","140","112.5"]
+    ["CS 101","Introduction to Programming","120","72.1"]
+    ["PHYS 101","Classical Mechanics","110","90.0"]
+    ["HIST 110","World History to 1500","100","58.3"]
+    ["BIO 120","Cell Biology","95","77.5"]
+    ["CS 201","Data Structures","90","72.1"]
+    ["CS 220","Computer Systems","80","72.1"]
+
+### ex-a2-recursive-unlocked [university] -> 6 rows
+    cols: ["code","depth"]
+    ["CS 201","1"]
+    ["CS 220","1"]
+    ["CS 301","2"]
+    ["CS 301","2"]
+    ["CS 340","2"]
+    ["CS 410","3"]

@@ -1,0 +1,183 @@
+
+########## c01-categories-cols.sql [ecommerce]
+columns: ["name", "description"]
+  ["Laptops", "Notebooks and desktop replacements"],
+  ["Audio", "Headphones, earbuds and speakers"],
+  ["Wearables", "Smart watches and fitness trackers"],
+  ["Photography", "Cameras, lenses and accessories"],
+  ["Gaming", "Consoles, controllers and accessories"],
+  ["Tablets", "Slates and e-readers"],
+  ["Accessories", "Bags, cables, stands and chargers"],
+  ["Smart Home", "Lights, plugs, cameras and hubs"],
+// 8 rows — command: SELECT
+
+########## c01-expr.sql [ecommerce]
+columns: ["name", "price", "stock", "stock_value"]
+  ["AeroBook 14 Laptop", "1299.00", "14", "18186.00"],
+  ["AeroBook 16 Pro Laptop", "2199.00", "6", "13194.00"],
+  ["WorkMate 15 Business", "899.00", "22", "19778.00"],
+  ["StudioBook X Creator", "2499.00", "3", "7497.00"],
+  ["BudgetBook 11 Everyday", "399.00", "55", "21945.00"],
+// 5 rows — command: SELECT
+
+########## c01-concat.sql [ecommerce]
+columns: ["customer", "city", "state"]
+  ["Amelia Watson", "Portland", "OR"],
+  ["Marcus Chen", "Seattle", "WA"],
+  ["Priya Sharma", "Austin", "TX"],
+  ["Diego Alvarez", "Miami", "FL"],
+  ["Hannah Kowalski", "Chicago", "IL"],
+// 5 rows — command: SELECT
+
+########## c05-dup-locations.sql [hr]
+columns: ["location"]
+  ["New York"],
+  ["New York"],
+  ["New York"],
+  ["Chicago"],
+  ["Remote"],
+  ["Austin"],
+  ["New York"],
+  ["Remote"],
+// 8 rows — command: SELECT
+
+########## c05-distinct-loc.sql [hr]
+columns: ["location"]
+  ["Austin"],
+  ["Chicago"],
+  ["New York"],
+  ["Remote"],
+// 4 rows — command: SELECT
+
+########## c05-distinct-pair.sql [hr]
+columns: ["dept_id", "job_title"]
+  ["2", "Backend Engineer"],
+  ["2", "DevOps Engineer"],
+  ["2", "Engineering Manager"],
+  ["2", "Frontend Engineer"],
+  ["2", "QA Engineer"],
+  ["2", "Senior Backend Engineer"],
+  ["2", "Senior Frontend Engineer"],
+  ["2", "VP of Engineering"],
+// 8 rows — command: SELECT
+
+########## c05-distinct-null.sql [hr]
+columns: ["manager_id"]
+  ["1"],
+  ["2"],
+  ["3"],
+  ["4"],
+  ["6"],
+  ["7"],
+  ["17"],
+  ["22"],
+  ["24"],
+  ["26"],
+  [null],
+// 11 rows — command: SELECT
+
+########## c05-count-distinct.sql [hr]
+columns: ["distinct_titles"]
+  ["23"],
+// 1 rows — command: SELECT
+
+########## c06-union.sql [university]
+columns: ["first_name", "last_name", "role"]
+  ["Marcus", "Feld", "faculty"],
+  ["Jennifer", "Okafor", "faculty"],
+  ["Elena", "Volkova", "faculty"],
+  ["Alice", "Bennett", "student"],
+  ["Adrian", "Costa", "student"],
+  ["Omar", "Haddadi", "student"],
+  ["Dev", "Malhotra", "student"],
+  ["Talia", "Mizrahi", "student"],
+  ["Jonah", "Reyes", "student"],
+// 9 rows — command: SELECT
+
+########## c06-union-dedup.sql [university]
+columns: ["term"]
+  ["2020F"],
+  ["2021F"],
+  ["2021S"],
+  ["2022F"],
+  ["2022S"],
+  ["2023F"],
+  ["2023S"],
+  ["2024F"],
+  ["2024S"],
+  ["2025F"],
+  ["2025S"],
+// 11 rows — command: SELECT
+
+########## c06-unionall.sql [university]
+columns: ["term"]
+  ["2020F"],
+  ["2021F"],
+  ["2021S"],
+  ["2022F"],
+  ["2022S"],
+  ["2023F"],
+  ["2023S"],
+  ["2024F"],
+  ["2024S"],
+  ["2025F"],
+  ["2025S"],
+  ["2025S"],
+// 12 rows — command: SELECT
+
+########## c06-intersect.sql [university]
+columns: ["term"]
+  ["2020F"],
+  ["2021F"],
+  ["2023F"],
+  ["2024F"],
+  ["2025F"],
+// 5 rows — command: SELECT
+
+########## c06-except.sql [university]
+columns: ["student_id"]
+  ["8"],
+  ["14"],
+  ["15"],
+// 3 rows — command: SELECT
+
+########## c07-example.sql [ecommerce]
+columns: ["name", "price", "price_with_tax"]
+  ["Altitude GPS Watch", "449.00", "484.9200"],
+  ["BudgetBook 11 Everyday", "399.00", "430.9200"],
+  ["PulseFit 5 Smartwatch", "329.00", "355.3200"],
+  ["Optiq 50mm Prime Lens", "299.00", "322.9200"],
+  ["RacingWheel GT Set", "299.00", "322.9200"],
+// 5 rows — command: SELECT
+
+########## c04-top5.sql [banking]
+columns: ["txn_id", "account_id", "amount", "description"]
+  ["76", "17", "3900.00", "Charitable donation"],
+  ["100", "25", "3451.75", "Tax payment"],
+  ["44", "4", "3400.00", "Appliance purchase"],
+  ["65", "17", "3400.00", "Kitchen renovation"],
+  ["82", "17", "3100.00", "Cash withdrawal"],
+// 5 rows — command: SELECT
+
+########## c04-nolimitorder.sql [banking]
+columns: ["txn_id", "amount"]
+  ["1", "2500.00"],
+  ["2", "820.00"],
+  ["3", "2500.00"],
+  ["4", "5.00"],
+  ["5", "640.50"],
+// 5 rows — command: SELECT
+
+########## c04-page2.sql [banking]
+columns: ["account_id", "account_type", "balance"]
+  ["6", "checking", "892.40"],
+  ["7", "savings", "5400.00"],
+  ["8", "checking", "6702.90"],
+  ["9", "checking", "154.67"],
+  ["10", "checking", "5281.30"],
+// 5 rows — command: SELECT
+
+########## c04-pastend.sql [banking]
+columns: ["account_id", "account_type", "balance"]
+  ["31", "checking", "745.00"],
+// 1 rows — command: SELECT

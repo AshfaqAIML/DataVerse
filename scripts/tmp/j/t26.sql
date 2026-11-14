@@ -1,0 +1,1 @@
+EXPLAIN SELECT * FROM events WHERE event_id > 19980 ORDER BY event_id LIMIT 10;

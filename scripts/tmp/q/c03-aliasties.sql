@@ -1,0 +1,1 @@
+SELECT first_name, last_name, enrollment_year, 2026 - enrollment_year AS years_at_northgate FROM students WHERE enrollment_year <= 2022 ORDER BY years_at_northgate DESC;

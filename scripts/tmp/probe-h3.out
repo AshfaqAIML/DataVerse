@@ -1,0 +1,40 @@
+
+### h03-extract-admissions [hospital]
+  cols: ["admission_id","admitted_at","yr","mon","hr","dp_hour"]  rows: 5  command: SELECT
+  ["1", "2024-05-02 08:40:00", "2024", "5", "8", "8"]
+  ["2", "2024-05-10 22:05:00", "2024", "5", "22", "22"]
+  ["3", "2024-06-18 16:20:00", "2024", "6", "16", "16"]
+  ["4", "2024-07-01 09:10:00", "2024", "7", "9", "9"]
+  ["5", "2024-08-12 07:55:00", "2024", "8", "7", "7"]
+
+### h03-age-patients [hospital]
+  cols: ["patient_id","patient","dob","age_as_of_pinned","age_years"]  rows: 5  command: SELECT
+  ["5", "Rose Abernathy", "1939-09-25", "87 years 1 mon 19 days", "87"]
+  ["11", "Edith Barlow", "1941-12-29", "84 years 10 mons 16 days", "84"]
+  ["8", "Walter Osei", "1944-06-02", "82 years 5 mons 12 days", "82"]
+  ["18", "Oscar Hartley", "1946-09-07", "80 years 2 mons 7 days", "80"]
+  ["1", "Margaret Boyle", "1948-02-11", "78 years 9 mons 3 days", "78"]
+
+### h03-dob-plus-65y [hospital]
+  cols: ["patient_id","patient","dob","turns_65"]  rows: 11  command: SELECT
+  ["4", "Arthur Pennington", "1962-04-17", "2027-04-17"]
+  ["16", "Bernard Silverstein", "1966-11-11", "2031-11-11"]
+  ["13", "Hazel Nakamura", "1968-10-05", "2033-10-05"]
+  ["6", "Douglas Kimura", "1971-01-08", "2036-01-08"]
+  ["14", "Martin Delacroix", "1975-02-18", "2040-02-18"]
+  ["10", "Simon Vasquez", "1978-08-14", "2043-08-14"]
+  ["9", "Fiona Calloway", "1983-03-27", "2048-03-27"]
+  ["17", "Celia Fontaine", "1988-04-30", "2053-04-30"]
+  ["3", "Lucy Ramirez", "1990-12-03", "2055-12-03"]
+  ["19", "Nora Ellsworth", "1995-06-23", "2060-06-23"]
+  ["20", "Felix Mendoza", "2001-01-16", "2066-01-16"]
+
+### h03-lab-evening [hospital]
+  cols: ["admission_id","last_name","admitted_at","adm_hour"]  rows: 5  command: SELECT
+  ["2", "Webb", "2024-05-10 22:05:00", "22"]
+  ["8", "Osei", "2024-11-30 19:45:00", "19"]
+  ["13", "Fitzgerald", "2025-05-17 21:15:00", "21"]
+  ["19", "Fontaine", "2025-10-02 23:50:00", "23"]
+  ["21", "Webb", "2025-11-08 20:40:00", "20"]
+
+--- done ---

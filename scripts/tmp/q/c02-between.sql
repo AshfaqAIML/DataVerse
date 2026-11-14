@@ -1,0 +1,1 @@
+SELECT name, category, price FROM products WHERE price BETWEEN 45 AND 79;

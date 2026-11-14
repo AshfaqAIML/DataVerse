@@ -1,0 +1,1 @@
+SELECT txn_id, account_id, amount, description FROM transactions WHERE txn_type = 'withdrawal' ORDER BY amount DESC LIMIT 5;

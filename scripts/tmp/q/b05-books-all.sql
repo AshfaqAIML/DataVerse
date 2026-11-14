@@ -1,0 +1,1 @@
+SELECT book_id, title, author, published, price, copies, is_reference FROM books;

@@ -1,0 +1,1 @@
+SELECT term FROM enrollments WHERE course_id = 1 INTERSECT SELECT term FROM enrollments WHERE course_id = 7 ORDER BY term;

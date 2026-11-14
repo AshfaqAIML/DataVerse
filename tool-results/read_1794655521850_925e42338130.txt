@@ -1,0 +1,1538 @@
+     1→/**
+     2→ * Part C — Querying Data with SELECT.
+     3→ *
+     4→ * The heart of SQL: choosing columns, computing expressions, filtering
+     5→ * rows, sorting, paging, deduplicating and combining result sets. Every
+     6→ * lesson runs real queries on the sample databases with machine-verified
+     7→ * outputs (compute-part-results + verify-sql-outputs pipeline).
+     8→ */
+     9→import type { Part } from "@/lib/sqlcourse/types";
+    10→
+    11→export const SQL_PART_C: Part = {
+    12→  letter: "C",
+    13→  title: "Querying Data with SELECT",
+    14→  tagline: "Ask a database questions: SELECT, WHERE, ORDER BY, LIMIT, DISTINCT and set operations.",
+    15→  description:
+    16→    "Part A taught you what a database is; Part B built one. Now you interrogate it. This part covers the entire single-table questioning toolkit: choosing and computing columns, filtering rows with every operator worth knowing, sorting, paging through results, removing duplicates, and combining query results with UNION, INTERSECT and EXCEPT. By the end you can answer most one-table business questions — precisely and confidently.",
+    17→  stub: false,
+    18→  lessons: [
+    19→    /* ---------------------------------------------------------------- */
+    20→    {
+    21→      slug: "c-01",
+    22→      title: "SELECT — asking for data",
+    23→      minutes: 14,
+    24→      summary: "Choose columns, compute expressions in flight, and name results with aliases — the question shape of all SQL.",
+    25→      kind: "coding",
+    26→      dataset: "ecommerce",
+    27→      objectives: [
+    28→        "Write SELECT statements with explicit column lists",
+    29→        "Compute expressions (arithmetic, concatenation) in the SELECT clause",
+    30→        "Name output columns with AS aliases",
+    31→        "Explain when SELECT * is acceptable and when it is not",
+    32→      ],
+    33→      why: "SELECT is the verb you will type more than any other in your data life. Almost every question to a database starts as 'which columns, from which table, computed how?' Getting fluent here — choosing exactly the facts you need, computing new ones on the fly, naming outputs so people can read them — makes every later feature (filtering, sorting, joining) easier to learn, because they all bolt onto this one statement.",
+    34→      blocks: [
+    35→        {
+    36→          kind: "text",
+    37→          text: "The simplest question is a list: which columns, from which table. Name the columns explicitly, and you get exactly those facts, in that order, for every row of the table:",
+    38→        },
+    39→        {
+    40→          kind: "sql",
+    41→          title: "Choose your facts",
+    42→          code: "SELECT customer_id, first_name, last_name, city\nFROM customers\nORDER BY customer_id\nLIMIT 5;",
+    43→          result: { columns: ["customer_id", "first_name", "last_name", "city"], rows: [
+    44→        ["1", "Amelia", "Watson", "Portland"],
+    45→        ["2", "Marcus", "Chen", "Seattle"],
+    46→        ["3", "Priya", "Sharma", "Austin"],
+    47→        ["4", "Diego", "Alvarez", "Miami"],
+    48→        ["5", "Hannah", "Kowalski", "Chicago"],
+    49→      ] },
+    50→          explain: [
+    51→            "The SELECT list names the columns in the exact order you want them back.",
+    52→            "FROM names the table being asked.",
+    53→            "ORDER BY customer_id and LIMIT 5 keep the output small and stable for reading — you will meet them properly in the next two lessons.",
+    54→          ],
+    55→        },
+    56→        { kind: "heading", text: "Compute while you ask" },
+    57→        {
+    58→          kind: "text",
+    59→          text: "The SELECT list is not limited to stored columns — it accepts **expressions**. Arithmetic works on numbers, `||` glues text together, and functions (many lessons away, in Part H) transform values as they fly past. The database computes the expression per row, and the result appears as a column like any other:",
+    60→        },
+    61→        {
+    62→          kind: "sql",
+    63→          title: "Expressions in flight",
+    64→          code: "SELECT name,\n       price,\n       stock,\n       price * stock AS stock_value\nFROM products\nWHERE category_id = 1\nORDER BY stock_value DESC\nLIMIT 5;",
+    65→          result: { columns: ["name", "price", "stock", "stock_value"], rows: [
+    66→        ["BudgetBook 11 Everyday", "399.00", "55", "21945.00"],
+    67→        ["WorkMate 15 Business", "899.00", "22", "19778.00"],
+    68→        ["AeroBook 14 Laptop", "1299.00", "14", "18186.00"],
+    69→        ["AeroBook 16 Pro Laptop", "2199.00", "6", "13194.00"],
+    70→        ["StudioBook X Creator", "2499.00", "3", "7497.00"],
+    71→      ] },
+    72→          explain: [
+    73→            "price * stock computes what each laptop line is worth on the shelf — per row, from that row's values.",
+    74→            "AS stock_value names the computed column; without an alias, PostgreSQL would title it ?column?, which nobody wants in a report.",
+    75→            "The sorting happens on the computed value, exactly as if it were a stored column.",
+    76→          ],
+    77→        },
+    78→        {
+    79→          kind: "sql",
+    80→          title: "Building readable names with ||",
+    81→          code: "SELECT first_name || ' ' || last_name AS full_name,\n       city || ', ' || state AS location\nFROM customers\nORDER BY customer_id\nLIMIT 4;",
+    82→          result: { columns: ["full_name", "location"], rows: [
+    83→        ["Amelia Watson", "Portland, OR"],
+    84→        ["Marcus Chen", "Seattle, WA"],
+    85→        ["Priya Sharma", "Austin, TX"],
+    86→        ["Diego Alvarez", "Miami, FL"],
+    87→      ] },
+    88→          explain: [
+    89→            "|| concatenates text: first name, a space, then last name — one readable label per customer.",
+    90→            "The second expression composes a location label from two columns.",
+    91→            "Both outputs are computed per row; neither is stored anywhere — the table itself is unchanged.",
+    92→          ],
+    93→        },
+    94→        { kind: "heading", text: "SELECT * — the honest rules" },
+    95→        {
+    96→          kind: "text",
+    97→          text: "`SELECT *` returns every column. It is fine for exploration — a quick look in the Lab, a schema you are learning. It is a poor habit for real work: it fetches data you do not need, it breaks silently in code when the table's columns change, and reports built on it become unreadable. Professional default: name your columns; reach for * only while exploring.",
+    98→        },
+    99→        {
+   100→          kind: "callout",
+   101→          tone: "tip",
+   102→          title: "Read errors as spelling lessons",
+   103→          text: "Misspell a column name and PostgreSQL answers `column \"custmer_id\" does not exist` — with the caret under your mistake. The engine checks every name in your SELECT list against the table's real columns before running anything.",
+   104→        },
+   105→        {
+   106→          kind: "lab",
+   107→          title: "Compute a reading list",
+   108→          task: "On the products table, compute a sale price at 20 percent off: select name, price and the expression price * 0.80 AS sale_price for the five cheapest products (ORDER BY price, LIMIT 5). Watch the numeric column come out exact to two decimals.",
+   109→          code: "SELECT name, price, price * 0.80 AS sale_price\nFROM products\nORDER BY price\nLIMIT 5;",
+   110→          dataset: "ecommerce",
+   111→          hint: "numeric times 0.80 stays exact — money arithmetic in PostgreSQL never drifts like floating point.",
+   112→        },
+   113→      ],
+   114→      terms: [
+   115→        { term: "SELECT list", definition: "The columns (and expressions) you ask for, in the order you want them back." },
+   116→        { term: "Expression", definition: "A computed value in the SELECT list: arithmetic, concatenation, or a function call, evaluated per row." },
+   117→        { term: "Alias (AS)", definition: "The output name you give a column or expression; the label on the result." },
+   118→        { term: "SELECT *", definition: "Every column of the table — fine for exploration, a liability in real code." },
+   119→      ],
+   120→      mistakes: [
+   121→        {
+   122→          mistake: "Writing SELECT * in application code",
+   123→          why: "It fetches unneeded data and quietly changes shape when the table gains or loses columns.",
+   124→          fix: "Name the columns you mean. Save * for the Lab and the first five minutes of exploration.",
+   125→        },
+   126→        {
+   127→          mistake: "Forgetting AS and shipping reports titled ?column?",
+   128→          why: "Computed expressions have no natural name; the engine's placeholder confuses readers.",
+   129→          fix: "Alias every expression: `price * stock AS stock_value`.",
+   130→        },
+   131→      ],
+   132→      takeaways: [
+   133→        "SELECT names the facts; FROM names the thing holding them.",
+   134→        "Expressions compute per row — arithmetic, ||, functions — without changing stored data.",
+   135→        "AS names your outputs; unaliased expressions print as ?column?.",
+   136→        "Name columns in real code; keep SELECT * for exploration.",
+   137→      ],
+   138→      quiz: [
+   139→        {
+   140→          id: "c-01-q1",
+   141→          prompt: "What does `SELECT price * stock AS stock_value FROM products` produce?",
+   142→          options: [
+   143→            { text: "A new stored column in the products table", correct: false, feedback: "Nothing is stored — SELECT never writes; the value is computed per row at read time." },
+   144→            { text: "One computed value per row, labeled stock_value", correct: true, feedback: "Correct — an expression evaluated for every row, aliased for readability." },
+   145→            { text: "One total: the sum of price times stock", correct: false, feedback: "That would need an aggregate (Part E); the expression here is per row." },
+   146→          ],
+   147→          explanation: "SELECT-list expressions are computed row by row at query time. Aggregation — collapsing rows — is a different clause you will meet in Part E.",
+   148→        },
+   149→        {
+   150→          id: "c-01-q2",
+   151→          prompt: "Why do professionals avoid SELECT * in application code?",
+   152→          options: [
+   153→            { text: "It is slower to type", correct: false, feedback: "Convenience is the trap, not the cost." },
+   154→            { text: "It fetches unneeded data and changes shape when the table changes", correct: true, feedback: "Correct — both a performance and a maintenance hazard." },
+   155→            { text: "PostgreSQL forbids it in some databases", correct: false, feedback: "It is always allowed; the problem is what it quietly does." },
+   156→          ],
+   157→          explanation: "Named columns fetch only what you need and stay stable when the schema grows. SELECT * does neither.",
+   158→        },
+   159→      ],
+   160→    },
+   161→
+   162→    /* ---------------------------------------------------------------- */
+   163→    {
+   164→      slug: "c-02",
+   165→      title: "WHERE — filtering rows",
+   166→      minutes: 14,
+   167→      summary: "Keep only the rows your question is about: comparisons, AND/OR/NOT, IN, BETWEEN and LIKE.",
+   168→      kind: "coding",
+   169→      dataset: "university",
+   170→      objectives: [
+   171→        "Filter rows with comparison operators",
+   172→        "Combine conditions with AND, OR and NOT",
+   173→        "Use IN, BETWEEN and LIKE for common patterns",
+   174→        "Explain why parentheses matter in mixed AND/OR conditions",
+   175→      ],
+   176→      why: "Tables hold everything; questions are almost always about SOMETHING — one city, one month, one kind of customer, students above a bar. WHERE is how a question gets specific. Without it, SQL is a firehose; with it, SQL becomes an interrogation. This lesson gives you every filter you will use daily and the logic to combine them safely.",
+   177→      blocks: [
+   178→        {
+   179→          kind: "text",
+   180→          text: "WHERE keeps the rows for which its condition is TRUE and discards the rest. The simplest conditions are comparisons — `=`, `<>` (not equal), `<`, `<=`, `>`, `>=` — between a column and a value:",
+   181→        },
+   182→        {
+   183→          kind: "sql",
+   184→          title: "One comparison",
+   185→          code: "SELECT first_name, last_name, enrollment_year, gpa\nFROM students\nWHERE enrollment_year = 2021\nORDER BY last_name;",
+   186→          result: { columns: ["first_name", "last_name", "enrollment_year", "gpa"], rows: [
+   187→        ["Alice", "Bennett", "2021", "3.82"],
+   188→        ["Sophie", "Laurent", "2021", "3.90"],
+   189→        ["Felix", "Steiner", "2021", "3.11"],
+   190→      ] },
+   191→          explain: [
+   192→            "Only students who enrolled in 2021 survive the filter — four of them.",
+   193→            "Text compares with quotes ('2021' would be text; 2021 is a number), dates with DATE literals.",
+   194→            "The row order here is by last name for reading; WHERE itself never orders anything.",
+   195→          ],
+   196→        },
+   197→        { kind: "heading", text: "Combining conditions" },
+   198→        {
+   199→          kind: "text",
+   200→          text: "Conditions combine with **AND** (both must hold) and **OR** (at least one must hold), and flip with **NOT**. The rule that saves you from a thousand bugs: **AND binds tighter than OR** — exactly like multiplication before addition. When you mix them, write the parentheses you mean:",
+   201→        },
+   202→        {
+   203→          kind: "sql",
+   204→          title: "AND — both conditions, or the row is gone",
+   205→          code: "SELECT first_name, last_name, gpa\nFROM students\nWHERE enrollment_year = 2022\n  AND gpa >= 3.4\nORDER BY gpa DESC;",
+   206→          result: { columns: ["first_name", "last_name", "gpa"], rows: [
+   207→        ["Grace", "Sullivan", "3.58"],
+   208→        ["Leah", "Brennan", "3.47"],
+   209→        ["Dev", "Malhotra", "3.41"],
+   210→      ] },
+   211→          explain: [
+   212→            "Two tests, one row must pass both: enrolled in 2022 AND at least a 3.4 GPA.",
+   213→            "The comparison against gpa quietly skips NULL GPAs — a NULL is neither >= nor < anything. Lesson d-05 makes this precise.",
+   214→          ],
+   215→        },
+   216→        {
+   217→          kind: "sql",
+   218→          title: "Parentheses make OR safe",
+   219→          code: "SELECT first_name, last_name, city, gpa\nFROM students\nWHERE city = 'Northgate'\n   OR (city = 'Riverside' AND gpa >= 3.4)\nORDER BY student_id;",
+   220→          result: { columns: ["first_name", "last_name", "city", "gpa"], rows: [
+   221→        ["Jonah", "Reyes", "Northgate", "3.65"],
+   222→        ["Alice", "Bennett", "Riverside", "3.82"],
+   223→        ["Dev", "Malhotra", "Northgate", "3.41"],
+   224→        ["Grace", "Sullivan", "Northgate", "3.58"],
+   225→        ["Tobias", "Fischer", "Northgate", "2.98"],
+   226→        ["Leah", "Brennan", "Riverside", "3.47"],
+   227→        ["Adrian", "Costa", "Northgate", "3.20"],
+   228→        ["Bianca", "Rossi", "Northgate", "3.33"],
+   229→        ["Talia", "Mizrahi", "Northgate", null],
+   230→        ["Marcus", "Diallo", "Northgate", "3.52"],
+   231→        ["Yuki", "Ono", "Northgate", null],
+   232→        ["Clara", "Duarte", "Riverside", "3.61"],
+   233→      ] },
+   234→          explain: [
+   235→            "Read it as: everyone from Northgate, PLUS Riverside students with GPA at least 3.4.",
+   236→            "Without the parentheses, AND would bind first and the query would mean something different — (city='Northgate' OR city='Riverside') AND gpa >= 3.4 — excluding Northgate's lower GPAs.",
+   237→          ],
+   238→        },
+   239→        { kind: "heading", text: "The friendly filters" },
+   240→        {
+   241→          kind: "sql",
+   242→          title: "IN, BETWEEN and LIKE",
+   243→          code: "SELECT first_name, last_name, enrollment_year, gpa\nFROM students\nWHERE enrollment_year IN (2020, 2021)\n  AND last_name LIKE 'S%'\nORDER BY enrollment_year, last_name;",
+   244→          result: { columns: ["first_name", "last_name", "enrollment_year", "gpa"], rows: [
+   245→        ["Felix", "Steiner", "2021", "3.11"],
+   246→      ] },
+   247→          explain: [
+   248→            "IN (2020, 2021) is a tidy OR over a list — enrolled in either year.",
+   249→            "LIKE 'S%' matches text: S followed by anything (% is any run of characters, _ is exactly one).",
+   250→            "BETWEEN works on ranges and is INCLUSIVE on both ends: gpa BETWEEN 3.0 AND 3.5 includes 3.0 and 3.5.",
+   251→          ],
+   252→        },
+   253→        {
+   254→          kind: "table",
+   255→          title: "The comparison toolbox",
+   256→          headers: ["Operator", "Meaning", "Example"],
+   257→          rows: [
+   258→            ["= / <>", "equal / not equal", "city = 'Austin'"],
+   259→            ["< <= > >=", "orderings", "price <= 100"],
+   260→            ["AND / OR / NOT", "logic (AND binds tighter)", "NOT (city = 'Austin' OR gpa < 3)"],
+   261→            ["IN (...)", "any of a list", "state IN ('OR', 'WA')"],
+   262→            ["BETWEEN a AND b", "inclusive range", "gpa BETWEEN 3.0 AND 3.5"],
+   263→            ["LIKE", "text pattern (% any run, _ one char)", "email LIKE '%@northgate.edu'"],
+   264→          ],
+   265→        },
+   266→        {
+   267→          kind: "callout",
+   268→          tone: "warning",
+   269→          title: "NULL never equals anything — not even NULL",
+   270→          text: "`WHERE phone = NULL` matches nothing, ever — not even rows whose phone IS NULL. Unknown compared to unknown is still unknown. The test for missing data is `IS NULL` (and `IS NOT NULL`), which is lesson d-05's whole subject.",
+   271→        },
+   272→        {
+   273→          kind: "lab",
+   274→          title: "Build a filter sandwich",
+   275→          task: "On the products table: find products in categories 1 or 2 (Laptops, Audio) costing between 100 and 1000 dollars, still in stock. Select name, category_id, price and stock, sorted by price.",
+   276→          code: "SELECT name, category_id, price, stock\nFROM products\nWHERE category_id IN (1, 2)\n  AND price BETWEEN 100 AND 1000\n  AND stock > 0\nORDER BY price;",
+   277→          dataset: "ecommerce",
+   278→          hint: "Three conditions AND-ed together; BETWEEN is inclusive on both ends.",
+   279→        },
+   280→      ],
+   281→      terms: [
+   282→        { term: "WHERE", definition: "The clause that keeps only rows for which its condition is TRUE." },
+   283→        { term: "Predicate", definition: "A condition that is true, false or unknown for each row — what WHERE evaluates." },
+   284→        { term: "IN", definition: "True when the value equals any member of a list." },
+   285→        { term: "LIKE", definition: "Text pattern match: % matches any run of characters, _ exactly one." },
+   286→      ],
+   287→      mistakes: [
+   288→        {
+   289→          mistake: "Mixing AND and OR without parentheses",
+   290→          why: "AND binds tighter, so 'a OR b AND c' means 'a OR (b AND c)' — often not what was meant, and silently wrong.",
+   291→          fix: "Parenthesize whenever OR appears with AND. Make the query say what you mean.",
+   292→        },
+   293→        {
+   294→          mistake: "WHERE phone = NULL",
+   295→          why: "Comparison with NULL yields unknown, which WHERE treats as false — zero rows, no error, total confusion.",
+   296→          fix: "IS NULL / IS NOT NULL are the only missing-data tests.",
+   297→        },
+   298→        {
+   299→          mistake: "Quotes around numbers",
+   300→          why: "enrollment_year = '2021' compares a number to text; PostgreSQL often errors, and where it coerces, it misleads.",
+   301→          fix: "Numbers bare, text quoted, dates as DATE '2026-01-01'.",
+   302→        },
+   303→      ],
+   304→      takeaways: [
+   305→        "WHERE keeps rows whose condition is TRUE; everything else is discarded.",
+   306→        "AND binds tighter than OR — parentheses when you mix them.",
+   307→        "IN for lists, BETWEEN for inclusive ranges, LIKE for text patterns.",
+   308→        "Never compare to NULL with =; IS NULL is the only honest test.",
+   309→      ],
+   310→      quiz: [
+   311→        {
+   312→          id: "c-02-q1",
+   313→          prompt: "Which students match `WHERE city = 'Northgate' OR city = 'Riverside' AND gpa >= 3.4`?",
+   314→          options: [
+   315→            { text: "Northgate students of any GPA, plus Riverside students with GPA >= 3.4", correct: true, feedback: "Correct — AND bound first: (Riverside AND gpa) is one arm of the OR." },
+   316→            { text: "Students in either city with GPA >= 3.4", correct: false, feedback: "That would need parentheses around the cities: (city = A OR city = B) AND gpa >= 3.4." },
+   317→            { text: "Nobody — the query is invalid SQL", correct: false, feedback: "It is valid; the precedence just surprises people." },
+   318→          ],
+   319→          explanation: "AND binds tighter than OR, so the condition is Northgate OR (Riverside AND good GPA). Parentheses in your queries make intent explicit.",
+   320→        },
+   321→        {
+   322→          id: "c-02-q2",
+   323→          prompt: "gpa BETWEEN 3.0 AND 3.5 — which GPAs match?",
+   324→          options: [
+   325→            { text: "Strictly between: 3.1 to 3.4 only", correct: false, feedback: "BETWEEN is inclusive — the boundary values count." },
+   326→            { text: "3.0 to 3.5 inclusive", correct: true, feedback: "Correct — both endpoints are included, a classic interview question." },
+   327→            { text: "Only exactly 3.0 and 3.5", correct: false, feedback: "It is the whole range, not just the endpoints." },
+   328→          ],
+   329→          explanation: "BETWEEN a AND b includes a and b. Write x >= a AND x <= b in your head to remember.",
+   330→        },
+   331→      ],
+   332→    },
+   333→
+   334→    /* ---------------------------------------------------------------- */
+   335→    {
+   336→      slug: "c-03",
+   337→      title: "ORDER BY — sorting",
+   338→      minutes: 13,
+   339→      summary: "Sort by one column or many, ascending or descending, on stored or computed values — the only source of guaranteed order.",
+   340→      kind: "coding",
+   341→      dataset: "ecommerce",
+   342→      objectives: [
+   343→        "Sort by one or more columns, ascending or descending",
+   344→        "Sort by aliases and expressions",
+   345→        "Control where NULLs land with NULLS FIRST/LAST",
+   346→        "State the golden rule: without ORDER BY, order is not guaranteed",
+   347→      ],
+   348→      why: "Top sellers, worst students, latest transactions, cheapest first — the interesting rows are almost always at one END of a sort. ORDER BY is also the only mechanism in SQL that PROMISES an order; every other apparent order is coincidence the engine owes you nothing about. Understanding that promise (and how to sort by computed values and break ties) is what turns 'some rows' into an answer.",
+   349→      blocks: [
+   350→        {
+   351→          kind: "text",
+   352→          text: "ORDER BY takes the rows your query produced and returns them in the order you declare. The default is ascending; `DESC` flips it; and you can list several keys — the second breaks ties in the first:",
+   353→        },
+   354→        {
+   355→          kind: "sql",
+   356→          title: "Two keys, one deterministic order",
+   357→          code: "SELECT first_name, last_name, city, state\nFROM customers\nWHERE state IN ('OR', 'WA')\nORDER BY state, last_name;",
+   358→          result: { columns: ["first_name", "last_name", "city", "state"], rows: [
+   359→        ["Owen", "Davis", "Portland", "OR"],
+   360→        ["Carl", "Jensen", "Portland", "OR"],
+   361→        ["Amelia", "Watson", "Portland", "OR"],
+   362→        ["Marcus", "Chen", "Seattle", "WA"],
+   363→        ["Grace", "Kim", "Seattle", "WA"],
+   364→        ["Mina", "Tanaka", "Seattle", "WA"],
+   365→      ] },
+   366→          explain: [
+   367→            "Primary key: state (ascending, alphabetically OR before WA).",
+   368→            "Secondary key: last_name — inside each state, names sort alphabetically.",
+   369→            "With both keys listed, the output is fully determined: swap the keys and you get a different, equally obeyed order.",
+   370→          ],
+   371→        },
+   372→        { kind: "heading", text: "Sorting the computed and the aliased" },
+   373→        {
+   374→          kind: "sql",
+   375→          title: "DESC on a computed column",
+   376→          code: "SELECT name, price, stock,\n       price * stock AS stock_value\nFROM products\nORDER BY stock_value DESC\nLIMIT 5;",
+   377→          result: { columns: ["name", "price", "stock", "stock_value"], rows: [
+   378→        ["BudgetBook 11 Everyday", "399.00", "55", "21945.00"],
+   379→        ["WorkMate 15 Business", "899.00", "22", "19778.00"],
+   380→        ["AeroBook 14 Laptop", "1299.00", "14", "18186.00"],
+   381→        ["Zenith X20 Mirrorless", "1499.00", "9", "13491.00"],
+   382→        ["AeroBook 16 Pro Laptop", "2199.00", "6", "13194.00"],
+   383→      ] },
+   384→          explain: [
+   385→            "The alias stock_value names the computed expression — and ORDER BY happily sorts by it, DESC for biggest first.",
+   386→            "Ties would fall to whatever the engine prefers next; adding a second key (say, name) removes even that freedom.",
+   387→          ],
+   388→        },
+   389→        {
+   390→          kind: "sql",
+   391→          title: "Sorting expressions directly",
+   392→          code: "SELECT name, rating, stock\nFROM products\nWHERE rating IS NOT NULL\nORDER BY rating DESC, stock DESC\nLIMIT 6;",
+   393→          result: { columns: ["name", "rating", "stock"], rows: [
+   394→        ["GameStation 5 Console", "4.9", "15"],
+   395→        ["StudioBook X Creator", "4.9", "3"],
+   396→        ["Zenith X20 Mirrorless", "4.8", "9"],
+   397→        ["AeroBook 16 Pro Laptop", "4.8", "6"],
+   398→        ["Altitude GPS Watch", "4.7", "12"],
+   399→        ["ChargeHub 100W GaN", "4.6", "90"],
+   400→      ] },
+   401→          explain: [
+   402→            "Two descending keys: best-rated first, and among equal ratings, better-stocked first.",
+   403→            "The WHERE clause removes unrated products first — NULL ratings would otherwise clutter the top (see below).",
+   404→          ],
+   405→        },
+   406→        { kind: "heading", text: "Where do NULLs go?" },
+   407→        {
+   408→          kind: "text",
+   409→          text: "When the sort column contains NULL, PostgreSQL puts NULLs LAST in ascending sorts and FIRST in descending ones (they count as the largest value). If you want the opposite, say so explicitly with `NULLS FIRST` or `NULLS LAST` — a PostgreSQL nicety worth knowing:",
+   410→        },
+   411→        {
+   412→          kind: "sql",
+   413→          title: "Forcing NULLs to the bottom of a DESC sort",
+   414→          code: "SELECT name, rating\nFROM products\nORDER BY rating DESC NULLS LAST\nLIMIT 6;",
+   415→          result: { columns: ["name", "rating"], rows: [
+   416→        ["GameStation 5 Console", "4.9"],
+   417→        ["StudioBook X Creator", "4.9"],
+   418→        ["Zenith X20 Mirrorless", "4.8"],
+   419→        ["AeroBook 16 Pro Laptop", "4.8"],
+   420→        ["Altitude GPS Watch", "4.7"],
+   421→        ["AeroBook 14 Laptop", "4.6"],
+   422→      ] },
+   423→          explain: [
+   424→            "Without NULLS LAST, the descending sort would place the unrated WaveRider buds at the very top — NULLs sort as largest.",
+   425→            "With NULLS LAST, the best real ratings lead and the missing ones trail.",
+   426→          ],
+   427→        },
+   428→        {
+   429→          kind: "callout",
+   430→          tone: "warning",
+   431→          title: "The golden rule of order",
+   432→          text: "Without an ORDER BY, PostgreSQL returns rows in whatever order it happens to produce them — and that order can change between runs, plans and versions. If any part of your code, report or expectation depends on row order, ORDER BY is not optional decoration; it is the contract.",
+   433→        },
+   434→        {
+   435→          kind: "lab",
+   436→          title: "Sort a leaderboard",
+   437→          task: "Build the students honor roll: students with a GPA, sorted best first; break GPA ties alphabetically by last name. Show first_name, last_name and gpa for the top 6.",
+   438→          code: "SELECT first_name, last_name, gpa\nFROM students\nWHERE gpa IS NOT NULL\nORDER BY gpa DESC, last_name\nLIMIT 6;",
+   439→          dataset: "university",
+   440→          hint: "The second key (last_name) is what makes ties behave identically on every run.",
+   441→        },
+   442→      ],
+   443→      terms: [
+   444→        { term: "ORDER BY", definition: "The clause that guarantees the return order of rows." },
+   445→        { term: "ASC / DESC", definition: "Ascending (default) or descending sort direction." },
+   446→        { term: "Sort key", definition: "A column or expression the sort uses; later keys break ties in earlier ones." },
+   447→        { term: "NULLS FIRST/LAST", definition: "Explicit placement of NULLs in a sort (default: last ascending, first descending)." },
+   448→      ],
+   449→      mistakes: [
+   450→        {
+   451→          mistake: "Relying on 'natural' row order without ORDER BY",
+   452→          why: "Insertion order, id order, whatever order yesterday looked like — none of it is promised. Today's plan may differ.",
+   453→          fix: "Any consumer of order gets an explicit ORDER BY. Every time, no exceptions.",
+   454→        },
+   455→        {
+   456→          mistake: "Forgetting DESC and reading the list upside down",
+   457→          why: "Ascending is the default, so 'top 5' queries silently return the bottom 5.",
+   458→          fix: "Say DESC out loud when you mean biggest-first.",
+   459→        },
+   460→        {
+   461→          mistake: "One sort key where ties matter",
+   462→          why: "Equal values leave the tie order to the engine — nondeterministic across runs.",
+   463→          fix: "Add a tiebreaker (a name, an id) as the second key.",
+   464→        },
+   465→      ],
+   466→      takeaways: [
+   467→        "ORDER BY is the ONLY guaranteed order in SQL.",
+   468→        "Multiple keys: first key sorts, later keys break ties.",
+   469→        "Sort by aliases and expressions, not just stored columns.",
+   470→        "NULLs sort as largest — NULLS FIRST/LAST makes their placement explicit.",
+   471→      ],
+   472→      quiz: [
+   473→        {
+   474→          id: "c-03-q1",
+   475→          prompt: "ORDER BY rating DESC — where do NULL ratings appear by default?",
+   476→          options: [
+   477→            { text: "At the top — NULLs sort as the largest value", correct: true, feedback: "Correct — which is why NULLS LAST exists for exactly this case." },
+   478→            { text: "At the bottom, always", correct: false, feedback: "That is the ASCENDING default; DESC flips it." },
+   479→            { text: "NULL rows are excluded by sorting", correct: false, feedback: "Sorting never removes rows — it only orders them." },
+   480→          ],
+   481→          explanation: "NULLs count as largest: last in ASC, first in DESC. Add NULLS LAST to keep missing ratings off the top of a descending leaderboard.",
+   482→        },
+   483→        {
+   484→          id: "c-03-q2",
+   485→          prompt: "Your report shows rows 'in id order' today. What guarantees that tomorrow?",
+   486→          options: [
+   487→            { text: "Nothing, unless the query has ORDER BY", correct: true, feedback: "Correct — observed order is not a contract; only ORDER BY is." },
+   488→            { text: "PostgreSQL remembers the last query's order", correct: false, feedback: "The engine keeps no such memory between plans." },
+   489→            { text: "Primary keys imply result order", correct: false, feedback: "Keys identify rows; they do not order results." },
+   490→          ],
+   491→          explanation: "Without ORDER BY the engine returns rows in whatever order its plan produces — stable-looking today, changeable tomorrow.",
+   492→        },
+   493→      ],
+   494→    },
+   495→
+   496→    /* ---------------------------------------------------------------- */
+   497→    {
+   498→      slug: "c-04",
+   499→      title: "LIMIT and OFFSET",
+   500→      minutes: 12,
+   501→      summary: "Take the top N rows, or page through results — always hand in hand with ORDER BY.",
+   502→      kind: "coding",
+   503→      dataset: "ecommerce",
+   504→      objectives: [
+   505→        "Take the top N rows with LIMIT",
+   506→        "Page through results with LIMIT and OFFSET",
+   507→        "Explain why LIMIT without ORDER BY is unreliable",
+   508→        "Describe why deep OFFSET paging gets slow on huge tables",
+   509→      ],
+   510→      why: "The first question about any ranked list is 'who's on top?' and the follow-up is 'show me the next ten'. LIMIT answers both, and together with ORDER BY it powers leaderboards, price-ascending catalogs, 'load more' buttons and every infinite scroll you have ever used. Knowing its pairing rule (never LIMIT without ORDER) and its scaling limit (OFFSET re-reads everything it skips) makes you sound — and code — like a professional.",
+   511→      blocks: [
+   512→        {
+   513→          kind: "text",
+   514→          text: "You met LIMIT already — every lesson keeps its output small with it. Formally: LIMIT n returns at most n rows, taken after sorting, filtering and computing are done. With ORDER BY it becomes a top-N machine:",
+   515→        },
+   516→        {
+   517→          kind: "sql",
+   518→          title: "The top-3 machine",
+   519→          code: "SELECT name, price\nFROM products\nORDER BY price DESC\nLIMIT 3;",
+   520→          result: { columns: ["name", "price"], rows: [
+   521→        ["StudioBook X Creator", "2499.00"],
+   522→        ["AeroBook 16 Pro Laptop", "2199.00"],
+   523→        ["Zenith X20 Mirrorless", "1499.00"],
+   524→      ] },
+   525→          explain: [
+   526→            "Sort all rows by price, biggest first — then keep the first three.",
+   527→            "The order of clauses is fixed: WHERE filters, ORDER BY sorts, LIMIT cuts. SQL is a pipeline, not a sequence of steps you choose.",
+   528→          ],
+   529→        },
+   530→        { kind: "heading", text: "Paging: LIMIT plus OFFSET" },
+   531→        {
+   532→          kind: "text",
+   533→          text: "**OFFSET** n skips the first n rows of the sorted result before applying LIMIT. LIMIT 10 OFFSET 0 is page one, OFFSET 10 page two, OFFSET 20 page three — the arithmetic behind every 'next page' button:",
+   534→        },
+   535→        {
+   536→          kind: "sql",
+   537→          title: "Page two of the cheap list",
+   538→          code: "SELECT name, price\nFROM products\nORDER BY price, product_id\nLIMIT 5 OFFSET 5;",
+   539→          result: { columns: ["name", "price"], rows: [
+   540→        ["TravelPod Tripod Kit", "79.00"],
+   541→        ["TrailBack 25L Backpack", "79.00"],
+   542→        ["BassStation Mini Speaker", "89.00"],
+   543→        ["HomeEye Indoor Camera", "89.00"],
+   544→        ["PulseFit SE Tracker", "99.00"],
+   545→      ] },
+   546→          explain: [
+   547→            "The first five cheapest products are skipped (page one), the next five returned (page two).",
+   548→            "The tiebreaker product_id in the ORDER BY matters enormously here: without it, two products priced 129.00 could swap pages between clicks.",
+   549→          ],
+   550→        },
+   551→        {
+   552→          kind: "callout",
+   553→          tone: "warning",
+   554→          title: "LIMIT without ORDER BY is a dice roll",
+   555→          text: "'Give me 5 products' with no ORDER BY takes whatever five the engine hands you — possibly different five on the next run. If any specific rows are wanted (top, first, random-ish), there must be an ORDER BY expressing which.",
+   556→        },
+   557→        {
+   558→          kind: "callout",
+   559→          tone: "info",
+   560→          title: "The scaling footnote",
+   561→          text: "OFFSET 100000 makes the engine produce and discard a hundred thousand rows before your page — fine for hundreds of rows, ruinous for millions. Real systems page by key ('later than id X') instead. You will not need that trick in this course's data; you should know it exists.",
+   562→        },
+   563→        {
+   564→          kind: "lab",
+   565→          title: "Build the podium and page four",
+   566→          task: "Two runs: (1) the top 3 best-reviewed products that HAVE a rating (rating IS NOT NULL, ORDER BY rating DESC, name as tiebreaker); (2) then change to LIMIT 3 OFFSET 9 to jump deep into the alphabetical customer list — ORDER BY city, customer_id to keep pages stable.",
+   567→          code: "SELECT name, rating\nFROM products\nWHERE rating IS NOT NULL\nORDER BY rating DESC, name\nLIMIT 3;",
+   568→          dataset: "ecommerce",
+   569→          hint: "For the second run, swap table and sort: customers, ORDER BY city, customer_id LIMIT 3 OFFSET 9.",
+   570→        },
+   571→      ],
+   572→      terms: [
+   573→        { term: "LIMIT", definition: "Return at most n rows — applied after filtering and sorting." },
+   574→        { term: "OFFSET", definition: "Skip the first n sorted rows before applying LIMIT — the paging arithmetic." },
+   575→        { term: "Top-N query", definition: "ORDER BY + LIMIT: rank everything, keep the best n." },
+   576→      ],
+   577→      mistakes: [
+   578→        {
+   579→          mistake: "LIMIT without ORDER BY for 'top' anything",
+   580→          why: "The five rows you get are whichever five the plan produced — not the top of anything.",
+   581→          fix: "ORDER BY defines which rows ARE the top; LIMIT then keeps them.",
+   582→        },
+   583→        {
+   584→          mistake: "Paging without a full deterministic sort",
+   585→          why: "Ties left unresolved can wander between pages — a row appears twice or vanishes as users click.",
+   586→          fix: "End every paging sort with a unique tiebreaker (usually the primary key).",
+   587→        },
+   588→        {
+   589→          mistake: "Computing page offsets by hand each time",
+   590→          why: "OFFSET = (page - 1) * size is simple math, but hand-typed numbers drift.",
+   591→          fix: "Let the application compute it: page and size in, OFFSET out.",
+   592→        },
+   593→      ],
+   594→      takeaways: [
+   595→        "LIMIT cuts after the pipeline finishes: WHERE, then ORDER BY, then LIMIT.",
+   596→        "OFFSET pages: LIMIT size OFFSET (page-1)*size.",
+   597→        "Never LIMIT for 'top N' without the ORDER BY that defines 'top'.",
+   598→        "Deep OFFSET is O(skipped rows) — big systems page by key instead.",
+   599→      ],
+   600→      quiz: [
+   601→        {
+   602→          id: "c-04-q1",
+   603→          prompt: "LIMIT 5 OFFSET 10 on a sorted list — which rows do you get?",
+   604→          options: [
+   605→            { text: "Rows 11 through 15 of the sorted order", correct: true, feedback: "Correct — ten skipped, five kept: page three of five-per-page." },
+   606→            { text: "The first five rows, then ten more", correct: false, feedback: "OFFSET comes before LIMIT in effect: skip, then take." },
+   607→            { text: "Rows 5 through 10", correct: false, feedback: "That would be LIMIT 5 OFFSET 4 (1-based thinking is the trap)." },
+   608→          ],
+   609→          explanation: "OFFSET skips 10 rows, LIMIT then keeps the next 5 — the 11th through 15th of the sort order.",
+   610→        },
+   611→        {
+   612→          id: "c-04-q2",
+   613→          prompt: "Why must a paged query end with a unique tiebreaker in its ORDER BY?",
+   614→          options: [
+   615→            { text: "To make pages faster", correct: false, feedback: "Speed is unaffected; determinism is the point." },
+   616→            { text: "So ties cannot wander between pages across clicks", correct: true, feedback: "Correct — without it, equal-keyed rows may reorder, duplicating or losing rows across pages." },
+   617→            { text: "PostgreSQL requires unique ORDER BY keys", correct: false, feedback: "It does not — the requirement is yours, for stability." },
+   618→          ],
+   619→          explanation: "A unique final key pins every row's position; pages then partition the list identically on every click.",
+   620→        },
+   621→      ],
+   622→    },
+   623→
+   624→    /* ---------------------------------------------------------------- */
+   625→    {
+   626→      slug: "c-05",
+   627→      title: "DISTINCT — unique values",
+   628→      minutes: 12,
+   629→      summary: "Collapse duplicates in your results: unique cities, unique pairs, and the difference between distinct values and distinct rows.",
+   630→      kind: "coding",
+   631→      dataset: "hr",
+   632→      objectives: [
+   633→        "Return the unique values of one column with DISTINCT",
+   634→        "Explain that DISTINCT on multiple columns deduplicates whole ROWS",
+   635→        "Count distinct values with count(DISTINCT ...)",
+   636→        "Pair DISTINCT with ORDER BY for readable unique lists",
+   637→      ],
+   638→      why: "Real data repeats: many customers share a city, many orders share a status, many employees share a job title. 'Which cities do we ship to?', 'what statuses exist?', 'how many distinct products were actually ordered?' — these inventory questions are DISTINCT's job. Understanding that DISTINCT sees whole ROWS (not single columns) is the difference between an exact answer and a subtly wrong one.",
+   639→      blocks: [
+   640→        {
+   641→          kind: "text",
+   642→          text: "SELECT DISTINCT collapses duplicate rows into one. On a single column it reads naturally: the unique values. The query below answers 'which job titles exist in HeliosWorks engineering?' in one line:",
+   643→        },
+   644→        {
+   645→          kind: "sql",
+   646→          title: "The unique list",
+   647→          code: "SELECT DISTINCT job_title\nFROM employees\nWHERE dept_id = 2\nORDER BY job_title;",
+   648→          result: { columns: ["job_title"], rows: [
+   649→        ["Backend Engineer"],
+   650→        ["DevOps Engineer"],
+   651→        ["Engineering Manager"],
+   652→        ["Frontend Engineer"],
+   653→        ["QA Engineer"],
+   654→        ["Senior Backend Engineer"],
+   655→        ["Senior Frontend Engineer"],
+   656→        ["VP of Engineering"],
+   657→      ] },
+   658→          explain: [
+   659→            "The engineering department's staff collapse into its handful of distinct titles.",
+   660→            "DISTINCT applies to the whole SELECT list — with one column, that is the unique values of that column.",
+   661→          ],
+   662→        },
+   663→        { kind: "heading", text: "DISTINCT sees whole rows" },
+   664→        {
+   665→          kind: "text",
+   666→          text: "Add more columns and DISTINCT does not get smarter about each one — it deduplicates the **combination**. This trips everyone once: `SELECT DISTINCT city, state` keeps every unique city-state PAIR, even if many cities repeat across states:",
+   667→        },
+   668→        {
+   669→          kind: "sql",
+   670→          title: "Unique combinations, not unique columns",
+   671→          code: "SELECT DISTINCT city, state\nFROM (SELECT 'Springfield' AS city, 'OR' AS state, 1 AS x\n      UNION ALL SELECT 'Springfield', 'OR', 2\n      UNION ALL SELECT 'Springfield', 'MA', 3) AS places;",
+   672→          result: { columns: ["city", "state"], rows: [
+   673→        ["Springfield", "MA"],
+   674→        ["Springfield", "OR"],
+   675→      ] },
+   676→          explain: [
+   677→            "Three input rows: two identical Springfields-OR and one Springfield-MA.",
+   678→            "DISTINCT keeps two rows: (Springfield, OR) and (Springfield, MA) — the PAIR is the unit, so the two OR rows collapsed but the MA row survived.",
+   679→            "The third column x is not in the SELECT list, so it never mattered.",
+   680→          ],
+   681→        },
+   682→        { kind: "heading", text: "Counting the uniques" },
+   683→        {
+   684→          kind: "sql",
+   685→          title: "How many distinct things?",
+   686→          code: "SELECT count(DISTINCT dept_id) AS departments_with_staff,\n       count(DISTINCT job_title) AS distinct_titles\nFROM employees\nWHERE terminated IS NULL;",
+   687→          result: { columns: ["departments_with_staff", "distinct_titles"], rows: [
+   688→        ["8", "23"],
+   689→      ] },
+   690→          explain: [
+   691→            "count(DISTINCT x) collapses first, then counts — the number of different values, not the number of rows.",
+   692→            "The filter keeps current staff only, so the counts describe the company as it stands.",
+   693→          ],
+   694→        },
+   695→        {
+   696→          kind: "callout",
+   697→          tone: "tip",
+   698→          title: "A peek ahead",
+   699→          text: "count(DISTINCT ...) is an aggregate — your first taste of Part E, where counting, summing and averaging per group become the main event.",
+   700→        },
+   701→        {
+   702→          kind: "callout",
+   703→          tone: "warning",
+   704→          title: "DISTINCT is a smell (sometimes)",
+   705→          text: "When a query 'returns duplicates' and someone bolts DISTINCT on top, the real cause is usually a join multiplying rows (Part F) or a missing condition. DISTINCT hides symptoms; understand your duplicates before vanishing them.",
+   706→        },
+   707→        {
+   708→          kind: "lab",
+   709→          title: "Inventory the domains",
+   710→          task: "Answer three HeliosWorks inventory questions in turn: (1) which departments appear in the salaries history — distinct dept via the employees join is ahead of you, so use the departments table directly: select distinct name from departments; (2) how many distinct job titles exist among CURRENT employees; (3) the distinct manager_ids employees report to (NULL will show as one of the values — the CEO's missing manager).",
+   711→          code: "SELECT DISTINCT manager_id\nFROM employees\nWHERE terminated IS NULL\nORDER BY manager_id;",
+   712→          dataset: "hr",
+   713→          hint: "For (2): count(DISTINCT job_title). The NULL row in (3) sorts first ascending — it is the CEO.",
+   714→        },
+   715→      ],
+   716→      terms: [
+   717→        { term: "SELECT DISTINCT", definition: "Collapses duplicate rows in the result — the whole SELECT list is the unit." },
+   718→        { term: "count(DISTINCT x)", definition: "Aggregate counting the number of different values, not rows." },
+   719→        { term: "Deduplication", definition: "Removing duplicates; DISTINCT is SQL's built-in form." },
+   720→      ],
+   721→      mistakes: [
+   722→        {
+   723→          mistake: "Expecting DISTINCT per column",
+   724→          why: "SELECT DISTINCT city, state does not give unique cities AND unique states separately — it gives unique pairs.",
+   725→          fix: "Think rows: which whole-row combinations exist? One column per query for simple unique lists.",
+   726→        },
+   727→        {
+   728→          mistake: "Using DISTINCT to silence unexpected duplicates",
+   729→          why: "Duplicates usually mean a join multiplied rows or a condition is missing; DISTINCT masks the bug while corrupting counts.",
+   730→          fix: "Explain the duplication first (run the query without DISTINCT and look), then decide.",
+   731→        },
+   732→      ],
+   733→      takeaways: [
+   734→        "DISTINCT deduplicates whole rows; with one column, it is the unique values.",
+   735→        "count(DISTINCT x) counts different values — an aggregate in disguise.",
+   736→        "Pair DISTINCT with ORDER BY for a readable unique list.",
+   737→        "Unexplained duplicates are a symptom — diagnose before DISTINCT-ing them away.",
+   738→      ],
+   739→      quiz: [
+   740→        {
+   741→          id: "c-05-q1",
+   742→          prompt: "SELECT DISTINCT city, state FROM customers — what is deduplicated?",
+   743→          options: [
+   744→            { text: "Each column separately: unique cities and, independently, unique states", correct: false, feedback: "There is no per-column mode — the row is the unit." },
+   745→            { text: "Whole rows: unique city-and-state combinations", correct: true, feedback: "Correct — the pair must match entirely to collapse." },
+   746→            { text: "Nothing; DISTINCT needs exactly one column", correct: false, feedback: "It accepts any list; the list together is the unit." },
+   747→          ],
+   748→          explanation: "DISTINCT compares complete result rows. Two rows collapse only when every selected column matches.",
+   749→        },
+   750→        {
+   751→          id: "c-05-q2",
+   752→          prompt: "count(DISTINCT city) on 20 customers from 12 cities returns...",
+   753→          options: [
+   754→            { text: "20", correct: false, feedback: "That is count(*): the rows, repeats included." },
+   755→            { text: "12", correct: true, feedback: "Correct — distinct first, then count: the number of different cities." },
+   756→            { text: "An error; DISTINCT cannot nest in count", correct: false, feedback: "count(DISTINCT x) is standard SQL, and you just used it." },
+   757→          ],
+   758→          explanation: "The DISTINCT inside collapses repeats before counting — 12 different cities, however many customers share them.",
+   759→        },
+   760→      ],
+   761→    },
+   762→
+   763→    /* ---------------------------------------------------------------- */
+   764→    {
+   765→      slug: "c-06",
+   766→      title: "Combining results: UNION, INTERSECT and EXCEPT",
+   767→      minutes: 14,
+   768→      summary: "Stack, cross and subtract whole result sets — with column matching rules and the UNION ALL distinction.",
+   769→      kind: "coding",
+   770→      dataset: "university",
+   771→      objectives: [
+   772→        "Stack results with UNION and UNION ALL",
+   773→        "Find common rows with INTERSECT and differences with EXCEPT",
+   774→        "Match column counts and types across the combined sets",
+   775→        "Sort a combined result once, at the end",
+   776→      ],
+   777→      why: "Some questions are about two queries at once: 'customers from Portland AND customers who spent over $500' as one list; 'courses nobody enrolled in'; 'products ordered this month but not last'. Set operations combine whole result sets vertically — stacking, intersecting, subtracting — and they make possible the questions a single SELECT cannot ask. They also power the classic 'new versus returning' analyses you will build in the case studies.",
+   778→      blocks: [
+   779→        {
+   780→          kind: "text",
+   781→          text: "Set operations work on whole result sets, stacked vertically. The rule first: **both sides must return the same number of columns, with compatible types**, matched by position. Then UNION glues, INTERSECT keeps rows present in both, EXCEPT keeps rows of the left side missing from the right.",
+   782→        },
+   783→        { kind: "heading", text: "UNION — the vertical glue" },
+   784→        {
+   785→          kind: "sql",
+   786→          title: "One list from two questions",
+   787→          code: "SELECT first_name, last_name, 'student' AS role\nFROM students\nWHERE enrollment_year = 2026\nUNION\nSELECT first_name, last_name, 'professor' AS role\nFROM professors\nWHERE title = 'assistant'\nORDER BY role, last_name;",
+   788→          result: { columns: ["first_name", "last_name", "role"], rows: [
+   789→        ["Gordon", "Blackwood", "professor"],
+   790→        ["Rosa", "Delgado", "professor"],
+   791→        ["Cheng", "Liu", "professor"],
+   792→        ["Jennifer", "Okafor", "professor"],
+   793→        ["Yuki", "Ono", "student"],
+   794→        ["Ravi", "Patel", "student"],
+   795→      ] },
+   796→          explain: [
+   797→            "Two queries over two different tables — students and professors — each contributing the same three columns.",
+   798→            "The literal 'student' / 'professor' tags each row with where it came from (a constant expression in the SELECT list).",
+   799→            "ORDER BY comes ONCE, after the union, sorting the combined whole.",
+   800→          ],
+   801→        },
+   802→        {
+   803→          kind: "text",
+   804→          text: "UNION quietly **deduplicates** — a row appearing on both sides survives once. When you WANT repeats (a true stack, like two exports glued together), say **UNION ALL** — it is also faster, because no duplicate check runs:",
+   805→        },
+   806→        {
+   807→          kind: "sql",
+   808→          title: "UNION ALL keeps everything",
+   809→          code: "SELECT 'departments' AS thing, count(*)::text AS n FROM departments\nUNION ALL\nSELECT 'courses', count(*)::text FROM courses\nUNION ALL\nSELECT 'students', count(*)::text FROM students\nORDER BY n DESC;",
+   810→          result: { columns: ["thing", "n"], rows: [
+   811→        ["departments", "6"],
+   812→        ["students", "22"],
+   813→        ["courses", "19"],
+   814→      ] },
+   815→          explain: [
+   816→            "Three counts stacked as rows — UNION ALL because each count is already distinct; dedup work would be wasted.",
+   817→            "The counts are cast to text (::text) so all columns share a type — the matching rule in action.",
+   818→          ],
+   819→        },
+   820→        { kind: "heading", text: "INTERSECT and EXCEPT — set logic" },
+   821→        {
+   822→          kind: "sql",
+   823→          title: "EXCEPT: the anti-question",
+   824→          code: "SELECT course_id, code\nFROM courses\nEXCEPT\nSELECT e.course_id, c.code\nFROM enrollments e\nJOIN courses c ON c.course_id = e.course_id\nORDER BY course_id;",
+   825→          result: { columns: ["course_id", "code"], rows: [
+   826→        ["19", "CS 495"],
+   827→      ] },
+   828→          explain: [
+   829→            "Left side: every course. Right side: every course that has at least one enrollment (a join — Part F makes you fluent).",
+   830→            "EXCEPT keeps left-side rows with no right-side twin: courses nobody ever took — exactly one, CS 495.",
+   831→            "The join in the right arm is a preview; read it as 'courses with enrollments'.",
+   832→          ],
+   833→        },
+   834→        {
+   835→          kind: "table",
+   836→          title: "The three operations",
+   837→          headers: ["Operation", "Keeps", "Deduplicates?"],
+   838→          rows: [
+   839→            ["UNION", "All rows from both sides", "Yes — identical rows collapse"],
+   840→            ["UNION ALL", "All rows from both sides", "No — a true stack, faster"],
+   841→            ["INTERSECT", "Rows present in BOTH sides", "Yes"],
+   842→            ["EXCEPT", "Left-side rows ABSENT from the right", "Yes"],
+   843→          ],
+   844→        },
+   845→        {
+   846→          kind: "callout",
+   847→          tone: "tip",
+   848→          title: "EXCEPT is the cleanest 'never' operator",
+   849→          text: "'Customers who never ordered', 'products never reviewed', 'students who took no course' — anti-questions read beautifully as EXCEPT (or NOT EXISTS in Part G). Choose the shape that says what you mean.",
+   850→        },
+   851→        {
+   852→          kind: "lab",
+   853→          title: "Stack your own report",
+   854→          task: "Build a single-column loyalty list: the last names of students (from students) UNION the last names of professors — deduplicated and sorted, so shared surnames appear once. Add ORDER BY last_name.",
+   855→          code: "SELECT last_name FROM students\nUNION\nSELECT last_name FROM professors\nORDER BY last_name;",
+   856→          dataset: "university",
+   857→          hint: "One column each side, same type — the matching rule satisfied trivially.",
+   858→        },
+   859→      ],
+   860→      terms: [
+   861→        { term: "UNION", definition: "Stacks two result sets, deduplicating identical rows." },
+   862→        { term: "UNION ALL", definition: "Stacks without deduplication — faster, keeps repeats." },
+   863→        { term: "INTERSECT", definition: "Rows present in both result sets." },
+   864→        { term: "EXCEPT", definition: "Rows of the left result set absent from the right — the anti-question operator." },
+   865→      ],
+   866→      mistakes: [
+   867→        {
+   868→          mistake: "Mismatched column counts or types across the sides",
+   869→          why: "Set operations match columns by position; 2 columns left and 3 right is an error, text-vs-number often coerces confusingly.",
+   870→          fix: "Same count, compatible types, matched order — the first column names the output.",
+   871→        },
+   872→        {
+   873→          mistake: "Using UNION where UNION ALL is meant",
+   874→          why: "UNION's silent dedup hides legitimate repeats and burns time checking for them.",
+   875→          fix: "Want repeats or know there are none? UNION ALL. Want the mathematical set? UNION.",
+   876→        },
+   877→        {
+   878→          mistake: "ORDER BY inside each side instead of once at the end",
+   879→          why: "Only one final order exists; per-side ORDER BY is meaningless (and an error without parentheses).",
+   880→          fix: "One ORDER BY after the last set operation sorts the combined result.",
+   881→        },
+   882→      ],
+   883→      takeaways: [
+   884→        "Set operations stack result sets vertically, matching columns by position.",
+   885→        "UNION deduplicates; UNION ALL stacks raw and fast.",
+   886→        "INTERSECT keeps both-sides rows; EXCEPT keeps left-only rows — the anti-question.",
+   887→        "Sort once, at the end, over the combined whole.",
+   888→      ],
+   889→      quiz: [
+   890→        {
+   891→          id: "c-06-q1",
+   892→          prompt: "Why does UNION ALL exist when UNION already stacks?",
+   893→          options: [
+   894→            { text: "UNION ALL keeps duplicates and skips the dedup work — faster when repeats are wanted or impossible", correct: true, feedback: "Correct — it is the honest stack." },
+   895→            { text: "UNION ALL sorts the result", correct: false, feedback: "Neither operation sorts; ORDER BY does that, once, at the end." },
+   896→            { text: "UNION ALL allows mismatched columns", correct: false, feedback: "The matching rule applies to every set operation." },
+   897→          ],
+   898→          explanation: "UNION pays a dedup tax; UNION ALL refuses it. Same stacking, different truth about duplicates.",
+   899→        },
+   900→        {
+   901→          id: "c-06-q2",
+   902→          prompt: "'Courses that no student has ever taken' is expressed most directly as...",
+   903→          options: [
+   904→            { text: "All courses UNION all enrolled courses", correct: false, feedback: "UNION merges — you would get everything, once each." },
+   905→            { text: "All courses EXCEPT enrolled courses", correct: true, feedback: "Correct — subtract the enrolled ones; what remains was never taken." },
+   906→            { text: "All courses INTERSECT enrolled courses", correct: false, feedback: "INTERSECT keeps the overlap — the opposite of the question." },
+   907→          ],
+   908→          explanation: "EXCEPT is the anti-question operator: left side minus right side leaves exactly the never-enrolled.",
+   909→        },
+   910→      ],
+   911→    },
+   912→
+   913→    /* ---------------------------------------------------------------- */
+   914→    {
+   915→      slug: "c-07",
+   916→      title: "Putting it together",
+   917→      minutes: 16,
+   918→      summary: "The single-table toolkit in action: realistic business questions, answered precisely, across four databases.",
+   919→      kind: "coding",
+   920→      dataset: "ecommerce",
+   921→      objectives: [
+   922→        "Translate a business question into a precise query",
+   923→        "Combine column choice, expressions, filtering, sorting and paging",
+   924→        "Choose the right deduplication or set operation for a question",
+   925→        "Self-check results by reading them critically",
+   926→      ],
+   927→      why: "Knowing the clauses is necessary and not sufficient: the real skill is translation — hearing 'who are our best students in Northgate?' and producing the exact query. This lesson is pure practice on real data: seven business questions across four databases, each solved with nothing but this part's toolkit. Doing them in the Lab, reading the outputs, and pausing on anything surprising is where the clauses become instinct.",
+   928→      blocks: [
+   929→        {
+   930→          kind: "text",
+   931→          text: "How to read this lesson: each lab is a question a stakeholder might actually ask. Try writing the query yourself FIRST — in the Lab, from a blank line — before studying the provided one. The struggle is the learning; the sample is the check.",
+   932→        },
+   933→        {
+   934→          kind: "lab",
+   935→          title: "Q1 — The premium catalog (ecommerce)",
+   936→          task: "Merchandising asks: 'Products over $500, still in stock — name and price, most expensive first.' Write it, run it, then compare. Watch the exact comparison operators you choose.",
+   937→          code: "SELECT name, price\nFROM products\nWHERE price > 500\n  AND stock > 0\nORDER BY price DESC;",
+   938→          dataset: "ecommerce",
+   939→          hint: "Over 500 — strictly? Or 500 and up? Pick deliberately; both are defensible, only one matches the ask.",
+   940→        },
+   941→        {
+   942→          kind: "lab",
+   943→          title: "Q2 — The honor roll (university)",
+   944→          task: "The dean asks: 'Students with a GPA of 3.5 or better — full name and GPA, best first, ties alphabetical.' Freshmen without GPAs must not appear as zeros.",
+   945→          code: "SELECT first_name || ' ' || last_name AS student, gpa\nFROM students\nWHERE gpa >= 3.5\nORDER BY gpa DESC, last_name;",
+   946→          dataset: "university",
+   947→          hint: "NULL GPAs fail every comparison — here that is exactly the behavior you want; say why in a comment.",
+   948→        },
+   949→        {
+   950→          kind: "lab",
+   951→          title: "Q3 — The busy states (ecommerce)",
+   952→          task: "Logistics asks: 'Which states do our customers actually live in — and how many different cities per state?' Deliver a list of distinct state values with a count of distinct cities for each. (The per-state grouping needs GROUP BY — Part E. For now: produce the distinct state list, then the distinct city list, and note which question needs the future tool.)",
+   953→          code: "SELECT DISTINCT state\nFROM customers\nORDER BY state;",
+   954→          dataset: "ecommerce",
+   955→          hint: "count(DISTINCT city) per state is one query after Part E. Two flat lists answer a surprising amount in the meantime.",
+   956→        },
+   957→        {
+   958→          kind: "lab",
+   959→          title: "Q4 — The expensive aisle (retail)",
+   960→          task: "The stock controller asks: 'Our five most expensive products by retail price, with cost and the markup in dollars — labeled clearly.' The markup is price minus cost.",
+   961→          code: "SELECT name, cost, price,\n       price - cost AS markup\nFROM products\nORDER BY price DESC\nLIMIT 5;",
+   962→          dataset: "retail",
+   963→          hint: "Three toolkit pieces in one query: expression, sort, limit.",
+   964→        },
+   965→        {
+   966→          kind: "lab",
+   967→          title: "Q5 — The never-bought (ecommerce)",
+   968→          task: "The buyer asks: 'Which products have never appeared in any order?' You know one shape already (EXCEPT). Run it, read the result, and note the count.",
+   969→          code: "SELECT product_id, name\nFROM products\nEXCEPT\nSELECT oi.product_id, p.name\nFROM order_items oi\nJOIN products p ON p.product_id = oi.product_id\nORDER BY product_id;",
+   970→          dataset: "ecommerce",
+   971→          hint: "The right arm joins order_items to products for names — Part F teaches joins; for now, read it as 'products that were ordered'.",
+   972→        },
+   973→        {
+   974→          kind: "lab",
+   975→          title: "Q6 — The tenure list (hr)",
+   976→          task: "People Ops asks: 'Current engineering staff, earliest hires first — name, title and hire date. Engineering is dept_id 2.' One filter, one sort, one honest column list.",
+   977→          code: "SELECT first_name || ' ' || last_name AS employee,\n       job_title, hire_date\nFROM employees\nWHERE dept_id = 2\n  AND terminated IS NULL\nORDER BY hire_date;",
+   978→          dataset: "hr",
+   979→          hint: "Two filters AND-ed: the department and the current-staff test.",
+   980→        },
+   981→        {
+   982→          kind: "callout",
+   983→          tone: "tip",
+   984→          title: "The translation habit",
+   985→          text: "For every question, say the shape out loud before typing: WHICH columns, FROM what, filtered HOW, sorted HOW, cut to HOW MANY. The clauses of this part are that checklist, in order.",
+   986→        },
+   987→      ],
+   988→      terms: [
+   989→        { term: "Query translation", definition: "Turning a business question into clauses: columns, table, filter, sort, limit." },
+   990→        { term: "Self-check", definition: "Reading your own result critically — counts, order, missing rows — before shipping it." },
+   991→        { term: "Deterministic query", definition: "A query whose output cannot vary between runs — always sorts with full tiebreakers." },
+   992→      ],
+   993→      mistakes: [
+   994→        {
+   995→          mistake: "Typing a query before deciding what 'top' or 'over' means exactly",
+   996→          why: "Vague predicates produce confident wrong answers — strictly greater versus at least, inclusive versus exclusive ends.",
+   997→          fix: "Pin the wording first ('over 500' — is 500.00 in or out?), then write the operator you meant.",
+   998→        },
+   999→        {
+  1000→          mistake: "Shipping the first result that looks plausible",
+  1001→          why: "Plausible outputs hide off-by-one limits, forgotten filters and NULL surprises.",
+  1002→          fix: "Read the result like a skeptic: do the counts, the order and the boundary rows match the question?",
+  1003→        },
+  1004→      ],
+  1005→      takeaways: [
+  1006→        "Translation is the skill: question, then clauses — columns, table, filter, sort, limit.",
+  1007→        "The single-table toolkit already answers a remarkable share of real questions.",
+  1008→        "Read your own results skeptically before anyone else does.",
+  1009→        "When a question needs more (per-group counts, joins), name the missing tool — Parts E and F deliver them.",
+  1010→      ],
+  1011→      quiz: [
+  1012→        {
+  1013→          id: "c-07-q1",
+  1014→          prompt: "A stakeholder says 'our best customers'. What must you pin down before writing the query?",
+  1015→          options: [
+  1016→            { text: "Nothing — 'best' obviously means biggest spenders", correct: false, feedback: "It could mean most orders, most recent, highest average order... assumption is where wrong answers are born." },
+  1017→            { text: "The exact measure (total spend? order count?) and the timeframe", correct: true, feedback: "Correct — define 'best' and 'when' before a single clause is typed." },
+  1018→            { text: "Only the table name", correct: false, feedback: "The table follows from the question's meaning; the meaning comes first." },
+  1019→          ],
+  1020→          explanation: "'Best' is a business definition, not a SQL keyword. Pin the metric and window, then write the query that computes it.",
+  1021→        },
+  1022→        {
+  1023→          id: "c-07-q2",
+  1024→          prompt: "Your top-5 query returns four rows. What is the most likely explanation?",
+  1025→          options: [
+  1026→            { text: "LIMIT 5 is broken", correct: false, feedback: "LIMIT caps; it never invents rows. Fewer rows means fewer passed the filters." },
+  1027→            { text: "Only four rows satisfied the filters — check the WHERE conditions and the data", correct: true, feedback: "Correct — read the unfiltered version and see which rows your predicates removed." },
+  1028→            { text: "The table only has four rows", correct: false, feedback: "Possible, but check before assuming — remove LIMIT and look." },
+  1029→          ],
+  1030→          explanation: "LIMIT is a ceiling. Fewer rows means the pipeline upstream (filtering, dedup) left fewer — inspect without the LIMIT and with looser filters.",
+  1031→        },
+  1032→      ],
+  1033→    },
+  1034→  ],
+  1035→
+  1036→  exercises: [
+  1037→    {
+  1038→      id: "c-b1",
+  1039→      tier: "beginner",
+  1040→      mode: "sql",
+  1041→      title: "Name and price of the audio gear",
+  1042→      prompt: "The ShopSphere categories table maps category_id 2 to Audio. Return the name and price of every Audio product, sorted by price ascending (cheapest first). Expected columns: name, then price — one row per Audio product. Ties in price are acceptable in any order.",
+  1043→      dataset: "ecommerce",
+  1044→      sampleTables: ["products", "categories"],
+  1045→      hint: "One WHERE on category_id, one ORDER BY.",
+  1046→      starter: "SELECT name, price\nFROM products\n-- filter and sort here\n",
+  1047→      solution: `SELECT name, price
+  1048→FROM products
+  1049→WHERE category_id = 2
+  1050→ORDER BY price;`,
+  1051→      ordered: false,
+  1052→      expected: { columns: ["name", "price"], rows: [
+  1053→        ["BassStation Mini Speaker", "89.00"],
+  1054→        ["SoundCore Lite Earbuds", "129.00"],
+  1055→        ["WaveRider Waterproof Buds", "129.00"],
+  1056→        ["StudioMic Pro USB", "179.00"],
+  1057→        ["SoundCore ANC Headphones", "249.00"],
+  1058→      ] },
+  1059→      explanation:
+  1060→        "The filter keeps the five Audio products; the sort puts the Boomwerk buds (89.00) first and the ANC headphones (249.00) last. Note the tie: two products cost exactly 129.00, which is why the exercise does not grade order strictly between equal prices.",
+  1061→      concepts: ["WHERE", "ORDER BY"],
+  1062→    },
+  1063→    {
+  1064→      id: "c-b2",
+  1065→      tier: "beginner",
+  1066→      mode: "sql",
+  1067→      title: "Cheap and in stock",
+  1068→      prompt: "Return the name, price and stock of products costing less than 60 dollars that still have stock on hand (stock greater than 0). Sort by price ascending, then by name ascending so ties behave identically on every run. Expected columns: name, price, stock — in that order.",
+  1069→      dataset: "ecommerce",
+  1070→      sampleTables: ["products"],
+  1071→      hint: "Two comparisons AND-ed together, two sort keys.",
+  1072→      starter: "SELECT name, price, stock\nFROM products\n",
+  1073→      solution: `SELECT name, price, stock
+  1074→FROM products
+  1075→WHERE price < 60
+  1076→  AND stock > 0
+  1077→ORDER BY price, name;`,
+  1078→      ordered: true,
+  1079→      expected: { columns: ["name", "price", "stock"], rows: [
+  1080→        ["MoodLight Strip 5m", "29.00", "75"],
+  1081→        ["SmartPlug 4-Pack", "39.00", "120"],
+  1082→        ["FlexStand Aluminum Dock", "49.00", "36"],
+  1083→        ["ChargeHub 100W GaN", "59.00", "90"],
+  1084→      ] },
+  1085→      explanation:
+  1086→        "Both conditions must hold — the AND discards cheap-but-sold-out and stocked-but-pricey alike. The second sort key (name) pins the order of equal prices, making the output deterministic; that habit earns its keep the day your report pages.",
+  1087→      concepts: ["WHERE", "AND", "ORDER BY", "tie-breaking"],
+  1088→    },
+  1089→    {
+  1090→      id: "c-b3",
+  1091→      tier: "beginner",
+  1092→      mode: "sql",
+  1093→      title: "The honor roll, top five",
+  1094→      prompt: "The dean wants the top five students by GPA — full name as one column labeled student, then gpa — best first, ties broken alphabetically by last name. Students with no GPA yet (NULL) must not appear. Expected columns: student, gpa; five rows, best first.",
+  1095→      dataset: "university",
+  1096→      sampleTables: ["students"],
+  1097→      hint: "gpa IS NOT NULL in the WHERE; ORDER BY gpa DESC, last_name; LIMIT 5.",
+  1098→      starter: "SELECT first_name || ' ' || last_name AS student, gpa\nFROM students\n",
+  1099→      solution: `SELECT first_name || ' ' || last_name AS student, gpa
+  1100→FROM students
+  1101→WHERE gpa IS NOT NULL
+  1102→ORDER BY gpa DESC, last_name
+  1103→LIMIT 5;`,
+  1104→      ordered: true,
+  1105→      expected: { columns: ["student", "gpa"], rows: [
+  1106→        ["Sophie Laurent", "3.90"],
+  1107→        ["Alice Bennett", "3.82"],
+  1108→        ["Mila Novak", "3.75"],
+  1109→        ["Nadia Rahman", "3.68"],
+  1110→        ["Jonah Reyes", "3.65"],
+  1111→      ] },
+  1112→      explanation:
+  1113→        "Three clauses cooperate: the filter removes the GPA-less freshmen (their NULL would neither beat nor lose the >= test — it just silently drops out), the sort ranks best-first with an alphabetical tiebreaker, and LIMIT crowns the top five. Concatenation with || builds the readable student label.",
+  1114→      concepts: ["IS NOT NULL", "ORDER BY", "LIMIT", "concatenation"],
+  1115→    },
+  1116→    {
+  1117→      id: "c-b4",
+  1118→      tier: "beginner",
+  1119→      mode: "sql",
+  1120→      title: "Where do we ship?",
+  1121→      prompt: "Logistics needs the distinct list of states customers live in, alphabetically. Return a single column named state with one row per distinct value. Expected output: the sorted set of states, no duplicates.",
+  1122→      dataset: "ecommerce",
+  1123→      sampleTables: ["customers"],
+  1124→      hint: "SELECT DISTINCT ... ORDER BY.",
+  1125→      starter: "SELECT DISTINCT state\nFROM customers\n",
+  1126→      solution: `SELECT DISTINCT state
+  1127→FROM customers
+  1128→ORDER BY state;`,
+  1129→      ordered: true,
+  1130→      expected: { columns: ["state"], rows: [
+  1131→        ["CA"],
+  1132→        ["CO"],
+  1133→        ["FL"],
+  1134→        ["GA"],
+  1135→        ["IL"],
+  1136→        ["MA"],
+  1137→        ["NJ"],
+  1138→        ["OR"],
+  1139→        ["TX"],
+  1140→        ["WA"],
+  1141→      ] },
+  1142→      explanation:
+  1143→        "DISTINCT collapses the twenty customers into the states they span; ORDER BY makes the list readable and stable. This one-column unique list is the most common DISTINCT shape — the inventory question every dashboard starts with.",
+  1144→      concepts: ["DISTINCT", "ORDER BY"],
+  1145→    },
+  1146→    {
+  1147→      id: "c-i1",
+  1148→      tier: "intermediate",
+  1149→      mode: "sql",
+  1150→      title: "The mid-range search",
+  1151→      prompt: "A shopper wants laptops (category_id 1) priced between 800 and 1500 dollars, both ends inclusive. Return name, price and stock for each, sorted by price descending. Expected columns: name, price, stock — with the laptops inside the range only, most expensive first.",
+  1152→      dataset: "ecommerce",
+  1153→      sampleTables: ["products"],
+  1154→      hint: "BETWEEN is inclusive on both ends — or write the two comparisons yourself.",
+  1155→      starter: "SELECT name, price, stock\nFROM products\n",
+  1156→      solution: `SELECT name, price, stock
+  1157→FROM products
+  1158→WHERE category_id = 1
+  1159→  AND price BETWEEN 800 AND 1500
+  1160→ORDER BY price DESC;`,
+  1161→      ordered: true,
+  1162→      expected: { columns: ["name", "price", "stock"], rows: [
+  1163→        ["AeroBook 14 Laptop", "1299.00", "14"],
+  1164→        ["WorkMate 15 Business", "899.00", "22"],
+  1165→      ] },
+  1166→      explanation:
+  1167→        "BETWEEN 800 AND 1500 keeps the WorkMate (899), AeroBook 14 (1299) and nothing else — the AeroBook 16 (2199) and BudgetBook (399) fall outside. Remember both endpoints count; the equivalent longhand is price >= 800 AND price <= 1500.",
+  1168→      concepts: ["BETWEEN", "AND", "ORDER BY DESC"],
+  1169→    },
+  1170→    {
+  1171→      id: "c-i2",
+  1172→      tier: "intermediate",
+  1173→      mode: "sql",
+  1174→      title: "Names and emails, filtered by domain",
+  1175→      prompt: "The university IT office wants professors with a northgate.edu email whose last name starts with a letter between A and L (inclusive) — for a directory page. Return first_name, last_name and email, sorted by last_name. Use LIKE with a character class for the name range. Expected columns: first_name, last_name, email.",
+  1176→      dataset: "university",
+  1177→      sampleTables: ["professors"],
+  1178→      hint: "LIKE '[A-L]%' is SQL Server syntax — PostgreSQL character classes are written like '^[A-L]' with regular expressions, OR simpler: last_name < 'M' does it with pure comparison. Pick the comparison route.",
+  1179→      starter: "SELECT first_name, last_name, email\nFROM professors\n",
+  1180→      solution: `SELECT first_name, last_name, email
+  1181→FROM professors
+  1182→WHERE email LIKE '%@northgate.edu'
+  1183→  AND last_name < 'M'
+  1184→ORDER BY last_name;`,
+  1185→      ordered: true,
+  1186→      expected: { columns: ["first_name", "last_name", "email"], rows: [
+  1187→        ["Gordon", "Blackwood", "g.blackwood@northgate.edu"],
+  1188→        ["Stefan", "Brandt", "s.brandt@northgate.edu"],
+  1189→        ["Rosa", "Delgado", "r.delgado@northgate.edu"],
+  1190→        ["Marcus", "Feld", "m.feld@northgate.edu"],
+  1191→        ["Isabel", "Ferreira", "i.ferreira@northgate.edu"],
+  1192→        ["Fatima", "Haddad", "f.haddad@northgate.edu"],
+  1193→        ["Tomas", "Lindqvist", "t.lindqvist@northgate.edu"],
+  1194→        ["Cheng", "Liu", "c.liu@northgate.edu"],
+  1195→      ] },
+  1196→      explanation:
+  1197→        "Text compares alphabetically: last_name < 'M' is exactly 'A through L'. LIKE '%@northgate.edu' anchors the domain check. Every professor has that domain here, so the name comparison does the real filtering — but the email condition documents intent and would matter the day an external address appears.",
+  1198→      concepts: ["LIKE", "text comparison", "AND"],
+  1199→    },
+  1200→    {
+  1201→      id: "c-i3",
+  1202→      tier: "intermediate",
+  1203→      mode: "sql",
+  1204→      title: "Stock value leaderboard",
+  1205→      prompt: "For each product in the retail chain, compute what its total stock is worth at cost: on_hand summed across stores times the product's cost. You cannot sum across stores yet (that is Part E's GROUP BY) — so restrict the question: for the DOWNTOWN FLAGSHIP store only (store_id 1), return product name, cost, on_hand and the computed stock_value (cost times on_hand), for every stocked product, sorted by stock_value descending, top 6 rows only. Expected columns: name, cost, on_hand, stock_value.",
+  1206→      dataset: "retail",
+  1207→      sampleTables: ["inventory", "products", "stores"],
+  1208→      hint: "inventory holds on_hand per (store, product); products holds cost. Filter inventory to store_id 1 first — the join to products comes in Part F; for now pick products whose ids appear... careful: without a join you cannot get names. ALTERNATIVE allowed in the solution preview: use the JOIN shape you saw in lesson c-07's Q4-style examples.",
+  1209→      starter: "-- join inventory (store 1) to products for names, compute, sort, limit\n",
+  1210→      solution: `SELECT p.name, p.cost, i.on_hand,
+  1211→       p.cost * i.on_hand AS stock_value
+  1212→FROM inventory i
+  1213→JOIN products p ON p.product_id = i.product_id
+  1214→WHERE i.store_id = 1
+  1215→ORDER BY stock_value DESC
+  1216→LIMIT 6;`,
+  1217→      ordered: true,
+  1218→      expected: { columns: ["name", "cost", "on_hand", "stock_value"], rows: [
+  1219→        ["StormShell Rain Jacket", "79.00", "20", "1580.00"],
+  1220→        ["Alpine 45L Backpack", "84.00", "18", "1512.00"],
+  1221→        ["Skyline 2P Tent", "138.00", "9", "1242.00"],
+  1222→        ["RidgeDay 22L Daypack", "28.00", "44", "1232.00"],
+  1223→        ["SummitDown 20F Sleeping Bag", "96.00", "12", "1152.00"],
+  1224→        ["Horizon Polarized Sunglasses", "34.00", "29", "986.00"],
+  1225→      ] },
+  1226→      explanation:
+  1227→        "The JOIN (Part F's subject, previewed here as in the lessons) matches each inventory row to its product for the name; the expression multiplies cost by units on hand; the sort and limit crown the flagship store's most capital-heavy stock. The pattern — join for names, compute on the way out, sort on the computed value — repeats across every report you will ever write.",
+  1228→      concepts: ["join preview", "expressions", "ORDER BY", "LIMIT"],
+  1229→    },
+  1230→    {
+  1231→      id: "c-i4",
+  1232→      tier: "intermediate",
+  1233→      mode: "sql",
+  1234→      title: "Page three of the roster",
+  1235→      prompt: "People Ops wants page three of the current-employee roster, five per page, ordered by hire_date ascending (earliest hires first) with employee_id as the tiebreaker. Return employee_id, first_name, last_name and hire_date. Expected columns in that order; exactly five rows — employees 11 through 15 of the sorted list.",
+  1236→      dataset: "hr",
+  1237→      sampleTables: ["employees"],
+  1238→      hint: "Page three at five per page: LIMIT 5 OFFSET 10. Filter to current staff (terminated IS NULL) and sort deterministically first.",
+  1239→      starter: "SELECT employee_id, first_name, last_name, hire_date\nFROM employees\n",
+  1240→      solution: `SELECT employee_id, first_name, last_name, hire_date
+  1241→FROM employees
+  1242→WHERE terminated IS NULL
+  1243→ORDER BY hire_date, employee_id
+  1244→LIMIT 5 OFFSET 10;`,
+  1245→      ordered: true,
+  1246→      expected: { columns: ["employee_id", "first_name", "last_name", "hire_date"], rows: [
+  1247→        ["12", "Grace", "Park", "2020-09-07"],
+  1248→        ["20", "Maria", "Gonzalez", "2020-10-19"],
+  1249→        ["9", "James", "Okoro", "2021-01-18"],
+  1250→        ["18", "Chloe", "Dubois", "2021-03-01"],
+  1251→        ["14", "Ingrid", "Sorensen", "2021-06-14"],
+  1252→      ] },
+  1253→      explanation:
+  1254→        "OFFSET 10 skips pages one and two; LIMIT 5 keeps page three. The tiebreaker employee_id guarantees the same employees land on page three every time the query runs — without it, two hires sharing a date could swap pages between clicks.",
+  1255→      concepts: ["LIMIT", "OFFSET", "paging", "tie-breaking"],
+  1256→    },
+  1257→    {
+  1258→      id: "c-a1",
+  1259→      tier: "advanced",
+  1260→      mode: "sql",
+  1261→      title: "The combined directory",
+  1262→      prompt: "Build one directory of the Northgate community's newest members: the 2026-enrolled students UNION the professors hired after 2015 — with each row labeled by origin. Return three columns: full_name (first and last concatenated with a space, labeled full_name), role (the literal 'student' for student rows, 'professor' for professor rows) and origin_value (for students: the enrollment_year as text; for professors: the title). Sort by full_name ascending. Expected columns: full_name, role, origin_value.",
+  1263→      dataset: "university",
+  1264→      sampleTables: ["students", "professors"],
+  1265→      hint: "Cast the year to text (::text) so both sides' third columns share a type; ORDER BY once, at the end.",
+  1266→      starter: "SELECT first_name || ' ' || last_name AS full_name,\n       'student' AS role,\n       enrollment_year::text AS origin_value\nFROM students\n-- WHERE ... UNION the professors half ... ORDER BY\n",
+  1267→      solution: `SELECT first_name || ' ' || last_name AS full_name,
+  1268→       'student' AS role,
+  1269→       enrollment_year::text AS origin_value
+  1270→FROM students
+  1271→WHERE enrollment_year = 2026
+  1272→UNION
+  1273→SELECT first_name || ' ' || last_name,
+  1274→       'professor',
+  1275→       title
+  1276→FROM professors
+  1277→WHERE hire_date > DATE '2015-12-31'
+  1278→ORDER BY full_name;`,
+  1279→      ordered: true,
+  1280→      expected: { columns: ["full_name", "role", "origin_value"], rows: [
+  1281→        ["Anika Rao", "professor", "associate"],
+  1282→        ["Cheng Liu", "professor", "assistant"],
+  1283→        ["Gordon Blackwood", "professor", "assistant"],
+  1284→        ["Isabel Ferreira", "professor", "associate"],
+  1285→        ["Jennifer Okafor", "professor", "assistant"],
+  1286→        ["Ravi Patel", "student", "2026"],
+  1287→        ["Rosa Delgado", "professor", "assistant"],
+  1288→        ["Yuki Ono", "student", "2026"],
+  1289→      ] },
+  1290→      explanation:
+  1291→        "Two different tables feed one directory: constant literals tag each row's origin, ::text unifies the third column's type, and the UNION (deduplicating, though no name collides here) stacks them. One ORDER BY at the end sorts the combined whole — per-side sorting is meaningless in a set operation.",
+  1292→      concepts: ["UNION", "literals", "casting", "concatenation"],
+  1293→    },
+  1294→    {
+  1295→      id: "c-a2",
+  1296→      tier: "advanced",
+  1297→      mode: "sql",
+  1298→      title: "The waiting-money report",
+  1299→      prompt: "Build a two-row-per-state report of where ShopSphere's money is waiting: one row for every distinct state customers live in, labeled source 'customers', UNION ALL one row for every distinct state containing a customer with a PENDING order (status 'pending', via the orders join, previewed in the lessons), labeled source 'pending' — then sort by state ascending, source ascending. States appearing under 'pending' are exactly where orders are waiting to be paid. Expected columns: state, source.",
+  1300→      dataset: "ecommerce",
+  1301→      sampleTables: ["customers", "orders"],
+  1302→      hint: "Two SELECT DISTINCT arms, each two columns; the pending arm filters o.status = 'pending' inside the join. UNION ALL, not UNION — the labels differ.",
+  1303→      starter: "SELECT DISTINCT state, 'customers' AS source\nFROM customers\nUNION ALL\n-- buyers: distinct states via the orders join, labeled 'buyers'\n",
+  1304→      solution: `SELECT DISTINCT state, 'customers' AS source
+  1305→FROM customers
+  1306→UNION ALL
+  1307→SELECT DISTINCT c.state, 'pending'
+  1308→FROM customers c
+  1309→JOIN orders o ON o.customer_id = c.customer_id
+  1310→WHERE o.status = 'pending'
+  1311→ORDER BY state, source;`,
+  1312→      ordered: true,
+  1313→      expected: { columns: ["state", "source"], rows: [
+  1314→        ["CA", "customers"],
+  1315→        ["CO", "customers"],
+  1316→        ["FL", "customers"],
+  1317→        ["GA", "customers"],
+  1318→        ["IL", "customers"],
+  1319→        ["MA", "customers"],
+  1320→        ["NJ", "customers"],
+  1321→        ["OR", "customers"],
+  1322→        ["TX", "customers"],
+  1323→        ["TX", "pending"],
+  1324→        ["WA", "customers"],
+  1325→        ["WA", "pending"],
+  1326→      ] },
+  1327→      explanation:
+  1328→        "Same-shaped lists from two different questions stack under UNION ALL: the whole customer map versus the states holding unpaid orders (status 'pending', via the orders join). Two states surface under 'pending' — Texas and Washington — pinpointing exactly where the money is waiting on checkout. The labels ride along as literal columns, and the two-key sort makes the report stable.",
+  1329→      concepts: ["UNION ALL", "DISTINCT", "join preview", "labels"],
+  1330→    },
+  1331→    {
+  1332→            id: "c-a3",
+  1333→      tier: "advanced",
+  1334→      mode: "sql",
+  1335→      title: "The exclusive club, three ways",
+  1336→      prompt: "Students who majored in Computer Science (dept_id 1) but have NEVER been enrolled in a CS course (dept_id 1 courses) — an exclusive club indeed. Return student_id, first_name, last_name for each such student, sorted by student_id. Use the EXCEPT shape: left side, the CS-major students' three columns; right side, the same three columns for CS majors WITH a CS-course enrollment (via the enrollments join to courses). Expected columns: student_id, first_name, last_name.",
+  1337→      dataset: "university",
+  1338→      sampleTables: ["students", "enrollments", "courses"],
+  1339→      hint: "Right side: students joined to enrollments joined to courses, filtered to the CS department on both tables.",
+  1340→      starter: "SELECT student_id, first_name, last_name\nFROM students\nWHERE major_dept_id = 1\nEXCEPT\n-- CS majors with at least one CS-course enrollment\n",
+  1341→      solution: `SELECT student_id, first_name, last_name
+  1342→FROM students
+  1343→WHERE major_dept_id = 1
+  1344→EXCEPT
+  1345→SELECT s.student_id, s.first_name, s.last_name
+  1346→FROM students s
+  1347→JOIN enrollments e ON e.student_id = s.student_id
+  1348→JOIN courses c ON c.course_id = e.course_id
+  1349→WHERE s.major_dept_id = 1
+  1350→  AND c.dept_id = 1
+  1351→ORDER BY student_id;`,
+  1352→      ordered: true,
+  1353→      expected: { columns: ["student_id", "first_name", "last_name"], rows: [] },
+  1354→      explanation:
+  1355→        "The left side is every CS major; the right side subtracts every CS major with even one CS enrollment (the double join walks students through enrollments to courses, keeping only CS-department courses). What survives EXCEPT is the paradox club: declared CS majors who never took a single CS course. Part G will show NOT EXISTS doing the same job — operators you can pick by taste.",
+  1356→      concepts: ["EXCEPT", "join preview", "anti-questions"],
+  1357→    },
+  1358→    {
+  1359→      id: "c-a4",
+  1360→      tier: "advanced",
+  1361→      mode: "sql",
+  1362→      title: "The comparative price report",
+  1363→      prompt: "The retail chain prices against the market: build a three-column report of every product (name, cost, price) where the markup percentage is at least 60 percent — that is, price is at least cost times 1.60 — top 10 only, sorted by the markup percentage descending (compute it as round(100.0 * (price - cost) / cost, 1) AS markup_pct and sort by that computed value; ties broken by name). Expected columns: name, cost, price, markup_pct — ten rows.",
+  1364→      dataset: "retail",
+  1365→      sampleTables: ["products"],
+  1366→      hint: "The filter can use the expression directly: price >= cost * 1.60. Multiply by 100.0 (not 100) before dividing to keep decimals.",
+  1367→      starter: "SELECT name, cost, price,\n       round(100.0 * (price - cost) / cost, 1) AS markup_pct\nFROM products\n",
+  1368→      solution: `SELECT name, cost, price,
+  1369→       round(100.0 * (price - cost) / cost, 1) AS markup_pct
+  1370→FROM products
+  1371→WHERE price >= cost * 1.60
+  1372→ORDER BY markup_pct DESC, name
+  1373→LIMIT 10;`,
+  1374→      ordered: true,
+  1375→      expected: { columns: ["name", "cost", "price", "markup_pct"], rows: [
+  1376→        ["RapidDry Towel Large", "11.00", "29.00", "163.6"],
+  1377→        ["Solstice Sun Hat", "9.50", "25.00", "163.2"],
+  1378→        ["Horizon Polarized Sunglasses", "34.00", "79.00", "132.4"],
+  1379→        ["PeakBrew Camp Coffee Kit", "28.00", "65.00", "132.1"],
+  1380→        ["AuroraHeadlamp 900lm", "36.00", "79.00", "119.4"],
+  1381→        ["Trailhead Merino Hiking Socks", "6.50", "14.00", "115.4"],
+  1382→        ["TrailRun Grip Gloves", "12.00", "25.00", "108.3"],
+  1383→        ["GraniteHeadlamp 400lm", "17.00", "34.00", "100.0"],
+  1384→        ["ThermalBase Layer Top", "23.00", "45.00", "95.7"],
+  1385→        ["CanyonStove Portable Burner", "31.00", "59.00", "90.3"],
+  1386→      ] },
+  1387→      explanation:
+  1388→        "The computed markup_pct column and the WHERE's threshold are the same logic written twice — once for display (rounded, labeled), once for filtering (exact, unrounded). The 100.0 multiplication is the integer-division guard: 100 * 1 / 3 is 33 in integer math but 33.33... with the decimal point. Ties in markup break by name so the order is fully determined.",
+  1389→      concepts: ["expressions", "percentage math", "integer division guard", "ORDER BY computed"],
+  1390→    },
+  1391→  ],
+  1392→
+  1393→  assessment: [
+  1394→    {
+  1395→      id: "c-as-1",
+  1396→      prompt: "Which SELECT list computes a per-row value rather than reading a stored column?",
+  1397→      options: [
+  1398→        { text: "SELECT name, price FROM products", correct: false, feedback: "Both are stored columns, read as-is." },
+  1399→        { text: "SELECT name, price * stock AS stock_value FROM products", correct: true, feedback: "Correct — an expression evaluated per row at query time." },
+  1400→        { text: "SELECT * FROM products", correct: false, feedback: "The star reads every stored column; it computes nothing." },
+  1401→      ],
+  1402→      explanation: "Expressions in the SELECT list are computed on the fly, per row, and can be aliased and sorted like stored columns.",
+  1403→    },
+  1404→    {
+  1405→      id: "c-as-2",
+  1406→      prompt: "Which filter keeps orders that are NOT cancelled and NOT pending?",
+  1407→      options: [
+  1408→        { text: "WHERE status <> 'cancelled' AND status <> 'pending'", correct: true, feedback: "Correct — both conditions must hold." },
+  1409→        { text: "WHERE status <> 'cancelled' OR status <> 'pending'", correct: false, feedback: "OR here is always true — a status is always different from at least one of them. A classic trap." },
+  1410→        { text: "WHERE NOT status = 'cancelled', 'pending'", correct: false, feedback: "Not valid SQL — lists compare with IN or NOT IN." },
+  1411→      ],
+  1412→      explanation: "AND joins the two exclusions. The OR version matches every row — the single most common logic bug in WHERE clauses.",
+  1413→    },
+  1414→    {
+  1415→      id: "c-as-3",
+  1416→      prompt: "ORDER BY price DESC, name — what does the second key do?",
+  1417→      options: [
+  1418→        { text: "Breaks ties: among equal prices, sorts by name", correct: true, feedback: "Correct — later keys order only the rows the earlier keys left tied." },
+  1419→        { text: "Sorts by name instead, ignoring price", correct: false, feedback: "The first key leads; the second only refines." },
+  1420→        { text: "Nothing — only one sort key is honored", correct: false, feedback: "PostgreSQL honors any number of keys, in order." },
+  1421→      ],
+  1422→      explanation: "Sort keys apply left to right: price first, name as tiebreaker — the recipe for deterministic ordering.",
+  1423→    },
+  1424→    {
+  1425→      id: "c-as-4",
+  1426→      prompt: "LIMIT 10 OFFSET 30 on a sorted list returns which rows?",
+  1427→      options: [
+  1428→        { text: "Rows 31 through 40", correct: true, feedback: "Correct — thirty skipped, ten kept: page four of ten-per-page." },
+  1429→        { text: "Rows 30 through 39", correct: false, feedback: "Off by one: OFFSET 30 discards rows 1-30, so the first kept row is the 31st." },
+  1430→        { text: "The first ten rows, then skips thirty", correct: false, feedback: "OFFSET applies before LIMIT, not after." },
+  1431→      ],
+  1432→      explanation: "The pipeline is filter, sort, skip (OFFSET), take (LIMIT) — page arithmetic: OFFSET = (page - 1) * size.",
+  1433→    },
+  1434→    {
+  1435→      id: "c-as-5",
+  1436→      prompt: "SELECT DISTINCT city, state FROM customers deduplicates...",
+  1437→      options: [
+  1438→        { text: "Each column independently", correct: false, feedback: "There is no per-column distinct — the whole row is the unit." },
+  1439→        { text: "Whole rows: unique city-and-state pairs", correct: true, feedback: "Correct — a row collapses only when every selected column matches." },
+  1440→        { text: "Only exact duplicate customers", correct: false, feedback: "It sees the SELECT list, nothing else — the customers' identities are not in it." },
+  1441→      ],
+  1442→      explanation: "DISTINCT compares complete result rows; with two columns, the pair is what must match to collapse.",
+  1443→    },
+  1444→    {
+  1445→      id: "c-as-6",
+  1446→      prompt: "Which statement about UNION vs UNION ALL is TRUE?",
+  1447→      options: [
+  1448→        { text: "UNION deduplicates; UNION ALL keeps every row and is faster", correct: true, feedback: "Correct — ALL skips the duplicate-check tax." },
+  1449→        { text: "UNION sorts the result; UNION ALL does not", correct: false, feedback: "Neither sorts — ORDER BY does that, once, at the end." },
+  1450→        { text: "UNION ALL allows mismatched column counts", correct: false, feedback: "The position-matching rule applies to every set operation." },
+  1451→      ],
+  1452→      explanation: "UNION returns the mathematical set; UNION ALL is the raw stack. Choose by whether repeats are meaningful.",
+  1453→    },
+  1454→    {
+  1455→      id: "c-as-7",
+  1456→      prompt: "'Products that were never ordered' is most directly...",
+  1457→      options: [
+  1458→        { text: "All products UNION ordered products", correct: false, feedback: "UNION merges — you get everything once." },
+  1459→        { text: "All products EXCEPT ordered products", correct: true, feedback: "Correct — subtraction leaves exactly the never-ordered." },
+  1460→        { text: "All products INTERSECT ordered products", correct: false, feedback: "That is the ordered ones — the opposite." },
+  1461→      ],
+  1462→      explanation: "EXCEPT is the anti-question operator: left minus right leaves the products with no order.",
+  1463→    },
+  1464→    {
+  1465→      id: "c-as-8",
+  1466→      prompt: "Why does 100 * 1 / 4 give 25 but 100 * (1/4) give 0 in PostgreSQL?",
+  1467→      options: [
+  1468→        { text: "Integer division: 1/4 is 0 before the multiplication runs", correct: true, feedback: "Correct — parentheses bound the integer division first, truncating to zero." },
+  1469→        { text: "PostgreSQL rounds down aggressively", correct: false, feedback: "It truncates integer division, yes — but the grouping is the whole story here." },
+  1470→        { text: "The second expression is invalid SQL", correct: false, feedback: "It is valid — and quietly zero, which is why the trap matters." },
+  1471→      ],
+  1472→      explanation: "Integer operands produce integer math: 1/4 is 0. Multiply by a decimal literal (100.0) to keep fractions alive.",
+  1473→    },
+  1474→  ],
+  1475→
+  1476→  project: {
+  1477→    title: "The One-Table Interrogation",
+  1478→    brief:
+  1479→      "Pick one sample database table — customers, products, students, employees, transactions or inventory — and interrogate it like an analyst who just joined the company. Your deliverable is a query file of ten questions about that one table, each written as a comment followed by the query that answers it, using ONLY this part's toolkit: column choice, expressions, aliases, WHERE (comparisons, AND/OR/NOT, IN, BETWEEN, LIKE), ORDER BY, LIMIT/OFFSET, DISTINCT and one set operation. The discipline is precision: every question must be answerable from one table alone, with outputs you have actually run and read.",
+  1480→    requirements: [
+  1481→      "Ten questions, each a business question in plain words (a comment) plus its query",
+  1482→      "At least three queries with expressions or concatenation in the SELECT list, aliased",
+  1483→      "At least four different WHERE operators used across the set (comparisons, IN, BETWEEN, LIKE, AND/OR/NOT)",
+  1484→      "At least two top-N queries with deterministic ORDER BY (tiebreakers included)",
+  1485→      "One paged query (LIMIT + OFFSET) with a stable sort",
+  1486→      "One DISTINCT question and one set operation (UNION, UNION ALL, INTERSECT or EXCEPT) — a same-table set operation is fine (e.g. two filters of one table UNIONed with origin labels)",
+  1487→      "Every query run in the Lab, with outputs you have read and believed",
+  1488→    ],
+  1489→    steps: [
+  1490→      "Choose your table and read it whole once in the Lab (SELECT * LIMIT 20) plus the schema explorer entry — know your columns before questioning.",
+  1491→      "Write the ten questions as comments first — no SQL yet. Make them questions a manager would actually ask.",
+  1492→      "For each question, say the shape out loud (columns? filter? sort? limit?) and then write the query.",
+  1493→      "Run each query, read each output like a skeptic, and adjust the question or the query until they agree.",
+  1494→      "Order your file from simplest to hardest — it becomes a tutorial for the next analyst.",
+  1495→      "Add a final comment: which questions wanted MORE than one table (joins, per-group counts), and name the Part of this course that will unlock each.",
+  1496→    ],
+  1497→    starter: `-- The One-Table Interrogation (Part C mini project)
+  1498→-- Table chosen: ???
+  1499→
+  1500→-- Q1: ???
+  1501→-- (query)
+  1502→
+  1503→-- Q2: ???
+  1504→-- (query)
+  1505→
+  1506→-- Q3 (expression + alias): ???
+  1507→-- (query)
+  1508→
+  1509→-- Q4 (IN or BETWEEN): ???
+  1510→-- (query)
+  1511→
+  1512→-- Q5 (LIKE): ???
+  1513→-- (query)
+  1514→
+  1515→-- Q6 (top-N, deterministic): ???
+  1516→-- (query)
+  1517→
+  1518→-- Q7 (paged, LIMIT + OFFSET): ???
+  1519→-- (query)
+  1520→
+  1521→-- Q8 (DISTINCT): ???
+  1522→-- (query)
+  1523→
+  1524→-- Q9 (set operation): ???
+  1525→-- (query)
+  1526→
+  1527→-- Q10 (hardest — combine freely): ???
+  1528→-- (query)
+  1529→
+  1530→-- QUESTIONS THAT NEED MORE THAN ONE TABLE:
+  1531→-- - ??? (needs Part E: ???)
+  1532→-- - ??? (needs Part F: ???)`,
+  1533→    concepts: ["SELECT", "WHERE", "ORDER BY", "LIMIT", "DISTINCT", "set operations", "translation"],
+  1534→    extension:
+  1535→      "Rewrite your hardest question three ways: once with BETWEEN, once with two comparisons AND-ed, once with NOT and a reversed condition. Confirm all three return identical rows in the Lab — then explain in a comment WHY they are equivalent. Equivalence-checking is how professionals trust their rewrites.",
+  1536→  },
+  1537→};
+  1538→

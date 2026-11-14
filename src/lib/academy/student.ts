@@ -2,12 +2,15 @@
 
 /**
  * The bridge between persisted academy state and the CurriculumEngine's
- * plain-data StudentState — including the python subject, whose progress
- * is derived from the interactive course store (src/lib/course/progress).
+ * plain-data StudentState — including the python and sql subjects, whose
+ * progress is derived from the interactive course stores
+ * (src/lib/course/progress, src/lib/sqlcourse/progress).
  */
 import { useMemo } from "react";
 import { PYTHON_COURSE } from "@/content/python";
 import { allLessons, countLessons } from "@/lib/course/types";
+import { SQL_COURSE } from "@/content/sql";
+import { allLessons as sqlAllLessons, countLessons as sqlCountLessons } from "@/lib/sqlcourse/types";
 import { curriculum } from "@/lib/curriculum/data";
 import type { StudentState } from "@/lib/curriculum/types";
 import { useCourseProgress } from "@/lib/course/progress";
@@ -20,6 +23,12 @@ export const AUTHORED_COURSES: Record<string, { href: string; label: string; les
     label: "The Complete Python Programming Course",
     lessons: countLessons(PYTHON_COURSE),
     minutes: allLessons(PYTHON_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
+  },
+  sql: {
+    href: "#/sql",
+    label: "The Complete SQL & PostgreSQL Course",
+    lessons: sqlCountLessons(SQL_COURSE),
+    minutes: sqlAllLessons(SQL_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
   },
 };
 

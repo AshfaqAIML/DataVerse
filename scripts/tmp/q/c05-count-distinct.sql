@@ -1,0 +1,1 @@
+SELECT count(DISTINCT job_title) AS distinct_titles FROM employees;

@@ -1,0 +1,1 @@
+SELECT DISTINCT manager_id FROM employees ORDER BY manager_id;

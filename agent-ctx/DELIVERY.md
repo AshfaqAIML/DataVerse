@@ -88,3 +88,9 @@ bun run dev                                        # development
   REPL echo semantics by the verifier.
 - Parts I and J were completed during delivery (assessments + mini projects);
   all 10 parts now pass syllabus, structure and output gates.
+- Post-delivery hardening: `PythonPlayground` now surfaces the Pyodide
+  worker's `engineError` (amber banner above the editor, code preserved) so a
+  failed engine load can never look like a silent no-op. Re-verified: build,
+  tsc, lint, all content gates, and a fresh live E2E golden path (placement
+  100% → waiver → course → exercise auto-grade "Output matches — solved!" →
+  assessment 8/8 → mini project → playground execution).

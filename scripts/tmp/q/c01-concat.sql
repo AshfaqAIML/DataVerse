@@ -1,0 +1,1 @@
+SELECT first_name || ' ' || last_name AS customer, city, state FROM customers LIMIT 5;
