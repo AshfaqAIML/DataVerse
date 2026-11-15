@@ -1,0 +1,108 @@
+- banner
+  - button "Go to the academy home" [ref=e39]
+    - StaticText "DataVerse Academy"
+    - StaticText "9 schools · 77 subjects · Python + SQL courses"
+  - navigation
+    - button "Academy" [ref=e44]
+    - button "Roadmap" [ref=e45]
+    - button "Python Course" [ref=e46]
+    - button "SQL Course" [ref=e47]
+    - button "Playground" [ref=e48]
+    - button "Toggle dark mode" [ref=e49]
+- main
+  - sectionheader
+    - navigation
+      - button "SQL Course" [ref=e52]
+      - StaticText "/"
+      - StaticText "Part "
+      - StaticText "I"
+    - StaticText "I"
+    - heading "Window Functions, Views & Indexes" [level=1, ref=e50]
+    - paragraph
+      - StaticText "Rankings, running totals and analytics — plus views and indexes for speed."
+    - paragraph
+      - StaticText "ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD and running totals over partitions; views as saved queries; and how B-tree indexes change query plans, seen live with EXPLAIN."
+    - StaticText "5"
+    - StaticText " lessons"
+    - StaticText "12"
+    - StaticText " exercises"
+    - StaticText "~"
+    - StaticText "70"
+    - StaticText " min"
+    - StaticText "0"
+    - StaticText "/"
+    - StaticText "5"
+    - StaticText " lessons done"
+    - button "Start Part I" [ref=e51]
+  - button "Lessons 5" [ref=e40]
+    - StaticText "Lessons"
+    - StaticText "5"
+  - button "Exercises 12" [ref=e41]
+    - StaticText "Exercises"
+    - StaticText "12"
+  - button "Assessment 8" [ref=e42]
+    - StaticText "Assessment"
+    - StaticText "8"
+  - button "Mini project" [ref=e43]
+  - list
+    - listitem [level=1]
+      - button "01 Window functions I — ranking rows i-01 14 min What a window function is — an aggregate that keeps every row — plus the salary ladder with row_number(), rank vs dense_rank when ratings tie, the company average beside each salary instead of GROUP BY's one-row collapse, and the WHERE trap with its subquery fix. 2 quiz questions hands-on lab" [ref=e53]
+        - StaticText "01"
+        - StaticText "Window functions I — ranking rows"
+        - StaticText "i-01"
+        - StaticText "14"
+        - StaticText " min"
+        - StaticText "What a window function is — an aggregate that keeps every row — plus the salary ladder with row_number(), rank vs dense_rank when ratings tie, the company average beside each salary instead of GROUP BY's one-row collapse, and the WHERE trap with its subquery fix."
+        - StaticText "2"
+        - StaticText " quiz questions"
+        - StaticText "hands-on lab"
+    - listitem [level=1]
+      - button "02 Window functions II — partitions i-02 14 min PARTITION BY gives every department its own private ladder and its own totals, the window's ORDER BY turns out to be a different knob from the report's ORDER BY, sum() over a partition rides beside every row, and the GROUP BY-vs-window choice becomes easy to make. 3 quiz questions hands-on lab" [ref=e54]
+        - StaticText "02"
+        - StaticText "Window functions II — partitions"
+        - StaticText "i-02"
+        - StaticText "14"
+        - StaticText " min"
+        - StaticText "PARTITION BY gives every department its own private ladder and its own totals, the window's ORDER BY turns out to be a different knob from the report's ORDER BY, sum() over a partition rides beside every row, and the GROUP BY-vs-window choice becomes easy to make."
+        - StaticText "3"
+        - StaticText " quiz questions"
+        - StaticText "hands-on lab"
+    - listitem [level=1]
+      - button "03 Window functions III — time travel in rows i-03 14 min lag and lead read the neighboring row (salary raises, balance steps between consecutive transactions), first_value and last_value grab a partition's edges, ntile cuts the payroll into quartile bands, and an ORDER BY inside OVER grows the frame into a running total that rebuilds a bank balance from transactions alone. 3 quiz questions hands-on lab" [ref=e55]
+        - StaticText "03"
+        - StaticText "Window functions III — time travel in rows"
+        - StaticText "i-03"
+        - StaticText "14"
+        - StaticText " min"
+        - StaticText "lag and lead read the neighboring row (salary raises, balance steps between consecutive transactions), first_value and last_value grab a partition's edges, ntile cuts the payroll into quartile bands, and an ORDER BY inside OVER grows the frame into a running total that rebuilds a bank balance from transactions alone."
+        - StaticText "3"
+        - StaticText " quiz questions"
+        - StaticText "hands-on lab"
+    - listitem [level=1]
+      - button "04 Views — saved queries i-04 13 min CREATE VIEW saves a query under a name you query like a table — over joins too; CREATE OR REPLACE swaps the definition in place, base-table updates show through instantly, DROP VIEW cleans up, and none of it makes anything faster. 3 quiz questions hands-on lab" [ref=e56]
+        - StaticText "04"
+        - StaticText "Views — saved queries"
+        - StaticText "i-04"
+        - StaticText "13"
+        - StaticText " min"
+        - StaticText "CREATE VIEW saves a query under a name you query like a table — over joins too; CREATE OR REPLACE swaps the definition in place, base-table updates show through instantly, DROP VIEW cleans up, and none of it makes anything faster."
+        - StaticText "3"
+        - StaticText " quiz questions"
+        - StaticText "hands-on lab"
+    - listitem [level=1]
+      - button "05 Indexes — how PostgreSQL finds rows fast i-05 15 min A sequential scan reads the whole table to find one row; a B-tree index turns that sweep into a few hops — CREATE INDEX flips the plan before your eyes — but functions on the column and leading wildcards strand you back in the scan, every index taxes writes, and primary keys come indexed automatically. 3 quiz questions hands-on lab" [ref=e57]
+        - StaticText "05"
+        - StaticText "Indexes — how PostgreSQL finds rows fast"
+        - StaticText "i-05"
+        - StaticText "15"
+        - StaticText " min"
+        - StaticText "A sequential scan reads the whole table to find one row; a B-tree index turns that sweep into a few hops — CREATE INDEX flips the plan before your eyes — but functions on the column and leading wildcards strand you back in the scan, every index taxes writes, and primary keys come indexed automatically."
+        - StaticText "3"
+        - StaticText " quiz questions"
+        - StaticText "hands-on lab"
+- contentinfo
+  - paragraph
+    - StaticText "DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus fully interactive Python and SQL courses. Every program output and every query result is machine-verified: they were produced by actually running the code on real engines."
+  - paragraph
+    - StaticText "Progress saved in your browser · Python & PostgreSQL run locally via WebAssembly"
+- region "Notifications (F8)" [ref=e38]

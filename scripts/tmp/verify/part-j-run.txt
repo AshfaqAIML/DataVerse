@@ -1,0 +1,44 @@
+verify-sql-outputs — no fake output gate for the SQL course
+
+== Datasets ==
+  ecommerce    7 tables, 236 rows
+  hospital     6 tables, 136 rows
+  university   6 tables, 136 rows
+  banking      6 tables, 219 rows
+  retail       6 tables, 182 rows
+  hr           6 tables, 183 rows
+
+== Part J — Professional PostgreSQL ==
+  FAIL exercise j-b2: sample table "j_promo_flat" exists in ecommerce
+  FAIL exercise j-b2: sample table "j_category_discounts" exists in ecommerce
+  FAIL exercise j-b3: sample table "stock_sync" exists in ecommerce
+  FAIL exercise j-b3: ordered flag present
+  FAIL exercise j-b4: ordered flag present
+  FAIL exercise j-i2: sample table "j_scans" exists in retail
+  FAIL exercise j-i2: ordered flag present
+  FAIL exercise j-i3: sample table "risk_updates" exists in banking
+  FAIL exercise j-i4: sample table "product_specs" exists in ecommerce
+  FAIL exercise j-a3: sample table "customer_feed" exists in banking
+
+== Case studies ==
+  ecommerce: 5 questions verified
+  hospital: 5 questions verified
+  university: 5 questions verified
+  banking: 5 questions verified
+  retail: 5 questions verified
+  hr: 5 questions verified
+
+---------------------------------------------
+Checks: 776   Passed: 766   Failed: 10
+
+Failures:
+  - exercise j-b2: sample table "j_promo_flat" exists in ecommerce
+  - exercise j-b2: sample table "j_category_discounts" exists in ecommerce
+  - exercise j-b3: sample table "stock_sync" exists in ecommerce
+  - exercise j-b3: ordered flag present
+  - exercise j-b4: ordered flag present
+  - exercise j-i2: sample table "j_scans" exists in retail
+  - exercise j-i2: ordered flag present
+  - exercise j-i3: sample table "risk_updates" exists in banking
+  - exercise j-i4: sample table "product_specs" exists in ecommerce
+  - exercise j-a3: sample table "customer_feed" exists in banking

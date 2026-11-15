@@ -1,0 +1,646 @@
+- banner
+  - button "Go to the academy home" [ref=e351]
+    - StaticText "DataVerse Academy"
+    - StaticText "9 schools · 77 subjects · Python + SQL courses"
+  - navigation
+    - button "Academy" [ref=e356]
+    - button "Roadmap" [ref=e357]
+    - button "Python Course" [ref=e358]
+    - button "SQL Course" [ref=e359]
+    - button "Playground" [ref=e360]
+    - button "Toggle dark mode" [ref=e361]
+- main
+  - sectionheader
+    - navigation
+      - button "SQL Course" [ref=e402]
+      - StaticText "/"
+      - StaticText "Part "
+      - StaticText "I"
+    - StaticText "I"
+    - heading "Window Functions, Views & Indexes" [level=1, ref=e362]
+    - paragraph
+      - StaticText "Rankings, running totals and analytics — plus views and indexes for speed."
+    - paragraph
+      - StaticText "ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD and running totals over partitions; views as saved queries; and how B-tree indexes change query plans, seen live with EXPLAIN."
+    - StaticText "5"
+    - StaticText " lessons"
+    - StaticText "12"
+    - StaticText " exercises"
+    - StaticText "~"
+    - StaticText "70"
+    - StaticText " min"
+    - StaticText "0"
+    - StaticText "/"
+    - StaticText "5"
+    - StaticText " lessons done"
+  - button "Lessons 5" [ref=e352]
+    - StaticText "Lessons"
+    - StaticText "5"
+  - button "Exercises 12" [ref=e353]
+    - StaticText "Exercises"
+    - StaticText "12"
+  - button "Assessment 8" [ref=e354]
+    - StaticText "Assessment"
+    - StaticText "8"
+  - button "Mini project" [ref=e355]
+  - paragraph
+    - StaticText "How to practice: each exercise shows its sample tables and runs on real PostgreSQL in your browser. Press Check my answer to run your query and the reference solution on two fresh copies of the data — matching outputs pass automatically. Hints first, solutions only after your own attempt: the struggle IS the learning."
+  - generic
+    - heading "BEGINNER EXERCISES (4)" [level=3, ref=e363]
+      - StaticText "BEGINNER EXERCISES (4)"
+    - StaticText "I-B1"
+    - StaticText "Beginner"
+    - StaticText "HeliosWorks"
+    - heading "The top of the pay ladder" [level=3, ref=e364]
+    - paragraph
+      - StaticText "HeliosWorks' leadership review opens with the top of the pay ladder. List the five highest-paid CURRENT employees (terminated IS NULL), highest salary first: employee (first name and last name joined with a single space), job_title and salary. Build it the way i-01 taught: number the current staff with row_number() OVER (ORDER BY salary DESC) inside a subquery, then keep rn <= 5 from the outside — filtering on a window column in the same query level's WHERE is the trap. Order the final result by that number. Expected columns: employee, job_title, salary."
+    - button "Sample tables: employees show 5 rows" [ref=e365]
+      - StaticText "Sample tables:"
+      - StaticText "employees"
+      - StaticText "show 5 rows"
+    - StaticText "row_number"
+    - StaticText "top-N"
+    - StaticText "subquery filtering"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e415]: SELECT employee, job_title, salary
+FROM (SELECT first_name || ' ' || last_name AS employee,
+             -- rn: row_number() OVER (ORDER BY salary DESC)
+
+        - generic
+          - StaticText "SELECT employee, job_title, salary"
+        - generic
+          - StaticText "FROM (SELECT first_name || ' ' || last_name AS employee,"
+        - generic
+          - StaticText "             job_title,"
+        - generic
+          - StaticText "             salary,"
+        - generic
+          - StaticText "             -- rn: row_number() OVER (ORDER BY salary DESC)"
+        - generic
+          - StaticText "      FROM employees"
+        - generic
+          - StaticText "      WHERE terminated IS NULL) ranked"
+        - StaticText "-- WHERE rn <= 5"
+        - generic
+          - StaticText "ORDER BY rn;"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e366]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - paragraph
+      - StaticText "Not quite yet"
+    - paragraph
+      - StaticText "Your SQL raised an error: syntax error at or near \"FROM\""
+    - group
+      - DisclosureTriangle "Show the expected result" [expanded=false]
+        - StaticText "Show the expected result"
+    - StaticText "POSTGRESQL RETURNED AN ERROR"
+    - StaticText " (42601)"
+    - StaticText "ERROR:  syntax error at or near \"FROM\""
+    - StaticText "      FROM employees\n      ^"
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e403]
+    - StaticText "I-B2"
+    - StaticText "Beginner"
+    - StaticText "ShopSphere"
+    - heading "Three ways to rank the catalog" [level=3, ref=e367]
+    - paragraph
+      - StaticText "ShopSphere's merchandising team wants to see the three ranking functions disagree, side by side. For the twelve cheapest products, return name, price, rn (row_number, ordered by price then product_id, so ties still get distinct numbers), rnk (rank, ordered by price alone) and drnk (dense_rank, ordered by price alone). Two products share 79.00 and two share 129.00 — watch where row_number splits the tie, rank repeats the number and skips, and dense_rank repeats without skipping. Order the result by rn. Expected columns: name, price, rn, rnk, drnk."
+    - button "Sample tables: products show 5 rows" [ref=e368]
+      - StaticText "Sample tables:"
+      - StaticText "products"
+      - StaticText "show 5 rows"
+    - StaticText "row_number"
+    - StaticText "rank"
+    - StaticText "dense_rank"
+    - StaticText "ties"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e416]: SELECT name,
+       -- rn:   row_number() OVER (ORDER BY price, product_id)
+       -- rnk:  rank()       OVER (ORDER BY price)
+       -- drnk: dense_rank() OVER (ORDER BY price)
+
+        - generic
+          - StaticText "SELECT name,"
+        - generic
+          - StaticText "       price,"
+        - generic
+          - StaticText "       -- rn:   row_number() OVER (ORDER BY price, product_id)"
+        - generic
+          - StaticText "       -- rnk:  rank()       OVER (ORDER BY price)"
+        - generic
+          - StaticText "       -- drnk: dense_rank() OVER (ORDER BY price)"
+        - generic
+          - StaticText "FROM products"
+        - StaticText "-- ORDER BY rn"
+        - generic
+          - StaticText "LIMIT 12;"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e369]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e404]
+    - StaticText "I-B3"
+    - StaticText "Beginner"
+    - StaticText "Meridian Trust"
+    - heading "Numbering the ledger" [level=3, ref=e370]
+    - paragraph
+      - StaticText "Meridian Trust's statement printer numbers every ledger entry 1, 2, 3 — but the raw table's txn_id is a global counter across all accounts, useless as a statement line number. For account 1 only, return txn_id, occurred_at, txn_type, amount and entry_no: a fresh 1..N numbering of that account's transactions in chronological order, built with row_number() OVER (ORDER BY occurred_at, txn_id) — txn_id is there as the tiebreaker, in case two transactions share a timestamp. Order by entry_no and take the first eight rows. Expected columns: txn_id, occurred_at, txn_type, amount, entry_no."
+    - button "Sample tables: transactions show 5 rows" [ref=e371]
+      - StaticText "Sample tables:"
+      - StaticText "transactions"
+      - StaticText "show 5 rows"
+    - StaticText "row_number"
+    - StaticText "ORDER BY inside OVER"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e417]: SELECT txn_id,
+       -- entry_no: row_number() OVER (ORDER BY occurred_at, txn_id)
+
+        - generic
+          - StaticText "SELECT txn_id,"
+        - generic
+          - StaticText "       occurred_at,"
+        - generic
+          - StaticText "       txn_type,"
+        - generic
+          - StaticText "       amount,"
+        - generic
+          - StaticText "       -- entry_no: row_number() OVER (ORDER BY occurred_at, txn_id)"
+        - generic
+          - StaticText "FROM transactions"
+        - generic
+          - StaticText "WHERE account_id = 1"
+        - StaticText "-- ORDER BY entry_no"
+        - generic
+          - StaticText "LIMIT 8;"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e372]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e405]
+    - StaticText "I-B4"
+    - StaticText "Beginner"
+    - StaticText "Northgate University"
+    - heading "The class-size leaderboard" [level=3, ref=e373]
+    - paragraph
+      - StaticText "Northgate University's registrar is planning room assignments and wants every course ranked by capacity, largest first. Return code, title, capacity and size_rank: rank() OVER (ORDER BY capacity DESC), so courses that tie share a rank and the next rank skips — HIST 110 and MATH 201 both seat 100. Order by size_rank, then by code alphabetically to break the ties, and take the first twelve rows. Expected columns: code, title, capacity, size_rank."
+    - button "Sample tables: courses show 5 rows" [ref=e374]
+      - StaticText "Sample tables:"
+      - StaticText "courses"
+      - StaticText "show 5 rows"
+    - StaticText "rank"
+    - StaticText "ties"
+    - StaticText "gaps"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e418]: SELECT code,
+       -- size_rank: rank() OVER (ORDER BY capacity DESC)
+
+        - generic
+          - StaticText "SELECT code,"
+        - generic
+          - StaticText "       title,"
+        - generic
+          - StaticText "       capacity,"
+        - generic
+          - StaticText "       -- size_rank: rank() OVER (ORDER BY capacity DESC)"
+        - generic
+          - StaticText "FROM courses"
+        - StaticText "-- ORDER BY size_rank, code"
+        - generic
+          - StaticText "LIMIT 12;"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e375]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e406]
+  - generic
+    - heading "INTERMEDIATE EXERCISES (4)" [level=3, ref=e376]
+      - StaticText "INTERMEDIATE EXERCISES (4)"
+    - StaticText "I-I1"
+    - StaticText "Intermediate"
+    - StaticText "HeliosWorks"
+    - heading "Two leaders per department" [level=3, ref=e377]
+    - paragraph
+      - StaticText "HeliosWorks' compensation review wants the two highest-paid CURRENT employees (terminated IS NULL) of every department — each department's leadership pair. Number the current staff per department with row_number() OVER (PARTITION BY e.dept_id ORDER BY e.salary DESC) inside a subquery over employees JOINed to departments (for the department name), then keep rn <= 2 from outside. Return department, employee (first and last name joined with one space), job_title and salary, ordered by department alphabetically with the top earner first inside each. Data, Executive and People Ops have a single current member — they contribute one row each. Expected columns: department, employee, job_title, salary."
+    - button "Sample tables: employees, departments show 5 rows" [ref=e378]
+      - StaticText "Sample tables:"
+      - StaticText "employees, departments"
+      - StaticText "show 5 rows"
+    - StaticText "PARTITION BY"
+    - StaticText "top-N per group"
+    - StaticText "row_number"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e419]: SELECT department, employee, job_title, salary
+FROM (SELECT d.name AS department,
+             -- rn: row_number() OVER (PARTITION BY e.dept_id ORDER BY e.salary DESC)
+
+        - generic
+          - StaticText "SELECT department, employee, job_title, salary"
+        - generic
+          - StaticText "FROM (SELECT d.name AS department,"
+        - generic
+          - StaticText "             e.first_name || ' ' || e.last_name AS employee,"
+        - generic
+          - StaticText "             e.job_title,"
+        - generic
+          - StaticText "             e.salary,"
+        - generic
+          - StaticText "             -- rn: row_number() OVER (PARTITION BY e.dept_id ORDER BY e.salary DESC)"
+        - generic
+          - StaticText "      FROM employees e"
+        - generic
+          - StaticText "      JOIN departments d ON d.dept_id = e.dept_id"
+        - generic
+          - StaticText "      WHERE e.terminated IS NULL) ranked"
+        - StaticText "-- WHERE rn <= 2"
+        - generic
+          - StaticText "ORDER BY department, rn;"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e379]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e407]
+    - StaticText "I-I2"
+    - StaticText "Intermediate"
+    - StaticText "Meridian Trust"
+    - heading "The running balance, audited" [level=3, ref=e380]
+    - paragraph
+      - StaticText "Meridian Trust's auditors want proof that account 25's stored balance_after column really is a running total. Recompute it yourself: for account 25 only, return occurred_at, txn_type, amount, running_balance and balance_after, where running_balance is a window sum over the signed amount — deposits and transfer_in count positive, withdrawals, transfer_out and fees count negative (a CASE inside sum(), then sum(...) OVER (ORDER BY occurred_at, txn_id)) — rounded to 2 decimals. Order chronologically. If the audit passes, the two balance columns agree on every row. Expected columns: occurred_at, txn_type, amount, running_balance, balance_after."
+    - button "Sample tables: transactions show 5 rows" [ref=e381]
+      - StaticText "Sample tables:"
+      - StaticText "transactions"
+      - StaticText "show 5 rows"
+    - StaticText "running totals"
+    - StaticText "sum OVER"
+    - StaticText "CASE signs"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e420]: SELECT occurred_at,
+       -- running_balance: round(sum(CASE WHEN txn_type IN ('deposit', 'transfer_in')
+
+        - generic
+          - StaticText "SELECT occurred_at,"
+        - generic
+          - StaticText "       txn_type,"
+        - generic
+          - StaticText "       amount,"
+        - generic
+          - StaticText "       -- running_balance: round(sum(CASE WHEN txn_type IN ('deposit', 'transfer_in')"
+        - generic
+          - StaticText "       --                                THEN amount ELSE -amount END)"
+        - generic
+          - StaticText "       --                       OVER (ORDER BY occurred_at, txn_id), 2)"
+        - generic
+          - StaticText "       balance_after"
+        - generic
+          - StaticText "FROM transactions"
+        - generic
+          - StaticText "WHERE account_id = 25"
+        - generic
+          - StaticText "ORDER BY occurred_at, txn_id;"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e382]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e408]
+    - StaticText "I-I3"
+    - StaticText "Intermediate"
+    - StaticText "HeliosWorks"
+    - heading "Raises of twenty thousand and up" [level=3, ref=e383]
+    - paragraph
+      - StaticText "HeliosWorks' finance team is reviewing the big salary moves. The salaries table keeps effective-dated history (an employee can appear several times), and a raise is each amount minus that employee's previous amount — lag(s.amount) OVER (PARTITION BY employee_id ORDER BY effective). In a CTE over salaries JOINed to employees (for the name), build employee (first and last name joined with one space), effective, previous_amount and raise, giving the window a name with WINDOW w AS (...) so both lag references share it. Then, from outside the CTE, keep only the rows where raise >= 20000, ordered by raise descending and employee alphabetically for ties. Expected columns: employee, effective, previous_amount, raise."
+    - button "Sample tables: salaries, employees show 5 rows" [ref=e384]
+      - StaticText "Sample tables:"
+      - StaticText "salaries, employees"
+      - StaticText "show 5 rows"
+    - StaticText "lag"
+    - StaticText "WINDOW clause"
+    - StaticText "CTE"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e421]: WITH raises AS (
+  SELECT e.first_name || ' ' || e.last_name AS employee,
+         -- previous_amount: lag(s.amount) OVER w
+         -- raise: s.amount - lag(s.amount) OVER w
+
+        - generic
+          - StaticText "WITH raises AS ("
+        - generic
+          - StaticText "  SELECT e.first_name || ' ' || e.last_name AS employee,"
+        - generic
+          - StaticText "         s.effective,"
+        - generic
+          - StaticText "         -- previous_amount: lag(s.amount) OVER w"
+        - generic
+          - StaticText "         -- raise: s.amount - lag(s.amount) OVER w"
+        - generic
+          - StaticText "  FROM salaries s"
+        - generic
+          - StaticText "  JOIN employees e ON e.employee_id = s.employee_id"
+        - generic
+          - StaticText "  -- WINDOW w AS (PARTITION BY s.employee_id ORDER BY s.effective)"
+        - StaticText ")"
+        - generic
+          - StaticText "SELECT employee, effective, previous_amount, raise"
+        - generic
+          - StaticText "FROM raises"
+        - StaticText "-- WHERE raise >= 20000"
+        - generic
+          - StaticText "ORDER BY raise DESC, employee;"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e385]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e409]
+    - StaticText "I-I4"
+    - StaticText "Intermediate"
+    - StaticText "Northgate University"
+    - heading "CS majors against the major average" [level=3, ref=e386]
+    - paragraph
+      - StaticText "Northgate's advising office wants each Computer Science major (major_dept_id = 1) compared with the CS average GPA. Return student (first and last name joined with one space), gpa, major_avg and above_major_avg, where major_avg is avg(gpa) OVER (PARTITION BY major_dept_id) rounded to 2 decimals — no ORDER BY inside the OVER, so the frame spans the whole partition — and above_major_avg is gpa > that same window average (a boolean). avg() skips NULL GPAs. Order by gpa descending with NULLS LAST, then student_id. Talia Mizrahi is a freshman with a NULL gpa; she stays in the list with NULL flags. Expected columns: student, gpa, major_avg, above_major_avg."
+    - button "Sample tables: students show 5 rows" [ref=e387]
+      - StaticText "Sample tables:"
+      - StaticText "students"
+      - StaticText "show 5 rows"
+    - StaticText "window aggregates"
+    - StaticText "avg OVER"
+    - StaticText "NULL comparisons"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e422]: SELECT s.first_name || ' ' || s.last_name AS student,
+       -- major_avg: round(avg(s.gpa) OVER (PARTITION BY s.major_dept_id), 2)
+       -- above_major_avg: s.gpa > avg(s.gpa) OVER (PARTITION BY s.major_dept_id)
+
+        - generic
+          - StaticText "SELECT s.first_name || ' ' || s.last_name AS student,"
+        - generic
+          - StaticText "       s.gpa,"
+        - generic
+          - StaticText "       -- major_avg: round(avg(s.gpa) OVER (PARTITION BY s.major_dept_id), 2)"
+        - generic
+          - StaticText "       -- above_major_avg: s.gpa > avg(s.gpa) OVER (PARTITION BY s.major_dept_id)"
+        - generic
+          - StaticText "FROM students s"
+        - generic
+          - StaticText "WHERE s.major_dept_id = 1"
+        - StaticText "-- ORDER BY s.gpa DESC NULLS LAST, s.student_id"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e388]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e410]
+  - generic
+    - heading "ADVANCED EXERCISES (4)" [level=3, ref=e389]
+      - StaticText "ADVANCED EXERCISES (4)"
+    - StaticText "I-A1"
+    - StaticText "Advanced"
+    - StaticText "HeliosWorks"
+    - heading "The three biggest raises ever" [level=3, ref=e390]
+    - paragraph
+      - StaticText "HeliosWorks' board deck cites the three largest salary increases in company history. Start from salaries JOINed to employees (for the name) and compute each row's raise as s.amount - lag(s.amount) OVER w, with WINDOW w AS (PARTITION BY s.employee_id ORDER BY s.effective) — inside a subquery. From outside it, drop the first-salary rows with WHERE raise IS NOT NULL, order by raise descending (employee alphabetically for ties) and take the top three. Return employee, effective, previous_amount and raise. Expected columns: employee, effective, previous_amount, raise."
+    - button "Sample tables: salaries, employees show 5 rows" [ref=e391]
+      - StaticText "Sample tables:"
+      - StaticText "salaries, employees"
+      - StaticText "show 5 rows"
+    - StaticText "lag"
+    - StaticText "top-N"
+    - StaticText "WINDOW clause"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e423]: SELECT employee, effective, previous_amount, raise
+FROM (SELECT e.first_name || ' ' || e.last_name AS employee,
+             -- previous_amount: lag(s.amount) OVER w
+             -- raise: s.amount - lag(s.amount) OVER w
+
+        - generic
+          - StaticText "SELECT employee, effective, previous_amount, raise"
+        - generic
+          - StaticText "FROM (SELECT e.first_name || ' ' || e.last_name AS employee,"
+        - generic
+          - StaticText "             s.effective,"
+        - generic
+          - StaticText "             -- previous_amount: lag(s.amount) OVER w"
+        - generic
+          - StaticText "             -- raise: s.amount - lag(s.amount) OVER w"
+        - generic
+          - StaticText "      FROM salaries s"
+        - generic
+          - StaticText "      JOIN employees e ON e.employee_id = s.employee_id"
+        - generic
+          - StaticText "      -- WINDOW w AS (PARTITION BY s.employee_id ORDER BY s.effective)"
+        - generic
+          - StaticText "     ) raises"
+        - StaticText "-- WHERE raise IS NOT NULL"
+        - generic
+          - StaticText "ORDER BY raise DESC, employee"
+        - generic
+          - StaticText "LIMIT 3;"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e392]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e411]
+    - StaticText "I-A2"
+    - StaticText "Advanced"
+    - StaticText "Meridian Trust"
+    - heading "Every account's worst moment" [level=3, ref=e393]
+    - paragraph
+      - StaticText "Meridian Trust's risk team wants each account's single largest balance drop. Build it in two CTE stages. First deltas: every transaction with txn_id, account_id, occurred_at, description and delta = balance_after - lag(balance_after) OVER (PARTITION BY account_id ORDER BY occurred_at, txn_id). Then ranked: the rows whose delta IS NOT NULL (accounts with a single transaction drop out), numbered with row_number() OVER (PARTITION BY account_id ORDER BY delta) — so rn = 1 is each account's most negative step. Join accounts for account_type, keep rn = 1, and order by delta ascending (biggest drop first), account_id for ties. Expected columns: account_id, account_type, occurred_at, description, delta."
+    - button "Sample tables: transactions, accounts show 5 rows" [ref=e394]
+      - StaticText "Sample tables:"
+      - StaticText "transactions, accounts"
+      - StaticText "show 5 rows"
+    - StaticText "lag"
+    - StaticText "row_number"
+    - StaticText "CTE pipeline"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e424]: WITH deltas AS (
+  SELECT txn_id, account_id, occurred_at, description,
+         -- delta: balance_after - lag(balance_after)
+ranked AS (
+  SELECT account_id, occurred_at, description, delta,
+         -- rn: row_number() OVER (PARTITION BY account_id ORDER BY delta)
+
+        - generic
+          - StaticText "WITH deltas AS ("
+        - generic
+          - StaticText "  SELECT txn_id, account_id, occurred_at, description,"
+        - generic
+          - StaticText "         -- delta: balance_after - lag(balance_after)"
+        - generic
+          - StaticText "         --        OVER (PARTITION BY account_id ORDER BY occurred_at, txn_id)"
+        - generic
+          - StaticText "  FROM transactions"
+        - StaticText "),"
+        - generic
+          - StaticText "ranked AS ("
+        - generic
+          - StaticText "  SELECT account_id, occurred_at, description, delta,"
+        - generic
+          - StaticText "         -- rn: row_number() OVER (PARTITION BY account_id ORDER BY delta)"
+        - generic
+          - StaticText "  FROM deltas"
+        - generic
+          - StaticText "  WHERE delta IS NOT NULL"
+        - StaticText ")"
+        - generic
+          - StaticText "SELECT a.account_id, a.account_type, r.occurred_at, r.description, r.delta"
+        - generic
+          - StaticText "FROM ranked r"
+        - generic
+          - StaticText "JOIN accounts a ON a.account_id = r.account_id"
+        - generic
+          - StaticText "WHERE r.rn = 1"
+        - generic
+          - StaticText "ORDER BY r.delta, a.account_id;"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e395]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e412]
+    - StaticText "I-A3"
+    - StaticText "Advanced"
+    - StaticText "ShopSphere"
+    - heading "Every customer's second order" [level=3, ref=e396]
+    - paragraph
+      - StaticText "ShopSphere's marketing team wants to thank repeat customers: for every customer who has placed at least two orders, list their SECOND order. Number each customer's orders with row_number() OVER (PARTITION BY o.customer_id ORDER BY o.order_date, o.order_id) — order_id breaks same-timestamp ties — inside a subquery over orders JOINed to customers (for the name). Keep rn = 2 from outside, order by order_date then order_id, and take the first eight rows. Orders of any status count: a pending or cancelled order is still an order in the sequence. Return customer (first and last name joined with one space), order_id, order_date and total. Expected columns: customer, order_id, order_date, total."
+    - button "Sample tables: orders, customers show 5 rows" [ref=e397]
+      - StaticText "Sample tables:"
+      - StaticText "orders, customers"
+      - StaticText "show 5 rows"
+    - StaticText "row_number"
+    - StaticText "PARTITION BY"
+    - StaticText "per-group picks"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e425]: SELECT customer, order_id, order_date, total
+FROM (SELECT cu.first_name || ' ' || cu.last_name AS customer,
+             -- rn: row_number() OVER (PARTITION BY o.customer_id
+
+        - generic
+          - StaticText "SELECT customer, order_id, order_date, total"
+        - generic
+          - StaticText "FROM (SELECT cu.first_name || ' ' || cu.last_name AS customer,"
+        - generic
+          - StaticText "             o.order_id,"
+        - generic
+          - StaticText "             o.order_date,"
+        - generic
+          - StaticText "             o.total,"
+        - generic
+          - StaticText "             -- rn: row_number() OVER (PARTITION BY o.customer_id"
+        - generic
+          - StaticText "             --                        ORDER BY o.order_date, o.order_id)"
+        - generic
+          - StaticText "      FROM orders o"
+        - generic
+          - StaticText "      JOIN customers cu ON cu.customer_id = o.customer_id) numbered"
+        - StaticText "-- WHERE rn = 2"
+        - generic
+          - StaticText "ORDER BY order_date, order_id"
+        - generic
+          - StaticText "LIMIT 8;"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e398]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e413]
+    - StaticText "I-A4"
+    - StaticText "Advanced"
+    - StaticText "Northgate University"
+    - heading "The retakes report" [level=3, ref=e399]
+    - paragraph
+      - StaticText "Northgate's registrar needs the grade-improvement report: every student who retook a course in a later term, with the grade earned the second time and the grade it replaced. In a CTE over enrollments JOINed to students and courses, compute previous_grade = lag(e.grade) OVER w, where the WINDOW clause partitions by the PAIR (e.student_id, e.course_id) ordered by e.term — each retake sequence is its own little history. From outside the CTE, keep only the rows where previous_grade IS NOT NULL (first attempts have nothing behind them). Return student (first and last name joined with one space), course (the course code), term, new_grade (this row's grade) and previous_grade, ordered by student. Expected columns: student, course, term, new_grade, previous_grade."
+    - button "Sample tables: enrollments, students, courses show 5 rows" [ref=e400]
+      - StaticText "Sample tables:"
+      - StaticText "enrollments, students, courses"
+      - StaticText "show 5 rows"
+    - StaticText "lag"
+    - StaticText "multi-column partitions"
+    - StaticText "change detection"
+    - generic
+      - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e426]: WITH history AS (
+  SELECT s.first_name || ' ' || s.last_name AS student,
+         -- previous_grade: lag(e.grade) OVER w
+
+        - generic
+          - StaticText "WITH history AS ("
+        - generic
+          - StaticText "  SELECT s.first_name || ' ' || s.last_name AS student,"
+        - generic
+          - StaticText "         c.code AS course,"
+        - generic
+          - StaticText "         e.term,"
+        - generic
+          - StaticText "         e.grade,"
+        - generic
+          - StaticText "         -- previous_grade: lag(e.grade) OVER w"
+        - generic
+          - StaticText "  FROM enrollments e"
+        - generic
+          - StaticText "  JOIN students s ON s.student_id = e.student_id"
+        - generic
+          - StaticText "  JOIN courses c ON c.course_id = e.course_id"
+        - generic
+          - StaticText "  -- WINDOW w AS (PARTITION BY e.student_id, e.course_id ORDER BY e.term)"
+        - StaticText ")"
+        - generic
+          - StaticText "SELECT student, course, term, grade AS new_grade, previous_grade"
+        - generic
+          - StaticText "FROM history"
+        - StaticText "-- WHERE previous_grade IS NOT NULL"
+        - generic
+          - StaticText "ORDER BY student;"
+        - LineBreak "\n"
+    - button "Check my answer Ctrl+↵" [ref=e401]
+      - StaticText "Check my answer"
+      - StaticText "Ctrl+↵"
+    - StaticText "Running your query on a fresh copy..."
+    - group
+      - DisclosureTriangle "Need a hint?" [expanded=false]
+        - StaticText "Need a hint?"
+    - button "Show the worked solution (try it yourself first)" [ref=e414]
+- contentinfo
+  - paragraph
+    - StaticText "DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus fully interactive Python and SQL courses. Every program output and every query result is machine-verified: they were produced by actually running the code on real engines."
+  - paragraph
+    - StaticText "Progress saved in your browser · Python & PostgreSQL run locally via WebAssembly"
+- region "Notifications (F8)" [ref=e350]

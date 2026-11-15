@@ -1,0 +1,237 @@
+- banner
+  - button "Go to the academy home" [ref=e2]
+    - StaticText "DataVerse Academy"
+    - StaticText "9 schools · 77 subjects · Python + SQL courses"
+  - navigation
+    - button "Academy" [ref=e3]
+    - button "Roadmap" [ref=e4]
+    - button "Python Course" [ref=e5]
+    - button "SQL Course" [ref=e6]
+    - button "Playground" [ref=e7]
+    - button "Toggle dark mode" [ref=e8]
+- main
+  - paragraph
+    - StaticText "Absolute beginner to advanced"
+  - heading "The Complete SQL & PostgreSQL Course" [level=1, ref=e9]
+  - paragraph
+    - StaticText "From zero to professional SQL — databases first, syntax second"
+  - paragraph
+    - StaticText "A complete SQL and PostgreSQL programme for absolute beginners. Part A teaches what data, databases, tables, keys and relationships actually ARE before a single line of SQL. From Part B on, every query runs against real PostgreSQL — in your browser — against six realistic sample databases: an e-commerce store, a hospital, a university, a bank, a retail chain and an employee-management system. Every lesson output, every exercise solution and every case study answer is machine-verified against the real engine. No fake output, ever."
+  - button "Start the course" [ref=e10]
+  - button "Open the SQL Lab" [ref=e11]
+  - paragraph
+    - StaticText "YOUR PROGRESS"
+  - paragraph
+    - StaticText "0%"
+  - list
+    - listitem [level=1]
+      - StaticText "0/62 lessons"
+    - listitem [level=1]
+      - StaticText "0/120 exercises"
+    - listitem [level=1]
+      - StaticText "0/30 case questions"
+  - generic
+    - heading "The programme" [level=2, ref=e12]
+    - paragraph
+      - StaticText "10 of 10 parts published — every part ships complete"
+    - button "A Databases before SQL What data, databases, tables, keys and relationships actually are — before you write a single line of SQL. 8 lessons 12 exercises 108 min" [ref=e13]
+      - StaticText "A"
+      - StaticText "Databases before SQL"
+      - StaticText "What data, databases, tables, keys and relationships actually are — before you write a single line of SQL."
+      - StaticText "8"
+      - StaticText " lessons"
+      - StaticText "12"
+      - StaticText " exercises"
+      - StaticText "108"
+      - StaticText " min"
+    - button "B Getting Started with PostgreSQL Install PostgreSQL, meet the in-browser Lab, and write your first CREATE TABLE and INSERT. 7 lessons 12 exercises 93 min" [ref=e14]
+      - StaticText "B"
+      - StaticText "Getting Started with PostgreSQL"
+      - StaticText "Install PostgreSQL, meet the in-browser Lab, and write your first CREATE TABLE and INSERT."
+      - StaticText "7"
+      - StaticText " lessons"
+      - StaticText "12"
+      - StaticText " exercises"
+      - StaticText "93"
+      - StaticText " min"
+    - button "C Querying Data with SELECT Ask a database questions: SELECT, WHERE, ORDER BY, LIMIT, DISTINCT and set operations. 7 lessons 12 exercises 95 min" [ref=e15]
+      - StaticText "C"
+      - StaticText "Querying Data with SELECT"
+      - StaticText "Ask a database questions: SELECT, WHERE, ORDER BY, LIMIT, DISTINCT and set operations."
+      - StaticText "7"
+      - StaticText " lessons"
+      - StaticText "12"
+      - StaticText " exercises"
+      - StaticText "95"
+      - StaticText " min"
+    - button "D Changing Data & Data Integrity UPDATE, DELETE, constraints, data types and the truth about NULL. 7 lessons 12 exercises 95 min" [ref=e16]
+      - StaticText "D"
+      - StaticText "Changing Data & Data Integrity"
+      - StaticText "UPDATE, DELETE, constraints, data types and the truth about NULL."
+      - StaticText "7"
+      - StaticText " lessons"
+      - StaticText "12"
+      - StaticText " exercises"
+      - StaticText "95"
+      - StaticText " min"
+    - button "E Aggregating Data From rows to answers: COUNT, SUM, AVG, GROUP BY, HAVING and FILTER. 6 lessons 12 exercises 82 min" [ref=e17]
+      - StaticText "E"
+      - StaticText "Aggregating Data"
+      - StaticText "From rows to answers: COUNT, SUM, AVG, GROUP BY, HAVING and FILTER."
+      - StaticText "6"
+      - StaticText " lessons"
+      - StaticText "12"
+      - StaticText " exercises"
+      - StaticText "82"
+      - StaticText " min"
+    - button "F Joining Tables Combine tables with INNER, LEFT, RIGHT, FULL, CROSS and self joins. 5 lessons 12 exercises 69 min" [ref=e18]
+      - StaticText "F"
+      - StaticText "Joining Tables"
+      - StaticText "Combine tables with INNER, LEFT, RIGHT, FULL, CROSS and self joins."
+      - StaticText "5"
+      - StaticText " lessons"
+      - StaticText "12"
+      - StaticText " exercises"
+      - StaticText "69"
+      - StaticText " min"
+    - button "G Subqueries, CTEs & CASE Queries within queries, named pipelines with WITH, logic with CASE, and loops with recursive CTEs. 6 lessons 12 exercises 82 min" [ref=e19]
+      - StaticText "G"
+      - StaticText "Subqueries, CTEs & CASE"
+      - StaticText "Queries within queries, named pipelines with WITH, logic with CASE, and loops with recursive CTEs."
+      - StaticText "6"
+      - StaticText " lessons"
+      - StaticText "12"
+      - StaticText " exercises"
+      - StaticText "82"
+      - StaticText " min"
+    - button "H Functions for Text, Numbers & Dates Clean, slice, match, format and compute with built-in functions. 5 lessons 12 exercises 68 min" [ref=e20]
+      - StaticText "H"
+      - StaticText "Functions for Text, Numbers & Dates"
+      - StaticText "Clean, slice, match, format and compute with built-in functions."
+      - StaticText "5"
+      - StaticText " lessons"
+      - StaticText "12"
+      - StaticText " exercises"
+      - StaticText "68"
+      - StaticText " min"
+    - button "I Window Functions, Views & Indexes Rankings, running totals and analytics — plus views and indexes for speed. 5 lessons 12 exercises 70 min" [ref=e21]
+      - StaticText "I"
+      - StaticText "Window Functions, Views & Indexes"
+      - StaticText "Rankings, running totals and analytics — plus views and indexes for speed."
+      - StaticText "5"
+      - StaticText " lessons"
+      - StaticText "12"
+      - StaticText " exercises"
+      - StaticText "70"
+      - StaticText " min"
+    - button "J Professional PostgreSQL Optimization, transactions, normalization, database design and advanced SQL. 6 lessons 12 exercises 87 min" [ref=e22]
+      - StaticText "J"
+      - StaticText "Professional PostgreSQL"
+      - StaticText "Optimization, transactions, normalization, database design and advanced SQL."
+      - StaticText "6"
+      - StaticText " lessons"
+      - StaticText "12"
+      - StaticText " exercises"
+      - StaticText "87"
+      - StaticText " min"
+  - generic
+    - heading "Six realistic databases, yours to break" [level=2, ref=e23]
+    - button "ShopSphere E-COMMERCE An online gear store: customers, product catalog, orders with line items, one payment per order, and honest (sometimes brutal) product reviews." [ref=e24]
+      - StaticText "ShopSphere"
+      - paragraph
+        - StaticText "E-COMMERCE"
+      - paragraph
+        - StaticText "An online gear store: customers, product catalog, orders with line items, one payment per order, and honest (sometimes brutal) product reviews."
+    - button "St. Marlowe General HOSPITAL A city hospital: departments, doctors, patients, admissions (some still open), prescriptions and lab results with abnormal flags." [ref=e25]
+      - StaticText "St. Marlowe General"
+      - paragraph
+        - StaticText "HOSPITAL"
+      - paragraph
+        - StaticText "A city hospital: departments, doctors, patients, admissions (some still open), prescriptions and lab results with abnormal flags."
+    - button "Northgate University UNIVERSITY A small university: departments, professors, students, courses with a prerequisite graph, term-by-term enrollments and grades." [ref=e26]
+      - StaticText "Northgate University"
+      - paragraph
+        - StaticText "UNIVERSITY"
+      - paragraph
+        - StaticText "A small university: departments, professors, students, courses with a prerequisite graph, term-by-term enrollments and grades."
+    - button "Meridian Trust BANKING A regional bank: branches, customers, accounts, a transaction ledger with running balances, and loans with payment histories." [ref=e27]
+      - StaticText "Meridian Trust"
+      - paragraph
+        - StaticText "BANKING"
+      - paragraph
+        - StaticText "A regional bank: branches, customers, accounts, a transaction ledger with running balances, and loans with payment histories."
+    - button "Trailhead Outdoors RETAIL CHAIN A brick-and-mortar outdoor gear chain: stores, suppliers, products with cost and price, per-store inventory, purchase orders and their line items." [ref=e28]
+      - StaticText "Trailhead Outdoors"
+      - paragraph
+        - StaticText "RETAIL CHAIN"
+      - paragraph
+        - StaticText "A brick-and-mortar outdoor gear chain: stores, suppliers, products with cost and price, per-store inventory, purchase orders and their line items."
+    - button "HeliosWorks EMPLOYEE MANAGEMENT A 30-person tech company: departments, an org chart (managers are employees too), salary history with raises, projects with staff allocations and review cycles." [ref=e29]
+      - StaticText "HeliosWorks"
+      - paragraph
+        - StaticText "EMPLOYEE MANAGEMENT"
+      - paragraph
+        - StaticText "A 30-person tech company: departments, an org chart (managers are employees too), salary history with raises, projects with staff allocations and review cycles."
+    - StaticText "Every query runs on a private, in-memory copy of these databases inside your own browser (real PostgreSQL compiled to WebAssembly). Resetting is one click; nothing you do can ever reach a production system — there is none connected."
+  - generic
+    - heading "Real-world case studies" [level=2, ref=e30]
+    - paragraph
+      - StaticText "6 businesses · 30 questions"
+    - button "The retention question E-COMMERCE ANALYTICS You are the first data hire at ShopSphere, an online gear store. The founding team is proud of the catalog and... 0/5 questions solved" [ref=e31]
+      - StaticText "The retention question"
+      - paragraph
+        - StaticText "E-COMMERCE ANALYTICS"
+      - paragraph
+        - StaticText "You are the first data hire at ShopSphere, an online gear store. The founding team is proud of the catalog and..."
+      - paragraph
+        - StaticText "0/5 questions solved"
+    - button "The quality review HOSPITAL OPERATIONS You are the data analyst supporting the quality officer at St. Marlowe General. Tomorrow she meets the clinica... 0/5 questions solved" [ref=e32]
+      - StaticText "The quality review"
+      - paragraph
+        - StaticText "HOSPITAL OPERATIONS"
+      - paragraph
+        - StaticText "You are the data analyst supporting the quality officer at St. Marlowe General. Tomorrow she meets the clinica..."
+      - paragraph
+        - StaticText "0/5 questions solved"
+    - button "The registrar's audit UNIVERSITY OPERATIONS It is registration week at Northgate University and the registrar needs ammunition for the curriculum committe... 0/5 questions solved" [ref=e33]
+      - StaticText "The registrar's audit"
+      - paragraph
+        - StaticText "UNIVERSITY OPERATIONS"
+      - paragraph
+        - StaticText "It is registration week at Northgate University and the registrar needs ammunition for the curriculum committe..."
+      - paragraph
+        - StaticText "0/5 questions solved"
+    - button "The audit trail BANKING COMPLIANCE You are the operations analyst at Meridian Trust, a regional bank. An external auditor arrives Monday with fou... 0/5 questions solved" [ref=e34]
+      - StaticText "The audit trail"
+      - paragraph
+        - StaticText "BANKING COMPLIANCE"
+      - paragraph
+        - StaticText "You are the operations analyst at Meridian Trust, a regional bank. An external auditor arrives Monday with fou..."
+      - paragraph
+        - StaticText "0/5 questions solved"
+    - button "The stock controller RETAIL CHAIN OPERATIONS Trailhead Outdoors runs five stores and a warehouse relationship with eight suppliers, and the new operations ... 0/5 questions solved" [ref=e35]
+      - StaticText "The stock controller"
+      - paragraph
+        - StaticText "RETAIL CHAIN OPERATIONS"
+      - paragraph
+        - StaticText "Trailhead Outdoors runs five stores and a warehouse relationship with eight suppliers, and the new operations ..."
+      - paragraph
+        - StaticText "0/5 questions solved"
+    - button "The compensation review PEOPLE ANALYTICS HeliosWorks, a 30-person company, is heading into its annual compensation review, and the Head of People needs... 0/5 questions solved" [ref=e36]
+      - StaticText "The compensation review"
+      - paragraph
+        - StaticText "PEOPLE ANALYTICS"
+      - paragraph
+        - StaticText "HeliosWorks, a 30-person company, is heading into its annual compensation review, and the Head of People needs..."
+      - paragraph
+        - StaticText "0/5 questions solved"
+  - generic
+    - heading "Who this is for" [level=2, ref=e37]
+    - paragraph
+      - StaticText "Anyone who wants to work with data: future analysts, developers, data scientists and product people. No programming or database experience required."
+- contentinfo
+  - paragraph
+    - StaticText "DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus fully interactive Python and SQL courses. Every program output and every query result is machine-verified: they were produced by actually running the code on real engines."
+  - paragraph
+    - StaticText "Progress saved in your browser · Python & PostgreSQL run locally via WebAssembly"
+- region "Notifications (F8)" [ref=e1]

@@ -1,0 +1,453 @@
+- banner
+  - button "Go to the academy home" [ref=e2]
+    - StaticText "DataVerse Academy"
+    - StaticText "9 schools · 77 subjects · Python + SQL courses"
+  - navigation
+    - button "Academy" [ref=e8]
+    - button "Roadmap" [ref=e9]
+    - button "Python Course" [ref=e10]
+    - button "SQL Course" [ref=e11]
+    - button "Playground" [ref=e12]
+    - button "Toggle dark mode" [ref=e13]
+- main
+  - sectionheader
+    - navigation
+      - button "SQL Course" [ref=e37]
+      - StaticText "/"
+      - button "Part I" [ref=e38]
+        - StaticText "Part I"
+      - StaticText "/"
+      - StaticText "i-01"
+    - StaticText "i-01"
+    - StaticText "14"
+    - StaticText " min"
+    - StaticText "Lesson "
+    - StaticText "1"
+    - StaticText " of "
+    - StaticText "5"
+    - button "explore the HeliosWorks database" [ref=e14]
+      - StaticText "explore the HeliosWorks database"
+    - heading "Window functions I — ranking rows" [level=1, ref=e15]
+    - paragraph
+      - StaticText "What a window function is — an aggregate that keeps every row — plus the salary ladder with row_number(), rank vs dense_rank when ratings tie, the company average beside each salary instead of GROUP BY's one-row collapse, and the WHERE trap with its subquery fix."
+    - StaticText "BY THE END YOU CAN"
+    - list
+      - listitem [level=1]
+        - StaticText "Say what a window function is: an aggregate with a view of its neighbors that leaves every row in place"
+      - listitem [level=1]
+        - StaticText "Build row ladders with row_number() OVER (ORDER BY ...) — who is first, second, third"
+      - listitem [level=1]
+        - StaticText "Choose between rank() and dense_rank() when values tie — and predict both answers"
+      - listitem [level=1]
+        - StaticText "Put a group-level number (avg, sum) beside every row instead of collapsing rows with GROUP BY"
+      - listitem [level=1]
+        - StaticText "Filter on a rank the legal way: compute it in a subquery, filter from outside"
+    - StaticText "WHY THIS MATTERS"
+    - paragraph
+      - StaticText "HeliosWorks' leadership does not ask 'what is the average salary?' — they ask who sits where: which three employees top the pay ladder, who shares a rating tier with whom, who earns above the company average. Plain aggregates answer the first kind of question by destroying the second: AVG hands you one number and folds 28 people into it, and GROUP BY cannot hand the number back to the rows it just deleted. Window functions are the fix — an aggregate that keeps every row and lets each one know where it stands among its neighbors. They are the backbone of rankings, leaderboards, top-N lists and every 'this row beside its group's average' report you will ever be asked to build."
+  - paragraph
+    - StaticText "Every aggregate you have met so far has amnesia. Hand "
+    - code
+      - StaticText "avg(salary)"
+    - StaticText " 28 employees and it hands back one number — having forgotten every single person who produced it. That is its job. But half the questions the People team at HeliosWorks asks need the opposite: "
+    - emphasis
+      - StaticText "each employee, plus a number computed from the employees around them"
+    - StaticText ". Where does Amara rank on the salary ladder? Is 232000 close to the top? Who earns above the company average? Those are questions about "
+    - strong
+      - StaticText "rows in relation to their neighbors"
+    - StaticText ", and SQL's answer is the "
+    - strong
+      - StaticText "window function"
+    - StaticText ": an aggregate that keeps every row and lets each one look around."
+  - figure
+    - Figcaption
+      - StaticText "A SPOTLIGHT THAT SLIDES ROW BY ROW"
+    - StaticText "   an aggregate with a spotlight over its neighbors\n\n      A   385000\n      B   245000     the spotlight sits on C:\n      C   232000 <== C's answer is computed from\n      D   228000     A, B, C - the rows in the light\n\n   slide the spotlight down one row:\n\n      A   385000\n      B   245000     now it sits on D:\n      C   232000     D's answer is computed from\n      D   228000 <== A, B, C, D - the light grew"
+    - paragraph
+      - StaticText "With `OVER ()` the light covers every row in the result at once — the default window. Walls that split the beam per department come in the next lesson; a trailing edge that makes totals *run* comes in the one after."
+  - figure
+    - Figcaption
+      - StaticText "THE SALARY LADDER: ROW_NUMBER()"
+    - StaticText "SQL"
+    - StaticText "SELECT employee_id,\n       first_name || ' ' || last_name AS employee,\n       salary,\n       row_number() OVER (ORDER BY salary DESC) AS rn\nFROM employees\nWHERE terminated IS NULL\nORDER BY rn\nLIMIT 6;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "6"
+    - StaticText " row"
+    - StaticText "s"
+    - table
+      - rowgroup
+        - row
+          - columnheader "employee_id" [ref=e158]
+          - columnheader "employee" [ref=e159]
+          - columnheader "salary" [ref=e160]
+          - columnheader "rn" [ref=e161]
+      - row
+        - cell "1" [ref=e40]
+        - cell "Amara Osei" [ref=e41]
+        - cell "385000.00" [ref=e42]
+        - cell "1" [ref=e43]
+      - row
+        - cell "2" [ref=e44]
+        - cell "Daniel Kramer" [ref=e45]
+        - cell "245000.00" [ref=e46]
+        - cell "2" [ref=e47]
+      - row
+        - cell "3" [ref=e48]
+        - cell "Sofia Mancini" [ref=e49]
+        - cell "232000.00" [ref=e50]
+        - cell "3" [ref=e51]
+      - row
+        - cell "4" [ref=e52]
+        - cell "Priya Nair" [ref=e53]
+        - cell "228000.00" [ref=e54]
+        - cell "4" [ref=e55]
+      - row
+        - cell "6" [ref=e56]
+        - cell "Lena Hoffman" [ref=e57]
+        - cell "198000.00" [ref=e58]
+        - cell "5" [ref=e59]
+      - row
+        - cell "7" [ref=e60]
+        - cell "Marcus Tran" [ref=e61]
+        - cell "192000.00" [ref=e62]
+        - cell "6" [ref=e63]
+    - button "Explain the result, line by line" [expanded=false, ref=e16]
+      - StaticText "Explain the result, line by line"
+  - heading "When rows tie: rank() vs dense_rank()" [level=3, ref=e3]
+    - StaticText "When rows tie: rank() vs dense_rank()"
+  - figure
+    - Figcaption
+      - StaticText "TIED RATINGS: ROW_NUMBER, RANK, DENSE_RANK"
+    - StaticText "SQL"
+    - StaticText "SELECT employee_id, rating,\n       row_number() OVER (ORDER BY rating DESC) AS rn,\n       rank()       OVER (ORDER BY rating DESC) AS rnk,\n       dense_rank() OVER (ORDER BY rating DESC) AS drnk\nFROM performance_reviews\nWHERE review_cycle = '2025-H2'\nORDER BY rn\nLIMIT 15;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "15"
+    - StaticText " row"
+    - StaticText "s"
+    - table
+      - rowgroup
+        - row
+          - columnheader "employee_id" [ref=e162]
+          - columnheader "rating" [ref=e163]
+          - columnheader "rn" [ref=e164]
+          - columnheader "rnk" [ref=e165]
+          - columnheader "drnk" [ref=e166]
+      - row
+        - cell "12" [ref=e64]
+        - cell "5.0" [ref=e65]
+        - cell "1" [ref=e66]
+        - cell "1" [ref=e67]
+        - cell "1" [ref=e68]
+      - row
+        - cell "6" [ref=e69]
+        - cell "4.5" [ref=e70]
+        - cell "2" [ref=e71]
+        - cell "2" [ref=e72]
+        - cell "2" [ref=e73]
+      - row
+        - cell "18" [ref=e74]
+        - cell "4.5" [ref=e75]
+        - cell "3" [ref=e76]
+        - cell "2" [ref=e77]
+        - cell "2" [ref=e78]
+      - row
+        - cell "21" [ref=e79]
+        - cell "4.5" [ref=e80]
+        - cell "4" [ref=e81]
+        - cell "2" [ref=e82]
+        - cell "2" [ref=e83]
+      - row
+        - cell "8" [ref=e84]
+        - cell "4.5" [ref=e85]
+        - cell "5" [ref=e86]
+        - cell "2" [ref=e87]
+        - cell "2" [ref=e88]
+      - row
+        - cell "15" [ref=e89]
+        - cell "4.0" [ref=e90]
+        - cell "6" [ref=e91]
+        - cell "6" [ref=e92]
+        - cell "3" [ref=e93]
+      - row
+        - cell "19" [ref=e94]
+        - cell "4.0" [ref=e95]
+        - cell "7" [ref=e96]
+        - cell "6" [ref=e97]
+        - cell "3" [ref=e98]
+      - row
+        - cell "22" [ref=e99]
+        - cell "4.0" [ref=e100]
+        - cell "8" [ref=e101]
+        - cell "6" [ref=e102]
+        - cell "3" [ref=e103]
+      - row
+        - cell "7" [ref=e104]
+        - cell "4.0" [ref=e105]
+        - cell "9" [ref=e106]
+        - cell "6" [ref=e107]
+        - cell "3" [ref=e108]
+      - row
+        - cell "9" [ref=e109]
+        - cell "4.0" [ref=e110]
+        - cell "10" [ref=e111]
+        - cell "6" [ref=e112]
+        - cell "3" [ref=e113]
+      - row
+        - cell "10" [ref=e114]
+        - cell "4.0" [ref=e115]
+        - cell "11" [ref=e116]
+        - cell "6" [ref=e117]
+        - cell "3" [ref=e118]
+      - row
+        - cell "13" [ref=e119]
+        - cell "4.0" [ref=e120]
+        - cell "12" [ref=e121]
+        - cell "6" [ref=e122]
+        - cell "3" [ref=e123]
+      - row
+        - cell "14" [ref=e124]
+        - cell "4.0" [ref=e125]
+        - cell "13" [ref=e126]
+        - cell "6" [ref=e127]
+        - cell "3" [ref=e128]
+      - row
+        - cell "26" [ref=e129]
+        - cell "4.0" [ref=e130]
+        - cell "14" [ref=e131]
+        - cell "6" [ref=e132]
+        - cell "3" [ref=e133]
+      - row
+        - cell "16" [ref=e134]
+        - cell "3.5" [ref=e135]
+        - cell "15" [ref=e136]
+        - cell "15" [ref=e137]
+        - cell "4" [ref=e138]
+    - button "Explain the result, line by line" [expanded=false, ref=e17]
+      - StaticText "Explain the result, line by line"
+  - heading "Rows survive: the GROUP BY difference" [level=3, ref=e4]
+    - StaticText "Rows survive: the GROUP BY difference"
+  - figure
+    - Figcaption
+      - StaticText "THE AVERAGE BESIDE EVERY SALARY"
+    - StaticText "SQL"
+    - StaticText "SELECT first_name || ' ' || e.last_name AS employee,\n       e.salary,\n       round(avg(e.salary) OVER (), 2) AS company_avg\nFROM employees e\nWHERE e.terminated IS NULL\nORDER BY e.salary DESC\nLIMIT 5;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "5"
+    - StaticText " row"
+    - StaticText "s"
+    - table
+      - rowgroup
+        - row
+          - columnheader "employee" [ref=e167]
+          - columnheader "salary" [ref=e168]
+          - columnheader "company_avg" [ref=e169]
+      - row
+        - cell "Amara Osei" [ref=e139]
+        - cell "385000.00" [ref=e140]
+        - cell "158928.57" [ref=e141]
+      - row
+        - cell "Daniel Kramer" [ref=e142]
+        - cell "245000.00" [ref=e143]
+        - cell "158928.57" [ref=e144]
+      - row
+        - cell "Sofia Mancini" [ref=e145]
+        - cell "232000.00" [ref=e146]
+        - cell "158928.57" [ref=e147]
+      - row
+        - cell "Priya Nair" [ref=e148]
+        - cell "228000.00" [ref=e149]
+        - cell "158928.57" [ref=e150]
+      - row
+        - cell "Lena Hoffman" [ref=e151]
+        - cell "198000.00" [ref=e152]
+        - cell "158928.57" [ref=e153]
+    - button "Explain the result, line by line" [expanded=false, ref=e18]
+      - StaticText "Explain the result, line by line"
+  - figure
+    - Figcaption
+      - StaticText "THE SAME AVERAGE, GROUP BY'S WAY"
+    - StaticText "SQL"
+    - StaticText "SELECT round(avg(salary), 2) AS company_avg\nFROM employees\nWHERE terminated IS NULL;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "1"
+    - StaticText " row"
+    - table
+      - rowgroup
+        - row
+          - columnheader "company_avg" [ref=e170]
+      - row
+        - cell "158928.57" [ref=e154]
+    - button "Explain the result, line by line" [expanded=false, ref=e19]
+      - StaticText "Explain the result, line by line"
+  - complementary
+    - paragraph
+      - StaticText "Hear the question, pick the tool"
+    - paragraph
+      - StaticText "'What is the average salary at HeliosWorks?' — a plain aggregate or "
+      - code
+        - StaticText "GROUP BY"
+      - StaticText ": one number, and nobody needs the rows. 'Who earns above the average?' — "
+      - code
+        - StaticText "avg(salary) OVER ()"
+      - StaticText ": the same number riding beside every employee. The tell is always whether the answer still has to "
+      - emphasis
+        - StaticText "show you rows"
+      - StaticText " — if it does, the aggregate needs an "
+      - code
+        - StaticText "OVER"
+      - StaticText "."
+  - heading "Filtering on a rank: the classic trap" [level=3, ref=e5]
+    - StaticText "Filtering on a rank: the classic trap"
+  - figure
+    - Figcaption
+      - StaticText "THE TOP THREE, THE TEMPTING WAY — REFUSED"
+    - StaticText "SQL"
+    - StaticText "SELECT first_name || ' ' || last_name AS employee,\n       salary\nFROM employees\nWHERE row_number() OVER (ORDER BY salary DESC) <= 3;"
+    - StaticText "THIS STATEMENT DELIBERATELY FAILS — THE REAL ERROR IS:"
+    - StaticText "ERROR:  window functions are not allowed in WHERE"
+    - button "Explain the result, line by line" [expanded=false, ref=e20]
+      - StaticText "Explain the result, line by line"
+  - figure
+    - Figcaption
+      - StaticText "THE FIX: RANK IN A SUBQUERY, FILTER OUTSIDE"
+    - StaticText "SQL"
+    - StaticText "SELECT employee\nFROM (SELECT first_name || ' ' || last_name AS employee,\n             row_number() OVER (ORDER BY salary DESC) AS rn\n      FROM employees\n      WHERE terminated IS NULL) ranked\nWHERE rn <= 3\nORDER BY rn;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "3"
+    - StaticText " row"
+    - StaticText "s"
+    - table
+      - rowgroup
+        - row
+          - columnheader "employee" [ref=e171]
+      - row
+        - cell "Amara Osei" [ref=e155]
+      - row
+        - cell "Daniel Kramer" [ref=e156]
+      - row
+        - cell "Sofia Mancini" [ref=e157]
+    - button "Explain the result, line by line" [expanded=false, ref=e21]
+      - StaticText "Explain the result, line by line"
+  - StaticText "Lab — run it yourself"
+  - paragraph
+    - StaticText "The service-anniversary list"
+  - paragraph
+    - StaticText "People Ops is preparing service awards and needs the five longest-serving current HeliosWorks employees (terminated IS NULL): employee, hire_date and seniority — row_number() over hire dates, earliest first. Order by seniority and show five rows. Expected columns: employee, hire_date, seniority."
+  - generic
+    - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e39]: SELECT first_name || ' ' || last_name AS employee,
+LIMIT 5;
+      - generic
+        - StaticText "SELECT first_name || ' ' || last_name AS employee,"
+      - generic
+        - StaticText "       hire_date,"
+      - generic
+        - StaticText "       row_number() OVER (ORDER BY hire_date) AS seniority"
+      - generic
+        - StaticText "FROM employees"
+      - generic
+        - StaticText "WHERE terminated IS NULL"
+      - generic
+        - StaticText "ORDER BY seniority"
+      - generic
+        - StaticText "LIMIT 5;"
+  - button "Run Ctrl+↵" [ref=e6]
+    - StaticText "Run"
+    - StaticText "Ctrl+↵"
+  - button "Reset" [ref=e7]
+  - group
+    - DisclosureTriangle "Need a hint?" [expanded=false]
+      - StaticText "Need a hint?"
+  - generic
+    - heading "TERMS INTRODUCED HERE" [level=2, ref=e22]
+    - DescriptionList
+      - term "Window function"
+      - definition
+        - StaticText "A function evaluated once per row over a window of related rows defined by OVER — every input row survives, each carrying its own answer."
+      - term "OVER clause"
+      - definition
+        - StaticText "Defines the window: optional PARTITION BY, ORDER BY and frame. OVER () means 'all rows of the result, in no particular order'."
+      - term "Ranking functions"
+      - definition
+        - StaticText "row_number() (strict positions, ties broken arbitrarily), rank() (ties share a position, the next one skips) and dense_rank() (ties share, the next one continues)."
+      - term "Windowed aggregate"
+      - definition
+        - StaticText "sum, avg, count, min or max with an OVER clause — computed across the window and stamped beside every row instead of collapsing them into one."
+  - generic
+    - heading "COMMON BEGINNER MISTAKES" [level=2, ref=e23]
+    - paragraph
+      - StaticText "✗Filtering on a window function in WHERE: WHERE row_number() OVER (...) <= 3"
+    - paragraph
+      - StaticText "Why it happens: WHERE runs before window functions are computed — the filter would need a rank that does not exist yet, and PostgreSQL rejects it with 'window functions are not allowed in WHERE'."
+    - paragraph
+      - StaticText "The fix: Compute the rank in a subquery (or CTE), then filter on it from the outside: SELECT ... FROM (SELECT ..., row_number() OVER (...) AS rn FROM ...) ranked WHERE rn <= 3."
+    - paragraph
+      - StaticText "✗Expecting row_number() to break ties in a stable, meaningful order"
+    - paragraph
+      - StaticText "Why it happens: When the OVER's ORDER BY has equal values, the tied rows all satisfy the order — which of them gets 2 and which gets 3 is arbitrary, and can change if the plan changes."
+    - paragraph
+      - StaticText "The fix: Add a tiebreaker to the window's ORDER BY (... ORDER BY salary DESC, employee_id), or use rank()/dense_rank() when tied rows should share a position."
+    - paragraph
+      - StaticText "✗Using GROUP BY to attach the company average to each employee's row"
+    - paragraph
+      - StaticText "Why it happens: GROUP BY collapses the result to one row per group — the moment you add the average, the employees you wanted to keep are folded away."
+    - paragraph
+      - StaticText "The fix: Keep the aggregate but add OVER (): avg(salary) OVER () rides beside every row, and nothing collapses."
+  - generic
+    - heading "TAKEAWAYS" [level=2, ref=e24]
+    - list
+      - listitem [level=1]
+        - StaticText "A window function adds a column to every row — it never removes, sorts or collapses rows."
+      - listitem [level=1]
+        - StaticText "OVER () means the window is the whole result; the ORDER BY inside it is the ladder's order."
+      - listitem [level=1]
+        - StaticText "row_number() breaks ties arbitrarily, rank() shares and skips, dense_rank() shares and continues."
+      - listitem [level=1]
+        - StaticText "GROUP BY answers 'what is the average?'; a window answers 'who is above it?'."
+      - listitem [level=1]
+        - StaticText "Window functions are not allowed in WHERE — number the rows in a subquery, filter outside it."
+  - generic
+    - heading "KNOWLEDGE CHECK" [level=2, ref=e25]
+    - paragraph
+      - StaticText "0/2 answered"
+    - paragraph
+      - StaticText "1"
+      - StaticText "Four employees tie for 2nd place with a 4.5 rating, and the next rating group is 4.0. What do rank() and dense_rank() give the first 4.0 employee?"
+    - button "A rank 6, dense_rank 3" [ref=e26]
+      - StaticText "A"
+      - StaticText "rank 6, dense_rank 3"
+    - button "B rank 3, dense_rank 3" [ref=e27]
+      - StaticText "B"
+      - StaticText "rank 3, dense_rank 3"
+    - button "C rank 3, dense_rank 6" [ref=e28]
+      - StaticText "C"
+      - StaticText "rank 3, dense_rank 6"
+    - button "D rank 6, dense_rank 6" [ref=e29]
+      - StaticText "D"
+      - StaticText "rank 6, dense_rank 6"
+    - paragraph
+      - StaticText "2"
+      - StaticText "The report needs every employee's salary AND the company average on the same row. Which one query does it?"
+    - button "A SELECT salary, avg(salary) OVER () FROM employees" [ref=e30]
+      - StaticText "A"
+      - StaticText "SELECT salary, avg(salary) OVER () FROM employees"
+    - button "B SELECT salary, avg(salary) FROM employees GROUP BY salary" [ref=e31]
+      - StaticText "B"
+      - StaticText "SELECT salary, avg(salary) FROM employees GROUP BY salary"
+    - button "C SELECT salary FROM employees WHERE salary > avg(salary)" [ref=e32]
+      - StaticText "C"
+      - StaticText "SELECT salary FROM employees WHERE salary > avg(salary)"
+    - button "D SELECT salary, avg(salary) OVER (salary) FROM employees" [ref=e33]
+      - StaticText "D"
+      - StaticText "SELECT salary, avg(salary) OVER (salary) FROM employees"
+  - sectionfooter
+    - button "Mark lesson complete" [ref=e34]
+    - button "Formatting and casting" [ref=e35]
+      - StaticText "Formatting and casting"
+    - button "Window functions II — partitions" [ref=e36]
+      - StaticText "Window functions II — partitions"
+- contentinfo
+  - paragraph
+    - StaticText "DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus fully interactive Python and SQL courses. Every program output and every query result is machine-verified: they were produced by actually running the code on real engines."
+  - paragraph
+    - StaticText "Progress saved in your browser · Python & PostgreSQL run locally via WebAssembly"
+- region "Notifications (F8)" [ref=e1]

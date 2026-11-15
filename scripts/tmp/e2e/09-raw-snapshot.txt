@@ -1,0 +1,219 @@
+- button "Go to the academy home" [ref=e430]
+- button "Academy" [ref=e435]
+- button "Roadmap" [ref=e436]
+- button "Python Course" [ref=e437]
+- button "SQL Course" [ref=e438]
+- button "Playground" [ref=e439]
+- button "Toggle dark mode" [ref=e440]
+- button "SQL Course" [ref=e481]
+- heading "Window Functions, Views & Indexes" [level=1, ref=e441]
+- button "Lessons 5" [ref=e431]
+- button "Exercises 12" [ref=e432]
+- button "Assessment 8" [ref=e433]
+- button "Mini project" [ref=e434]
+- heading "BEGINNER EXERCISES (4)" [level=3, ref=e442]
+- heading "The top of the pay ladder" [level=3, ref=e443]
+- button "Sample tables: employees show 5 rows" [ref=e444]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e494]: SELECT employee, job_title, salary
+FROM (SELECT first_name || ' ' || last_name AS employee,
+             job_title,
+             salary,
+             -- rn: row_number() OVER (ORDER BY salary DESC)
+      FROM employees
+      WHERE terminated IS NULL) ranked
+-- WHERE rn <= 5
+ORDER BY rn;
+
+
+- button "Check my answer Ctrl+↵" [ref=e445]
+- button "Show the worked solution (try it yourself first)" [ref=e482]
+- heading "Three ways to rank the catalog" [level=3, ref=e446]
+- button "Sample tables: products show 5 rows" [ref=e447]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e495]: SELECT name,
+       price,
+       -- rn:   row_number() OVER (ORDER BY price, product_id)
+       -- rnk:  rank()       OVER (ORDER BY price)
+       -- drnk: dense_rank() OVER (ORDER BY price)
+FROM products
+-- ORDER BY rn
+LIMIT 12;
+
+
+- button "Check my answer Ctrl+↵" [ref=e448]
+- button "Show the worked solution (try it yourself first)" [ref=e483]
+- heading "Numbering the ledger" [level=3, ref=e449]
+- button "Sample tables: transactions show 5 rows" [ref=e450]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e496]: SELECT txn_id,
+       occurred_at,
+       txn_type,
+       amount,
+       -- entry_no: row_number() OVER (ORDER BY occurred_at, txn_id)
+FROM transactions
+WHERE account_id = 1
+-- ORDER BY entry_no
+LIMIT 8;
+
+
+- button "Check my answer Ctrl+↵" [ref=e451]
+- button "Show the worked solution (try it yourself first)" [ref=e484]
+- heading "The class-size leaderboard" [level=3, ref=e452]
+- button "Sample tables: courses show 5 rows" [ref=e453]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e497]: SELECT code,
+       title,
+       capacity,
+       -- size_rank: rank() OVER (ORDER BY capacity DESC)
+FROM courses
+-- ORDER BY size_rank, code
+LIMIT 12;
+
+
+- button "Check my answer Ctrl+↵" [ref=e454]
+- button "Show the worked solution (try it yourself first)" [ref=e485]
+- heading "INTERMEDIATE EXERCISES (4)" [level=3, ref=e455]
+- heading "Two leaders per department" [level=3, ref=e456]
+- button "Sample tables: employees, departments show 5 rows" [ref=e457]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e498]: SELECT department, employee, job_title, salary
+FROM (SELECT d.name AS department,
+             e.first_name || ' ' || e.last_name AS employee,
+             e.job_title,
+             e.salary,
+             -- rn: row_number() OVER (PARTITION BY e.dept_id ORDER BY e.salary DESC)
+      FROM employees e
+      JOIN departments d ON d.dept_id = e.dept_id
+      WHERE e.terminated IS NULL) ranked
+-- WHERE rn <= 2
+ORDER BY department, rn;
+
+
+- button "Check my answer Ctrl+↵" [ref=e458]
+- button "Show the worked solution (try it yourself first)" [ref=e486]
+- heading "The running balance, audited" [level=3, ref=e459]
+- button "Sample tables: transactions show 5 rows" [ref=e460]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e499]: SELECT occurred_at,
+       txn_type,
+       amount,
+       -- running_balance: round(sum(CASE WHEN txn_type IN ('deposit', 'transfer_in')
+       --                                THEN amount ELSE -amount END)
+       --                       OVER (ORDER BY occurred_at, txn_id), 2)
+       balance_after
+FROM transactions
+WHERE account_id = 25
+ORDER BY occurred_at, txn_id;
+
+
+- button "Check my answer Ctrl+↵" [ref=e461]
+- button "Show the worked solution (try it yourself first)" [ref=e487]
+- heading "Raises of twenty thousand and up" [level=3, ref=e462]
+- button "Sample tables: salaries, employees show 5 rows" [ref=e463]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e500]: WITH raises AS (
+  SELECT e.first_name || ' ' || e.last_name AS employee,
+         s.effective,
+         -- previous_amount: lag(s.amount) OVER w
+         -- raise: s.amount - lag(s.amount) OVER w
+  FROM salaries s
+  JOIN employees e ON e.employee_id = s.employee_id
+  -- WINDOW w AS (PARTITION BY s.employee_id ORDER BY s.effective)
+)
+SELECT employee, effective, previous_amount, raise
+FROM raises
+-- WHERE raise >= 20000
+ORDER BY raise DESC, employee;
+
+
+- button "Check my answer Ctrl+↵" [ref=e464]
+- button "Show the worked solution (try it yourself first)" [ref=e488]
+- heading "CS majors against the major average" [level=3, ref=e465]
+- button "Sample tables: students show 5 rows" [ref=e466]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e501]: SELECT s.first_name || ' ' || s.last_name AS student,
+       s.gpa,
+       -- major_avg: round(avg(s.gpa) OVER (PARTITION BY s.major_dept_id), 2)
+       -- above_major_avg: s.gpa > avg(s.gpa) OVER (PARTITION BY s.major_dept_id)
+FROM students s
+WHERE s.major_dept_id = 1
+-- ORDER BY s.gpa DESC NULLS LAST, s.student_id
+
+
+- button "Check my answer Ctrl+↵" [ref=e467]
+- button "Show the worked solution (try it yourself first)" [ref=e489]
+- heading "ADVANCED EXERCISES (4)" [level=3, ref=e468]
+- heading "The three biggest raises ever" [level=3, ref=e469]
+- button "Sample tables: salaries, employees show 5 rows" [ref=e470]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e502]: SELECT employee, effective, previous_amount, raise
+FROM (SELECT e.first_name || ' ' || e.last_name AS employee,
+             s.effective,
+             -- previous_amount: lag(s.amount) OVER w
+             -- raise: s.amount - lag(s.amount) OVER w
+      FROM salaries s
+      JOIN employees e ON e.employee_id = s.employee_id
+      -- WINDOW w AS (PARTITION BY s.employee_id ORDER BY s.effective)
+     ) raises
+-- WHERE raise IS NOT NULL
+ORDER BY raise DESC, employee
+LIMIT 3;
+
+
+- button "Check my answer Ctrl+↵" [ref=e471]
+- button "Show the worked solution (try it yourself first)" [ref=e490]
+- heading "Every account's worst moment" [level=3, ref=e472]
+- button "Sample tables: transactions, accounts show 5 rows" [ref=e473]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e503]: WITH deltas AS (
+  SELECT txn_id, account_id, occurred_at, description,
+         -- delta: balance_after - lag(balance_after)
+         --        OVER (PARTITION BY account_id ORDER BY occurred_at, txn_id)
+  FROM transactions
+),
+ranked AS (
+  SELECT account_id, occurred_at, description, delta,
+         -- rn: row_number() OVER (PARTITION BY account_id ORDER BY delta)
+  FROM deltas
+  WHERE delta IS NOT NULL
+)
+SELECT a.account_id, a.account_type, r.occurred_at, r.description, r.delta
+FROM ranked r
+JOIN accounts a ON a.account_id = r.account_id
+WHERE r.rn = 1
+ORDER BY r.delta, a.account_id;
+
+
+- button "Check my answer Ctrl+↵" [ref=e474]
+- button "Show the worked solution (try it yourself first)" [ref=e491]
+- heading "Every customer's second order" [level=3, ref=e475]
+- button "Sample tables: orders, customers show 5 rows" [ref=e476]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e504]: SELECT customer, order_id, order_date, total
+FROM (SELECT cu.first_name || ' ' || cu.last_name AS customer,
+             o.order_id,
+             o.order_date,
+             o.total,
+             -- rn: row_number() OVER (PARTITION BY o.customer_id
+             --                        ORDER BY o.order_date, o.order_id)
+      FROM orders o
+      JOIN customers cu ON cu.customer_id = o.customer_id) numbered
+-- WHERE rn = 2
+ORDER BY order_date, order_id
+LIMIT 8;
+
+
+- button "Check my answer Ctrl+↵" [ref=e477]
+- button "Show the worked solution (try it yourself first)" [ref=e492]
+- heading "The retakes report" [level=3, ref=e478]
+- button "Sample tables: enrollments, students, courses show 5 rows" [ref=e479]
+- textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e505]: WITH history AS (
+  SELECT s.first_name || ' ' || s.last_name AS student,
+         c.code AS course,
+         e.term,
+         e.grade,
+         -- previous_grade: lag(e.grade) OVER w
+  FROM enrollments e
+  JOIN students s ON s.student_id = e.student_id
+  JOIN courses c ON c.course_id = e.course_id
+  -- WINDOW w AS (PARTITION BY e.student_id, e.course_id ORDER BY e.term)
+)
+SELECT student, course, term, grade AS new_grade, previous_grade
+FROM history
+-- WHERE previous_grade IS NOT NULL
+ORDER BY student;
+
+
+- button "Check my answer Ctrl+↵" [ref=e480]
+- button "Show the worked solution (try it yourself first)" [ref=e493]
+- region "Notifications (F8)" [ref=e429]

@@ -1,0 +1,422 @@
+- banner
+  - button "Go to the academy home" [ref=e777]
+    - StaticText "DataVerse Academy"
+    - StaticText "9 schools · 77 subjects · Python + SQL courses"
+  - navigation
+    - button "Academy" [ref=e778]
+    - button "Roadmap" [ref=e779]
+    - button "Python Course" [ref=e780]
+    - button "SQL Course" [ref=e781]
+    - button "Playground" [ref=e782]
+    - button "Toggle dark mode" [ref=e783]
+- main
+  - sectionheader
+    - navigation
+      - button "SQL Course" [ref=e811]
+      - StaticText "/"
+      - button "Part J" [ref=e812]
+        - StaticText "Part J"
+      - StaticText "/"
+      - StaticText "j-06"
+    - StaticText "j-06"
+    - StaticText "14"
+    - StaticText " min"
+    - StaticText "Lesson "
+    - StaticText "6"
+    - StaticText " of "
+    - StaticText "6"
+    - heading "Advanced SQL II — JSON, arrays and set mastery" [level=1, ref=e784]
+    - paragraph
+      - StaticText "The finale: stack results with UNION, UNION ALL, INTERSECT and EXCEPT to find returners and the quietly-lapsed, then meet jsonb and text[] — ->, ->>, @> containment, jsonb_build_object, = ANY, array_agg and unnest — and close the course with where to go next."
+    - StaticText "BY THE END YOU CAN"
+    - list
+      - listitem [level=1]
+        - StaticText "Stack and compare query results with UNION, UNION ALL, INTERSECT and EXCEPT"
+      - listitem [level=1]
+        - StaticText "Drill into jsonb with -> (stay jsonb) and ->> (get text) — and know why the difference bites in WHERE"
+      - listitem [level=1]
+        - StaticText "Filter documents with the @> containment operator and build new ones with jsonb_build_object"
+      - listitem [level=1]
+        - StaticText "Work with text[] arrays: test membership with = ANY, aggregate with array_agg, explode with unnest"
+    - StaticText "WHY THIS MATTERS"
+    - paragraph
+      - StaticText "The last two superpowers, and both answer the same complaint: the data does not arrive shaped like your tables. Real questions often need answers stitched from two populations that never met — everyone who ordered or reviewed, the buyers who came back, the customers who quietly left — and that is set operations: UNION, UNION ALL, INTERSECT, EXCEPT. And real columns are no longer always neat scalars: product specs arrive as nested JSON, tags arrive as arrays, and PostgreSQL stores both natively — jsonb and text[] — with operators to drill in, filter and rebuild. This is modern SQL: relational where it fits, document-shaped where it must be."
+  - paragraph
+    - StaticText "Two superpowers in one finale, and both answer the same complaint: "
+    - emphasis
+      - StaticText "the data does not come shaped like my tables."
+    - StaticText " First, "
+    - strong
+      - StaticText "set operations"
+    - StaticText " — "
+    - code
+      - StaticText "UNION"
+    - StaticText ", "
+    - code
+      - StaticText "UNION ALL"
+    - StaticText ", "
+    - code
+      - StaticText "INTERSECT"
+    - StaticText ", "
+    - code
+      - StaticText "EXCEPT"
+    - StaticText " — which stitch query results together when the answer lives across two populations: who came back, who left quietly. Then "
+    - strong
+      - StaticText "jsonb and text[]"
+    - StaticText " — PostgreSQL's native types for document-shaped and stack-shaped data — with operators to drill in ("
+    - code
+      - StaticText "->"
+    - StaticText ", "
+    - code
+      - StaticText "->>"
+    - StaticText "), to filter ("
+    - code
+      - StaticText "@>"
+    - StaticText " containment, "
+    - code
+      - StaticText "= ANY"
+    - StaticText "), and to build ("
+    - code
+      - StaticText "jsonb_build_object"
+    - StaticText ", "
+    - code
+      - StaticText "array_agg"
+    - StaticText "). ShopSphere supplies the customers; Trailhead Outdoors supplies the messy gear catalog. This lesson's blocks run on different databases — watch each block's label."
+  - figure
+    - Figcaption
+      - StaticText "UNION VS UNION ALL: WHO, VERSUS HOW MANY EVENTS"
+    - StaticText "SQL"
+    - StaticText "ShopSphere"
+    - StaticText "SELECT (SELECT count(*) FROM (\n          SELECT customer_id FROM orders\n          WHERE order_date >= DATE '2026-01-01'\n          UNION\n          SELECT customer_id FROM reviews\n          WHERE created_at >= DATE '2026-01-01'\n        ) AS u_dedupe) AS distinct_customers,\n       (SELECT count(*) FROM (\n          SELECT customer_id FROM orders\n          WHERE order_date >= DATE '2026-01-01'\n          UNION ALL\n          SELECT customer_id FROM reviews\n          WHERE created_at >= DATE '2026-01-01'\n        ) AS u_all) AS all_rows;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "1"
+    - StaticText " row"
+    - table
+      - rowgroup
+        - row
+          - columnheader "distinct_customers" [ref=e846]
+          - columnheader "all_rows" [ref=e847]
+      - row
+        - cell "14" [ref=e813]
+        - cell "18" [ref=e814]
+    - button "Explain the result, line by line" [expanded=false, ref=e785]
+      - StaticText "Explain the result, line by line"
+  - figure
+    - Figcaption
+      - StaticText "INTERSECT: THE CUSTOMERS WHO CAME BACK"
+    - StaticText "SQL"
+    - StaticText "ShopSphere"
+    - StaticText "SELECT customer_id FROM orders WHERE order_date < DATE '2025-01-01'\nINTERSECT\nSELECT customer_id FROM orders WHERE order_date >= DATE '2026-01-01'\nORDER BY customer_id;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "7"
+    - StaticText " row"
+    - StaticText "s"
+    - table
+      - rowgroup
+        - row
+          - columnheader "customer_id" [ref=e848]
+      - row
+        - cell "1" [ref=e815]
+      - row
+        - cell "2" [ref=e816]
+      - row
+        - cell "3" [ref=e817]
+      - row
+        - cell "5" [ref=e818]
+      - row
+        - cell "7" [ref=e819]
+      - row
+        - cell "11" [ref=e820]
+      - row
+        - cell "12" [ref=e821]
+    - button "Explain the result, line by line" [expanded=false, ref=e786]
+      - StaticText "Explain the result, line by line"
+  - figure
+    - Figcaption
+      - StaticText "EXCEPT: THE CUSTOMERS WHO QUIETLY LEFT"
+    - StaticText "SQL"
+    - StaticText "ShopSphere"
+    - StaticText "SELECT c.first_name || ' ' || c.last_name AS customer\nFROM (SELECT customer_id FROM orders\n      WHERE order_date >= DATE '2025-01-01' AND order_date < DATE '2026-01-01'\n      EXCEPT\n      SELECT customer_id FROM orders WHERE order_date >= DATE '2026-01-01') AS s\nJOIN customers c ON c.customer_id = s.customer_id\nORDER BY c.customer_id;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "6"
+    - StaticText " row"
+    - StaticText "s"
+    - table
+      - rowgroup
+        - row
+          - columnheader "customer" [ref=e849]
+      - row
+        - cell "Diego Alvarez" [ref=e822]
+      - row
+        - cell "Tom Fletcher" [ref=e823]
+      - row
+        - cell "Nina Patel" [ref=e824]
+      - row
+        - cell "Owen Davis" [ref=e825]
+      - row
+        - cell "Elena Petrova" [ref=e826]
+      - row
+        - cell "Noah Berger" [ref=e827]
+    - button "Explain the result, line by line" [expanded=false, ref=e787]
+      - StaticText "Explain the result, line by line"
+  - figure
+    - Figcaption
+      - StaticText "A TABLE WITH A JSONB COLUMN AND A TEXT[] COLUMN"
+    - StaticText "SQL"
+    - StaticText "DROP TABLE IF EXISTS gear CASCADE;\nCREATE TABLE gear (\n  gear_id  INT PRIMARY KEY,\n  name     TEXT NOT NULL,\n  category TEXT NOT NULL,\n  specs    JSONB NOT NULL,\n  tags     TEXT[] NOT NULL\n);\nINSERT INTO gear VALUES\n (1, 'TerraLight 30 Pack',  'packs',   '{\"weight_g\": 890, \"color\": \"orange\", \"waterproof\": true, \"materials\": {\"body\": \"ripstop\", \"frame\": \"alloy\"}}', ARRAY['ultralight','rain']),\n (2, 'NimbusShell Jacket',  'apparel', '{\"weight_g\": 320, \"color\": \"blue\", \"waterproof\": true, \"materials\": {\"body\": \"nylon\"}}', ARRAY['rain','packable']),\n (3, 'BaseCamp Stove',      'camp',    '{\"weight_g\": 1200, \"color\": \"silver\", \"fuel\": \"gas\", \"materials\": {\"body\": \"steel\"}}', ARRAY['car-camping']);\nSELECT name,\n       specs -> 'materials'  AS materials_jsonb,\n       specs ->> 'materials' AS materials_text,\n       specs -> 'color'      AS color_jsonb,\n       specs ->> 'color'     AS color_text,\n       tags\nFROM gear\nORDER BY gear_id;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "3"
+    - StaticText " row"
+    - StaticText "s"
+    - table
+      - rowgroup
+        - row
+          - columnheader "name" [ref=e874]
+          - columnheader "materials_jsonb" [ref=e875]
+          - columnheader "materials_text" [ref=e876]
+          - columnheader "color_jsonb" [ref=e877]
+          - columnheader "color_text" [ref=e878]
+          - columnheader "tags" [ref=e879]
+      - row
+        - cell "TerraLight 30 Pack" [ref=e850]
+        - cell "{\"body\":\"ripstop\",\"frame\":\"alloy\"}" [ref=e851]
+        - cell "{\"body\": \"ripstop\", \"frame\": \"alloy\"}" [ref=e852]
+        - cell "orange" [ref=e853]
+        - cell "orange" [ref=e854]
+        - cell "[\"ultralight\",\"rain\"]" [ref=e855]
+      - row
+        - cell "NimbusShell Jacket" [ref=e856]
+        - cell "{\"body\":\"nylon\"}" [ref=e857]
+        - cell "{\"body\": \"nylon\"}" [ref=e858]
+        - cell "blue" [ref=e859]
+        - cell "blue" [ref=e860]
+        - cell "[\"rain\",\"packable\"]" [ref=e861]
+      - row
+        - cell "BaseCamp Stove" [ref=e862]
+        - cell "{\"body\":\"steel\"}" [ref=e863]
+        - cell "{\"body\": \"steel\"}" [ref=e864]
+        - cell "silver" [ref=e865]
+        - cell "silver" [ref=e866]
+        - cell "[\"car-camping\"]" [ref=e867]
+    - button "Explain the result, line by line" [expanded=false, ref=e788]
+      - StaticText "Explain the result, line by line"
+  - figure
+    - Figcaption
+      - StaticText "CONTAINMENT (@>) AND JSONB_BUILD_OBJECT"
+    - StaticText "SQL"
+    - StaticText "SELECT jsonb_build_object(\n         'item', name,\n         'weight_g', specs -> 'weight_g',\n         'tags', to_jsonb(tags)\n       ) AS listing\nFROM gear\nWHERE specs @> '{\"waterproof\": true}'::jsonb\nORDER BY gear_id;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "2"
+    - StaticText " row"
+    - StaticText "s"
+    - table
+      - rowgroup
+        - row
+          - columnheader "listing" [ref=e868]
+      - row
+        - cell "{\"item\":\"TerraLight 30 Pack\",\"tags\":[\"ultralight\",\"rain\"],\"weight_g\":890}" [ref=e828]
+      - row
+        - cell "{\"item\":\"NimbusShell Jacket\",\"tags\":[\"rain\",\"packable\"],\"weight_g\":320}" [ref=e829]
+    - button "Explain the result, line by line" [expanded=false, ref=e789]
+      - StaticText "Explain the result, line by line"
+  - figure
+    - Figcaption
+      - StaticText "= ANY: MEMBERSHIP IN AN ARRAY"
+    - StaticText "SQL"
+    - StaticText "SELECT name, tags FROM gear WHERE 'rain' = ANY (tags) ORDER BY gear_id;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "2"
+    - StaticText " row"
+    - StaticText "s"
+    - table
+      - rowgroup
+        - row
+          - columnheader "name" [ref=e869]
+          - columnheader "tags" [ref=e870]
+      - row
+        - cell "TerraLight 30 Pack" [ref=e830]
+        - cell "[\"ultralight\",\"rain\"]" [ref=e831]
+      - row
+        - cell "NimbusShell Jacket" [ref=e832]
+        - cell "[\"rain\",\"packable\"]" [ref=e833]
+    - button "Explain the result, line by line" [expanded=false, ref=e790]
+      - StaticText "Explain the result, line by line"
+  - figure
+    - Figcaption
+      - StaticText "UNNEST AND ARRAY_AGG: THE TAG CENSUS"
+    - StaticText "SQL"
+    - StaticText "SELECT tag,\n       count(*) AS items,\n       array_agg(name ORDER BY gear_id) AS gear_names\nFROM (SELECT name, gear_id, unnest(tags) AS tag FROM gear) AS t\nGROUP BY tag\nORDER BY tag;"
+    - StaticText "Real result — verified by executing this SQL on real PostgreSQL"
+    - StaticText "4"
+    - StaticText " row"
+    - StaticText "s"
+    - table
+      - rowgroup
+        - row
+          - columnheader "tag" [ref=e871]
+          - columnheader "items" [ref=e872]
+          - columnheader "gear_names" [ref=e873]
+      - row
+        - cell "car-camping" [ref=e834]
+        - cell "1" [ref=e835]
+        - cell "[\"BaseCamp Stove\"]" [ref=e836]
+      - row
+        - cell "packable" [ref=e837]
+        - cell "1" [ref=e838]
+        - cell "[\"NimbusShell Jacket\"]" [ref=e839]
+      - row
+        - cell "rain" [ref=e840]
+        - cell "2" [ref=e841]
+        - cell "[\"TerraLight 30 Pack\",\"NimbusShell Jacket\"]" [ref=e842]
+      - row
+        - cell "ultralight" [ref=e843]
+        - cell "1" [ref=e844]
+        - cell "[\"TerraLight 30 Pack\"]" [ref=e845]
+    - button "Explain the result, line by line" [expanded=false, ref=e791]
+      - StaticText "Explain the result, line by line"
+  - StaticText "Closing the course: the path from a-01 to here"
+  - list
+    - listitem [level=1]
+      - StaticText "1"
+      - paragraph
+        - StaticText "Look how far the road actually went. a-01 opened with what a database even is; since then you have learned to select and filter, to join tables honestly, to group and aggregate, to write functions over text and dates, to design a schema from a blank page, and — this part — to sync feeds and reshape documents. That is not a tutorial you finished. That is a working skill set."
+    - listitem [level=1]
+      - StaticText "2"
+      - paragraph
+        - StaticText "The case studies (#/sql/cases) are the next room: six businesses — ShopSphere's store, Meridian Trust's branch bank, the hospital, the university, the retailer, the HR desk — each with real questions and no bolded answers. Go be the analyst."
+    - listitem [level=1]
+      - StaticText "3"
+      - paragraph
+        - StaticText "The SQL lab (#/sql/lab) stays open: a live editor connected to every sample database. Keep your hands on the keys — a week without queries and the fluency starts to fade."
+    - listitem [level=1]
+      - StaticText "4"
+      - paragraph
+        - StaticText "Be honest about what is next, because this course was honest with you: correctness came first here, and it should have. Performance at scale is its own study — EXPLAIN ANALYZE to read what the planner chose, indexes beyond the primary key, and partitioning when tables grow past comfort."
+    - listitem [level=1]
+      - StaticText "5"
+      - paragraph
+        - StaticText "Master psql, the tool professionals actually live in: \\d to inspect schema, \\copy to move data, \\timing to measure. Fluency in the terminal is a quiet superpower."
+    - listitem [level=1]
+      - StaticText "6"
+      - paragraph
+        - StaticText "And then build one real thing of your own: a schema for something you care about, fed by something messy. The graduation that matters is the first query you write that nobody assigned."
+    - listitem [level=1]
+      - StaticText "7"
+      - paragraph
+        - StaticText "You earned this. Ten parts, six databases, and every error message along the way was a lesson too. Congratulations — go ask a database something worth asking."
+  - generic
+    - heading "TERMS INTRODUCED HERE" [level=2, ref=e792]
+    - DescriptionList
+      - term "Set operation"
+      - definition
+        - StaticText "An operator that combines two query results: UNION (all rows, deduplicated), UNION ALL (all rows, as-is), INTERSECT (in both), EXCEPT (in the first, not the second)."
+      - term "jsonb"
+      - definition
+        - StaticText "PostgreSQL's parsed, normalized binary JSON type — operators, comparisons and indexes all work. Plain json keeps the original text and little else."
+      - term "Containment (@>)"
+      - definition
+        - StaticText "The jsonb operator asking does the left document contain the right fragment — specs @> '{\"waterproof\": true}' matches any document carrying that exact pair."
+      - term "ANY"
+      - definition
+        - StaticText "The array membership comparison: 'rain' = ANY (tags) is true when tags contains 'rain' — the array-side form of IN."
+      - term "unnest"
+      - definition
+        - StaticText "The function that expands an array into rows — one row per element — so GROUP BY and joins can see inside it. array_agg is its mirror, collecting rows back into an array."
+  - generic
+    - heading "COMMON BEGINNER MISTAKES" [level=2, ref=e793]
+    - paragraph
+      - StaticText "✗Writing UNION when the question is how many events"
+    - paragraph
+      - StaticText "Why it happens: UNION deduplicates the combined result, so a customer with three 2026 orders and a review collapses into one row — the count silently answers how many people instead."
+    - paragraph
+      - StaticText "The fix: Use UNION ALL for concatenation and event counts; reserve UNION for questions about the distinct members of a population."
+    - paragraph
+      - StaticText "✗Filtering with specs -> 'color' = 'orange'"
+    - paragraph
+      - StaticText "Why it happens: -> returns jsonb — the value \"orange\" with its quotes — and PostgreSQL has no jsonb = text operator, so the comparison itself is invalid and the query fails."
+    - paragraph
+      - StaticText "The fix: Use ->> to unwrap scalars to text: specs ->> 'color' = 'orange'."
+    - paragraph
+      - StaticText "✗'rain' IN tags on a text[] column"
+    - paragraph
+      - StaticText "Why it happens: IN compares a value against a list of scalar expressions or a subquery; an array column is a single array value, not a list, so PostgreSQL raises an operator error."
+    - paragraph
+      - StaticText "The fix: Use the array form: 'rain' = ANY (tags), or containment: tags @> ARRAY['rain']."
+    - paragraph
+      - StaticText "✗Declaring the column JSON instead of JSONB"
+    - paragraph
+      - StaticText "Why it happens: json stores the document as its original text — key order and whitespace preserved, no containment operator, no indexing, almost no tooling."
+    - paragraph
+      - StaticText "The fix: Use jsonb: parsed, normalized, operator-rich and indexable. Keep json only for the rare case a document must round-trip byte-for-byte."
+  - generic
+    - heading "TAKEAWAYS" [level=2, ref=e794]
+    - list
+      - listitem [level=1]
+        - StaticText "UNION deduplicates, UNION ALL concatenates — the counts differ by exactly the repeats, so pick per question."
+      - listitem [level=1]
+        - StaticText "-> stays jsonb and chains; ->> unwraps to text and stops — scalars in WHERE belong to ->>."
+      - listitem [level=1]
+        - StaticText "@> asks does this document contain that fragment — one operator, any depth, and the one an index can help with."
+      - listitem [level=1]
+        - StaticText "Arrays round-trip: = ANY asks membership, array_agg collects, unnest explodes — and then it is just rows again."
+  - generic
+    - heading "KNOWLEDGE CHECK" [level=2, ref=e795]
+    - paragraph
+      - StaticText "0/3 answered"
+    - paragraph
+      - StaticText "1"
+      - StaticText "You count (SELECT customer_id FROM orders_2026 UNION SELECT customer_id FROM reviews_2026) and then the same two queries with UNION ALL. What is always true?"
+    - button "A The UNION ALL count is greater than or equal to the UNION count — the gap is every duplicated customer_id" [ref=e796]
+      - StaticText "A"
+      - StaticText "The UNION ALL count is greater than or equal to the UNION count — the gap is every duplicated customer_id"
+    - button "B The UNION count is greater" [ref=e797]
+      - StaticText "B"
+      - StaticText "The UNION count is greater"
+    - button "C They are always equal" [ref=e798]
+      - StaticText "C"
+      - StaticText "They are always equal"
+    - button "D UNION ALL fails when the two queries return different column counts" [ref=e799]
+      - StaticText "D"
+      - StaticText "UNION ALL fails when the two queries return different column counts"
+    - paragraph
+      - StaticText "2"
+      - StaticText "SELECT name FROM gear WHERE specs -> 'color' = 'orange' — what happens?"
+    - button "A An error: -> returns jsonb and there is no jsonb = text operator — use ->> to unwrap the scalar" [ref=e800]
+      - StaticText "A"
+      - StaticText "An error: -> returns jsonb and there is no jsonb = text operator — use ->> to unwrap the scalar"
+    - button "B It returns the orange gear" [ref=e801]
+      - StaticText "B"
+      - StaticText "It returns the orange gear"
+    - button "C It returns no rows, silently" [ref=e802]
+      - StaticText "C"
+      - StaticText "It returns no rows, silently"
+    - button "D It works, because ->> and -> are interchangeable in WHERE" [ref=e803]
+      - StaticText "D"
+      - StaticText "It works, because ->> and -> are interchangeable in WHERE"
+    - paragraph
+      - StaticText "3"
+      - StaticText "tags is a text[] column. Which WHERE clause finds the gear tagged 'rain'?"
+    - button "A WHERE 'rain' = ANY (tags)" [ref=e804]
+      - StaticText "A"
+      - StaticText "WHERE 'rain' = ANY (tags)"
+    - button "B WHERE 'rain' IN tags" [ref=e805]
+      - StaticText "B"
+      - StaticText "WHERE 'rain' IN tags"
+    - button "C WHERE tags = 'rain'" [ref=e806]
+      - StaticText "C"
+      - StaticText "WHERE tags = 'rain'"
+    - button "D WHERE tags LIKE '%rain%'" [ref=e807]
+      - StaticText "D"
+      - StaticText "WHERE tags LIKE '%rain%'"
+  - sectionfooter
+    - button "Mark lesson complete" [ref=e808]
+    - button "Advanced SQL I — UPSERT and MERGE" [ref=e809]
+      - StaticText "Advanced SQL I — UPSERT and MERGE"
+    - button "Finish Part J" [ref=e810]
+      - StaticText "Finish Part J"
+- contentinfo
+  - paragraph
+    - StaticText "DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus fully interactive Python and SQL courses. Every program output and every query result is machine-verified: they were produced by actually running the code on real engines."
+  - paragraph
+    - StaticText "Progress saved in your browser · Python & PostgreSQL run locally via WebAssembly"
+- region "Notifications (F8)" [ref=e776]

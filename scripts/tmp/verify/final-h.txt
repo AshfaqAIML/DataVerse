@@ -1,0 +1,24 @@
+verify-sql-outputs — no fake output gate for the SQL course
+
+== Datasets ==
+  ecommerce    7 tables, 236 rows
+  hospital     6 tables, 136 rows
+  university   6 tables, 136 rows
+  banking      6 tables, 219 rows
+  retail       6 tables, 182 rows
+  hr           6 tables, 183 rows
+
+== Part H — Functions for Text, Numbers & Dates ==
+
+== Case studies ==
+  ecommerce: 5 questions verified
+  hospital: 5 questions verified
+  university: 5 questions verified
+  banking: 5 questions verified
+  retail: 5 questions verified
+  hr: 5 questions verified
+
+---------------------------------------------
+Checks: 698   Passed: 698   Failed: 0
+
+All claimed SQL outputs are real. No fake output shipped.

@@ -1,0 +1,183 @@
+- banner
+  - button "Go to the academy home" [ref=e508]
+    - StaticText "DataVerse Academy"
+    - StaticText "9 schools · 77 subjects · Python + SQL courses"
+  - navigation
+    - button "Academy" [ref=e513]
+    - button "Roadmap" [ref=e514]
+    - button "Python Course" [ref=e515]
+    - button "SQL Course" [ref=e516]
+    - button "Playground" [ref=e517]
+    - button "Toggle dark mode" [ref=e518]
+- main
+  - generic
+    - heading "DataVerse Academy" [level=1, ref=e584]
+    - paragraph
+      - StaticText "Nine schools, 77 subjects and a dependency-honest path from your first line of code to shipped data-science work. Math and statistics always arrive before the machine learning that needs them — and placement tests let you skip what you already know."
+    - paragraph
+      - StaticText "9"
+    - paragraph
+      - StaticText "Schools"
+    - paragraph
+      - StaticText "77"
+    - paragraph
+      - StaticText "Subjects"
+    - paragraph
+      - StaticText "1,508"
+    - paragraph
+      - StaticText "Lessons"
+    - paragraph
+      - StaticText "1,720.5 h"
+    - paragraph
+      - StaticText "Estimated hours"
+    - paragraph
+      - StaticText "Your record: 0 of 77 subjects mastered"
+    - paragraph
+      - StaticText "Placement tests can waive subjects you already know"
+  - generic
+    - heading "Ready to start right now" [level=2, ref=e585]
+    - paragraph
+      - StaticText "Prerequisites satisfied — unlocked by what you have already done."
+    - button "A1 38 h Python from Zero to Advanced" [ref=e586]
+      - StaticText "A1"
+      - StaticText "38 h"
+      - paragraph
+        - StaticText "Python from Zero to Advanced"
+    - button "A3 10.5 h Git and GitHub" [ref=e587]
+      - StaticText "A3"
+      - StaticText "10.5 h"
+      - paragraph
+        - StaticText "Git and GitHub"
+    - button "B1 14 h Arithmetic Foundations" [ref=e588]
+      - StaticText "B1"
+      - StaticText "14 h"
+      - paragraph
+        - StaticText "Arithmetic Foundations"
+    - button "H1 17.5 h Visualization Principles" [ref=e589]
+      - StaticText "H1"
+      - StaticText "17.5 h"
+      - paragraph
+        - StaticText "Visualization Principles"
+    - button "C2 21.5 h Data and Statistical Thinking" [ref=e590]
+      - StaticText "C2"
+      - StaticText "21.5 h"
+      - paragraph
+        - StaticText "Data and Statistical Thinking"
+    - button "D8 18 h Analytical Thinking" [ref=e591]
+      - StaticText "D8"
+      - StaticText "18 h"
+      - paragraph
+        - StaticText "Analytical Thinking"
+  - generic
+    - StaticText "The Data Scientist Roadmap"
+    - paragraph
+      - StaticText "You are in Stage 1 of 10: First Tools. About 11 weeks at 8 h/week — 10 stages remain in total."
+    - StaticText "1"
+    - StaticText ". "
+    - StaticText "First Tools"
+    - StaticText "2"
+    - StaticText ". "
+    - StaticText "Mathematical Foundations"
+    - StaticText "3"
+    - StaticText ". "
+    - StaticText "Data Bootstrapping"
+    - StaticText "4"
+    - StaticText ". "
+    - StaticText "Describing and Exploring"
+    - StaticText "5"
+    - StaticText ". "
+    - StaticText "Probability and Inference"
+    - StaticText "6"
+    - StaticText ". "
+    - StaticText "Analysis in Practice"
+    - StaticText "7"
+    - StaticText ". "
+    - StaticText "The Modeling Core"
+    - StaticText "8"
+    - StaticText ". "
+    - StaticText "Applied Machine Learning"
+    - StaticText "9"
+    - StaticText ". "
+    - StaticText "Deep Learning and AI"
+    - StaticText "10"
+    - StaticText ". "
+    - StaticText "Career Launch"
+    - button "Open the full roadmap" [ref=e592]
+    - StaticText "Test your existing knowledge"
+    - paragraph
+      - StaticText "Score 90%+ on a subject's placement test to waive it — its dependents unlock immediately, and its prerequisite chain is subsumed. 75–89% starts you at module 2."
+    - paragraph
+      - StaticText "8 unlocked subjects you could test out of right now."
+    - button "Open the placement hub" [ref=e593]
+  - generic
+    - heading "The nine schools" [level=2, ref=e594]
+    - button "School A · Programming Python, SQL, Git and Jupyter — the tools every data workflow is built on. 5 subjects · 123 lessons · 110 h" [ref=e595]
+      - paragraph
+        - StaticText "School A · Programming"
+      - paragraph
+        - StaticText "Python, SQL, Git and Jupyter — the tools every data workflow is built on."
+      - paragraph
+        - StaticText "5 subjects · 123 lessons · 110 h"
+    - button "School B · Mathematics The math you skipped in school, rebuilt for data work. 11 subjects · 208 lessons · 202 h" [ref=e596]
+      - paragraph
+        - StaticText "School B · Mathematics"
+      - paragraph
+        - StaticText "The math you skipped in school, rebuilt for data work."
+      - paragraph
+        - StaticText "11 subjects · 208 lessons · 202 h"
+    - button "School C · Statistics From describing data to reasoning under uncertainty. 11 subjects · 201 lessons · 231 h" [ref=e597]
+      - paragraph
+        - StaticText "School C · Statistics"
+      - paragraph
+        - StaticText "From describing data to reasoning under uncertainty."
+      - paragraph
+        - StaticText "11 subjects · 201 lessons · 231 h"
+    - button "School D · Data Analysis Collect, clean, transform, explore, explain. 9 subjects · 218 lessons · 220 h" [ref=e598]
+      - paragraph
+        - StaticText "School D · Data Analysis"
+      - paragraph
+        - StaticText "Collect, clean, transform, explore, explain."
+      - paragraph
+        - StaticText "9 subjects · 218 lessons · 220 h"
+    - button "School E · Python Libraries NumPy, pandas and the scientific stack, hands on keyboards. 9 subjects · 168 lessons · 188.5 h" [ref=e599]
+      - paragraph
+        - StaticText "School E · Python Libraries"
+      - paragraph
+        - StaticText "NumPy, pandas and the scientific stack, hands on keyboards."
+      - paragraph
+        - StaticText "9 subjects · 168 lessons · 188.5 h"
+    - button "School F · Machine Learning How models learn, evaluate and mislead. 12 subjects · 208 lessons · 292 h" [ref=e600]
+      - paragraph
+        - StaticText "School F · Machine Learning"
+      - paragraph
+        - StaticText "How models learn, evaluate and mislead."
+      - paragraph
+        - StaticText "12 subjects · 208 lessons · 292 h"
+    - button "School G · Deep Learning & AI Neural networks, Transformers and shipping models. 8 subjects · 143 lessons · 228.5 h" [ref=e601]
+      - paragraph
+        - StaticText "School G · Deep Learning & AI"
+      - paragraph
+        - StaticText "Neural networks, Transformers and shipping models."
+      - paragraph
+        - StaticText "8 subjects · 143 lessons · 228.5 h"
+    - button "School H · Data Visualization & BI Charts, dashboards and stories that tell the truth. 6 subjects · 129 lessons · 135 h" [ref=e602]
+      - paragraph
+        - StaticText "School H · Data Visualization & BI"
+      - paragraph
+        - StaticText "Charts, dashboards and stories that tell the truth."
+      - paragraph
+        - StaticText "6 subjects · 129 lessons · 135 h"
+    - button "School I · Career Development Portfolio, resume, interviews, graduation. 6 subjects · 110 lessons · 113.5 h" [ref=e603]
+      - paragraph
+        - StaticText "School I · Career Development"
+      - paragraph
+        - StaticText "Portfolio, resume, interviews, graduation."
+      - paragraph
+        - StaticText "6 subjects · 110 lessons · 113.5 h"
+  - textbox "Search all subjects — try 'pandas', 'confidence', 'dashboard'…" [ref=e604]
+- contentinfo
+  - paragraph
+    - StaticText "DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus fully interactive Python and SQL courses. Every program output and every query result is machine-verified: they were produced by actually running the code on real engines."
+  - paragraph
+    - StaticText "Progress saved in your browser · Python & PostgreSQL run locally via WebAssembly"
+- region "Notifications (F8)" [ref=e507]

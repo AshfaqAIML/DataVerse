@@ -1,0 +1,117 @@
+- banner
+  - button "Go to the academy home" [ref=e59]
+    - StaticText "DataVerse Academy"
+    - StaticText "9 schools · 77 subjects · Python + SQL courses"
+  - navigation
+    - button "Academy" [ref=e64]
+    - button "Roadmap" [ref=e65]
+    - button "Python Course" [ref=e66]
+    - button "SQL Course" [ref=e67]
+    - button "Playground" [ref=e68]
+    - button "Toggle dark mode" [ref=e69]
+- main
+  - sectionheader
+    - navigation
+      - button "SQL Course" [ref=e72]
+      - StaticText "/"
+      - StaticText "Part "
+      - StaticText "J"
+    - StaticText "J"
+    - heading "Professional PostgreSQL" [level=1, ref=e70]
+    - paragraph
+      - StaticText "Optimization, transactions, normalization, database design and advanced SQL."
+    - paragraph
+      - StaticText "Read query plans with EXPLAIN ANALYZE, make work atomic with transactions, normalize schemas to 1NF/2NF/3NF, design a database from requirements, and level up with UPSERT, MERGE, JSON, arrays and set-operation mastery."
+    - StaticText "6"
+    - StaticText " lessons"
+    - StaticText "12"
+    - StaticText " exercises"
+    - StaticText "~"
+    - StaticText "87"
+    - StaticText " min"
+    - StaticText "0"
+    - StaticText "/"
+    - StaticText "6"
+    - StaticText " lessons done"
+    - button "Start Part J" [ref=e71]
+  - button "Lessons 6" [ref=e60]
+    - StaticText "Lessons"
+    - StaticText "6"
+  - button "Exercises 12" [ref=e61]
+    - StaticText "Exercises"
+    - StaticText "12"
+  - button "Assessment 8" [ref=e62]
+    - StaticText "Assessment"
+    - StaticText "8"
+  - button "Mini project" [ref=e63]
+  - list
+    - listitem [level=1]
+      - button "01 Query optimization — reading the plan j-01 15 min Every query becomes a plan — a recipe of scans, sorts and joins. Learn to read it with EXPLAIN and a pinned-down EXPLAIN ANALYZE: cost, rows, width, finding the expensive node, and the classic ways queries get slow. 2 quiz questions hands-on lab" [ref=e73]
+        - StaticText "01"
+        - StaticText "Query optimization — reading the plan"
+        - StaticText "j-01"
+        - StaticText "15"
+        - StaticText " min"
+        - StaticText "Every query becomes a plan — a recipe of scans, sorts and joins. Learn to read it with EXPLAIN and a pinned-down EXPLAIN ANALYZE: cost, rows, width, finding the expensive node, and the classic ways queries get slow."
+        - StaticText "2"
+        - StaticText " quiz questions"
+        - StaticText "hands-on lab"
+    - listitem [level=1]
+      - button "02 Transactions — all or nothing j-02 14 min A transfer is two UPDATEs — and a debit must never exist without its credit. BEGIN, COMMIT, ROLLBACK, the aborted-transaction ritual, ACID in plain words, and the autocommit default you are already living in. 2 quiz questions hands-on lab" [ref=e74]
+        - StaticText "02"
+        - StaticText "Transactions — all or nothing"
+        - StaticText "j-02"
+        - StaticText "14"
+        - StaticText " min"
+        - StaticText "A transfer is two UPDATEs — and a debit must never exist without its credit. BEGIN, COMMIT, ROLLBACK, the aborted-transaction ritual, ACID in plain words, and the autocommit default you are already living in."
+        - StaticText "2"
+        - StaticText " quiz questions"
+        - StaticText "hands-on lab"
+    - listitem [level=1]
+      - button "03 Normalization — every fact once j-03 14 min Lists in cells, repeated facts, one product with two names: the flat-table horror cured one normal form at a time — 1NF atomic values, 2NF whole-key facts, 3NF no facts about facts. Every fact stored once; keys link everything. 3 quiz questions hands-on lab" [ref=e75]
+        - StaticText "03"
+        - StaticText "Normalization — every fact once"
+        - StaticText "j-03"
+        - StaticText "14"
+        - StaticText " min"
+        - StaticText "Lists in cells, repeated facts, one product with two names: the flat-table horror cured one normal form at a time — 1NF atomic values, 2NF whole-key facts, 3NF no facts about facts. Every fact stored once; keys link everything."
+        - StaticText "3"
+        - StaticText " quiz questions"
+        - StaticText "hands-on lab"
+    - listitem [level=1]
+      - button "04 Designing a database from scratch j-04 16 min A blank page and a paragraph of wants: turn a conference brief into six tables — entities, keys, a junction table for the many-to-many, and constraints that enforce the prose — then prove the design with test inserts and one seat-pressure query. 3 quiz questions hands-on lab" [ref=e76]
+        - StaticText "04"
+        - StaticText "Designing a database from scratch"
+        - StaticText "j-04"
+        - StaticText "16"
+        - StaticText " min"
+        - StaticText "A blank page and a paragraph of wants: turn a conference brief into six tables — entities, keys, a junction table for the many-to-many, and constraints that enforce the prose — then prove the design with test inserts and one seat-pressure query."
+        - StaticText "3"
+        - StaticText " quiz questions"
+        - StaticText "hands-on lab"
+    - listitem [level=1]
+      - button "05 Advanced SQL I — UPSERT and MERGE j-05 14 min Feeds re-deliver the same rows every night: make INSERT idempotent with ON CONFLICT DO NOTHING and DO UPDATE ... EXCLUDED, collect receipts with RETURNING, and mirror a whole table with MERGE — deletes included. 3 quiz questions" [ref=e77]
+        - StaticText "05"
+        - StaticText "Advanced SQL I — UPSERT and MERGE"
+        - StaticText "j-05"
+        - StaticText "14"
+        - StaticText " min"
+        - StaticText "Feeds re-deliver the same rows every night: make INSERT idempotent with ON CONFLICT DO NOTHING and DO UPDATE ... EXCLUDED, collect receipts with RETURNING, and mirror a whole table with MERGE — deletes included."
+        - StaticText "3"
+        - StaticText " quiz questions"
+    - listitem [level=1]
+      - button "06 Advanced SQL II — JSON, arrays and set mastery j-06 14 min The finale: stack results with UNION, UNION ALL, INTERSECT and EXCEPT to find returners and the quietly-lapsed, then meet jsonb and text[] — ->, ->>, @> containment, jsonb_build_object, = ANY, array_agg and unnest — and close the course with where to go next. 3 quiz questions" [ref=e78]
+        - StaticText "06"
+        - StaticText "Advanced SQL II — JSON, arrays and set mastery"
+        - StaticText "j-06"
+        - StaticText "14"
+        - StaticText " min"
+        - StaticText "The finale: stack results with UNION, UNION ALL, INTERSECT and EXCEPT to find returners and the quietly-lapsed, then meet jsonb and text[] — ->, ->>, @> containment, jsonb_build_object, = ANY, array_agg and unnest — and close the course with where to go next."
+        - StaticText "3"
+        - StaticText " quiz questions"
+- contentinfo
+  - paragraph
+    - StaticText "DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus fully interactive Python and SQL courses. Every program output and every query result is machine-verified: they were produced by actually running the code on real engines."
+  - paragraph
+    - StaticText "Progress saved in your browser · Python & PostgreSQL run locally via WebAssembly"
+- region "Notifications (F8)" [ref=e58]

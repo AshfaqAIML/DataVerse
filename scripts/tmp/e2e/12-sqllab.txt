@@ -1,0 +1,154 @@
+- banner
+  - button "Go to the academy home" [ref=e686]
+    - StaticText "DataVerse Academy"
+    - StaticText "9 schools · 77 subjects · Python + SQL courses"
+  - navigation
+    - button "Academy" [ref=e691]
+    - button "Roadmap" [ref=e692]
+    - button "Python Course" [ref=e693]
+    - button "SQL Course" [ref=e694]
+    - button "Playground" [ref=e695]
+    - button "Toggle dark mode" [ref=e696]
+- main
+  - heading "SQL Lab" [level=1, ref=e687]
+  - paragraph
+    - StaticText "PostgreSQL 18 running locally in your browser — isolated by design"
+  - button "History (1)" [ref=e688]
+    - StaticText "History (1)"
+  - button "Reset database" [ref=e689]
+  - button "Run Ctrl+↵" [ref=e690]
+    - StaticText "Run"
+    - StaticText "Ctrl+↵"
+  - complementary
+    - paragraph
+      - StaticText "SAMPLE DATABASES"
+    - list
+      - listitem [level=1]
+        - button "ShopSphere E-commerce" [ref=e699]
+          - StaticText "ShopSphere"
+          - StaticText "E-commerce"
+      - listitem [level=1]
+        - button "St. Marlowe General Hospital" [ref=e700]
+          - StaticText "St. Marlowe General"
+          - StaticText "Hospital"
+      - listitem [level=1]
+        - button "Northgate University University" [ref=e701]
+          - StaticText "Northgate University"
+          - StaticText "University"
+      - listitem [level=1]
+        - button "Meridian Trust Banking" [ref=e702]
+          - StaticText "Meridian Trust"
+          - StaticText "Banking"
+      - listitem [level=1]
+        - button "Trailhead Outdoors Retail chain" [ref=e703]
+          - StaticText "Trailhead Outdoors"
+          - StaticText "Retail chain"
+      - listitem [level=1]
+        - button "HeliosWorks Employee management" [ref=e704]
+          - StaticText "HeliosWorks"
+          - StaticText "Employee management"
+    - paragraph
+      - StaticText "An online gear store: customers, product catalog, orders with line items, one payment per order, and honest (sometimes brutal) product reviews."
+    - textbox "Filter tables..." [ref=e697]
+    - paragraph
+      - StaticText "Run any query (or press refresh) to load the schema of the current database."
+    - paragraph
+      - StaticText "Isolated by design. Your queries run against a private, in-memory copy of this sample database inside your own browser. No server, no shared state, nothing to break — and no production system is ever reachable."
+  - generic
+    - textbox "-- Write your SQL here, then press Run (Ctrl/Cmd+Enter)" [ref=e698]: -- The SQL Lab: real PostgreSQL, in your browser.
+LIMIT 10;
+      - StaticText "-- The SQL Lab: real PostgreSQL, in your browser."
+      - StaticText "-- Pick a database on the left, write a query, press Run."
+      - LineBreak "\n"
+      - generic
+        - StaticText "SELECT customer_id, first_name, last_name, city"
+      - generic
+        - StaticText "FROM customers"
+      - generic
+        - StaticText "ORDER BY customer_id"
+      - generic
+        - StaticText "LIMIT 10;"
+  - StaticText "SELECT"
+  - StaticText "10"
+  - StaticText " row"
+  - StaticText "s"
+  - StaticText " × "
+  - StaticText "4"
+  - StaticText "column"
+  - StaticText "s"
+  - StaticText "0.3"
+  - StaticText " ms"
+  - table
+    - rowgroup
+      - row
+        - columnheader "#" [ref=e755]
+        - columnheader "customer_id" [ref=e756]
+        - columnheader "first_name" [ref=e757]
+        - columnheader "last_name" [ref=e758]
+        - columnheader "city" [ref=e759]
+    - row
+      - cell "1" [ref=e705]
+      - cell "1" [ref=e706]
+      - cell "Amelia" [ref=e707]
+      - cell "Watson" [ref=e708]
+      - cell "Portland" [ref=e709]
+    - row
+      - cell "2" [ref=e710]
+      - cell "2" [ref=e711]
+      - cell "Marcus" [ref=e712]
+      - cell "Chen" [ref=e713]
+      - cell "Seattle" [ref=e714]
+    - row
+      - cell "3" [ref=e715]
+      - cell "3" [ref=e716]
+      - cell "Priya" [ref=e717]
+      - cell "Sharma" [ref=e718]
+      - cell "Austin" [ref=e719]
+    - row
+      - cell "4" [ref=e720]
+      - cell "4" [ref=e721]
+      - cell "Diego" [ref=e722]
+      - cell "Alvarez" [ref=e723]
+      - cell "Miami" [ref=e724]
+    - row
+      - cell "5" [ref=e725]
+      - cell "5" [ref=e726]
+      - cell "Hannah" [ref=e727]
+      - cell "Kowalski" [ref=e728]
+      - cell "Chicago" [ref=e729]
+    - row
+      - cell "6" [ref=e730]
+      - cell "6" [ref=e731]
+      - cell "Tom" [ref=e732]
+      - cell "Fletcher" [ref=e733]
+      - cell "Denver" [ref=e734]
+    - row
+      - cell "7" [ref=e735]
+      - cell "7" [ref=e736]
+      - cell "Sofia" [ref=e737]
+      - cell "Rossi" [ref=e738]
+      - cell "Boston" [ref=e739]
+    - row
+      - cell "8" [ref=e740]
+      - cell "8" [ref=e741]
+      - cell "Liam" [ref=e742]
+      - cell "O'Brien" [ref=e743]
+      - cell "Dublin" [ref=e744]
+    - row
+      - cell "9" [ref=e745]
+      - cell "9" [ref=e746]
+      - cell "Nina" [ref=e747]
+      - cell "Patel" [ref=e748]
+      - cell "Jersey City" [ref=e749]
+    - row
+      - cell "10" [ref=e750]
+      - cell "10" [ref=e751]
+      - cell "Owen" [ref=e752]
+      - cell "Davis" [ref=e753]
+      - cell "Portland" [ref=e754]
+- contentinfo
+  - paragraph
+    - StaticText "DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus fully interactive Python and SQL courses. Every program output and every query result is machine-verified: they were produced by actually running the code on real engines."
+  - paragraph
+    - StaticText "Progress saved in your browser · Python & PostgreSQL run locally via WebAssembly"
+- region "Notifications (F8)" [ref=e685]

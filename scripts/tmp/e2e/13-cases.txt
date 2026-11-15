@@ -1,0 +1,74 @@
+- banner
+  - button "Go to the academy home" [ref=e761]
+    - StaticText "DataVerse Academy"
+    - StaticText "9 schools · 77 subjects · Python + SQL courses"
+  - navigation
+    - button "Academy" [ref=e768]
+    - button "Roadmap" [ref=e769]
+    - button "Python Course" [ref=e770]
+    - button "SQL Course" [ref=e771]
+    - button "Playground" [ref=e772]
+    - button "Toggle dark mode" [ref=e773]
+- main
+  - sectionheader
+    - navigation
+      - button "SQL Course" [ref=e775]
+      - StaticText "/"
+      - StaticText "Case studies"
+    - heading "Real-world case studies" [level=1, ref=e774]
+    - paragraph
+      - StaticText "Six businesses, six databases, real questions a data person would actually be asked. Every question is auto-validated against a verified reference solution, and every solution comes with a professional's reasoning."
+  - button "The retention question E-COMMERCE ANALYTICS You are the first data hire at ShopSphere, an online gear store. The founding team is proud of the catalog and the reviews, but th... 0/5 solved" [ref=e762]
+    - StaticText "The retention question"
+    - paragraph
+      - StaticText "E-COMMERCE ANALYTICS"
+    - paragraph
+      - StaticText "You are the first data hire at ShopSphere, an online gear store. The founding team is proud of the catalog and the reviews, but th..."
+    - paragraph
+      - StaticText "0/5 solved"
+  - button "The quality review HOSPITAL OPERATIONS You are the data analyst supporting the quality officer at St. Marlowe General. Tomorrow she meets the clinical board with three c... 0/5 solved" [ref=e763]
+    - StaticText "The quality review"
+    - paragraph
+      - StaticText "HOSPITAL OPERATIONS"
+    - paragraph
+      - StaticText "You are the data analyst supporting the quality officer at St. Marlowe General. Tomorrow she meets the clinical board with three c..."
+    - paragraph
+      - StaticText "0/5 solved"
+  - button "The registrar's audit UNIVERSITY OPERATIONS It is registration week at Northgate University and the registrar needs ammunition for the curriculum committee. A brand-new cours... 0/5 solved" [ref=e764]
+    - StaticText "The registrar's audit"
+    - paragraph
+      - StaticText "UNIVERSITY OPERATIONS"
+    - paragraph
+      - StaticText "It is registration week at Northgate University and the registrar needs ammunition for the curriculum committee. A brand-new cours..."
+    - paragraph
+      - StaticText "0/5 solved"
+  - button "The audit trail BANKING COMPLIANCE You are the operations analyst at Meridian Trust, a regional bank. An external auditor arrives Monday with four asks: a branch-by-... 0/5 solved" [ref=e765]
+    - StaticText "The audit trail"
+    - paragraph
+      - StaticText "BANKING COMPLIANCE"
+    - paragraph
+      - StaticText "You are the operations analyst at Meridian Trust, a regional bank. An external auditor arrives Monday with four asks: a branch-by-..."
+    - paragraph
+      - StaticText "0/5 solved"
+  - button "The stock controller RETAIL CHAIN OPERATIONS Trailhead Outdoors runs five stores and a warehouse relationship with eight suppliers, and the new operations lead wants a Monday-... 0/5 solved" [ref=e766]
+    - StaticText "The stock controller"
+    - paragraph
+      - StaticText "RETAIL CHAIN OPERATIONS"
+    - paragraph
+      - StaticText "Trailhead Outdoors runs five stores and a warehouse relationship with eight suppliers, and the new operations lead wants a Monday-..."
+    - paragraph
+      - StaticText "0/5 solved"
+  - button "The compensation review PEOPLE ANALYTICS HeliosWorks, a 30-person company, is heading into its annual compensation review, and the Head of People needs the numbers that ke... 0/5 solved" [ref=e767]
+    - StaticText "The compensation review"
+    - paragraph
+      - StaticText "PEOPLE ANALYTICS"
+    - paragraph
+      - StaticText "HeliosWorks, a 30-person company, is heading into its annual compensation review, and the Head of People needs the numbers that ke..."
+    - paragraph
+      - StaticText "0/5 solved"
+- contentinfo
+  - paragraph
+    - StaticText "DataVerse Academy — a dependency-honest curriculum registry of 9 schools and 77 subjects, plus fully interactive Python and SQL courses. Every program output and every query result is machine-verified: they were produced by actually running the code on real engines."
+  - paragraph
+    - StaticText "Progress saved in your browser · Python & PostgreSQL run locally via WebAssembly"
+- region "Notifications (F8)" [ref=e760]
