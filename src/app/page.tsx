@@ -23,10 +23,11 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { Database, GraduationCap, Map, Moon, Sun, Terminal } from "lucide-react";
+import { Database, GraduationCap, Map, Moon, Sigma, Sun, Terminal } from "lucide-react";
 import { PYTHON_COURSE } from "@/content/python";
 import { SQL_COURSE } from "@/content/sql";
 import { SQL_CASE_STUDIES } from "@/content/sql/case-studies";
+import { MATH_COURSE } from "@/content/math";
 import { AcademyHome } from "@/components/academy/home";
 import { SchoolView } from "@/components/academy/school";
 import { SubjectView } from "@/components/academy/subject";
@@ -41,6 +42,10 @@ import { SqlPartView } from "@/components/sqlcourse/part";
 import { SqlLessonView } from "@/components/sqlcourse/lesson";
 import { SqlCaseStudiesHub, SqlCaseView } from "@/components/sqlcourse/case";
 import { SqlLab } from "@/components/sql-lab/SqlLab";
+import { MathHomeView } from "@/components/math/home";
+import { MathPartView } from "@/components/math/part";
+import { MathLessonView } from "@/components/math/lesson";
+import { DiagnosticView } from "@/components/math/diagnostic";
 import { Button } from "@/components/ui/button";
 
 type Route =
@@ -59,13 +64,33 @@ type Route =
   | { view: "sql-lesson"; slug: string }
   | { view: "sql-lab"; db?: string }
   | { view: "sql-cases" }
-  | { view: "sql-case"; id: string };
+  | { view: "sql-case"; id: string }
+  | { view: "math-home" }
+  | { view: "math-part"; letter: string }
+  | { view: "math-lesson"; slug: string }
+  | { view: "math-diagnostic" };
 
 function parseHash(hash: string): Route {
   const clean = hash.replace(/^#\/?/, "");
   const [pathPart, queryPart] = clean.split("?");
   const params = new URLSearchParams(queryPart ?? "");
   const [head, arg] = pathPart.split("/");
+  if (head === "math") {
+    const [sub, subArg] = pathPart.split("/").slice(1) as string[];
+    switch (sub) {
+      case undefined:
+      case "":
+        return { view: "math-home" };
+      case "diagnostic":
+        return { view: "math-diagnostic" };
+      case "part":
+        return subArg ? { view: "math-part", letter: subArg.toUpperCase() } : { view: "math-home" };
+      case "lesson":
+        return subArg ? { view: "math-lesson", slug: subArg.toLowerCase() } : { view: "math-home" };
+      default:
+        return { view: "math-home" };
+    }
+  }
   if (head === "sql") {
     const [sub, subArg] = (pathPart.split("/").slice(1) as string[]);
     switch (sub) {
@@ -153,6 +178,7 @@ export default function Page() {
   const part = route.view === "part" ? PYTHON_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const sqlPart = route.view === "sql-part" ? SQL_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const sqlCase = route.view === "sql-case" ? SQL_CASE_STUDIES.find((c) => c.id === route.id) : undefined;
+  const mathPart = route.view === "math-part" ? MATH_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
 
   const inAcademy =
     route.view === "academy" || route.view === "school" || route.view === "subject" ||
@@ -161,6 +187,9 @@ export default function Page() {
   const inSql =
     route.view === "sql-home" || route.view === "sql-part" || route.view === "sql-lesson" ||
     route.view === "sql-lab" || route.view === "sql-cases" || route.view === "sql-case";
+  const inMath =
+    route.view === "math-home" || route.view === "math-part" || route.view === "math-lesson" ||
+    route.view === "math-diagnostic";
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -177,7 +206,7 @@ export default function Page() {
             </span>
             <span className="hidden flex-col leading-tight sm:flex">
               <span className="text-sm font-bold text-foreground">DataVerse Academy</span>
-              <span className="text-[11px] text-muted-foreground">9 schools · 77 subjects · Python + SQL courses</span>
+              <span className="text-[11px] text-muted-foreground">9 schools · 77 subjects · Python, SQL & Math courses</span>
             </span>
           </button>
 
@@ -215,6 +244,15 @@ export default function Page() {
             >
               <Database className="mr-1.5 h-4 w-4" />
               SQL Course
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("#/math")}
+              className={inMath ? "bg-muted text-foreground" : "text-muted-foreground"}
+            >
+              <Sigma className="mr-1.5 h-4 w-4" />
+              Math Course
             </Button>
             <Button
               variant="ghost"
@@ -260,6 +298,24 @@ export default function Page() {
         {route.view === "lesson" && <LessonView course={PYTHON_COURSE} slug={route.slug} navigate={navigate} />}
 
         {route.view === "playground" && <PlaygroundView />}
+
+        {route.view === "math-home" && <MathHomeView course={MATH_COURSE} navigate={navigate} />}
+
+        {route.view === "math-diagnostic" && <DiagnosticView course={MATH_COURSE} navigate={navigate} />}
+
+        {route.view === "math-part" &&
+          (mathPart ? (
+            <MathPartView course={MATH_COURSE} part={mathPart} navigate={navigate} />
+          ) : (
+            <div className="rounded-xl border bg-card p-8 text-center">
+              <p className="text-lg font-semibold text-foreground">Part {route.letter} not found</p>
+              <button onClick={() => navigate("#/math")} className="mt-3 text-sm font-medium text-violet-600 hover:underline">
+                Back to the math course home
+              </button>
+            </div>
+          ))}
+
+        {route.view === "math-lesson" && <MathLessonView course={MATH_COURSE} slug={route.slug} navigate={navigate} />}
 
         {route.view === "sql-home" && <SqlHomeView course={SQL_COURSE} cases={SQL_CASE_STUDIES} navigate={navigate} />}
 
