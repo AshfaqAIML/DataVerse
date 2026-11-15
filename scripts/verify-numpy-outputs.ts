@@ -39,7 +39,6 @@
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { NUMPY_COURSE } from "../src/content/numpy";
 import type { NumpyBlock, NumpyPart, NumpyLesson, Exercise, FunctionDocBlock, ArrayVizBlock } from "../src/lib/numpycourse/types";
 
 const RUNNER = process.env.NUMPY_PYTHON ?? "/home/z/my-project/.venv-numpy/bin/python";
@@ -443,9 +442,35 @@ function checkPart(part: NumpyPart) {
   checkProject(part);
 }
 
-const parts = partArgs.length
-  ? NUMPY_COURSE.parts.filter((p) => partArgs.includes(p.letter.toLowerCase()) || partArgs.includes(p.letter.toUpperCase()))
-  : NUMPY_COURSE.parts;
+// When letters are requested, import ONLY those part files (solo mode) so
+// that a teammate's mid-write part file can never break this verification.
+// With no letters, import the whole course (cross-part integrity).
+const requestedLetters = [...new Set(partArgs.map((a) => a.toUpperCase()))];
+const parts: NumpyPart[] = [];
+if (requestedLetters.length === 0) {
+  const mod = (await import("../src/content/numpy")) as { NUMPY_COURSE: { parts: NumpyPart[] } };
+  parts.push(...mod.NUMPY_COURSE.parts);
+} else {
+  for (const letter of requestedLetters) {
+    const file = partFile(letter);
+    const mod = (await import(`../src/content/numpy/part-${letter.toLowerCase()}.ts`)) as Record<
+      string,
+      unknown
+    >;
+    const part = Object.values(mod).find(
+      (v): v is NumpyPart => typeof v === "object" && v !== null && "lessons" in v && "letter" in v,
+    );
+    if (!part) {
+      console.error(`No NumpyPart export found in ${file}`);
+      process.exit(1);
+    }
+    if (part.letter.toUpperCase() !== letter) {
+      console.error(`${file} exports letter "${part.letter}" but was asked for "${letter}"`);
+      process.exit(1);
+    }
+    parts.push(part);
+  }
+}
 
 if (parts.length === 0) {
   console.error(`No parts matched: ${partArgs.join(", ") || "(course has no parts)"}`);

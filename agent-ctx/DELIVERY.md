@@ -2,7 +2,7 @@
 
 ## What shipped
 
-Three integrated systems, one Next.js app (single user-visible route, hash-routed):
+Four integrated systems, one Next.js app (single user-visible route, hash-routed):
 
 1. **The Complete Python Programming Course** — 10 parts (A–J), 80 lessons from
    "never written a line of code" to advanced Python. Every lesson: objectives,
@@ -44,10 +44,35 @@ Three integrated systems, one Next.js app (single user-visible route, hash-route
    The course is registered in the academy via `AUTHORED_COURSES` (sql →
    `#/sql`).
 
+4. **NumPy: The Complete Course** — 10 parts (A–J), 46 lessons (~14 hours)
+   teaching NumPy as a complete subject, not a cheat sheet: fundamentals and
+   why numerical computing matters (A), every way to create arrays plus the
+   complete dtype/casting/promotion system (B), shapes — reshaping,
+   flattening, transposing, stacking, splitting (C), every route into the
+   data — indexing, slicing, views-vs-copies, boolean masks, fancy indexing,
+   take/put/choose/select (D), broadcasting and vectorization with the ufunc
+   machinery (E), elementwise math, the function toolbox, statistics,
+   aggregations along axes and counting/binning (F), sorting, partial
+   ordering and set logic (G), linear algebra from matmul through dot
+   products, systems, eigenvalues and SVD (H), random numbers with the
+   modern Generator plus NaN handling and cleaning pipelines (I), and
+   files plus performance (J). **109 complete function reference cards**
+   (purpose, syntax, parameters, return value, verified example, common
+   mistakes, related functions, practical applications) and **38
+   interactive array visualizations** (grid explorer, slice walker,
+   reshape lab, axis lab, broadcasting lab — `ArrayViz`). 120 auto-graded
+   exercises (12 per part, 4/4/4), 80 assessment questions, 142 lesson
+   quizzes, 10 mini projects. Real NumPy 2.0.2 (Python 3.12 via Pyodide)
+   runs in the learner's browser (`#/numpy/playground`); the course is
+   registered in the academy (numpy → `#/numpy`) with lesson-progress
+   bridging into the registry.
+
 ## Non-negotiable quality gates (all green at delivery)
 
 | Gate | Command | Result |
 |---|---|---|
+| NumPy course outputs | `bun scripts/verify-numpy-outputs.ts [A..J]` | 10/10 parts green — 649 checks, 0 failed: every code block, functionDoc example, exercise solution and error claim re-executed on the same numpy 2.0.2 build the browser playground runs; syllabus, structure and arrayViz shape rules enforced (solo-mode imports mean parts verify independently) |
+| NumPy browser parity | `bun scripts/check-numpy-browser-parity.ts` | 174/174 browser-facing tasks (118 auto-graded exercise solutions + 56 tryIt/project starters) re-executed under the ACTUAL vendored Pyodide (wasm32) — outputs byte-identical to the native-verified expectedOutputs; 0 mismatches, 0 in-browser crashes |
 | SQL course outputs | `bun scripts/verify-sql-outputs.ts --part <a..j>` | 10/10 parts green — 6,424 checks, 0 failed: every claimed result, exercise solution and case-study answer re-executed on real PostgreSQL (PGlite); structure rules (ids, 4/4/4 tiers, 8-question assessments, quiz shapes) enforced |
 | Course outputs (Python) | `bun scripts/verify-course-outputs.ts` | 585/585 checks pass — every claimed output re-produced by CPython |
 | Course structure (Python) | `bun scripts/check-syntax.ts` | 10/10 parts parse |
@@ -55,9 +80,40 @@ Three integrated systems, one Next.js app (single user-visible route, hash-route
 | Per-school gate | `bun scripts/verify-school.ts <letter>` | CLEAN for A–I |
 | Types | `bunx tsc --noEmit` | exit 0 |
 | Lint | `bun run lint` | exit 0 (0 errors) |
-| Tests | `bun run test` | 112 pass, 0 fail |
+| Tests | `bun run test` | 173 pass, 0 fail (includes 61 NumPy-course tests: viz logic, content contract, all-cards-complete, tryIt import discipline) |
 | Build | `bun run build` | success (Next 16 standalone) |
 | E2E (agent-browser) | production build on :3000 | SQL home (10 parts, 62/120/30 counters, zero "coming soon"), Part I + Part J pages (tabs, lesson lists), lesson i-01 with verified result tables, exercise auto-grade on i-b1 → "Correct — outputs match. Solved!", error path shows the real PG error with code 42601, SQL Lab executes a query on in-browser PostgreSQL 18 ("PostgreSQL 18 running locally in your browser"), case-study hub (6 cards), j-06 graduation lesson |
+| E2E NumPy (agent-browser) | production build on :3100 | NumPy home (10 parts, 46/120/80 counters + 109 cards + 38 visuals), lesson e-01 with the interactive Broadcasting Lab (four presets + shape checker) and verified-output code blocks, NumPy playground executes real NumPy 2.0.2 in-browser, academy subject page shows "Start the interactive course", exercise auto-grade on a-b1 → "Output matches — solved!" |
+
+## The NumPy course content contract (extensibility)
+
+**Same discipline as Python and SQL: content is typed data, outputs are never hand-written.**
+
+- `src/lib/numpycourse/types.ts` — the content contract: NumpyBlock =
+  base Block + `functionDoc` (the complete per-function reference card) +
+  `arrayViz` (five interactive visualization modes: explore / slice /
+  reshape / axis / broadcast), plus navigation helpers and course counters.
+- Content lives in `src/content/numpy/part-{a..j}.ts` (one file per part,
+  ~33k lines total); the course assembles in `src/content/numpy/index.ts`.
+- `scripts/verify-numpy-outputs.ts` is the no-fake-output gate: it runs
+  every python block, functionDoc example, exercise solution and error
+  claim on `.venv-numpy` (numpy 2.0.2, Python 3.12 — the SAME build the
+  browser playground loads) and compares byte-for-byte; `--fix` fills
+  `output/exampleOutput/expectedOutput: "AUTOFILL"` placeholders with the
+  real stdout. With a letter argument it imports ONLY that part file
+  (solo mode), so parallel authoring can never cross-break.
+- `scripts/check-numpy-browser-parity.ts` is the cross-platform gate: it
+  re-executes every browser-facing task (all auto-graded exercise
+  solutions, all tryIt starters, all project starters) under the ACTUAL
+  vendored Pyodide 0.27.7 (wasm32, default int32) and proves the outputs
+  match the native-verified expectedOutputs. Platform-dependent content
+  is banned: exercises that read dtypes/strides/itemsize pin explicit
+  dtypes; the one lesson-level platform fact (native int64 default vs
+  browser int32) is TAUGHT in a Part A callout.
+- Determinism doctrine: no raw timings, memory addresses or unseeded
+  randomness in verified blocks; seeded `np.random.default_rng` allowed
+  in Part I only; error blocks must carry the exact numpy 2.0.2 error
+  line (captured by running the code, never guessed).
 
 ## The SQL course content contract (extensibility)
 

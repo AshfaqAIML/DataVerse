@@ -1,0 +1,422 @@
+   311→          kind: "functionDoc",
+   312→          name: "np.broadcast_to",
+   313→          purpose: "Stretch an array up to a bigger shape as a read-only, zero-copy view — no data is ever copied, no matter how large the target.",
+   314→          signature: "np.broadcast_to(array, shape, subok=False)",
+   315→          purposeDetail:
+   316→            "Broadcasting normally happens invisibly inside an operation: the stretched operand exists for one expression and evaporates. np.broadcast_to makes that stretched operand explicit and inspectable. It hands you a view whose strides revisit the same bytes over and over — a (5, 3) view of a 3-element row stores 3 numbers, not 15 — and marks it read-only, because one write would otherwise need to land in several places at once. Use it to preview what broadcasting will produce, to hand a fixed-shape API the grid it demands, or to build a cheap repeating background.",
+   317→          params: [
+   318→            {
+   319→              name: "array",
+   320→              type: "array_like",
+   321→              required: true,
+   322→              description: "The array to stretch. Each of its dimensions must equal the target's size there, or be 1 (or missing) so it can stretch.",
+   323→              example: "np.array([2.0, 4.0, 8.0])",
+   324→            },
+   325→            {
+   326→              name: "shape",
+   327→              type: "tuple or int",
+   328→              required: true,
+   329→              description: "The desired shape. A single integer i is read as (i,). Must be broadcast-compatible with array's shape — np.broadcast_to(np.ones(3), (4, 3)) works; (4, 4) does not.",
+   330→              example: "(5, 3)",
+   331→            },
+   332→            {
+   333→              name: "subok",
+   334→              type: "bool",
+   335→              description: "Rare: keep subclass instances instead of forcing a plain ndarray.",
+   336→              example: "subok=False",
+   337→            },
+   338→          ],
+   339→          returns: {
+   340→            type: "ndarray",
+   341→            description: "A read-only view with the requested shape, sharing the original's data. Its .base is the original array; writing into it raises ValueError.",
+   342→          },
+   343→          example: `import numpy as np
+   344→
+   345→scale = np.array([2.0, 4.0, 8.0])        # three numbers: 24 bytes of storage
+   346→batch = np.broadcast_to(scale, (5, 3))   # a 15-element view of those 3
+   347→
+   348→print(batch)
+   349→print("strides:", batch.strides)
+   350→`,
+   351→          exampleOutput: "AUTOFILL",
+   352→          commonMistakes: [
+   353→            {
+   354→              mistake: "Trying to write into the broadcast view.",
+   355→              why: "The view is read-only by design: element [2, 0] and element [0, 0] are the SAME memory, so a single write would have to land in several places at once. NumPy refuses with ValueError: assignment destination is read-only.",
+   356→              fix: "If you need a writable stretched array, take a copy: np.broadcast_to(a, shape).copy() — that materializes the full-size block and owns it.",
+   357→            },
+   358→            {
+   359→              mistake: "Assuming a big broadcast_to allocated big memory.",
+   360→              why: "It allocated nothing. Strides of 0 mean an axis step moves zero bytes — the (5, 3) view above stores exactly 3 floats.",
+   361→              fix: "Check .strides and .nbytes on the ORIGINAL for the true cost; count the target size only when you .copy() or pass it into an operation that materializes a result.",
+   362→            },
+   363→            {
+   364→              mistake: "Requesting a shape the rule refuses, like (3,) to (4,).",
+   365→              why: "broadcast_to applies the same equal-or-one rule as every operation: a 3 cannot become a 4, only a 1 (or a missing axis) stretches.",
+   366→              fix: "Right-align first: (3,) stretches to (4, 3), (1, 3), or (n, 3) — never to (4,) or (3, 4).",
+   367→            },
+   368→          ],
+   369→          related: [
+   370→            { name: "np.broadcast_arrays", relation: "The multi-operand sibling: stretches several arrays against each other to their common shape, instead of one array to a shape you name." },
+   371→            { name: "np.broadcast_shapes", relation: "Asks the rule for the RESULT SHAPE only — no arrays, no data, just the verdict. The cheapest way to check a plan." },
+   372→            { name: "ndarray.reshape", relation: "Re-walks the SAME elements as a new grid — legal only when the element count is identical. broadcast_to may repeat elements; reshape never does." },
+   373→          ],
+   374→          applications: [
+   375→            "Previewing exactly what a small operand becomes before using it in a big expression",
+   376→            "Feeding fixed-shape APIs (plotting grids, image backgrounds) a repeating pattern without allocating it",
+   377→            "Teaching and debugging broadcasting with zero memory cost — the strides tell the true story",
+   378→          ],
+   379→          notes:
+   380→            "The read-only flag is the honest design: a writable broadcast view would make single logical writes land in multiple physical places. Copying is the explicit opt-in to paying the full memory price.",
+   381→        },
+   382→        {
+   383→          kind: "code",
+   384→          title: "Zero-copy proof: the strides tell all",
+   385→          code: `import numpy as np
+   386→
+   387→scale = np.array([2.0, 4.0, 8.0])        # shape (3,), 3 stored numbers
+   388→batch = np.broadcast_to(scale, (5, 3))   # shape (5, 3), SEES 15 numbers
+   389→
+   390→print(batch)
+   391→print("stored numbers :", scale.size)
+   392→print("visible numbers:", batch.size)
+   393→print("strides        :", batch.strides)
+   394→`,
+   395→          output: "AUTOFILL",
+   396→          outputNote:
+   397→            "15 visible elements, 3 stored, and the strides say why: moving down a row (axis 0) steps 0 bytes. The 'stretched' rows are the same three floats, revisited.",
+   398→          explain: [
+   399→            "`batch.strides` is (0, 8): a row-down moves zero bytes, a column-right moves one float64. That zero is what 'stretching copies nothing' looks like in hardware terms.",
+   400→            "This is a VIEW: change scale and batch changes with it — they are the same memory.",
+   401→          ],
+   402→        },
+   403→        {
+   404→          kind: "code",
+   405→          title: "The view is read-only (crash it once, on purpose)",
+   406→          code: `import numpy as np
+   407→
+   408→batch = np.broadcast_to(np.array([1.0, 2.0, 3.0]), (4, 3))
+   409→batch[0, 0] = 99.0
+   410→`,
+   411→          expectError: "ValueError: assignment destination is read-only",
+   412→          outputNote:
+   413→            "This block intentionally crashes. Writing to one cell of a broadcast view would have to write the same value into every logical copy of that cell — NumPy forbids the ambiguity.",
+   414→          explain: [
+   415→            "The error is a feature: it stops a class of bugs where 'fixing one value' silently fixes a whole row or grid of them.",
+   416→            "Need it writable? .copy() first and pay the real memory price knowingly.",
+   417→          ],
+   418→        },
+   419→        {
+   420→          kind: "functionDoc",
+   421→          name: "np.broadcast_arrays",
+   422→          purpose: "Stretch any number of arrays against each other, all at once, into their common broadcast shape — so you can see exactly what an operation is about to combine.",
+   423→          signature: "np.broadcast_arrays(*args, subok=False)",
+   424→          purposeDetail:
+   425→            "When a long expression fails with 'operands could not be broadcast together', the missing information is: what would each operand have become? np.broadcast_arrays answers that. Give it the operands; it returns them all stretched to the shape they would share. The results are views (zero-copy, like np.broadcast_to), which makes this function nearly free to call while debugging. Day to day you rarely need it — operations broadcast internally — but when shapes mystify you, this is the x-ray machine.",
+   426→          params: [
+   427→            {
+   428→              name: "*args",
+   429→              type: "array_like",
+   430→              required: true,
+   431→              description: "The arrays to broadcast against each other. Their pairwise compatibility is decided by the same right-align, equal-or-one rule as any operation — one bad pair raises ValueError.",
+   432→              example: "x, y",
+   433→            },
+   434→            {
+   435→              name: "subok",
+   436→              type: "bool",
+   437→              description: "Rare: pass subclasses through instead of forcing plain ndarrays.",
+   438→              example: "subok=False",
+   439→            },
+   440→          ],
+   441→          returns: {
+   442→            type: "list of ndarray",
+   443→            description: "One view per input, all with the same broadcast shape. The views share memory with the originals and are not safe to write into.",
+   444→          },
+   445→          example: `import numpy as np
+   446→
+   447→x = np.array([[1.0], [2.0], [3.0]])   # (3, 1) column
+   448→y = np.array([10.0, 20.0, 30.0])      # (3,) flat
+   449→
+   450→bx, by = np.broadcast_arrays(x, y)
+   451→print(bx)
+   452→print(by)
+   453→print("both stretched to:", bx.shape)
+   454→`,
+   455→          exampleOutput: "AUTOFILL",
+   456→          commonMistakes: [
+   457→            {
+   458→              mistake: "Writing into the returned views.",
+   459→              why: "They are zero-copy stretched views of your originals (and NumPy marks writes to them deprecated): one logical cell is many physical cells of a shared operand.",
+   460→              fix: "Treat the output as read-only inspection. To keep working with the stretched data, .copy() the view you need.",
+   461→            },
+   462→            {
+   463→              mistake: "Using it to pre-stretch operands before every operation 'for clarity'.",
+   464→              why: "Operations already broadcast internally and more efficiently — pre-stretching allocates full-size intermediates that the operation would never have needed.",
+   465→              fix: "Use broadcast_arrays to INSPECT, then let the real expression do its own (zero-copy) broadcasting.",
+   466→            },
+   467→            {
+   468→              mistake: "Passing shapes (tuples) instead of arrays.",
+   469→              why: "It stretches ARRAYS. To ask about shapes only, the cheaper tool is np.broadcast_shapes((3, 1), (3,)).",
+   470→              fix: "Shapes only: np.broadcast_shapes. Actual stretched views: np.broadcast_arrays.",
+   471→            },
+   472→          ],
+   473→          related: [
+   474→            { name: "np.broadcast_to", relation: "Stretches ONE array to a shape you name — the single-operand version of this call." },
+   475→            { name: "np.broadcast_shapes", relation: "Returns just the common shape for any set of shape tuples — no arrays needed, ideal for a quick 'will this work?'" },
+   476→            { name: "np.add", relation: "Any ufunc: broadcasts its inputs internally, so most code never needs to pre-stretch anything." },
+   477→          ],
+   478→          applications: [
+   479→            "Debugging a failed combine: see both operands stretched to the shape the rule wanted",
+   480→            "Building aligned, same-shape grids for tests, plots, or side-by-side comparison",
+   481→            "Understanding what a (3, 1) column and a (3,) vector really do when they meet (the classic trap, x-rayed)",
+   482→          ],
+   483→          notes:
+   484→            "The returned views typically have 0-strides and share memory with the originals; more than one logical element can refer to a single stored value. Read them, do not write them.",
+   485→        },
+   486→        {
+   487→          kind: "code",
+   488→          title: "Asking the rule directly",
+   489→          code: `import numpy as np
+   490→
+   491→# A price column (4, 1) and a tax-rate row (3,): compatible?
+   492→prices = np.array([[100.0], [200.0], [300.0], [400.0]])   # (4, 1)
+   493→rates = np.array([1.05, 1.10, 1.25])                      # (3,)
+   494→
+   495→gross = prices * rates          # every price against every rate
+   496→print("result shape:", gross.shape)
+   497→print("row 0 (100.0 times each rate):", gross[0])
+   498→
+   499→# The cheapest question of all -- just the verdict, no data moved:
+   500→print("the rule says:", np.broadcast_shapes((4, 1), (3,)))
+   501→`,
+   502→          output: "AUTOFILL",
+   503→          outputNote:
+   504→            "(4, 1) times (3,) is (4, 3): the price column stretched right from 1 to 3, the flat rates stretched down from missing-axis to 4. And np.broadcast_shapes confirms it without touching any data — handy when the arrays are huge.",
+   505→          explain: [
+   506→            "`gross[0]` is 100.0 times each of the three rates — one price met every rate, because the column's 1-column axis stretched to 3.",
+   507→            "`np.broadcast_shapes` is the question form of the rule: feed it shape tuples, get the answer (or the same ValueError the operation would raise). Quiz yourself with it.",
+   508→          ],
+   509→        },
+   510→        {
+   511→          kind: "tryIt",
+   512→          title: "Predict the shape, then run",
+   513→          task: "Before pressing Run, write down your prediction for each of the five shapes. Then run and score yourself. When you are 5 for 5, change row4 to np.arange(3) and run again — grid + row4 now refuses; read the error out loud, right to left, and say WHICH dimension collided before NumPy tells you.",
+   514→          code: `import numpy as np
+   515→
+   516→a = np.arange(3)                    # (3,)
+   517→row4 = np.arange(4) * 100           # (4,)
+   518→col = a.reshape(3, 1)               # (3, 1)
+   519→grid = np.arange(12).reshape(3, 4)  # (3, 4)
+   520→
+   521→print("a + a      :", (a + a).shape)
+   522→print("grid + row4:", (grid + row4).shape)
+   523→print("grid + col :", (grid + col).shape)
+   524→print("grid + 5   :", (grid + 5).shape)
+   525→print("col + row4 :", (col + row4).shape)
+   526→`,
+   527→          hint:
+   528→            "Right-align every pair. For the failing one: (3, 4) meets (3,) — the trailing pair is 4 vs 3, and neither is 1.",
+   529→        },
+   530→        {
+   531→          kind: "callout",
+   532→          tone: "analogy",
+   533→          title: "One breath summary",
+   534→          text: "Shapes align from the RIGHT; every dimension must be EQUAL or 1; a 1 (or a missing axis) stretches; scalars stretch anywhere; nothing ever stretches that is not a 1; operands are never modified — a fresh result is built, sized by the broadcast shape, and you can count its bytes before you write the line.",
+   535→        },
+   536→      ],
+   537→      terms: [
+   538→        { term: "Broadcasting", definition: "NumPy's rule for combining arrays of different shapes: right-align the shapes, every dimension pair must be equal or 1, and 1-sized (or missing) dimensions stretch to the partner's size." },
+   539→        { term: "Right-alignment", definition: "Reading shape tuples against each other from the TRAILING edge inward. A (3,) array meeting a (3, 4) grid is a ROW of 3, never a column — because the rule reads from the right." },
+   540→        { term: "Stretchable dimension", definition: "A dimension of size 1 (or a missing leading axis) — the only thing broadcasting ever stretches. Size 3 never becomes size 4." },
+   541→        { term: "Temporary", definition: "The fresh, full-size result array a broadcast operation materializes. Operands are never modified; the temporary exists until you keep or drop it." },
+   542→        { term: "Zero-copy view", definition: "An array interface over memory it does not own or duplicate — like np.broadcast_to's output, whose 0-strides revisit the same bytes instead of copying them." },
+   543→      ],
+   544→      mistakes: [
+   545→        {
+   546→          mistake: "Believing a (3,) array is a column vector.",
+   547→          why: "1-D arrays have no orientation — the rule right-aligns them, so (3,) pairs with the COLUMNS of a (n, 3) grid. Adding (3,) to (3, 1) therefore builds an addition table of shape (3, 3), not three sums and not an error.",
+   548→          fix: "Say the axis out loud: 'this is a row of 3'. When you mean a column, build one with reshape(3, 1) (or [:, None]) — and when you get a surprise (3, 3), check for exactly this trap.",
+   549→        },
+   550→        {
+   551→          mistake: "Expecting broadcasting to mutate the smaller operand into the bigger shape.",
+   552→          why: "The word 'stretch' suggests the operand grows. It never does: the operation reads both operands and materializes a NEW result; the inputs are untouched (verified in this lesson's operands-survive block).",
+   553→          fix: "Always capture the result: out = m + v. If you need the stretched form to persist, np.broadcast_to(...).copy() — and pay the memory knowingly.",
+   554→        },
+   555→        {
+   556→          mistake: "Writing a big broadcast line without counting the temporary.",
+   557→          why: "A (10000, 10000) intermediate is 800 MB of float64 — allocated silently for a value that may live for one line. Chained expressions stack these temporaries.",
+   558→          fix: "Before writing the line, multiply result elements by itemsize. If the bill is rude, chunk the work, reduce earlier, or reuse a preallocated buffer with out= (Lesson e-04).",
+   559→        },
+   560→      ],
+   561→      takeaways: [
+   562→        "Broadcasting in four moves: right-align the shapes; each dimension pair must be equal or 1; a 1 (or missing axis) stretches; a scalar stretches anywhere.",
+   563→        "The (3,) + (3, 1) trap produces a (3, 3) addition table — both operands stretch — and it is the same shape logic as the outer product.",
+   564→        "When shapes refuse, the ValueError names them both: right-align the tuples in the message and walk inward until a pair is neither equal nor 1.",
+   565→        "Nothing is copied and no operand is modified: every broadcast builds a fresh result sized by the broadcast shape.",
+   566→        "Count the temporary before you write the line: elements x itemsize. A (1000, 1000) float64 result is 8 MB; a (10000, 10000) one is 800 MB.",
+   567→      ],
+   568→      quiz: [
+   569→        {
+   570→          id: "e-01-q1",
+   571→          prompt: "`np.ones((3, 4)) + np.ones((4,))` — what is the result shape?",
+   572→          options: [
+   573→            { text: "(3, 4)", correct: true, feedback: "Right-align: (4,) pairs with the 4 columns, matching exactly, and its missing axis-0 stretches to 3. The row joins every row." },
+   574→            { text: "It raises ValueError — the shapes are different", correct: false, feedback: "Different is fine when the rule is satisfied: the trailing 4 = 4 pair matches and the missing leading axis counts as 1. Only unequal, non-1 pairs fail." },
+   575→            { text: "(4, 4)", correct: false, feedback: "Nothing grows the 3 into a 4 — only a 1 (or a missing axis) stretches, and the grid's axis-0 size 3 is neither." },
+   576→            { text: "(3,)", correct: false, feedback: "The result carries the broadcast shape — every dimension of BOTH operands at its stretched size — here (3, 4)." },
+   577→          ],
+   578→          explanation: "Right-align, walk inward: 4 = 4 matches; the missing axis stretches 1 to 3. Result (3, 4).",
+   579→        },
+   580→        {
+   581→          id: "e-01-q2",
+   582→          prompt: "`a = np.arange(3)`, `col = a.reshape(3, 1)`. What is `(a + col).shape`?",
+   583→          options: [
+   584→            { text: "(3, 3)", correct: true, feedback: "The classic trap, correctly predicted: (3,) acts as the row (1, 3); (1, 3) + (3, 1) stretches BOTH 1s, giving the outer-product shape (3, 3)." },
+   585→            { text: "It raises ValueError", correct: false, feedback: "Very reasonable guess — and wrong, which is exactly why this trap is famous. Both dimension pairs contain a 1, so the rule is satisfied." },
+   586→            { text: "(3,)", correct: false, feedback: "That would require (3,) + (3,) — a genuinely parallel pair. reshape(3, 1) makes col point the OTHER way." },
+   587→            { text: "(1, 3)", correct: false, feedback: "A 1 stretches UP to the partner's size, never stays 1 when the other side is bigger. Both axes end at 3." },
+   588→          ],
+   589→          explanation: "(3,) right-aligns as (1, 3); against (3, 1) both 1s stretch — result (3, 3), an every-element-against-every-element table.",
+   590→        },
+   591→        {
+   592→          id: "e-01-q3",
+   593→          prompt: "After `result = m + v` (shapes (2, 3) and (3,)), which statement is TRUE?",
+   594→          options: [
+   595→            { text: "A new (2, 3) array was built; m and v are both unchanged", correct: true, feedback: "Correct — verified in this lesson: broadcasting materializes a fresh temporary and never writes back into an operand." },
+   596→            { text: "v was stretched in place to shape (2, 3)", correct: false, feedback: "Nothing stretches IN PLACE — v still has shape (3,) and its three values. The stretching lives only in the new result." },
+   597→            { text: "m now contains the sums", correct: false, feedback: "m is untouched; the sums went into result. Writing into an existing array needs assignment (Lesson d-02), not an operator." },
+   598→            { text: "v and result share memory", correct: false, feedback: "result owns its own full-size block; only np.broadcast_to-style views share memory, and an operation's result is not one." },
+   599→          ],
+   600→          explanation: "Operators read operands and build a new result — the operands survive every broadcast unchanged.",
+   601→        },
+   602→      ],
+   603→    },
+   604→
+   605→    // ------------------------------------------------------------- e-02
+   606→    {
+   607→      slug: "e-02",
+   608→      title: "Broadcasting at Work: Patterns You'll Reuse Forever",
+   609→      minutes: 18,
+   610→      summary:
+   611→        "The pattern library: center columns, normalize rows with keepdims, build outer products, add a bias to a whole batch, compute every pairwise distance at once, and standardize everything — each one proven in verified code with the shape reasoning said out loud.",
+   612→      kind: "concept",
+   613→      objectives: [
+   614→        "Center every column of a matrix and standardize all columns at once, each in a single broadcast line",
+   615→        "Explain why keepdims=True is the broadcast-friendly switch when you divide rows by their own norms",
+   616→        "Build an outer product two ways: with [:, None] broadcasting and with np.outer",
+   617→        "Add a per-class bias vector to a whole batch of scores in one line",
+   618→        "Compute a full pairwise distance matrix with a 3-D broadcast — and state its memory cost before running it",
+   619→      ],
+   620→      why: "The broadcasting rule from Lesson e-01 is small; its consequences are your daily bread. Almost every real dataset transformation — subtract a mean from each column, scale each row to unit length, score every sample against every class, measure every point against every other point — is ONE broadcasting line once you recognize the pattern. Recognizing patterns is faster than re-deriving the rule each time, and this lesson is the field guide: six patterns, each shown the slow loop way first, then the one-line broadcast way, with the shape reasoning spoken aloud. Master these six and you will read other people's NumPy code at full speed — most one-liners you will ever meet are these patterns wearing different names. The lesson also teaches the one switch (keepdims) that makes row-wise patterns possible at all, and the memory arithmetic that keeps the big patterns honest.",
+   621→      blocks: [
+   622→        {
+   623→          kind: "text",
+   624→          text: "Lesson e-01 gave you the rule. This lesson is the payoff: six named patterns that cover a startling share of the array code you will ever write. Each one gets the same treatment — *the loop you would have written*, then *the one-line broadcast*, then the shape reasoning said out loud — so the patterns stick as reflexes, not recipes you look up.",
+   625→        },
+   626→        {
+   627→          kind: "callout",
+   628→          tone: "tip",
+   629→          title: "How to read every pattern in this lesson",
+   630→          text: "Before the line, say the shapes: 'an (n, k) matrix meets a (k,) row — the row stretches down every row of the matrix, result (n, k).' If you can say the sentence, you can write the line. If you cannot, you have found the bug before running anything.",
+   631→        },
+   632→        {
+   633→          kind: "heading",
+   634→          text: "Pattern 1 — center every column",
+   635→        },
+   636→        {
+   637→          kind: "text",
+   638→          text: "The most common preprocessing step in data work: for each column, subtract that column's mean. The loop version walks the columns one at a time. The broadcast version computes all column means at once — `X.mean(axis=0)` is a shape (k,) row — and subtracts the whole row from the whole matrix in one expression.",
+   639→        },
+   640→        {
+   641→          kind: "code",
+   642→          title: "Before and after: centering X",
+   643→          code: `import numpy as np
+   644→
+   645→X = np.array([[1.0, 10.0, 100.0],
+   646→              [2.0, 10.0, 200.0],
+   647→              [3.0, 10.0, 300.0],
+   648→              [6.0, 10.0, 600.0]])
+   649→
+   650→# BEFORE: the loop you would have written (one column at a time)
+   651→looped = X.copy()
+   652→for c in range(X.shape[1]):
+   653→    looped[:, c] = looped[:, c] - X[:, c].mean()
+   654→
+   655→# AFTER: one broadcast line
+   656→centered = X - X.mean(axis=0)
+   657→
+   658→print("both give the same array:", np.array_equal(looped, centered))
+   659→print(centered)
+   660→print("column means are now:", np.round(centered.mean(axis=0), 10))
+   661→`,
+   662→          output: "AUTOFILL",
+   663→          outputNote:
+   664→            "The loop and the broadcast line agree exactly, and every column's mean is now 0. The shapes did all the work: (4, 3) minus (3,) — the mean row stretched down all four rows.",
+   665→          explain: [
+   666→            "`X.mean(axis=0)` collapses the rows (axis 0), leaving one mean per column: shape (3,), a row.",
+   667→            "`X - that row` broadcasts the (3,) against (4, 3): the row's missing axis-0 stretches to 4. Each column loses its own mean, all at once.",
+   668→            "`np.array_equal(looped, centered)` is the habit from Lesson a-02: a rewrite is only legal if the answers are identical.",
+   669→          ],
+   670→        },
+   671→        {
+   672→          kind: "heading",
+   673→          text: "Pattern 2 — divide every row by its own norm (keepdims)",
+   674→        },
+   675→        {
+   676→          kind: "text",
+   677→          text: "Now the rows: scale each row to length 1 (turning rows into directions — the heart of similarity search). The row norms are `np.linalg.norm(M, axis=1)` — but look at the shape: (n,), a ROW. A row cannot divide down the rows of the matrix! The fix is one keyword: **`keepdims=True`** keeps the collapsed axis at size 1, so the norms come out as a (n, 1) COLUMN — pointed exactly the way broadcasting needs.",
+   678→        },
+   679→        {
+   680→          kind: "code",
+   681→          title: "keepdims: the broadcast-friendly switch",
+   682→          code: `import numpy as np
+   683→
+   684→M = np.array([[3.0, 4.0],
+   685→              [1.0, 0.0],
+   686→              [0.0, 2.0]])
+   687→
+   688→collapsed = np.linalg.norm(M, axis=1)                 # (3,)   -- points the wrong way
+   689→kept      = np.linalg.norm(M, axis=1, keepdims=True)  # (3, 1) -- a real column
+   690→
+   691→print("collapsed:", collapsed, collapsed.shape)
+   692→print("kept     :", kept.ravel(), kept.shape)
+   693→
+   694→N = M / kept
+   695→print(N)
+   696→print("every row now has norm 1:", np.round(np.linalg.norm(N, axis=1), 10))
+   697→`,
+   698→          output: "AUTOFILL",
+   699→          outputNote:
+   700→            "The norms are the same numbers either way (5, 1, 2) — but only the (3, 1) version can divide the (3, 2) matrix: the column stretches across both columns while the rows stay put. Every resulting row has length 1.",
+   701→          explain: [
+   702→            "axis=1 collapses each row's columns into one norm per row. Without keepdims, the result is (3,) — which right-aligns as a row and refuses to pair with rows (you will crash it yourself two blocks down).",
+   703→            "keepdims=True keeps the collapsed axis at size 1: (3, 1). Now (3, 2) / (3, 1) broadcasts cleanly — the single column stretches right to 2.",
+   704→            "This one keyword is the difference between row-wise patterns working and not working. Part F makes friends with axis and keepdims across all of NumPy's reductions; today you only need this switch.",
+   705→          ],
+   706→        },
+   707→        {
+   708→          kind: "code",
+   709→          title: "The crash when you forget keepdims",
+   710→          code: `import numpy as np
+   711→
+   712→M = np.array([[3.0, 4.0],
+   713→              [1.0, 0.0],
+   714→              [0.0, 2.0]])
+   715→
+   716→norms = np.linalg.norm(M, axis=1)   # shape (3,) -- a row, but we wanted a column
+   717→print(M / norms)
+   718→`,
+   719→          expectError:
+   720→            "ValueError: operands could not be broadcast together with shapes (3,2) (3,)",
+   721→          outputNote:
+   722→            "This block intentionally crashes — the real error, exactly as NumPy 2.0.2 words it. Right-align (3, 2) with (3,): the trailing pair is 2 vs 3, neither is 1. The norms pointed the wrong way.",
+   723→          explain: [
+   724→            "The fix is keepdims=True on the norm call — then the shapes are (3, 2) and (3, 1) and the division flows.",
+   725→            "Read the two shapes in the error from the right: '2 meets 3' is the whole story. Lesson e-01's debugging move, earning its keep immediately.",
+   726→          ],
+   727→        },
+   728→        {
+   729→          kind: "callout",
+   730→          tone: "warning",
+
+[showing lines 311-730 of 1083; use offset=731 with limit to continue reading]

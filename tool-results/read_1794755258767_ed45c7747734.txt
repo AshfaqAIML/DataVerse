@@ -1,0 +1,422 @@
+     1→   430→    doubled.append(x * 2)
+     2→   431→list_seconds = time.perf_counter() - start
+     3→   432→
+     4→   433→start = time.perf_counter()
+     5→   434→doubled2 = big_array * 2
+     6→   435→array_seconds = time.perf_counter() - start
+     7→   436→
+     8→   437→print(f"list loop : {list_seconds * 1000:7.1f} ms")
+     9→   438→print(f"array * 2 : {array_seconds * 1000:7.1f} ms")
+    10→   439→print(f"same results: {doubled == list(doubled2)}")
+    11→   440→`,
+    12→   441→          hint: "On tiny arrays (say n = 10) the loop can even win — NumPy's per-call overhead dominates when data is small. The gap opens as n grows.",
+    13→   442→        },
+    14→   443→        {
+    15→   444→          kind: "heading",
+    16→   445→          text: "Memory you can count by hand",
+    17→   446→        },
+    18→   447→        {
+    19→   448→          kind: "text",
+    20→   449→          text: "Because every element of an array is the same fixed size, you can compute an array's memory use with primary-school arithmetic: **elements x bytes-per-element**. The bytes per element is the array's `itemsize`, and NumPy tells you the total with `nbytes`:",
+    21→   450→        },
+    22→   451→        {
+    23→   452→          kind: "code",
+    24→   453→          title: "Counting bytes: 1,000,000 numbers",
+    25→   454→          code: `import numpy as np
+    26→   455→
+    27→   456→n = 1_000_000
+    28→   457→int64_array = np.arange(n)             # 64-bit integers by default
+    29→   458→int16_array = np.arange(n, dtype=np.int16)   # 16-bit integers, chosen on purpose
+    30→   459→
+    31→   460→print("int64: itemsize", int64_array.itemsize, "bytes ->", int64_array.nbytes / 1e6, "MB")
+    32→   461→print("int16: itemsize", int16_array.itemsize, "bytes ->", int16_array.nbytes / 1e6, "MB")
+    33→   462→`,
+    34→   463→          output: `int64: itemsize 8 bytes -> 8.0 MB
+    35→   464→int16: itemsize 2 bytes -> 2.0 MB`,
+    36→   465→          outputNote: "One million 64-bit integers = 8 MB; choosing 16-bit drops it to 2 MB. Choosing dtypes deliberately is a Part B skill — today, see that the math is simple.",
+    37→   466→          explain: [
+    38→   467→            "`itemsize` is how many bytes ONE element takes (8 for int64, 2 for int16).",
+    39→   468→            "`nbytes` is the whole data block: 1,000,000 x 8 = 8,000,000 bytes for int64.",
+    40→   469→            "A Python list of a million ints would use *tens* of MB — every entry is a full object plus a pointer — and it cannot tell you its own size, because it does not have one fixed type.",
+    41→   470→          ],
+    42→   471→        },
+    43→   472→        {
+    44→   473→          kind: "heading",
+    45→   474→          text: "So which one should you use?",
+    46→   475→        },
+    47→   476→        {
+    48→   477→          kind: "table",
+    49→   478→          title: "The decision, in four rows",
+    50→   479→          headers: ["Your data is...", "Use", "Because"],
+    51→   480→          rows: [
+    52→   481→            ["Numbers in a grid (measurements, pixels, features), all one type, and you will do math", "NumPy array", "Speed, memory, and whole-grid operations (the entire rest of this course)"],
+    53→   482→            ["A handful of values, or mixed types, or growing/shrinking as you go", "Python list", "Lists are cheaper to build bit-by-bit and hold anything; math is not their job"],
+    54→   483→            ["Rows of mixed columns (numbers + text + dates) like a table", "pandas (built on NumPy)", "That is literally what pandas is: NumPy columns with labels — Part J shows the bridge"],
+    55→   484→            ["Deep-learning tensors needing GPU", "PyTorch / JAX", "Same ideas (dtypes, broadcasting), different hardware — your NumPy skills transfer directly"],
+    56→   485→          ],
+    57→   486→          caption: "Rule of thumb: reach for an array the moment the words 'all of these numbers' meet the words 'each' or 'every'.",
+    58→   487→        },
+    59→   488→        {
+    60→   489→          kind: "callout",
+    61→   490→          tone: "tip",
+    62→   491→          title: "The phrase that unlocks the whole course",
+    63→   492→          text: "Learn to hear your own problem as a sentence like *'double every price'*, *'compare each score to the average'* or *'combine each row with the weights'*. Every such sentence is ONE NumPy expression. Converting loop-thinking into whole-grid-thinking is what Part F calls vectorization — and it is the single highest-leverage habit in numerical Python.",
+    64→   493→        },
+    65→   494→        {
+    66→   495→          kind: "callout",
+    67→   496→          tone: "warning",
+    68→   497→          title: "One trap to flag early: arrays are not lists, so append() is not the tool",
+    69→   498→          text: "Lists grow one append at a time; arrays are fixed-size blocks by design. Growing an array with np.append in a loop rebuilds the block every time — O(n squared) pain that silently ruins 'fast' code. The NumPy way is to build a list (or a generator) of results and convert once, or better: precompute the whole array. This returns as a performance rule in Part J.",
+    70→   499→        },
+    71→   500→      ],
+    72→   501→      terms: [
+    73→   502→        { term: "Packed (contiguous) memory", definition: "Numbers stored shoulder-to-shoulder in one solid block, so compiled code can walk them without chasing pointers." },
+    74→   503→        { term: "dtype", definition: "The single data type an array commits to for ALL its elements (int64, float64, ...). One array, one dtype — the source of both speed and discipline." },
+    75→   504→        { term: "itemsize", definition: "How many bytes one element of an array occupies — 8 for int64/float64, 4 for int32/float32, and so on." },
+    76→   505→        { term: "nbytes", definition: "The size of the whole data block in bytes: size x itemsize. You can compute it before building the array." },
+    77→   506→        { term: "Element-wise (vectorized) operation", definition: "An operator or function applied pairwise across arrays — a + b adds every matching pair in one compiled pass." },
+    78→   507→      ],
+    79→   508→      mistakes: [
+    80→   509→        {
+    81→   510→          mistake: "Expecting [1, 2] + [10, 20] to add the numbers.",
+    82→   511→          why: "On lists, + is concatenation — sequence glue, not math. Beginners get length-4 results and think NumPy is 'buggy'.",
+    83→   512→          fix: "Convert to arrays first: np.array([1, 2]) + np.array([10, 20]) is [11, 22]. On arrays, + IS math.",
+    84→   513→        },
+    85→   514→        {
+    86→   515→          mistake: "Putting mixed types in an array and expecting them preserved.",
+    87→   516→          why: "An array has one dtype for its whole block; NumPy promotes or coerces (ints become floats; with strings everything becomes text) — the mixed original types are gone.",
+    88→   517→          fix: "Mixed data belongs in a list, a dict, or pandas. If you need one numeric type for math, convert explicitly with np.array(data, dtype=...).",
+    89→   518→        },
+    90→   519→        {
+    91→   520→          mistake: "Growing an array with np.append inside a loop.",
+    92→   521→          why: "Each append copies the entire block into a new one — a thousand appends on a million elements is a thousand rebuilds, silently quadratic.",
+    93→   522→          fix: "Build with a list comprehension and convert once: np.array([f(x) for x in data]), or better, compute the whole result with one vectorized expression.",
+    94→   523→        },
+    95→   524→        {
+    96→   525→          mistake: "Benchmarking with tiny arrays and concluding 'NumPy is slower'.",
+    97→   526→          why: "Every NumPy call has fixed overhead (dispatch, checks). On 10 elements the loop can win; on a million it loses by 100x.",
+    98→   527→          fix: "Benchmark at realistic sizes and check correctness, not just speed. The project at the end of this part builds exactly that habit.",
+    99→   528→        },
+   100→   529→      ],
+   101→   530→      takeaways: [
+   102→   531→        "A list is a bag of pointers to scattered objects; an array is one solid block of one number type plus a small header (shape, dtype, strides).",
+   103→   532→        "On lists, + and * are sequence operations (glue, repeat). On arrays, they are element-wise math. Same symbols, different worlds.",
+   104→   533→        "Memory arithmetic is easy on arrays: elements x itemsize = nbytes — no object overhead.",
+   105→   534→        "Use lists for flexible collections of things; arrays for grids of numbers you will do math on; pandas for mixed-column tables.",
+   106→   535→        "Hearing 'every number' in your problem statement is the signal to stop looping and write one array expression.",
+   107→   536→      ],
+   108→   537→      quiz: [
+   109→   538→        {
+   110→   539→          id: "a-02-q1",
+   111→   540→          prompt: "What does `[1, 2, 3] * 3` evaluate to, and what would the array equivalent mean instead?",
+   112→   541→          options: [
+   113→   542→            { text: "[3, 6, 9] in both worlds", correct: false, feedback: "That is the array meaning. The list meaning is different — reread the operator table." },
+   114→   543→            { text: "[1, 2, 3, 1, 2, 3, 1, 2, 3] for the list; [3, 6, 9] for np.array([1, 2, 3]) * 3", correct: true, feedback: "Right: on lists * repeats the sequence; on arrays it multiplies every element." },
+   115→   544→            { text: "An error: you cannot multiply sequences", correct: false, feedback: "You can — Python defines * on sequences as repetition. It just is not math." },
+   116→   545→            { text: "[1, 2, 3] unchanged; arrays also unchanged", correct: false, feedback: "Neither is unchanged — both operators do something; they just do different things." },
+   117→   546→          ],
+   118→   547→          explanation: "Sequence operators (glue/repeat) vs element-wise math is the first practical difference between the two containers.",
+   119→   548→        },
+   120→   549→        {
+   121→   550→          id: "a-02-q2",
+   122→   551→          prompt: "An array of 500,000 float32 values will use how much memory for its data block?",
+   123→   552→          options: [
+   124→   553→            { text: "About 2 MB (500,000 x 4 bytes)", correct: true, feedback: "Correct — float32 has itemsize 4, and 500,000 x 4 = 2,000,000 bytes." },
+   125→   554→            { text: "About 4 MB (500,000 x 8 bytes)", correct: false, feedback: "That would be float64 (itemsize 8). float32 is half that." },
+   126→   555→            { text: "Impossible to know without running it", correct: false, feedback: "That is the list's problem — arrays can be counted by hand: size x itemsize." },
+   127→   556→            { text: "Zero: arrays are compressed automatically", correct: false, feedback: "No compression — packed plain numbers, which is exactly why the math is predictable." },
+   128→   557→          ],
+   129→   558→          explanation: "nbytes = size x itemsize. float32 -> 4 bytes each -> 500,000 x 4 = 2 MB.",
+   130→   559→        },
+   131→   560→        {
+   132→   561→          id: "a-02-q3",
+   133→   562→          prompt: "Your data is 50,000 sensor readings and you need 'each reading minus its calibration offset'. The idiomatic NumPy shape of the solution is:",
+   134→   563→          options: [
+   135→   564→            { text: "A for-loop with append, run on a Python list for safety", correct: false, feedback: "That works but is the slow path — and it fights the tool built for exactly this sentence." },
+   136→   565→            { text: "One expression: readings - offset, with readings an array", correct: true, feedback: "'Each minus one value' is one vectorized expression. (How one number meets a whole array is Part G's broadcasting — you just used it.)" },
+   137→   566→            { text: "A while-loop over the array indexes", correct: false, feedback: "Index-walking an array reintroduces every cost the array was built to remove." },
+   138→   567→            { text: "Convert to a spreadsheet and fill down", correct: false, feedback: "Fill-down IS the right idea — that is what readings - offset does, in one reproducible line of code." },
+   139→   568→          ],
+   140→   569→          explanation: "'Every element, same treatment' = one array expression. That reframe is the course's core habit.",
+   141→   570→        },
+   142→   571→      ],
+   143→   572→    },
+   144→   573→
+   145→   574→    // ------------------------------------------------------------- a-03
+   146→   575→    {
+   147→   576→      slug: "a-03",
+   148→   577→      title: "Installing NumPy and Building Your First Arrays",
+   149→   578→      minutes: 13,
+   150→   579→      summary:
+   151→   580→        "Get NumPy onto your machine (or skip installing entirely and use the in-browser playground), learn the import convention everyone uses, and build arrays with np.array — plus the first complete function reference card of the course.",
+   152→   581→      kind: "setup",
+   153→   582→      objectives: [
+   154→   583→        "Install NumPy with pip (or conda), and verify the installation from Python",
+   155→   584→        "Use the universal `import numpy as np` convention and know why the whole ecosystem follows it",
+   156→   585→        "Build arrays from Python lists and nested lists with np.array, choosing the dtype deliberately",
+   157→   586→        "Read a complete NumPy function reference card (purpose, syntax, parameters, returns, example, mistakes, related functions, applications)",
+   158→   587→      ],
+   159→   588→      why: "Installation is the first place learners quit: permission errors, wrong interpreter, a Python 2 that should not exist anymore. This lesson walks the two-minute happy path (pip install numpy), shows the check that proves it worked, and then gets you writing array code immediately — either on your machine or in the zero-install playground built into this page. Along the way you meet np.array, the front door of the whole library, and the course's reference-card format: every function you learn from here on arrives with its purpose, syntax, parameters, return value, verified example, common mistakes, related functions and real applications.",
+   160→   589→      blocks: [
+   161→   590→        {
+   162→   591→          kind: "text",
+   163→   592→          text: "Two honest ways to follow this course: **install NumPy on your own machine** (five minutes, once — the real-world setup), or **use the NumPy playground built into every page of this course** (zero setup — real NumPy 2 running in your browser via WebAssembly). This lesson covers both, then teaches the front-door function: `np.array`.",
+   164→   593→        },
+   165→   594→        {
+   166→   595→          kind: "heading",
+   167→   596→          text: "Path 1: install on your machine",
+   168→   597→        },
+   169→   598→        {
+   170→   599→          kind: "steps",
+   171→   600→          title: "The two-minute happy path",
+   172→   601→          items: [
+   173→   602→            "**Open a terminal** — the same place you run `python` (Command Prompt or PowerShell on Windows, Terminal on macOS, any shell on Linux).",
+   174→   603→            "**Install for your user**: `python -m pip install numpy` (use `python3 -m pip install numpy` on macOS/Linux if `python` is absent). The `-m pip` form guarantees the pip belongs to the python you will actually run.",
+   175→   604→            "**Prove it worked** from a terminal — see the check below. If this prints a version like `2.x.y`, you are done: every example in this course will run on your machine.",
+   176→   605→            "(Optional, later) **The data-science bundle**: if you already know you want pandas and matplotlib too, `python -m pip install numpy pandas matplotlib` or a conda environment `conda install numpy` does it in one step.",
+   177→   606→          ],
+   178→   607→        },
+   179→   608→        {
+   180→   609→          kind: "code",
+   181→   610→          title: "The installation check, two ways",
+   182→   611→          code: `# From your terminal -- either of these proves NumPy is importable:
+   183→   612→#   python -c "import numpy; print(numpy.__version__)"
+   184→   613→#   python --version && python -m pip show numpy | head -2
+   185→   614→`,
+   186→   615→          lang: "text",
+   187→   616→          outputNote: "",
+   188→   617→          explain: [],
+   189→   618→        },
+   190→   619→        {
+   191→   620→          kind: "code",
+   192→   621→          title: "And from inside Python (anywhere)",
+   193→   622→          code: `import numpy as np
+   194→   623→
+   195→   624→print(np.__version__)
+   196→   625→`,
+   197→   626→          output: `2.0.2`,
+   198→   627→          outputNote:
+   199→   628→            "This is the same check the browser playground runs — any 2.x version is fine for this course. The printed version here (2.0.2) is the exact build every output in this course was verified against.",
+   200→   629→          explain: [
+   201→   630→            "`np.__version__` — the double underscore version attribute is a Python convention for library versions.",
+   202→   631→            "If this line prints anything starting with 2, every lesson of this course works on your machine as written.",
+   203→   632→          ],
+   204→   633→        },
+   205→   634→        {
+   206→   635→          kind: "callout",
+   207→   636→          tone: "info",
+   208→   637→          title: "If the install goes wrong (it sometimes does)",
+   209→   638→          text: "The three classics: (1) `pip` installs into a different Python than the one you run — fix: always `python -m pip install ...` with the SAME `python`. (2) `ModuleNotFoundError: No module named 'numpy'` in an IDE — the IDE is pointing at another interpreter; pick the right one in its settings. (3) Old Python — NumPy 2 needs Python 3.9+; upgrade Python. None of these are NumPy problems; all are interpreter-routing problems.",
+   210→   639→        },
+   211→   640→        {
+   212→   641→          kind: "heading",
+   213→   642→          text: "Path 2: the zero-install playground",
+   214→   643→        },
+   215→   644→        {
+   216→   645→          kind: "text",
+   217→   646→          text: "Every 'Try it yourself' block in this course is a **real NumPy interpreter** running locally in your browser tab (CPython 3.12 + NumPy 2, compiled to WebAssembly — nothing is uploaded, nothing is installed). The first press of Run downloads the engine once (about 16 MB, then cached by your browser). You also have a full-size playground under **NumPy playground** in the top navigation. Everything this course verifies on its build server matches that same NumPy version — what you see is what you run.",
+   218→   647→        },
+   219→   648→        {
+   220→   649→          kind: "heading",
+   221→   650→          text: "The import convention (and why everyone obeys it)",
+   222→   651→        },
+   223→   652→        {
+   224→   653→          kind: "code",
+   225→   654→          title: "One line you will type ten thousand times",
+   226→   655→          code: `import numpy as np
+   227→   656→
+   228→   657→# The whole ecosystem -- tutorials, pandas docs, scikit-learn examples,
+   229→   658→# Stack Overflow answers, your future colleagues -- uses exactly this alias.
+   230→   659→a = np.array([1, 2, 3])
+   231→   660→print(a)
+   232→   661→`,
+   233→   662→          output: `[1 2 3]`,
+   234→   663→          outputNote: "From here on, every code block in the course assumes this import has been made.",
+   235→   664→          explain: [
+   236→   665→            "The alias `np` is not required — but it is universal. Fighting it means every snippet you copy will need editing.",
+   237→   666→            "Notice the array prints with `array(...)` and **no commas** between items: `[1 2 3]`. That is NumPy's repr, quietly telling you 'this is not a list'.",
+   238→   667→          ],
+   239→   668→        },
+   240→   669→        {
+   241→   670→          kind: "heading",
+   242→   671→          text: "The front door: np.array",
+   243→   672→        },
+   244→   673→        {
+   245→   674→          kind: "text",
+   246→   675→          text: "Every journey into NumPy starts by **converting something you already have** — a list, a tuple, a range — into an array. That is `np.array`'s whole job, and it is the first function to earn a complete reference card. Read it like documentation, because it is: every card in this course is machine-verified against the exact same NumPy build running in your playground.",
+   247→   676→        },
+   248→   677→        {
+   249→   678→          kind: "functionDoc",
+   250→   679→          name: "np.array",
+   251→   680→          purpose: "Turn something you already have (a list, tuple, nested sequence, or another array) into a proper NumPy array, choosing its dtype.",
+   252→   681→          signature: "np.array(object, dtype=None, *, copy=True, order=\"K\", subok=False, ndmin=0)",
+   253→   682→          purposeDetail:
+   254→   683→            "`np.array` is the constructor you reach for when the data already exists in Python form. It inspects what you gave it, picks one dtype that fits every element (or the one you demand), and copies the values into a fresh packed block. It is the bridge from Python-land into array-land. For blank slates (zeros, ones, ranges) the part B creation functions are better tools; `np.array` is for *material you already have*.",
+   255→   684→          params: [
+   256→   685→            {
+   257→   686→              name: "object",
+   258→   687→              type: "array_like",
+   259→   688→              required: true,
+   260→   689→              description: "The data to convert: a list, tuple, nested lists (one nesting level per dimension), an iterator, a scalar, or another array.",
+   261→   690→              example: "[1, 2, 3] or [[1, 2], [3, 4]]",
+   262→   691→            },
+   263→   692→            {
+   264→   693→              name: "dtype",
+   265→   694→              type: "dtype or None",
+   266→   695→              description: "Force the array's element type. When omitted, NumPy infers the single type that fits ALL elements (ints stay ints; mixing int + float promotes everything to float64).",
+   267→   696→              example: "dtype=np.float64",
+   268→   697→            },
+   269→   698→            {
+   270→   699→              name: "copy",
+   271→   700→              type: "bool",
+   272→   701→              description: "When True (default) the data is copied into a new block you fully own. Copying from an existing array without copy is possible but has sharp edges (views, Part D).",
+   273→   702→              example: "copy=True",
+   274→   703→            },
+   275→   704→            {
+   276→   705→              name: "ndmin",
+   277→   706→              type: "int",
+   278→   707→              description: "Guarantee a minimum number of dimensions, prepending length-1 axes as needed. Rare, but handy to make a bare vector unambiguously 2-D.",
+   279→   708→              example: "ndmin=2",
+   280→   709→            },
+   281→   710→            {
+   282→   711→              name: "order",
+   283→   712→              type: "\"K\", \"A\", \"C\", or \"F\"",
+   284→   713→              description: "Memory layout for the copy: row-major (C) or column-major (F) — advanced; the default \"K\" keeps the source's layout. Part J returns to this.",
+   285→   714→              example: 'order="C"',
+   286→   715→            },
+   287→   716→          ],
+   288→   717→          returns: {
+   289→   718→            type: "ndarray",
+   290→   719→            description: "A new array holding the converted values, with one dtype for the whole block and a shape that mirrors the nesting of the input.",
+   291→   720→          },
+   292→   721→          example: `import numpy as np
+   293→   722→
+   294→   723→# 1-D from a list, dtype inferred (all ints -> int64)
+   295→   724→prices = np.array([19, 23, 21, 25])
+   296→   725→print(prices, prices.dtype)
+   297→   726→
+   298→   727→# Force the dtype deliberately (euros need decimals)
+   299→   728→prices_f = np.array([19, 23, 21, 25], dtype=np.float64)
+   300→   729→print(prices_f, prices_f.dtype)
+   301→   730→
+   302→   731→# 2-D from nested lists: outer list = rows, inner lists = columns
+   303→   732→grid = np.array([[1, 2, 3],
+   304→   733→                 [4, 5, 6]])
+   305→   734→print(grid, grid.shape)
+   306→   735→`,
+   307→   736→          exampleOutput: `[19 23 21 25] int64
+   308→   737→[19. 23. 21. 25.] float64
+   309→   738→[[1 2 3]
+   310→   739→ [4 5 6]] (2, 3)`,
+   311→   740→          commonMistakes: [
+   312→   741→            {
+   313→   742→              mistake: "Passing ragged nested lists (rows of different lengths).",
+   314→   743→              why: "An array's grid must be rectangular. NumPy 2 refuses to guess and raises ValueError. (Older NumPy versions silently created a 1-D object array of lists — worse.)",
+   315→   744→              fix: "Make every row the same length, or store ragged data in a list / pandas DataFrame instead.",
+   316→   745→            },
+   317→   746→            {
+   318→   747→              mistake: "Mixing ints and floats and being surprised everything became float64.",
+   319→   748→              why: "One array, one dtype: the only type that holds both 3 and 3.5 losslessly is float64, so NumPy promotes the ints.",
+   320→   749→              fix: "That promotion is usually right. When it is not, say what you want: np.array(data, dtype=np.int64) — accepting that 3.5 would be truncated.",
+   321→   750→            },
+   322→   751→            {
+   323→   752→              mistake: "Using np.array inside a loop to grow data (or expecting .append to exist).",
+   324→   753→              why: "np.array always builds a fresh array from scratch; arrays are fixed-size blocks with no append method.",
+   325→   754→              fix: "Build the full list (or generator) first, convert ONCE at the end.",
+   326→   755→            },
+   327→   756→          ],
+   328→   757→          related: [
+   329→   758→            { name: "np.asarray", relation: "Same conversion, but avoids a copy when the input is already a matching array — use it inside functions you call repeatedly." },
+   330→   759→            { name: "np.zeros / np.ones / np.full", relation: "Create new blocks by SHAPE instead of from existing data (Part B)." },
+   331→   760→            { name: "np.arange / np.linspace", relation: "Create ranges of numbers directly, without building a Python list first (Part B)." },
+   332→   761→            { name: "np.array.tolist", relation: "The trip home: array -> plain nested Python lists (used when handing data back to non-NumPy code)." },
+   333→   762→          ],
+   334→   763→          applications: [
+   335→   764→            "Converting loaded data (a CSV column parsed as a list) into an array for vectorized math",
+   336→   765→            "Small constant tables you write by hand (a 3x3 camera matrix, a 7-day schedule) — readable as nested lists, fast as arrays",
+   337→   766→            "Test fixtures: quick hand-written arrays to verify a formula before feeding it real data",
+   338→   767→          ],
+   339→   768→          notes:
+   340→   769→            "np.array is for data that already exists. Part B introduces the 'build from a description' family (zeros, ones, arange, linspace) which is both shorter and faster for generated data.",
+   341→   770→        },
+   342→   771→        {
+   343→   772→          kind: "code",
+   344→   773→          title: "Three shapes from three nests",
+   345→   774→          code: `import numpy as np
+   346→   775→
+   347→   776→flat = np.array([1, 2, 3, 4])            # one list      -> 1-D, shape (4,)
+   348→   777→table = np.array([[1, 2], [3, 4], [5, 6]])  # list of rows -> 2-D, shape (3, 2)
+   349→   778→cube = np.array([[[1], [2]], [[3], [4]]])   # three levels  -> 3-D, shape (2, 2, 1)
+   350→   779→
+   351→   780→for a in (flat, table, cube):
+   352→   781→    print("shape", a.shape, "ndim", a.ndim)
+   353→   782→`,
+   354→   783→          output: `shape (4,) ndim 1
+   355→   784→shape (3, 2) ndim 2
+   356→   785→shape (2, 2, 1) ndim 3`,
+   357→   786→          outputNote: "The nesting depth of the input becomes the array's number of dimensions. One list per row, rows per table, tables per cube.",
+   358→   787→          explain: [
+   359→   788→            "`[1, 2, 3, 4]` — one level of nesting gives one axis: a 1-D vector of shape (4,).",
+   360→   789→            "`[[1, 2], [3, 4], [5, 6]]` — a list of 3 equal rows gives a 3x2 grid.",
+   361→   790→            "Shape is a tuple: (rows, cols) for 2-D. Reading shapes fluently is Lesson a-05's job — and the interactive grid in the next lesson makes it visual.",
+   362→   791→          ],
+   363→   792→        },
+   364→   793→        {
+   365→   794→          kind: "tryIt",
+   366→   795→          title: "Build your own arrays",
+   367→   796→          task: "Press Run, then experiment: (1) add a third row to `table`; (2) change the dtype of `flat` to np.float32 and watch the repr; (3) try building an array from a tuple like (9, 8, 7) — tuples convert too.",
+   368→   797→          code: `import numpy as np
+   369→   798→
+   370→   799→flat = np.array([1, 2, 3, 4])
+   371→   800→table = np.array([[1, 2],
+   372→   801→                  [3, 4],
+   373→   802→                  [5, 6]])
+   374→   803→
+   375→   804→print("flat :", flat, flat.shape)
+   376→   805→print("table:", table, table.shape)
+   377→   806→print("from tuple:", np.array((9, 8, 7)))
+   378→   807→`,
+   379→   808→          hint: "A ragged row (different length) is the one mistake NumPy 2 will refuse loudly — try it on purpose once so you recognize the error.",
+   380→   809→        },
+   381→   810→        {
+   382→   811→          kind: "callout",
+   383→   812→          tone: "analogy",
+   384→   813→          title: "One breath summary",
+   385→   814→          text: "Install once with `python -m pip install numpy` (or never install and use the playground), always `import numpy as np`, and walk through the front door: `np.array(your_list)`.",
+   386→   815→        },
+   387→   816→      ],
+   388→   817→      terms: [
+   389→   818→        { term: "pip / -m pip", definition: "Python's installer. Calling it as `python -m pip` guarantees the packages land in the interpreter you actually run." },
+   390→   819→        { term: "import alias", definition: "`import numpy as np` binds the library to the two-letter name the entire ecosystem uses by convention." },
+   391→   820→        { term: "array_like", definition: "NumPy-speak for 'anything np.array can convert': lists, tuples, nested sequences, scalars, other arrays." },
+   392→   821→        { term: "Dtype inference / promotion", definition: "NumPy choosing the single element type for a new array — the narrowest type that holds every element you supplied." },
+   393→   822→        { term: "Ragged input", definition: "Nested lists whose rows differ in length. Not convertible to a rectangular array; NumPy 2 raises ValueError." },
+   394→   823→      ],
+   395→   824→      mistakes: [
+   396→   825→        {
+   397→   826→          mistake: "Running `pip install numpy` directly (not `python -m pip install numpy`).",
+   398→   827→          why: "The bare `pip` command can belong to a different Python installation — the classic 'it installed but won't import' mystery.",
+   399→   828→          fix: "Always route through the interpreter: `python -m pip install numpy`. The interpreter, its pip, and your code all agree by construction.",
+   400→   829→        },
+   401→   830→        {
+   402→   831→          mistake: "Testing the install with `import numpy` in a fresh terminal but coding in an IDE with a different interpreter.",
+   403→   832→          why: "IDEs pick their own environments (venvs, conda envs, system Python). Your install may be in interpreter A while the IDE runs interpreter B.",
+   404→   833→          fix: "In the IDE's interpreter/settings panel, select the same environment where NumPy was installed — or install again from inside the IDE's terminal.",
+   405→   834→        },
+   406→   835→        {
+   407→   836→          mistake: "Writing `import numpy` without the alias, or inventing a different alias like `import numpy as nmp`.",
+   408→   837→          why: "It works, but every snippet, docs page, and colleague in the NumPy world assumes `np`.",
+   409→   838→          fix: "Type the four extra characters: `import numpy as np`. Your future copy-pastes will thank you.",
+   410→   839→        },
+   411→   840→      ],
+   412→   841→      takeaways: [
+   413→   842→        "`python -m pip install numpy` installs into the interpreter you run; `np.__version__` proves it (any 2.x fits this course).",
+   414→   843→        "No installation is needed to follow along — every playground in this course runs real NumPy 2 in your browser.",
+   415→   844→        "`import numpy as np` is a law of nature: obey it and every snippet on earth works verbatim.",
+   416→   845→        "`np.array(list)` converts existing data; nesting depth becomes dimensions; one dtype fits all elements (or the one you force).",
+   417→   846→        "Ragged rows are refused loudly — the grid must be rectangular. Real mixed-shape data belongs in lists or pandas.",
+   418→   847→      ],
+   419→   848→      quiz: [
+   420→   849→        {
+   421→
+   422→[showing lines 430-849 of 1876; use offset=850 with limit to continue reading]

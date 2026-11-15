@@ -26,6 +26,8 @@ placeholder completely.
 
 - Code runs with `/home/z/my-project/.venv-numpy/bin/python` (Python 3.12,
   **numpy 2.0.2**) — the exact build the in-browser playground uses.
+- The verifier imports ONLY the part file(s) you name (solo mode): a
+  teammate's mid-write part file can never break your verification runs.
 - Verify loop (from `/home/z/my-project`):
   1. `bun scripts/verify-numpy-outputs.ts --fix <LETTER>` — runs every block,
      fills real outputs into the file.

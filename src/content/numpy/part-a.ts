@@ -769,6 +769,12 @@ print(grid, grid.shape)
             "np.array is for data that already exists. Part B introduces the 'build from a description' family (zeros, ones, arange, linspace) which is both shorter and faster for generated data.",
         },
         {
+          kind: "callout",
+          tone: "info",
+          title: "Why your playground might say int32",
+          text: "NumPy's DEFAULT integer dtype follows the platform's native integer width: a 64-bit native install gives **int64** (8 bytes per element — what this course's verified outputs show), while the browser playground (NumPy compiled to WebAssembly, a 32-bit platform) gives **int32** (4 bytes). Neither is wrong — and on both platforms `np.zeros(3)` is still float64, because the default FLOAT is 64-bit everywhere. The professional habit that removes the surprise: pin the dtype explicitly (`np.array(data, dtype=np.int64)` or `dtype=np.float32`) whenever your code reads a dtype, an itemsize, a nbytes or a strides value — exactly what this course's auto-checked exercises do.",
+        },
+        {
           kind: "code",
           title: "Three shapes from three nests",
           code: `import numpy as np
@@ -1490,13 +1496,13 @@ print(a.nbytes)
       tier: "intermediate",
       title: "The stride predictor",
       prompt:
-        "Build `a = np.array([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]])`. On the first line print its strides; on the second line print the strides of its transpose a.T. Predict both BEFORE running: the array is int64, so each element is 8 bytes.",
+        "Build `a = np.array([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]], dtype=np.int64)` — the explicit dtype pins 8-byte elements on every machine (native installs and this course's browser playground alike). On the first line print its strides; on the second line print the strides of its transpose a.T. Predict both BEFORE running: int64 means each element is 8 bytes.",
       hint: "Row-major: a row-step skips 4 elements (4 x 8 = 32 bytes); a column-step skips 1 (8 bytes). Transpose swaps the two.",
       starter: `import numpy as np
 
 a = np.array([[1, 2, 3, 4],
               [5, 6, 7, 8],
-              [9, 10, 11, 12]])
+              [9, 10, 11, 12]], dtype=np.int64)
 
 # TODO: print a.strides, then a.T.strides
 `,
@@ -1504,7 +1510,7 @@ a = np.array([[1, 2, 3, 4],
 
 a = np.array([[1, 2, 3, 4],
               [5, 6, 7, 8],
-              [9, 10, 11, 12]])
+              [9, 10, 11, 12]], dtype=np.int64)
 print(a.strides)
 print(a.T.strides)
 `,
@@ -1517,22 +1523,22 @@ print(a.T.strides)
       tier: "intermediate",
       title: "Choose your dtype",
       prompt:
-        "From the SAME list `data = [1, 2, 3, 4]`, build two arrays: one with the default dtype and one forced to np.float32. Print each array's dtype and nbytes. The default will be int64 (8 bytes each); float32 uses 4 — half the memory for the same four numbers.",
-      hint: "np.array(data, dtype=np.float32) forces the type. The default inference on all-int input is int64.",
+        "From the SAME list `data = [1, 2, 3, 4]`, build two arrays: one forced to np.int64 and one forced to np.float32. Print each array's dtype and nbytes. int64 spends 8 bytes per element; float32 spends 4 — half the memory for the same four numbers. Pinning dtypes explicitly is the professional habit: it makes results identical on every machine, including this course's browser playground, where the DEFAULT integer width differs from a native install.",
+      hint: "np.array(data, dtype=np.int64) and np.array(data, dtype=np.float32). nbytes = itemsize x 4 elements.",
       starter: `import numpy as np
 
 data = [1, 2, 3, 4]
 
-# TODO: default-dtype array and float32 array; print dtype and nbytes of each
+# TODO: int64 array and float32 array; print dtype and nbytes of each
 `,
       solution: `import numpy as np
 
 data = [1, 2, 3, 4]
 
-default_arr = np.array(data)
+int64_arr = np.array(data, dtype=np.int64)
 small_arr = np.array(data, dtype=np.float32)
 
-print(default_arr.dtype, default_arr.nbytes)
+print(int64_arr.dtype, int64_arr.nbytes)
 print(small_arr.dtype, small_arr.nbytes)
 `,
       expectedOutput: `int64 32
@@ -1633,23 +1639,23 @@ print(stack_u8_mb)
       tier: "advanced",
       title: "The dtype detective",
       prompt:
-        "Predict, then verify. For each of these inputs, what dtype does np.array infer? (1) [True, False] (2) [1, 2.0] (3) [1, 2, 99999999999999999999] (4) ['a', 1]. Print the dtype of each result, one per line, with a label. The booleans become bool; the mixed int/float promotes to float64; the huge integer needs more than int64 can hold, so NumPy gives you an object array (a warning may appear — that is the honest behavior, and the dtype tells the story); the string wins over the int.",
-      hint: "Print with labels: print('1:', np.array([True, False]).dtype) and so on. Do not convert — just observe what NumPy chooses.",
+        "Predict, then verify. For each of these inputs, what dtype does np.array infer? (1) [True, False] (2) [1, 2.0] (3) [1, 2, 99999999999999999999] (4) ['a', 1]. Print the dtype of results 1-3 and the ARRAY ITSELF for result 4, one per line, with a label. The booleans become bool; the mixed int/float promotes to float64; the huge integer needs more than int64 can hold, so NumPy gives you an object array (a warning may appear — that is the honest behavior, and the dtype tells the story); and in the last one the string wins over the int (it converts 1 to '1' — we print the values, not the dtype, because the U-length numpy sizes for that int DEPENDS on the platform's default integer width).",
+      hint: "Print with labels: print('1:', np.array([True, False]).dtype), print('4:', np.array(['a', 1])). Do not convert — just observe what NumPy chooses.",
       starter: `import numpy as np
 
-# TODO: print the inferred dtype of each of the four inputs
+# TODO: print the inferred dtype of inputs 1-3, and the values of input 4
 `,
       solution: `import numpy as np
 
 print('1:', np.array([True, False]).dtype)
 print('2:', np.array([1, 2.0]).dtype)
 print('3:', np.array([1, 2, 99999999999999999999]).dtype)
-print('4:', np.array(['a', 1]).dtype)
+print('4:', np.array(['a', 1]))
 `,
       expectedOutput: `1: bool
 2: float64
 3: object
-4: <U21`,
+4: ['a' '1']`,
       concepts: ["dtype inference", "promotion", "object arrays"],
     },
     {
