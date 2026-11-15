@@ -1020,4 +1020,23 @@ export const partD: MathPart = {
 
     // __MORE__
   ],
+
+  // NOTE: pending — the interrupted Math-course authoring task continues in
+  // its own follow-up. These placeholders exist only so the project keeps
+  // type-checking while Part D's remaining lessons land.
+  assessment: {
+    questions: [],
+  },
+
+  workshop: {
+    title: "Part D workshop — pending",
+    brief:
+      "Placeholder: the Part D workshop (gradient descent explorer) is authored together with the remaining lessons of this part in the follow-up task.",
+    requirements: [],
+    steps: [],
+    starter: "",
+    solution: "",
+    expectedOutput: "",
+    concepts: [],
+  },
 };

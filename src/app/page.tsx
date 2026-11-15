@@ -23,11 +23,12 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { Database, GraduationCap, Map, Moon, Sigma, Sun, Terminal } from "lucide-react";
+import { Database, GraduationCap, Grid3x3, Map, Moon, Sigma, Sun, Terminal } from "lucide-react";
 import { PYTHON_COURSE } from "@/content/python";
 import { SQL_COURSE } from "@/content/sql";
 import { SQL_CASE_STUDIES } from "@/content/sql/case-studies";
 import { MATH_COURSE } from "@/content/math";
+import { NUMPY_COURSE } from "@/content/numpy";
 import { AcademyHome } from "@/components/academy/home";
 import { SchoolView } from "@/components/academy/school";
 import { SubjectView } from "@/components/academy/subject";
@@ -46,6 +47,10 @@ import { MathHomeView } from "@/components/math/home";
 import { MathPartView } from "@/components/math/part";
 import { MathLessonView } from "@/components/math/lesson";
 import { DiagnosticView } from "@/components/math/diagnostic";
+import { NumpyHomeView } from "@/components/numpy/home";
+import { NumpyPartView } from "@/components/numpy/part";
+import { NumpyLessonView } from "@/components/numpy/lesson";
+import { NumpyPlaygroundView } from "@/components/numpy/playground-page";
 import { Button } from "@/components/ui/button";
 
 type Route =
@@ -68,13 +73,33 @@ type Route =
   | { view: "math-home" }
   | { view: "math-part"; letter: string }
   | { view: "math-lesson"; slug: string }
-  | { view: "math-diagnostic" };
+  | { view: "math-diagnostic" }
+  | { view: "numpy-home" }
+  | { view: "numpy-part"; letter: string }
+  | { view: "numpy-lesson"; slug: string }
+  | { view: "numpy-playground" };
 
 function parseHash(hash: string): Route {
   const clean = hash.replace(/^#\/?/, "");
   const [pathPart, queryPart] = clean.split("?");
   const params = new URLSearchParams(queryPart ?? "");
   const [head, arg] = pathPart.split("/");
+  if (head === "numpy") {
+    const [sub, subArg] = (pathPart.split("/").slice(1) as string[]);
+    switch (sub) {
+      case undefined:
+      case "":
+        return { view: "numpy-home" };
+      case "playground":
+        return { view: "numpy-playground" };
+      case "part":
+        return subArg ? { view: "numpy-part", letter: subArg.toUpperCase() } : { view: "numpy-home" };
+      case "lesson":
+        return subArg ? { view: "numpy-lesson", slug: subArg.toLowerCase() } : { view: "numpy-home" };
+      default:
+        return { view: "numpy-home" };
+    }
+  }
   if (head === "math") {
     const [sub, subArg] = pathPart.split("/").slice(1) as string[];
     switch (sub) {
@@ -179,6 +204,7 @@ export default function Page() {
   const sqlPart = route.view === "sql-part" ? SQL_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const sqlCase = route.view === "sql-case" ? SQL_CASE_STUDIES.find((c) => c.id === route.id) : undefined;
   const mathPart = route.view === "math-part" ? MATH_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
+  const numpyPart = route.view === "numpy-part" ? NUMPY_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
 
   const inAcademy =
     route.view === "academy" || route.view === "school" || route.view === "subject" ||
@@ -190,6 +216,9 @@ export default function Page() {
   const inMath =
     route.view === "math-home" || route.view === "math-part" || route.view === "math-lesson" ||
     route.view === "math-diagnostic";
+  const inNumpy =
+    route.view === "numpy-home" || route.view === "numpy-part" || route.view === "numpy-lesson" ||
+    route.view === "numpy-playground";
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -206,7 +235,7 @@ export default function Page() {
             </span>
             <span className="hidden flex-col leading-tight sm:flex">
               <span className="text-sm font-bold text-foreground">DataVerse Academy</span>
-              <span className="text-[11px] text-muted-foreground">9 schools · 77 subjects · Python, SQL & Math courses</span>
+              <span className="text-[11px] text-muted-foreground">9 schools · 77 subjects · Python, SQL, Math & NumPy courses</span>
             </span>
           </button>
 
@@ -253,6 +282,15 @@ export default function Page() {
             >
               <Sigma className="mr-1.5 h-4 w-4" />
               Math Course
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("#/numpy")}
+              className={inNumpy ? "bg-muted text-foreground" : "text-muted-foreground"}
+            >
+              <Grid3x3 className="mr-1.5 h-4 w-4" />
+              NumPy Course
             </Button>
             <Button
               variant="ghost"
@@ -316,6 +354,24 @@ export default function Page() {
           ))}
 
         {route.view === "math-lesson" && <MathLessonView course={MATH_COURSE} slug={route.slug} navigate={navigate} />}
+
+        {route.view === "numpy-home" && <NumpyHomeView course={NUMPY_COURSE} navigate={navigate} />}
+
+        {route.view === "numpy-playground" && <NumpyPlaygroundView />}
+
+        {route.view === "numpy-part" &&
+          (numpyPart ? (
+            <NumpyPartView course={NUMPY_COURSE} part={numpyPart} navigate={navigate} />
+          ) : (
+            <div className="rounded-xl border bg-card p-8 text-center">
+              <p className="text-lg font-semibold text-foreground">Part {route.letter} not found</p>
+              <button onClick={() => navigate("#/numpy")} className="mt-3 text-sm font-medium text-cyan-600 hover:underline">
+                Back to the NumPy course home
+              </button>
+            </div>
+          ))}
+
+        {route.view === "numpy-lesson" && <NumpyLessonView course={NUMPY_COURSE} slug={route.slug} navigate={navigate} />}
 
         {route.view === "sql-home" && <SqlHomeView course={SQL_COURSE} cases={SQL_CASE_STUDIES} navigate={navigate} />}
 

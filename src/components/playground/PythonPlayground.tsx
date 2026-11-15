@@ -33,6 +33,12 @@ interface PythonPlaygroundProps {
   editorHeight?: string;
   /** Persisted label for the reset source. */
   compact?: boolean;
+  /** Extra vendored packages to install before running (e.g. ["numpy"]). */
+  packages?: string[];
+  /** Label shown in the header ("Python playground" / "NumPy playground"). */
+  engineLabel?: string;
+  /** Note shown while the engine downloads on the first run. */
+  firstLoadNote?: string;
   onResult?: (result: PlaygroundResult) => void;
 }
 
@@ -50,6 +56,9 @@ export function PythonPlayground({
   expectedOutput,
   editorHeight = "h-40",
   compact = false,
+  packages,
+  engineLabel,
+  firstLoadNote,
   onResult,
 }: PythonPlaygroundProps) {
   const { run, loadingEngine, running, engineError } = usePyodide();
@@ -66,15 +75,15 @@ export function PythonPlayground({
   }, [initialCode]);
 
   const doRun = useCallback(async () => {
-    const r = await run(code);
+    const r = await run(code, { packages });
     const out: PlaygroundResult = r;
     setResult(out);
     setRanOnce(true);
     onResult?.(out);
-  }, [code, run, onResult]);
+  }, [code, run, onResult, packages]);
 
   const doCheck = useCallback(async () => {
-    const r = await run(code);
+    const r = await run(code, { packages });
     const actual = normalize(r.stdout);
     const expected = normalize(expectedOutput ?? "");
     const passed = r.ok && actual === expected;
@@ -85,7 +94,7 @@ export function PythonPlayground({
     setResult(out);
     setRanOnce(true);
     onResult?.(out);
-  }, [code, run, expectedOutput, onResult]);
+  }, [code, run, expectedOutput, onResult, packages]);
 
   // Keyboard: Cmd/Ctrl+Enter runs.
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -199,7 +208,7 @@ export function PythonPlayground({
       <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-3 py-2">
         <Terminal className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
         <span className="mr-auto text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Python playground — runs in your browser
+          {engineLabel ?? "Python playground"} — runs in your browser
         </span>
         <Button
           type="button"
@@ -259,7 +268,8 @@ export function PythonPlayground({
       <div className="border-t bg-muted/20 px-3 py-1.5">
         <p className="text-[11px] text-muted-foreground">
           {loadingEngine && !ranOnce
-            ? "First run downloads the Python engine once (~13 MB, cached afterwards by your browser)."
+            ? firstLoadNote ??
+              "First run downloads the Python engine once (~13 MB, cached afterwards by your browser)."
             : "Ctrl/Cmd + Enter runs · Tab inserts 4 spaces · Enter auto-indents after a colon"}
         </p>
       </div>

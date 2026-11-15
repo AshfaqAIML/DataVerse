@@ -1,0 +1,452 @@
+     1→/**
+     2→ * PART A — NUMPY FUNDAMENTALS: WHERE ARRAYS COME FROM
+     3→ *
+     4→ * The on-ramp: what NumPy is and why numerical computing matters ->
+     5→ * Python lists vs NumPy arrays (the speed and memory story) -> installing
+     6→ * NumPy and building your first arrays -> the ndarray's anatomy (data
+     7→ * buffer, dtype, shape, strides, axes) -> the full attribute passport.
+     8→ *
+     9→ * Every `output` field in this file is the REAL output produced by running
+    10→ * the code with the same NumPy build the browser playground uses
+    11→ * (numpy 2.0.2, Python 3.12) — verified by scripts/verify-numpy-outputs.ts.
+    12→ * Machine-dependent outputs (install dialogs, timings) use lang "bash"/"text"
+    13→ * and are never presented as verified program output.
+    14→ *
+    15→ * Authoring conventions:
+    16→ *   - code blocks use the AUTOFILL placeholder for their output field; the
+    17→ *     verifier fills each one by actually running the code.
+    18→ *   - every executed block proves its output; expectError blocks teach errors.
+    19→ */
+    20→import type { NumpyPart } from "@/lib/numpycourse/types";
+    21→
+    22→export const PART_A: NumpyPart = {
+    23→  letter: "A",
+    24→  title: "NumPy Fundamentals: Where Arrays Come From",
+    25→  tagline: "What NumPy is, why it exists, and how to hold numbers the way it does",
+    26→  description:
+    27→    "Meet the engine underneath all of data science: what NumPy actually is, why doing math with Python lists is like carrying water in a sieve, how to install NumPy and build your first arrays, and how to read an array's anatomy — its data buffer, dtype, shape, strides and axes — until a NumPy array stops being a mystery and becomes a machine you can reason about.",
+    28→  lessons: [
+    29→    // ------------------------------------------------------------- a-01
+    30→    {
+    31→      slug: "a-01",
+    32→      title: "What NumPy Is, and Why Numerical Computing Matters",
+    33→      minutes: 14,
+    34→      summary:
+    35→        "NumPy in one honest picture: a Python library that stores numbers in packed, typed grids and does math on whole grids at once — and why that one idea powers everything from spreadsheets to neural networks.",
+    36→      kind: "concept",
+    37→      objectives: [
+    38→        "Explain what NumPy is in your own words, without jargon",
+    39→        "Say what 'numerical computing' means and name three fields that depend on it",
+    40→        "Describe NumPy's place in the Python data stack (pandas, SciPy, scikit-learn, PyTorch all stand on it)",
+    41→        "Explain the one-sentence reason NumPy is fast: whole-array operations in compiled code",
+    42→      ],
+    43→      why: "Every tool you will meet in data work — pandas DataFrames, SciPy, scikit-learn, matplotlib, PyTorch — assumes you can think in NumPy arrays. Skipping this foundation is like learning Excel formulas without knowing what a cell is. Ten minutes understanding what NumPy is and why it exists will make every later topic — broadcasting, vectorization, linear algebra — feel like a natural consequence instead of a rule to memorize. And the core idea is genuinely simple: pack numbers tightly, describe their layout once, and operate on the whole grid at once.",
+    44→      blocks: [
+    45→        {
+    46→          kind: "text",
+    47→          text: "You already know what data looks like: a column of prices, a grid of pixels, a table of measurements. **NumPy** (from *Numerical Python*) is a Python library built around one idea: hold those numbers in a **packed, typed grid** — and do math on the **whole grid at once**, with the heavy lifting done by fast compiled code instead of a Python loop.",
+    48→        },
+    49→        {
+    50→          kind: "heading",
+    51→          text: "A picture you already understand: the spreadsheet",
+    52→        },
+    53→        {
+    54→          kind: "text",
+    55→          text: "Think of a spreadsheet column of 1000 temperatures. If you wanted *each value doubled*, you would not double cell A1, then A2, then A3 by hand — you would write one formula and fill it down. NumPy gives Python that same superpower, plus more: grids with 2, 3, or N dimensions, a type system for numbers, and thousands of math operations that run over entire grids in one step.",
+    56→        },
+    57→        {
+    58→          kind: "visual",
+    59→          title: "One operation, applied to a whole grid",
+    60→          ascii: `  a Python loop (slow, one cell at a time)      NumPy (one step, whole grid)
+    61→
+    62→  doubled = []                                  doubled = a * 2
+    63→  for x in a:                                        +---------+
+    64→      doubled.append(x * 2)                   a -->|  a * 2  |--> [[ 2, 4],
+    65→                                                       +---------+     [ 6, 8]]
+    66→   [1,2] -> 2, 3 -> 6, ...
+    67→   (Python talks to each number,                (fast compiled code walks
+    68→    one interpreted step at a time)              the packed grid once)
+    69→`,
+    70→          caption:
+    71→            "Both sides compute the same thing. The right side is one line, runs tens of times faster, and is easier to read once you are fluent.",
+    72→        },
+    73→        {
+    74→          kind: "heading",
+    75→          text: "What 'numerical computing' actually means",
+    76→        },
+    77→        {
+    78→          kind: "text",
+    79→          text: "**Numerical computing** is computing with *numbers arranged in grids*: measuring, transforming, summarizing and combining them. It is the craft behind every heat map, forecast, medical scan, and recommendation feed. Three examples you have met in daily life:",
+    80→        },
+    81→        {
+    82→          kind: "table",
+    83→          title: "Numerical computing in the wild",
+    84→          headers: ["Field", "What the numbers are", "A question the math answers"],
+    85→          rows: [
+    86→            ["Photo editing", "A grid of brightness values per pixel", "Can we sharpen this edge? Remove this noise?"],
+    87→            ["Finance", "Long columns of prices over time", "How risky is this portfolio? What is the trend?"],
+    88→            ["Machine learning", "Thousands of columns of features per row", "Which customers look like this one?"],
+    89→          ],
+    90→          caption:
+    91→            "In every case the data is the same shape of problem: many numbers, arranged regularly, that need the same treatment. That shape of problem is exactly what NumPy was built for.",
+    92→        },
+    93→        {
+    94→          kind: "heading",
+    95→          text: "Where NumPy sits: the foundation of the Python data world",
+    96→        },
+    97→        {
+    98→          kind: "text",
+    99→          text: "NumPy is not one tool among many — it is the **foundation layer**. pandas stores its tables as NumPy arrays under the hood. SciPy's algorithms are built on it. scikit-learn takes NumPy arrays as input and returns NumPy arrays as predictions. matplotlib plots them. PyTorch and TensorFlow copy NumPy's design on purpose (they even call their grids *tensors* and reuse the same broadcasting rules you will learn in Part G). Learn NumPy once and you have learned the shared vocabulary of the entire ecosystem.",
+   100→        },
+   101→        {
+   102→          kind: "visual",
+   103→          title: "The Python data stack stands on NumPy",
+   104→          ascii: `        pandas     SciPy   scikit-learn  matplotlib   PyTorch
+   105→            |          |          |            |           |
+   106→            +----------+----------+------------+-----------+
+   107→                                (they all pass NumPy arrays to each other)
+   108→                                             |
+   109→                                         +---------+
+   110→                                         |  NumPy  |   <-- you are here
+   111→                                         +---------+
+   112→                                             |
+   113→                       +---------------------+---------------------+
+   114→                       | fast packed grids of numbers + math on    |
+   115→                       | the whole grid at once, in compiled code   |
+   116→                       +--------------------------------------------+
+   117→`,
+   118→          caption:
+   119→            "Every layer above NumPy assumes its arrays. This is why 'learn NumPy properly' is the best first investment a data career can make.",
+   120→        },
+   121→        {
+   122→          kind: "heading",
+   123→          text: "Why it is fast, in one sentence",
+   124→        },
+   125→        {
+   126→          kind: "text",
+   127→          text: "A Python list is a bag of pointers to scattered objects; a NumPy array is **one solid block of same-type numbers** laid out exactly like the CPU likes, so a single compiled instruction stream can walk it — no Python interpreter tagging along, no type checks per element, no objects. You will see the evidence in the next lesson; here is a taste you can run right now:",
+   128→        },
+   129→        {
+   130→          kind: "code",
+   131→          title: "Your first NumPy moment (run it in the page below)",
+   132→          code: `import numpy as np
+   133→
+   134→temperatures = np.array([21.0, 22.5, 19.0, 23.5, 20.0])
+   135→doubled = temperatures * 2          # ONE line, whole array, no loop
+   136→
+   137→print("temperatures:", temperatures)
+   138→print("doubled     :", doubled)
+   139→print("average     :", temperatures.mean())
+   140→`,
+   141→          output: `temperatures: [21.  22.5 19.  23.5 20. ]
+   142→doubled     : [42. 45. 38. 47. 40.]
+   143→average     : 21.2`,
+   144→          outputNote: "Real output, produced by running this exact code with NumPy 2.0.2 on Python 3.12 — the same build the playground below uses.",
+   145→          explain: [
+   146→            "`import numpy as np` — the ecosystem-wide convention; every tutorial and codebase you will ever read uses exactly this alias.",
+   147→            "`temperatures * 2` — multiplication applied to **every element at once**. No loop, no append. This is called a *vectorized* operation (Part F makes it a full toolbox).",
+   148→            "`temperatures.mean()` — arrays know how to summarize themselves. Real statistics arrive in Part H; today it is proof that the array is a smart container, not a dumb list.",
+   149→          ],
+   150→        },
+   151→        {
+   152→          kind: "tryIt",
+   153→          title: "Run your first NumPy code",
+   154→          task: "The editor below runs real NumPy in your browser. Change the temperatures to numbers from your own week (add or remove values as you like) and press Run. Then try multiplying by 10 instead of 2.",
+   155→          code: `import numpy as np
+   156→
+   157→temperatures = np.array([21.0, 22.5, 19.0, 23.5, 20.0])
+   158→print("temperatures:", temperatures)
+   159→print("doubled     :", temperatures * 2)
+   160→print("average     :", temperatures.mean())
+   161→`,
+   162→          hint: "Keep the numbers separated by commas inside the square brackets. NumPy handles as many or as few as you give it.",
+   163→        },
+   164→        {
+   165→          kind: "callout",
+   166→          tone: "analogy",
+   167→          title: "One breath summary",
+   168→          text: "NumPy = packed, typed number grids + math on the whole grid at once. Everything else in the course is exploring what that one idea makes possible.",
+   169→        },
+   170→        {
+   171→          kind: "callout",
+   172→          tone: "info",
+   173→          title: "A 30-second history (worth knowing)",
+   174→          text: "NumPy was released in 2006 (as the merge of two older libraries, Numeric and numarray) by Travis Oliphant, to end the community's civil war over array libraries. Its `ndarray` design was so good that Python became the language of science — and every successor (PyTorch tensors, JAX arrays, CuPy) deliberately copies its interface. When you learn NumPy you are learning the *lingua franca* of array computing, not one library's quirks.",
+   175→        },
+   176→        {
+   177→          kind: "heading",
+   178→          text: "What NumPy is NOT (equally important)",
+   179→        },
+   180→        {
+   181→          kind: "steps",
+   182→          title: "Three honest boundaries",
+   183→          items: [
+   184→            "**Not a database** — NumPy holds numbers in memory, in one running program. Persistence (saving to disk) comes in Part J, and it is deliberately simple.",
+   185→            "**Not a spreadsheet UI** — no menus, no cells to click. The payoff is that every step is code you can rerun, version, and automate.",
+   186→            "**Not magic** — it is fast because of boring, brilliant engineering: packed memory, one data type per array, and compiled loops. You will learn to use all three deliberately, not accidentally.",
+   187→          ],
+   188→        },
+   189→      ],
+   190→      terms: [
+   191→        { term: "NumPy", definition: "The foundational Python library for numerical computing: packed, typed, N-dimensional grids of numbers plus fast whole-grid math." },
+   192→        { term: "Numerical computing", definition: "Computing over grids of numbers — measuring, transforming and summarizing them — as opposed to text processing or general-purpose scripting." },
+   193→        { term: "Vectorized operation", definition: "An operation applied to an entire array in one expression, executed by fast compiled code instead of a Python loop." },
+   194→        { term: "ndarray", definition: "NumPy's array type (N-dimensional array): a block of same-type numbers plus a description of its shape. The subject of Part A and the atom of the whole course." },
+   195→        { term: "Data stack", definition: "The layered ecosystem built on NumPy: pandas, SciPy, scikit-learn, matplotlib, PyTorch — all of which exchange NumPy arrays." },
+   196→      ],
+   197→      mistakes: [
+   198→        {
+   199→          mistake: "Believing NumPy is 'just a library of math functions' like math.",
+   200→          why: "The math module computes one value at a time with Python numbers. NumPy's power is the *container* — packed grids of one type — which makes whole-dataset math natural and fast.",
+   201→          fix: "Think of NumPy as a new way of holding numbers first, and a toolbox second. The container is the revolution; the functions are consequences.",
+   202→        },
+   203→        {
+   204→          mistake: "Postponing NumPy because 'I will learn it inside pandas later'.",
+   205→          why: "pandas makes sense precisely when you understand the arrays underneath. Without that, groupby, broadcasting and dtypes feel like arbitrary rituals.",
+   206→          fix: "Learn the ndarray now (this course, Parts A–D). pandas then becomes an easy week instead of a wall.",
+   207→        },
+   208→        {
+   209→          mistake: "Expecting NumPy to speed up any Python code.",
+   210→          why: "NumPy accelerates *whole-array math over packed numbers*. String processing, complex object graphs, and single-scalar arithmetic gain nothing (and object arrays can be slower).",
+   211→          fix: "Ask 'can I express this as operations on grids of numbers?' If yes, NumPy. If no, ordinary Python is fine.",
+   212→        },
+   213→      ],
+   214→      takeaways: [
+   215→        "NumPy holds numbers in packed, typed grids and does math on the whole grid at once — that one idea is the whole course.",
+   216→        "It is the foundation layer: pandas, SciPy, scikit-learn, matplotlib, PyTorch all speak NumPy arrays.",
+   217→        "It is fast for boring reasons: one solid block of same-type numbers, walked by compiled code — no Python loop, no per-element type checks.",
+   218→        "Numerical computing is grids of numbers needing the same treatment — spreadsheets, images, signals, and ML features are all the same shape of problem.",
+   219→      ],
+   220→      quiz: [
+   221→        {
+   222→          id: "a-01-q1",
+   223→          prompt: "Which sentence best describes what NumPy is?",
+   224→          options: [
+   225→            { text: "A library that stores numbers in packed, typed grids and does math on whole grids at once", correct: true, feedback: "Exactly — the container plus whole-grid operations is the entire idea." },
+   226→            { text: "A faster version of Python's math module, with more functions", correct: false, feedback: "Close but off: the math module computes one value at a time. NumPy's revolution is the array container, not a bigger function list." },
+   227→            { text: "A database for storing large datasets on disk", correct: false, feedback: "No — NumPy arrays live in memory. (Saving them is a small add-on covered in Part J.)" },
+   228→            { text: "A plotting library for scientific charts", correct: false, feedback: "That is matplotlib, which is built to plot NumPy arrays — one of many tools standing on NumPy." },
+   229→          ],
+   230→          explanation: "NumPy = the ndarray container (packed, typed, N-dimensional) plus vectorized math over it.",
+   231→        },
+   232→        {
+   233→          id: "a-01-q2",
+   234→          prompt: "Why do pandas, scikit-learn and PyTorch all 'speak NumPy'?",
+   235→          options: [
+   236→            { text: "They were all written by the NumPy team", correct: false, feedback: "They have separate authors and histories — the shared interface is a design decision, not shared ownership." },
+   237→            { text: "They all use NumPy arrays as their core data structure or copy its design on purpose", correct: true, feedback: "Right — pandas stores tables as NumPy arrays, scikit-learn takes and returns them, and PyTorch deliberately mirrors NumPy's API (and even its broadcasting rules)." },
+   238→            { text: "Python has no other way to store numbers", correct: false, feedback: "Python has lists — but they are scattered objects with per-element overhead, unusable for fast whole-grid math." },
+   239→            { text: "It is required by Python's license", correct: false, feedback: "No licensing forces this; the ecosystem converged on NumPy because the ndarray design is that good." },
+   240→          ],
+   241→          explanation: "The ndarray became the shared currency of the Python data world; learning it once pays off in every tool above it.",
+   242→        },
+   243→        {
+   244→          id: "a-01-q3",
+   245→          prompt: "The core reason a NumPy operation like `a * 2` beats a Python loop over a list is:",
+   246→          options: [
+   247→            { text: "NumPy uses multiple computers in the cloud", correct: false, feedback: "No — everything happens in one process on your machine (and in this course, inside your browser tab)." },
+   248→            { text: "The numbers are packed as one block of a single type, so compiled code can walk them without Python's per-object overhead", correct: true, feedback: "That is the whole secret: packed memory, one type, compiled loops. Lesson a-02 measures it." },
+   249→            { text: "Python loops are intentionally slowed down", correct: false, feedback: "Loops are not sabotaged; they are just honest interpreted work — object lookups, type checks — per element." },
+   250→            { text: "NumPy rounds the numbers off, making them easier to compute", correct: false, feedback: "NumPy never changes your numbers' precision silently — exactness is part of the contract (Part B covers dtypes)." },
+   251→          ],
+   252→          explanation: "Speed comes from layout + types + compiled code: one solid block, one type, one fast walk.",
+   253→        },
+   254→      ],
+   255→    },
+   256→
+   257→    // ------------------------------------------------------------- a-02
+   258→    {
+   259→      slug: "a-02",
+   260→      title: "Python Lists vs NumPy Arrays: The Honest Comparison",
+   261→      minutes: 16,
+   262→      summary:
+   263→        "Lists are flexible bags of anything; arrays are strict blocks of one number type. See exactly what that trade buys you — speed you can measure, memory you can count, and math that reads like math.",
+   264→      kind: "concept",
+   265→      objectives: [
+   266→        "State the two structural differences between a list and an ndarray (scattered objects vs packed block; mixed types vs one dtype)",
+   267→        "Run and interpret a fair speed comparison between a list loop and a vectorized array operation",
+   268→        "Compute how much memory an array will use, by hand, from itemsize",
+   269→        "Decide correctly between a list and an array for a given task",
+   270→      ],
+   271→      why: "The single most common beginner stumble in numerical Python is treating NumPy arrays like slightly-faster lists — indexing with tuples, expecting mixed types, appending in a loop. The cure is to see the two containers side by side, honestly: what a list really is in memory, what an array really is, and what the strictness of arrays purchases. Once you have measured the speed gap yourself and counted the bytes yourself, you will never confuse the two again — and every later topic (broadcasting, views, vectorization) will slot into place, because all of them are consequences of this one design difference.",
+   272→      blocks: [
+   273→        {
+   274→          kind: "text",
+   275→          text: "Python lists are wonderful — and wonderfully general. A single list can hold an integer, a string, another list, and a function, because a list does not really *contain* its items: it contains **pointers to objects scattered around memory**, each carrying its own type tag and reference count. That flexibility is exactly what makes lists slow for math: to add two 'lists of numbers', Python must chase every pointer, check every type, and allocate a new result object — per element.",
+   276→        },
+   277→        {
+   278→          kind: "heading",
+   279→          text: "What each one really is, in memory",
+   280→        },
+   281→        {
+   282→          kind: "visual",
+   283→          title: "The same five numbers, stored two ways",
+   284→          ascii: `  Python list  [1, 2, 3, 4, 5]          NumPy array  array([1, 2, 3, 4, 5])
+   285→
+   286→  list object                              array object
+   287→  +---------------+                        +-----------------------------+
+   288→  | ptr | ptr | ...|                        | data block: 1 2 3 4 5      |
+   289→  +---+---+---+---+                        | (one solid run of int64)   |
+   290→      |   |   |                            +-----------------------------+
+   291→      v   v   v                              + shape (5,)   + dtype int64
+   292→  +------+ +------+ +------+                 + strides ...  (a tiny header)
+   293→  | int 1| | int 2| | int 3| ...             the numbers live shoulder
+   294→  | tag  | | tag  | | tag  |                 to shoulder, same size,
+   295→  | refs | | refs | | refs |                 ready for compiled code
+   296→  +------+ +------+ +------+
+   297→  each number is a full object,        one block, one type, zero
+   298→  somewhere else in memory             per-element bookkeeping
+   299→`,
+   300→          caption:
+   301→            "This one picture explains the entire course: the array's header (shape, dtype, strides) is a few dozen bytes; the data block is as compact as C. Everything NumPy does is ways of exploiting this layout.",
+   302→        },
+   303→        {
+   304→          kind: "heading",
+   305→          text: "Difference 1: one type per array",
+   306→        },
+   307→        {
+   308→          kind: "code",
+   309→          title: "Lists mix freely; arrays commit to one dtype",
+   310→          code: `# A list can mix anything -- sometimes that is exactly what you need
+   311→mixed = [42, "hello", 3.14, [1, 2, 3]]
+   312→print("list :", mixed)
+   313→
+   314→import numpy as np
+   315→
+   316→# An array must commit to ONE type for all its elements
+   317→same = np.array([42, 3.14, 2])
+   318→print("array:", same, "dtype:", same.dtype)
+   319→`,
+   320→          output: `list : [42, 'hello', 3.14, [1, 2, 3]]
+   321→array: [42.    3.14  2.  ] dtype: float64`,
+   322→          outputNote: "Notice the array converted everything to one type: 42 and 2 became floats. NumPy picked the one dtype that could hold all the values.",
+   323→          explain: [
+   324→            "The list keeps every element exactly as inserted — an int stays an int, a string stays a string.",
+   325→            "The array **promoted** the integers to floats so the whole block fits one type. It never silently mixes: one array, one dtype (the full dtype system arrives in Part B).",
+   326→            "This is the trade: lists are flexible containers of *things*; arrays are efficient containers of *numbers*.",
+   327→          ],
+   328→        },
+   329→        {
+   330→          kind: "heading",
+   331→          text: "Difference 2: math means 'on every element'",
+   332→        },
+   333→        {
+   334→          kind: "code",
+   335→          title: "The + operator, in two worlds",
+   336→          code: `list_a = [1, 2, 3]
+   337→list_b = [10, 20, 30]
+   338→print("lists + :", list_a + list_b)      # concatenation!
+   339→
+   340→import numpy as np
+   341→
+   342→arr_a = np.array([1, 2, 3])
+   343→arr_b = np.array([10, 20, 30])
+   344→print("arrays +:", arr_a + arr_b)        # element-wise addition
+   345→
+   346→print("lists * 3 :", list_a * 3)          # repetition!
+   347→print("arrays * 3:", arr_a * 3)           # element-wise multiplication
+   348→`,
+   349→          output: `lists + : [1, 2, 3, 10, 20, 30]
+   350→arrays +: [11 22 33]
+   351→lists * 3 : [1, 2, 3, 1, 2, 3, 1, 2, 3]
+   352→arrays * 3: [3 6 9]`,
+   353→          outputNote: "Same operators, two very different meanings. On lists, + and * are sequence operations; on arrays they are math.",
+   354→          explain: [
+   355→            "`[1, 2, 3] + [10, 20, 30]` **glues** the lists (length 6). If you wanted pairwise sums, you would need a loop — and that loop is the slow path.",
+   356→            "`array + array` adds **pairwise** (element by element) — this is the default behavior you actually want in data work.",
+   357→            "`list * 3` repeats the list; `array * 3` multiplies every element. The array semantics are the ones that scale to a million rows.",
+   358→          ],
+   359→        },
+   360→        {
+   361→          kind: "heading",
+   362→          text: "The speed gap, measured honestly",
+   363→        },
+   364→        {
+   365→          kind: "text",
+   366→          text: "Let us race them: one million numbers, each doubled. The list version is an honest Python loop with append; the array version is one vectorized expression. Because raw milliseconds differ from machine to machine, the verified version below prints stable facts instead of timings — then the playground lets you print your own raw numbers:",
+   367→        },
+   368→        {
+   369→          kind: "code",
+   370→          title: "One million doubles: loop vs one expression",
+   371→          code: `import numpy as np
+   372→import time
+   373→
+   374→n = 1_000_000
+   375→big_list = list(range(n))
+   376→big_array = np.arange(n)
+   377→
+   378→def best_of(task, reps=3):
+   379→    """Real benchmarkers never trust one measurement: keep the fastest."""
+   380→    times = []
+   381→    for _ in range(reps):
+   382→        start = time.perf_counter()
+   383→        result = task()
+   384→        times.append(time.perf_counter() - start)
+   385→    return min(times), result
+   386→
+   387→def list_way():
+   388→    out = []
+   389→    for x in big_list:
+   390→        out.append(x * 2)
+   391→    return out
+   392→
+   393→def array_way():
+   394→    return big_array * 2
+   395→
+   396→list_seconds, doubled = best_of(list_way)
+   397→array_seconds, doubled2 = best_of(array_way)
+   398→
+   399→print("both give the same answers:", doubled == list(doubled2))
+   400→print("array was at least 5x faster here:", array_seconds * 5 < list_seconds)
+   401→print("elements raced:", f"{n:,}")
+   402→`,
+   403→          output: `both give the same answers: True
+   404→array was at least 5x faster here: True
+   405→elements raced: 1,000,000`,
+   406→          outputNote:
+   407→            "Both facts are stable: the two methods agree, and at a million elements the array wins by far more than the conservative 5x threshold (best-of-3 timing removes one-off noise). Print your own raw milliseconds with the playground below.",
+   408→          explain: [
+   409→            "`best_of` takes the fastest of three runs — the professional habit. The first call of any code pays warm-up costs; the minimum is the honest 'how fast can this go' number.",
+   410→            "The loop version pays Python's full price per element: fetch the object, check the type, multiply, allocate a new int object, append a pointer.",
+   411→            "The array version hands the whole block to compiled code: one pass, no objects, no per-element decisions.",
+   412→            "`doubled == list(doubled2)` checks the *answers* agree — a benchmark without a correctness check is a rumor.",
+   413→            "The 5x threshold is deliberately conservative: at one million elements the honest ratio is usually tens to over a hundred. On tiny arrays (try n = 10 in the playground) the loop can even win — NumPy's per-call overhead dominates when data is small.",
+   414→          ],
+   415→        },
+   416→        {
+   417→          kind: "tryIt",
+   418→          title: "Run the race yourself",
+   419→          task: "Press Run to run the race on your machine (the first run also downloads NumPy into your browser, about 16 MB, cached afterwards). Then try n = 5_000_000 and watch both sides grow — which one grows more slowly?",
+   420→          code: `import numpy as np
+   421→import time
+   422→
+   423→n = 1_000_000
+   424→big_list = list(range(n))
+   425→big_array = np.arange(n)
+   426→
+   427→start = time.perf_counter()
+   428→doubled = []
+   429→for x in big_list:
+   430→    doubled.append(x * 2)
+   431→list_seconds = time.perf_counter() - start
+   432→
+   433→start = time.perf_counter()
+   434→doubled2 = big_array * 2
+   435→array_seconds = time.perf_counter() - start
+   436→
+   437→print(f"list loop : {list_seconds * 1000:7.1f} ms")
+   438→print(f"array * 2 : {array_seconds * 1000:7.1f} ms")
+   439→print(f"same results: {doubled == list(doubled2)}")
+   440→`,
+   441→          hint: "On tiny arrays (say n = 10) the loop can even win — NumPy's per-call overhead dominates when data is small. The gap opens as n grows.",
+   442→        },
+   443→        {
+   444→          kind: "heading",
+   445→          text: "Memory you can count by hand",
+   446→        },
+   447→        {
+   448→          kind: "text",
+   449→          text: "Because every element of an array is the same fixed size, you can compute an array's memory use with primary-school arithmetic: **elements x bytes-per-element**. The bytes per element is the array's `itemsize`, and NumPy tells you the total with `nbytes`:",
+   450→        },
+
+[showing lines 1-450 of 1876; use offset=451 with limit to continue reading]

@@ -9,10 +9,20 @@
  * input() is not available in a browser sandbox — the runner replaces it
  * with a stub that explains this and returns an empty string, so lessons
  * about input() still run without hanging.
+ *
+ * A run may request extra packages (currently: "numpy", used by the NumPy
+ * course playground). Packages resolve against the vendored pyodide-lock
+ * and are fetched from the same local /vendor/pyodide/ directory — the
+ * first run of NumPy code downloads the wheel from this site (no CDN),
+ * installs it once, and every later run reuses it.
  */
 
 let pyodide = null;
 let loadingPromise = null;
+const loadedPackages = new Set();
+
+/** Package names the runner is allowed to install (vendored locally). */
+const SUPPORTED_PACKAGES = new Set(["numpy"]);
 
 function ensurePyodide() {
   if (pyodide) return Promise.resolve(pyodide);
@@ -38,14 +48,29 @@ function ensurePyodide() {
   return loadingPromise;
 }
 
+/** Install a vendored package (no-op if already loaded in this worker). */
+async function ensurePackages(py, packages) {
+  for (const name of packages || []) {
+    if (!SUPPORTED_PACKAGES.has(name)) {
+      throw new Error(`This playground cannot load the package "${name}".`);
+    }
+    if (loadedPackages.has(name)) continue;
+    // Resolved against the vendored pyodide-lock.json — the wheel is fetched
+    // from /vendor/pyodide/ (same origin, offline-friendly, sha-verified).
+    await py.loadPackage(name);
+    loadedPackages.add(name);
+  }
+}
+
 self.onmessage = async (event) => {
-  const { id, code } = event.data || {};
+  const { id, code, packages } = event.data || {};
 
   let stdout = "";
   let stderr = "";
 
   try {
     const py = await ensurePyodide();
+    await ensurePackages(py, packages);
     py.setStdout({ batched: (s) => (stdout += s + "\n") });
     py.setStderr({ batched: (s) => (stderr += s + "\n") });
 

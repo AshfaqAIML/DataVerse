@@ -19,9 +19,16 @@ export interface RunResult {
   ok: boolean;
 }
 
+export interface RunOptions {
+  /** Extra vendored packages to install before running (e.g. ["numpy"]). */
+  packages?: string[];
+  /** Per-run hard timeout in ms (default 20s). */
+  timeoutMs?: number;
+}
+
 export interface PyodideState {
   /** Runs code. Resolves with the captured stdout/stderr and error, if any. */
-  run: (code: string) => Promise<RunResult>;
+  run: (code: string, opts?: RunOptions) => Promise<RunResult>;
   /** true while the Python engine is downloading/booting (first run only). */
   loadingEngine: boolean;
   /** true while code is executing. */
@@ -31,6 +38,10 @@ export interface PyodideState {
 }
 
 const RUN_TIMEOUT_MS = 20_000;
+
+/** Packages can take a while to install on the first run (download + wasm
+ * compile), so runs that request packages get a more generous budget. */
+const PACKAGE_RUN_TIMEOUT_MS = 60_000;
 
 export function usePyodide(): PyodideState {
   const workerRef = useRef<Worker | null>(null);
@@ -74,12 +85,14 @@ export function usePyodide(): PyodideState {
   }, []);
 
   const run = useCallback(
-    async (code: string): Promise<RunResult> => {
+    async (code: string, opts?: RunOptions): Promise<RunResult> => {
       setEngineError(null);
       setRunning(true);
       setLoadingEngine(true);
       const worker = ensureWorker();
       const id = ++idRef.current;
+      const packages = opts?.packages ?? [];
+      const timeoutMs = opts?.timeoutMs ?? (packages.length > 0 ? PACKAGE_RUN_TIMEOUT_MS : RUN_TIMEOUT_MS);
 
       const result = await new Promise<RunResult>((resolve) => {
         const timer = setTimeout(() => {
@@ -95,15 +108,15 @@ export function usePyodide(): PyodideState {
             stdout: "",
             stderr: "",
             error:
-              `Execution timed out after ${RUN_TIMEOUT_MS / 1000} seconds.\n` +
+              `Execution timed out after ${Math.round(timeoutMs / 1000)} seconds.\n` +
               "A program that never finishes is usually an infinite loop — check that your `while` condition can become false,\n" +
               "or that your loop variable actually changes.",
             ok: false,
           });
-        }, RUN_TIMEOUT_MS);
+        }, timeoutMs);
 
         pendingRef.current.set(id, { resolve, timer });
-        worker.postMessage({ id, code });
+        worker.postMessage({ id, code, packages });
       });
 
       setLoadingEngine(false);

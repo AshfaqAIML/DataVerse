@@ -29,6 +29,11 @@ import type { Block } from "@/lib/course/types";
 import { PythonPlayground } from "@/components/playground/PythonPlayground";
 import { useCourseProgress } from "@/lib/course/progress";
 
+/** Props forwarded to the embedded playground (packages, labels, notes). */
+export type PlaygroundProps = Partial<
+  Pick<React.ComponentProps<typeof PythonPlayground>, "packages" | "engineLabel" | "firstLoadNote">
+>;
+
 /** Tiny inline markdown: `code`, **bold**, *italic*. */
 export function InlineText({ text, className }: { text: string; className?: string }) {
   const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g);
@@ -136,7 +141,7 @@ function ExplainList({ explain }: { explain: string[] }) {
   );
 }
 
-function TryItBlock({ block }: { block: Extract<Block, { kind: "tryIt" }> }) {
+function TryItBlock({ block, playgroundProps }: { block: Extract<Block, { kind: "tryIt" }> ; playgroundProps?: PlaygroundProps }) {
   const exerciseId = `tryit:${block.title}`;
   const passed = useCourseProgress((s) => s.exercisesPassed[exerciseId]);
   return (
@@ -160,6 +165,7 @@ function TryItBlock({ block }: { block: Extract<Block, { kind: "tryIt" }> }) {
       <PythonPlayground
         initialCode={block.code}
         compact
+        {...playgroundProps}
         onResult={(r) => {
           if (r.ok) useCourseProgress.getState().markExercisePassed(exerciseId);
         }}
@@ -196,7 +202,7 @@ function CalloutBlock({ block }: { block: Extract<Block, { kind: "callout" }> })
   );
 }
 
-export function BlockView({ block }: { block: Block }) {
+export function BlockView({ block, playgroundProps }: { block: Block; playgroundProps?: PlaygroundProps }) {
   switch (block.kind) {
     case "text":
       return (
@@ -260,7 +266,7 @@ export function BlockView({ block }: { block: Block }) {
     }
 
     case "tryIt":
-      return <TryItBlock block={block} />;
+      return <TryItBlock block={block} playgroundProps={playgroundProps} />;
 
     case "visual":
       return (
