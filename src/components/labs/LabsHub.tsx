@@ -9,6 +9,15 @@ import { ArrowRight, FlaskConical, Play, Sigma, Table2, Terminal } from "lucide-
 
 const LABS = [
   {
+    id: "classical-ai-lab",
+    name: "The Classical AI Laboratory",
+    desc: "Nine genuine algorithm environments — search, heuristics, game trees, CSPs, logic, expert systems, planning, Bayesian networks and fuzzy control. Every frontier, window, domain and posterior is computed live.",
+    engine: "in-browser algorithms",
+    hash: "#/classical/lab",
+    icon: FlaskConical,
+    hue: "var(--dv-viz-3)",
+  },
+  {
     id: "python-playground",
     name: "Python Playground",
     desc: "A full Python interpreter in your browser — write, run and check code for every course exercise. The engine loads once, then every run is local.",

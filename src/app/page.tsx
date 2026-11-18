@@ -70,6 +70,7 @@ import { NumpyPlaygroundView } from "@/components/numpy/playground-page";
 import { ClassicalCourseHome } from "@/components/classicalai/home";
 import { ClassicalPartView } from "@/components/classicalai/part";
 import { ClassicalLessonView } from "@/components/classicalai/lesson";
+import { ClassicalAILab } from "@/components/classicalai/lab/host";
 
 type Route =
   | { view: "academy" }
@@ -90,6 +91,7 @@ type Route =
   | { view: "classical-home" }
   | { view: "classical-part"; letter: string }
   | { view: "classical-lesson"; slug: string }
+  | { view: "classical-lab"; lab?: string }
   | { view: "sql-home" }
   | { view: "sql-part"; letter: string }
   | { view: "sql-lesson"; slug: string }
@@ -168,6 +170,8 @@ function parseHash(hash: string): Route {
       case undefined:
       case "":
         return { view: "classical-home" };
+      case "lab":
+        return { view: "classical-lab", lab: subArg };
       case "part":
         return subArg ? { view: "classical-part", letter: subArg.toUpperCase() } : { view: "classical-home" };
       case "lesson":
@@ -249,7 +253,7 @@ export default function Page() {
       : route.view.startsWith("math") ? "math"
       : route.view.startsWith("numpy") ? "numpy"
       : route.view.startsWith("classical")
-        ? route.view === "classical-home" ? "course" : route.view === "classical-part" ? "part" : "lesson"
+        ? route.view === "classical-home" ? "course" : route.view === "classical-part" ? "part" : route.view === "classical-lab" ? "playground" : "lesson"
       : route.view === "academy" || route.view === "school" || route.view === "subject"
         || route.view === "placement-hub" || route.view === "placement-test" ? "academy"
       : route.view === "explore" ? "explore"
@@ -289,6 +293,10 @@ export default function Page() {
       ) : route.view === "classical-lesson" ? (
         <main className="flex-1">
           <ClassicalLessonView course={CLASSICAL_AI_COURSE} slug={route.slug} navigate={navigate} />
+        </main>
+      ) : route.view === "classical-lab" ? (
+        <main className="flex-1">
+          <ClassicalAILab labId={route.lab} navigate={navigate} />
         </main>
       ) : (
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">

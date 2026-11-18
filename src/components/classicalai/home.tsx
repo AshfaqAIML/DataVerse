@@ -59,6 +59,14 @@ export function ClassicalCourseHome({
           >
             The school page
           </button>
+          <button
+            type="button"
+            onClick={() => navigate("#/classical/lab")}
+            className="flex h-11 items-center gap-2 rounded-lg border border-viz-3/50 bg-[color-mix(in_srgb,var(--dv-viz-3)_10%,transparent)] px-5 text-sm font-medium text-viz-3 shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2"
+          >
+            <FlaskConical className="h-4 w-4" />
+            The Classical AI Laboratory
+          </button>
         </div>
         {doneCount > 0 && (
           <div className="mt-6 max-w-md">
