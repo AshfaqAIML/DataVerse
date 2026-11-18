@@ -185,3 +185,99 @@ returning placeholder values are fine), concepts, optional extension.
 Files written (with line counts), lessons authored, which specialized
 components you used and how many of each, python snippets run (count), any
 place you deviated from the brief and why.
+
+---
+
+## STATUS — 2026-11-18 (Part B complete; authoring program continues)
+
+Part B (Adversarial Search & Games) is COMPLETE at full registry depth — 8/8
+lessons: b-01, b-03, b-04, b-06, b-07, b-08 authored this session; b-02,
+b-05 preserved from the original delivery. Structure: module-1.ts, module-2.ts
+(registry-exact chapters), exercises.ts / assessment.ts / project.ts (moved
+verbatim from the old index), slim index.ts. Gates at close: tsc clean,
+verify-classical-outputs 21/0, verify-school j CLEAN, verify-registry CLEAN.
+
+Course totals now: 21 lessons (was 15), 88 quiz+assessment questions.
+
+Extraction pattern established (repeat for each part before authoring):
+scripts/extract-classical-lessons.py already ran for parts B–F — existing
+starred lessons live in lesson-<x>-<nn>.ts files. Remaining work, in order:
+
+- Part C: author c-02, c-03, c-04 (module 1) + c-05, c-07, c-08 (module 2);
+  c-01, c-06 exist. Brief: agent-ctx/TASK-C.md (split per module as needed).
+- Part D: author d-01, d-03, d-04 (module 1) + d-05, d-07 (module 2);
+  d-02, d-06, d-08 exist. Brief: TASK-D.md.
+- Part E: author e-02, e-03, e-04 (module 1) + e-06, e-07, e-08 (module 2);
+  e-01, e-05 exist. Brief: TASK-E.md.
+- Part F: author f-01, f-03, f-04 (module 1) + f-05, f-08 (module 2);
+  f-02, f-06, f-07 exist. Brief: TASK-F.md.
+- Part A: author a-02..a-06 (modules 1–2) + a-08..a-11 (modules 2–3);
+  a-01, a-07, a-12 exist; batteries.ts already split-ready. Briefs: TASK-A1/A2.
+
+Quality bar: match lesson-b-01/b-03/b-04/b-06 (this session's work) — hand-
+verified diagrams, real program outputs, per-option feedback, cross-lesson
+callback arithmetic consistent (b-02-e1's 13 nodes == b-04's counter; b-03's
+hand trace == b-04's solver output). Note: PART battery minimums in TASK-X
+briefs describe fresh authoring; existing verified batteries are KEPT as-is
+(split into files only).
+
+## STATUS — 2026-11-18 (later): the Classical AI Laboratory shipped
+
+The current prompt's task is complete: `src/components/classicalai/lab/` —
+framework.tsx (stepper engine/controls/panels) + search-algorithms.ts (genuine
+BFS/DFS/UCS/greedy/A*/Dijkstra + Romania/grid/trap presets) + nine labs
+(search with graph editor, heuristic audit, minimax/α-β, CSP backtracking,
+logic parser/truth tables/entailment/blocks world, expert systems with CF,
+STRIPS planning with Sussman, Bayesian enumeration, fuzzy Mamdani) + host.tsx
+(rail + overview), routed at #/classical/lab[/<id>], linked from #/labs hub
+and the course home. Gates at close: tsc 0, lint 0 errors, tests 173/173,
+build success, verify-classical-outputs 21/0, browser-verified (canonical
+outputs: A*/UCS 418 via Sibiu→R.Vâlcea→Pitești vs greedy 450; Sussman
+6-action plan; P(B|j,m)=28.4% P(E|j,m)=17.6%), zero console errors.
+Next authoring step: Part C per TASK-C.md (pattern as Part B).
+
+## STATUS — 2026-11-18 14:15: Part C authored twice, sandbox-sweep recovery protocol
+
+**READ THIS FIRST before continuing the authoring program.**
+
+The sandbox runs periodic sweeps (observed ~hourly: 10:59, ~12:30, ~13:40)
+that REVERT the working tree and .git to the platform checkpoint state.
+Consequences: files created after the checkpoint are DELETED (including
+in .backup/ and scripts/); local git commits are ERASED (.git replaced);
+the checkpoint state = part-b complete (14 files, all 8 lessons), the
+Classical AI Laboratory shipped (src/components/classicalai/lab/), part
+a/c/d/e/f at their ORIGINAL 2-3-lesson extraction state. Untracked
+part-b files survive every sweep because they predate the checkpoint.
+
+Work completed AFTER the checkpoint (volatile — re-verify on disk before
+relying on it):
+- scripts/verify-one-lesson.ts — per-lesson gate (python outputs +
+  checkMath sweep + contract checks). Re-emit from session context if
+  missing (see any session that authored Part C).
+- Part C lessons c-02, c-03, c-05, c-07, c-08 — VERIFIED (gate 19/0,
+  tsc clean). Part-c index.ts is still the OLD 2-lesson version
+  (self-consistent); c-01, c-06 original; c-04 LOST (was zombie-authored
+  twice, never in main-thread context — needs one dispatch).
+- Part D lessons d-01, d-03 were authored + verified twice by dispatches
+  and lost to sweeps both times — re-dispatch (the briefs in the session
+  context worked; both delivered full reports in ~10 min).
+
+Remaining to finish Part C (small, mechanical):
+1. Dispatch lesson c-04 (TASK-C.md spec; anchors: static WA-first order
+   7/4/0, NSW-first 8 incl. undone; MRV+degree picks SA first; counters
+   placements/rejected/backtracks defined as in c-03/c-07).
+2. Write module-1.ts (Constraint Networks [c-01,c-02] / Backtracking
+   Search [c-03,c-04]) and module-2.ts (Consistency [c-05,c-06] /
+   Exploiting Structure [c-07,c-08]) — registry-exact per TASK-C.md.
+3. Split the old index.ts's inline batteries into exercises.ts /
+   assessment.ts / project.ts (KEEP them verbatim) and rewrite index.ts
+   to assemble MODULE_C_1/2 + batteries (pattern: part-b/index.ts).
+4. Gates: tsc, verify-classical-outputs (expect ~32/0), verify-registry,
+   verify-school j.
+Then Parts D (d-01,d-03,d-04,d-05,d-07), E (e-02,e-03,e-04,e-06,e-07,
+e-08), F (f-01,f-03,f-04,f-05,f-08), A (a-02..a-06, a-08..a-11) per the
+TASK briefs. Dispatch protocol that works: ONE lesson per dispatch,
+hardened prompt (no git commands, no touching other files, ignore other
+files' errors), verify with scripts/verify-one-lesson.ts, commit, and
+END THE TURN PER PART so the user's next message advances the platform
+checkpoint (turn boundary = the only durable persistence).
