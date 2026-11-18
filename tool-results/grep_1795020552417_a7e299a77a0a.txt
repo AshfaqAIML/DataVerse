@@ -1,0 +1,252 @@
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-int/int — the Python-2 refugee note); floor division and mod on negatives
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-(the sign rules, verified); `divmod` via np.divmod; integer ** negative
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-power raises (capture the real error); comparisons return BOOLEAN arrays
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-(and chained comparison `0 < a < 1` raises — cross-ref e-03); in-place
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-operators: `a += 1` on int array is fine, `a += 1.5` raises
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-UFuncOutputCastingError (capture the real line) — same-precision rule for
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md:in-place; `+=` on a VIEW mutates the base (one-line recap of d-03 with a
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-proof). functionDoc cards: `np.divmod`, `np.floor_divide` or `np.mod` (1-2).
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-arrayViz: optional 1 (`explore` on a quotient grid).
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-**f-02 — "The Math Function Toolbox"** (kind: "concept")
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-The everyday toolbox: `np.abs`, `np.sign`, `np.sqrt` (int array → float64 —
+/home/z/my-project/agent-ctx/NUMPY-TASK-F.md-prove), `np.cbrt`, `np.exp`, `np.log` (and log2/log10), `np.log1p` /
+--
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-Read SQL-AUTHORING-BRIEF.md first. You write TWO files:
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-- src/content/sql/chapters/part-d.ts (SQL_PART_D) — 7 lessons
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-- src/content/sql/chapters/part-e.ts (SQL_PART_E) — 6 lessons
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-## PART D — "Changing Data & Data Integrity" (7 lessons, ~95 min)
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md:Scratch schema (no dataset) for DDL lessons d-03/d-04/d-06; datasets for
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-data lessons (ecommerce/university/banking). UPDATE/DELETE lessons (d-01,
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-d-02) need care: they MUTATE state — run them on the dataset in a lesson
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-and later blocks must not depend on the mutated values unless intended;
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-safest is scratch-schema copies of small tables the lesson creates itself,
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-or mutations with WHERE so selective that later queries still read well.
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-- d-01 UPDATE (coding, 13 min). SET one column, multiple columns, WHERE
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-  (and the horror of forgetting it — callout warning), UPDATE ...
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-  RETURNING to see what changed.
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-- d-02 DELETE (coding, 13 min). DELETE with WHERE, DELETE without WHERE
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-  (everything!), TRUNCATE difference, RETURNING, the "run a SELECT with
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-  the same WHERE first" safety ritual.
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md:- d-03 Constraints — the database that protects itself (coding, 15 min).
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-  NOT NULL, UNIQUE, CHECK, DEFAULT, PRIMARY KEY, FOREIGN KEY — each with a
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-  verified CREATE + INSERT that WORKS and an expectError INSERT that the
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-  constraint rejects (exact messages). ON DELETE CASCADE demo (order_items
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-  pattern from ecommerce — build a scratch copy).
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-- d-04 Choosing data types (coding, 14 min). int vs bigint vs numeric
+/home/z/my-project/agent-ctx/SQL-TASK-2-DE.md-  (exact money!), text vs varchar, date vs timestamp vs timestamptz,
+--
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-   allclose True).
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-Closing: when to leave NumPy (text/records → pandas; graphs → graph
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-libraries; custom kernels → numba/cython — a text callout, honest and
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-brief), and the graduation checklist (shape + dtype first, views vs
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-copies known, measure before optimizing, seeds logged, files lossy by
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-choice). functionDoc cards: `np.ascontiguousarray` (or `np.asfortranarray`),
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md:`np.shares_memory` (the performance-adjacent detective from d-03, now
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-with its card) (2+).
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-arrayViz: optional 1.
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-## Minimums for this task
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-
+/home/z/my-project/agent-ctx/NUMPY-TASK-J.md-- functionDoc cards: >= 7 (save, load, savez_compressed, memmap, savetxt,
+--
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-  4. Replace the placeholder project.
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-  5. Run `bun scripts/verify-numpy-outputs.ts --fix D` — fills ALL AUTOFILL
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-     placeholders (31 existing + yours) in file order; fix any crashes.
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-## The pinned syllabus (verifier-enforced)
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md:`D: ["d-01", "d-02", "d-03", "d-04", "d-05", "d-06"]`
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-## Lesson briefs (match d-01..d-04 depth: ~380-460 lines per lesson)
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-**d-05 — "Fancy Indexing: Places in Your Order"** (kind: "concept")
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-Lists/arrays of places instead of ranges: `a[[0, 2, 2]]` (order kept,
+/home/z/my-project/agent-ctx/NUMPY-TASK-D.md-duplicates kept — prove), paired indexes are COORDINATES (`a[[0,1],[2,2]]`
+--
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-## Lesson list, exact prerequisites, and assigned visuals
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-| slug | title | prerequisites | minutes | visuals |
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-|---|---|---|---|---|
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-| d-01 | Functions and Change: Story Lines and Rates | b-09 | 35 | graph with 2 curves (position story); lab `sequence-terms` |
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-| d-02 | Limits: Close Enough Is a Real Answer | d-01 | 35 | lab `tangent` (secant h slider is the star); graph `(x**2 - 4)/(x - 2)` with the hole point |
+/home/z/my-project/agent-ctx/MATH-TASK-D.md:| d-03 | Continuity: When You Can Draw Without Lifting | d-02 | 30 | graph `1/x` with vLine asymptote; graph with jump (use two curves); graph `(x**2-1)/(x-1)` hole |
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-| d-04 | Derivatives: The Slope Machine | d-02 | 40 | lab `tangent` (flagship); graph `x**2` + `2*x` side info via points |
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-| d-05 | Differentiation Rules: Shortcuts That Are Honest | d-04 | 35 | graph of `x**3` with its derivative `3*x**2` (2 curves); lab `tangent` |
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-| d-06 | The Chain Rule: Derivatives of Machines in Series | d-05 | 35 | lab `tangent` with `sin(x**2)` preset; figure `flowDiagram(["x","square it u = x²","sine it sin(u)"])` |
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-| d-07 | Partial Derivatives: Which Dial Moves the Output | d-06, c-01 | 35 | lab `gradient-descent` (readout shows both partials); graph of a slice `f(x, 1)` of a bowl |
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-| d-08 | Gradients: The Uphill Arrow | d-07, c-03, c-12 | 35 | lab `gradient-descent` (flagship: shows −∇f); figure `flowDiagram(["∂f/∂x","∂f/∂y"]) → gradient vector |
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-| d-09 | Integrals: Adding Up Infinitely Many Thin Slices | d-04 | 40 | lab `riemann` (flagship); graph of accumulated area |
+--
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-  slope between two points; why "average" hides the interesting bits (highway average
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-  speed says nothing about a ticket); rate = rise/run. Derivation: average rate over
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-  [a, b] is (f(b) − f(a))/(b − a) — walk it with numbers.
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-- **d-02:** limits as "where the values are heading"; the 0/0 trap ((x²−4)/(x−2) near
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-  x = 2); one-sided limits in plain words; limits you can SEE in the tangent lab as
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-  h shrinks. Derivation: lim (x→2) of (x²−4)/(x−2) = 4 by factoring — every step.
+/home/z/my-project/agent-ctx/MATH-TASK-D.md:- **d-03:** continuity = no lifting the pen; three ways to break (jump, hole, blow-up);
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-  asymptotes as friendly walls; why continuity matters for optimization (a minimum you
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-  can actually stand on). No heavy ε-δ — one honest sentence about what "approaches"
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-  means formally, no more.
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-- **d-04:** the derivative as the LIMIT of secant slopes; f′(x) as a NEW FUNCTION (the
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-  slope machine); instantaneous rate; positive/negative/zero slope as the story of the
+/home/z/my-project/agent-ctx/MATH-TASK-D.md-  curve. Derivation: from the secant formula (f(x+h) − f(x))/h to f′(x), then apply to
+--
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-- **arrayViz usage** (see ArrayViz modes): use `explore` for anatomy
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-  moments, `slice` for indexing/slicing/fancy/boolean selections (cells =
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-  the selection's [row, col] pairs in visit order), `reshape` for
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-  fill-order teaching, `axis` for reductions/aggregations, `broadcast`
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-  for broadcasting (presets with real 2-D operand values). Captions teach.
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-- **Cross-references** use part/lesson slugs in prose ("Part G", "Lesson
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md:  d-03") sparingly but accurately.
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-- Numbers in prose MUST match the verified outputs next to them.
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-## 5. How to write the file (practicalities)
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-- The file is large (Part A is ~1900 lines). Write it in 2-4 chunks:
+/home/z/my-project/agent-ctx/NUMPY-AUTHORING-BRIEF.md-  first `Write` the header + first lessons, ending with a sentinel comment
+--
+/home/z/my-project/agent-ctx/PD-part-d-author.md-## What shipped
+/home/z/my-project/agent-ctx/PD-part-d-author.md-
+/home/z/my-project/agent-ctx/PD-part-d-author.md-`export const PART_D: Part` — letter "D", title "Loops", tagline
+/home/z/my-project/agent-ctx/PD-part-d-author.md-"Doing it a thousand times without writing it a thousand times".
+/home/z/my-project/agent-ctx/PD-part-d-author.md-
+/home/z/my-project/agent-ctx/PD-part-d-author.md-- 7 lessons, exact slugs/titles/order from the brief:
+/home/z/my-project/agent-ctx/PD-part-d-author.md:  d-01 For Loops, d-02 While Loops, d-03 The range() Function, d-04 Break,
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  d-05 Continue, d-06 Nested Loops, d-07 Pattern Problems.
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  Minutes: 14/15/16/13/12/15/20 (105 total). Blocks per lesson: 16/16/16/13/14/16/16.
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  Every lesson: >= 2 verified python code blocks, 1 tryIt, >= 1 visual/table,
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  3-5 terms, 2-4 mistakes, takeaways, 2-3 quiz questions (ids d-NN-qN, exactly
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  one correct each).
+/home/z/my-project/agent-ctx/PD-part-d-author.md-- 12 exercises: d-b1..d-b4, d-i1..i4, d-a1..a4 — all with starter, solution,
+--
+/home/z/my-project/agent-ctx/PD-part-d-author.md-
+/home/z/my-project/agent-ctx/PD-part-d-author.md-## Teaching decisions
+/home/z/my-project/agent-ctx/PD-part-d-author.md-
+/home/z/my-project/agent-ctx/PD-part-d-author.md-- Trace tables are used heavily: d-01 (packing loop), d-02 (pizza while loop,
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  5 gate checks), d-04 (break search), d-06 (outer x inner work table).
+/home/z/my-project/agent-ctx/PD-part-d-author.md-- ASCII visuals: conveyor belt (d-01), while gate diagram (d-02), range
+/home/z/my-project/agent-ctx/PD-part-d-author.md:  fencepost diagram (d-03), break exit door (d-04), rows x columns grid
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  sweep order (d-06), pyramid anatomy (d-07).
+/home/z/my-project/agent-ctx/PD-part-d-author.md-- Infinite loop safety: d-02 demos `while True:` + break (terminates in 3
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  laps); callout explains the 20-second playground auto-stop and Ctrl+C.
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  NO actually-infinite tryIt or executed block anywhere (verifier 15s
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  timeout respected).
+/home/z/my-project/agent-ctx/PD-part-d-author.md-- Lists get a light intro in d-01 ("square-bracket row of values; full story
+/home/z/my-project/agent-ctx/PD-part-d-author.md:  in Part E"); `list(range(...))` in d-03 REPL with the same honest note.
+/home/z/my-project/agent-ctx/PD-part-d-author.md:- Accumulator patterns introduced properly in d-01 (count), d-03 (sum,
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  count, average + :.2f format spec), d-05 (filtered count), d-06 (steps
+/home/z/my-project/agent-ctx/PD-part-d-author.md:  counter). Format specs :.2f (d-03) and :>4 + end= (d-06) introduced so the
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  project requirements are all pre-taught.
+/home/z/my-project/agent-ctx/PD-part-d-author.md-- FizzBuzz full treatment in d-07: problem, naive single-checks-first
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  version (silently wrong only at 15 — real output shown), correct
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  most-specific-first version, why-order-matters explanation.
+/home/z/my-project/agent-ctx/PD-part-d-author.md-- d-02 uses f-string inside trace demo to avoid print-arg double-space
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  ("gate closed (countdown is {countdown})").
+--
+/home/z/my-project/agent-ctx/PD-part-d-author.md-## Notes for other agents
+/home/z/my-project/agent-ctx/PD-part-d-author.md-
+/home/z/my-project/agent-ctx/PD-part-d-author.md-- The dev.log showed transient 500s on `/` from `p.exercises.length` — that
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  was mid-write stubs from parallel part authors, NOT part-d.ts (my file
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  imports and verifies cleanly in isolation).
+/home/z/my-project/agent-ctx/PD-part-d-author.md-- Chunked-writing method followed exactly: Write (header + d-01/d-02), then
+/home/z/my-project/agent-ctx/PD-part-d-author.md:  Edit-append d-03/d-04, d-05/d-06, d-07, exercises, assessment+project.
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  One hiccup: six `kind": "code"` typos in chunk 2 were caught and fixed
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  immediately via grep + sed; final file has zero.
+/home/z/my-project/agent-ctx/PD-part-d-author.md-- Part D intentionally teaches `end=`/`:>4`/`:.2f` and accumulator patterns
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  that parts E+ can lean on; d-06 flags "break only breaks one level; flags
+/home/z/my-project/agent-ctx/PD-part-d-author.md-  come in Part E".
+--
+/home/z/my-project/agent-ctx/TASK-D.md-- src/content/classical-ai/part-d/project.ts → `PART_D_PROJECT: MiniProject`
+/home/z/my-project/agent-ctx/TASK-D.md-- src/content/classical-ai/part-d/index.ts → `PART_D: ClassicalPart` (letter "D", subjectSlug "knowledge-representation", title "Knowledge Representation & Reasoning", your tagline + description)
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md-## STRUCTURE (registry — exact)
+/home/z/my-project/agent-ctx/TASK-D.md-Module 1 "Propositional Logic" (summary: "Facts, connectives, truth — the smallest logic that still means something."):
+/home/z/my-project/agent-ctx/TASK-D.md-- Chapter "Propositions and Truth" (focus: "Symbols, connectives and the laws they satisfy"): [d-01, d-02]
+/home/z/my-project/agent-ctx/TASK-D.md:- Chapter "Deduction" (focus: "From premises to conclusions by rule"): [d-03, d-04]
+/home/z/my-project/agent-ctx/TASK-D.md-Module 2 "First-Order Logic and Knowledge" (summary: "Objects, relations and quantifiers — and knowledge representation at scale."):
+/home/z/my-project/agent-ctx/TASK-D.md-- Chapter "Predicates and Quantifiers" (focus: "The logic of objects and relations"): [d-05, d-06]
+/home/z/my-project/agent-ctx/TASK-D.md-- Chapter "Reasoning at Scale" (focus: "Machine proof and engineered knowledge"): [d-07, d-08]
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md-## LESSON SPECS (exact; registry type → LessonKind: concept/reading/review → "concept", code/worked-example/guided-practice → "coding")
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md-d-01 "Propositions and Connectives" — 25, concept, 3 ex. Concepts: [proposition, conjunction, implication]. Summary: "NOT, AND, OR, IMPLIES, IFF: what each connective means, and the reading habits that prevent translation errors." Content: propositions as declaratives with truth values; the five connectives as propositions blocks (formula + reading; the → material-implication vacuous-truth trap); precedence; translation drills; the Wason selection task (state the task + documented result honestly); definition blocks (proposition, well-formed formula); translation-heavy exercises.
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md-d-02 "Truth Tables and Equivalence" — 30, worked-example→coding, 3 ex. Concepts: [truth table, logical equivalence, tautology]. Summary: "Systematic evaluation: equivalence laws, tautologies and contradictions, including the de Morgan and implication identities." Content: building tables systematically (subexpression columns); truthTable blocks: (1) P→Q vs ¬P∨Q (verdict equivalent), (2) de Morgan ¬(P∧Q) ≡ ¬P∨¬Q, (3) a contingency; the equivalence laws table; satisfiability/validity/entailment definition block; satisfiability as NP-complete pivot (stated); worked examples; exercises.
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md:d-03 "Natural Deduction and Inference Rules" — 30, concept, 3 ex. Concepts: [modus ponens, inference rule, soundness]. Summary: "Modus ponens and its cousins: derivations as chains of licensed moves, and what soundness promises." Content: inference rules as meaning-preserving moves; modus ponens, modus tollens, and-elimination, or-introduction, resolution preview; the two classic fallacies (propositions with tone "fallacy": affirming the consequent, denying the antecedent — + truth-table refutation in a truthTable block); soundness vs completeness (math: KB ⊨ φ vs KB ⊢ φ — definition blocks); an inferenceChain block: a small forward derivation (facts → rules R1..Rn → conclusions, verify every firing).
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md-d-04 "Resolution in the Propositional Calculus" — 35, code→coding, 3 ex. Concepts: [conjunctive normal form, resolution rule, refutation]. Summary: "One rule to reason with: convert to CNF, negate the goal, derive the empty clause — by hand and in Python." Content: CNF (definition + conversion algorithm); the resolution rule as math; refutation procedure (pseudocode, tone key on the empty-clause line); a full worked refutation (example block: prove {P→Q, P} ⊨ Q by resolution); pythonImpl: a tiny propositional resolution prover (clauses as sets of strings; resolve pairs until empty clause or fixpoint) run on 3-4 arguments INCLUDING one non-theorem (RUN IT — real output); completeness of resolution (stated); exercises.
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md-d-05 "Predicates, Constants and Terms" — 25, concept, 2 ex. Concepts: [predicate, term, atom]. Summary: "From propositions to predicates: objects, relations, functions — the vocabulary of first-order logic." Content: why propositions run out of structure (the 1000-fact king problem); predicates applied to terms (constants, variables, functions); atoms/literals; FOL syntax summary (definition block); translation drills (family relationships); a predicateLogic block contrasting the propositional vs FOL encodings; exercises.
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md-d-06 "Quantifiers and Unification" — 35, code→coding, 3 ex. Concepts: [universal quantifier, existential quantifier, most general unifier]. Summary: "For all and there exists, with the scope discipline that keeps translations honest — then unification, pattern matching with variables." Content: ∀ and ∃ with the scope trap ("every student who studies passes" — predicateLogic block with BOTH readings, the wrong one marked); quantifier negation equivalences (math: ¬∀x φ ≡ ∃x ¬φ); universal instantiation as the workhorse; unification: definition (substitution σ making atoms syntactically identical), MGU, occurs check — predicateLogic blocks with 3-4 worked unification pairs incl. one occurs-check failure (P(x) vs P(f(x))); the unification algorithm (pseudocode); pythonImpl: a unifier over term tuples run on the same pairs (RUN IT — real output); exercises.
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md-d-07 "Resolution and Skolemization" — 35, worked-example→coding, 3 ex. Concepts: [Skolem normal form, clausal form, resolution refutation]. Summary: "Strip the quantifiers without changing satisfiability, then resolve: a complete proof procedure for first-order logic." Content: the 5-step pipeline (prenex → Skolemize (∃ under ∀ becomes a function; free ∃ a constant) → drop ∀ → CNF → clauses); Skolemization preserves satisfiability not equivalence (stated + example); worked example: a full FOL argument from English through the pipeline to the resolution refutation with the UNIFIER at every step (example block — verify every step by hand); lifted binary resolution rule (math); pythonImpl: extend d-04's prover to FOL with your d-06 unifier, run on the worked example (RUN IT — real output); soundness + refutation completeness with the fairness caveat; exercises.
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md-d-08 "Knowledge Graphs and Ontologies" — 30, reading→concept, 3 ex. Concepts: [knowledge graph, ontology, triple store]. Summary: "Logic as engineering: triples, schemas, inheritance and queries — what graph databases enforce and what they quietly don't." Content: subject-predicate-object triples; knowledgeGraph block (academic domain: Person/University/Course/Paper nodes, taughtBy/advises/authorOf/affiliatedWith edges — ~10-14 nodes, your design, real-world plausible); schema/ontology: classes, domain/range, subsumption (⊑); what the schema enforces vs bare triples (schemaNote); queries list (3-5 real graph queries); the semantics gap (graph DBs don't deduce; rule engines/OWL add it; transitive inheritance the everyday exception); the honest close: KGs trade logical power for scale and inspectability; one write-code exercise (tiny triple-store query — run it).
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md-## REQUIRED components (minimums)
+/home/z/my-project/agent-ctx/TASK-D.md:propositions ×4 (d-01 connectives + d-03 fallacies + d-05) · truthTable ×3 (d-02) · inferenceChain ×2 (d-03, d-07) · predicateLogic ×3 (d-05, d-06 ×2) · knowledgeGraph ×1 (d-08) · algorithm ×1 (resolution refutation card) · pseudocode ×3 (CNF conversion, resolution, unification) · pythonImpl ×3 (d-04, d-06, d-07) · math ×6 · definition ×5 · example ×3
+/home/z/my-project/agent-ctx/TASK-D.md-
+/home/z/my-project/agent-ctx/TASK-D.md-## PART BATTERIES
+/home/z/my-project/agent-ctx/TASK-D.md-exercises.ts — 8 (3 basic "d-b1..d-b3", 3 intermediate "d-i1..d-i3", 2 advanced "d-a1","d-a2"): translation drills, truth-table verdicts, CNF conversion, resolution refutations by hand + code, unification MGUs (predict-output), a tiny triple-store query. ≥4 auto-gradable.
+/home/z/my-project/agent-ctx/TASK-D.md-assessment.ts — 10 "d-as-1".."d-as-10", exam-register, both modules.
+/home/z/my-project/agent-ctx/TASK-D.md-project.ts — MiniProject "The Resolution Prover" (capstone, 8h): registry brief = "Build a theorem prover for propositional and first-order logic: a parser for a formula language, conversion to clausal form (with Skolemization for the first-order case), and resolution with unification and a fair set-of-support strategy. Prove a battery of classic arguments, include at least two that fail, and document exactly which step blocks each failure." Requirements 5-8, steps 6-8, runnable TODO starter, concepts, extension (proof traces / set-of-support strategies compared).
+/home/z/my-project/agent-ctx/TASK-D.md-
+--
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-Extraction pattern established (repeat for each part before authoring):
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-scripts/extract-classical-lessons.py already ran for parts B–F — existing
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-starred lessons live in lesson-<x>-<nn>.ts files. Remaining work, in order:
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-- Part C: author c-02, c-03, c-04 (module 1) + c-05, c-07, c-08 (module 2);
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-  c-01, c-06 exist. Brief: agent-ctx/TASK-C.md (split per module as needed).
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md:- Part D: author d-01, d-03, d-04 (module 1) + d-05, d-07 (module 2);
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-  d-02, d-06, d-08 exist. Brief: TASK-D.md.
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-- Part E: author e-02, e-03, e-04 (module 1) + e-06, e-07, e-08 (module 2);
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-  e-01, e-05 exist. Brief: TASK-E.md.
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-- Part F: author f-01, f-03, f-04 (module 1) + f-05, f-08 (module 2);
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-  f-02, f-06, f-07 exist. Brief: TASK-F.md.
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-- Part A: author a-02..a-06 (modules 1–2) + a-08..a-11 (modules 2–3);
+--
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-  checkMath sweep + contract checks). Re-emit from session context if
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-  missing (see any session that authored Part C).
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-- Part C lessons c-02, c-03, c-05, c-07, c-08 — VERIFIED (gate 19/0,
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-  tsc clean). Part-c index.ts is still the OLD 2-lesson version
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-  (self-consistent); c-01, c-06 original; c-04 LOST (was zombie-authored
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-  twice, never in main-thread context — needs one dispatch).
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md:- Part D lessons d-01, d-03 were authored + verified twice by dispatches
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-  and lost to sweeps both times — re-dispatch (the briefs in the session
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-  context worked; both delivered full reports in ~10 min).
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-Remaining to finish Part C (small, mechanical):
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-1. Dispatch lesson c-04 (TASK-C.md spec; anchors: static WA-first order
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-   7/4/0, NSW-first 8 incl. undone; MRV+degree picks SA first; counters
+--
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-   Exploiting Structure [c-07,c-08]) — registry-exact per TASK-C.md.
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-3. Split the old index.ts's inline batteries into exercises.ts /
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-   assessment.ts / project.ts (KEEP them verbatim) and rewrite index.ts
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-   to assemble MODULE_C_1/2 + batteries (pattern: part-b/index.ts).
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-4. Gates: tsc, verify-classical-outputs (expect ~32/0), verify-registry,
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-   verify-school j.
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md:Then Parts D (d-01,d-03,d-04,d-05,d-07), E (e-02,e-03,e-04,e-06,e-07,
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-e-08), F (f-01,f-03,f-04,f-05,f-08), A (a-02..a-06, a-08..a-11) per the
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-TASK briefs. Dispatch protocol that works: ONE lesson per dispatch,
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-hardened prompt (no git commands, no touching other files, ignore other
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-files' errors), verify with scripts/verify-one-lesson.ts, commit, and
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-END THE TURN PER PART so the user's next message advances the platform
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-checkpoint (turn boundary = the only durable persistence).
+--
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-c-03, c-04, c-05, c-07.
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-Gates at close: tsc 0 · verify-classical-outputs 30/0 · verify-registry
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-CLEAN · verify-school j CLEAN · lint 0 errors (2 pre-existing warnings
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-in unrelated files) · tests 173/173. Course totals: 27 lessons (was 21).
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md:Next per protocol (one part per turn): Part D — author d-01, d-03, d-04
+/home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md-(module 1) + d-05, d-07 (module 2); d-02, d-06, d-08 exist (verify on
+
+[Showing results with pagination = limit: 250]

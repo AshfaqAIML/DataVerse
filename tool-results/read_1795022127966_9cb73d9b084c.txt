@@ -1,0 +1,693 @@
+     1→/**
+     2→ * Lesson d-04 — authored unit for Part D (see
+     3→ * agent-ctx/CLASSICAL-AUTHORING.md). Every `output` below is the REAL
+     4→ * output of running the code with python3 (scripts/verify-one-lesson.ts
+     5→ * machine-verifies it).
+     6→ */
+     7→import type { ClassicalLesson } from "@/lib/classicalai/types";
+     8→
+     9→export const LESSON_D_04: ClassicalLesson = {
+    10→
+    11→  slug: "d-04",
+    12→  title: "Resolution in the Propositional Calculus",
+    13→  minutes: 35,
+    14→  summary:
+    15→    "One rule to reason with: convert to CNF, negate the goal, derive the empty clause — by hand and in Python.",
+    16→  kind: "coding",
+    17→  objectives: [
+    18→    "Convert a propositional formula to CNF, naming the law behind each rewrite and dropping tautologous clauses",
+    19→    "Apply the resolution rule in formula form and in set form, and derive the empty clause by hand",
+    20→    "Carry out a resolution refutation from scratch: premises to clauses, negate the goal, saturate to □",
+    21→    "Implement a propositional resolution prover and state precisely what □ and saturation do and do not certify",
+    22→  ],
+    23→  why: "Why settle for one inference rule when d-03 just handed you a whole zoo? Because a zoo has to be managed: a forward chainer must choose which rule to fire next, and a poor choice wastes work or wanders forever. Resolution is the great consolidation — every sound inference step of the propositional calculus collapses into a single rule over a single data shape, the clause. That uniformity is why real theorem provers, Prolog, and the SAT engines inside hardware verification are all built on this skeleton: one rule to implement, one saturation loop to debug, one completeness theorem to lean on. The price is preparation — formulas must be converted to conjunctive normal form first — and discipline: you must know exactly what the machine's □ certifies, and what its silence (saturation) means. This lesson runs the whole pipeline by hand once, then builds the twenty-line prover, so that when d-07 lifts the same architecture to first-order logic, only one genuinely new idea — unification — arrives.",
+    24→  blocks: [
+    25→    // ------------------------------------------------------------ opening
+    26→    {
+    27→      kind: "text",
+    28→      text: "Lesson d-03 handed you a zoo of inference rules — modus ponens, modus tollens, disjunctive syllogism — and a warning that goes with it: a forward chainer must *choose* which rule to fire next, and a poor choice wastes work or wanders. This lesson consolidates the zoo into **one rule**. *Resolution* consumes a single data shape, the clause, and asks exactly one question of any pair of them: do you contain complementary literals? Delete the pair, keep the rest, repeat. That is the entire deductive machinery of the propositional calculus, and it is enough to prove any valid argument by contradiction — mechanically, in about twenty lines of Python. The price of uniformity is preparation: formulas must first be pressed into conjunctive normal form.",
+    29→    },
+    30→
+    31→    // ------------------------------------------------------------ CNF
+    32→    { kind: "heading", text: "From formulas to clauses" },
+    33→    {
+    34→      kind: "definition",
+    35→      term: "conjunctive normal form",
+    36→      informal:
+    37→        "A formula written as an AND of ORs: a conjunction of clauses, each clause a disjunction of literals. In this course's convention each clause is a SET of literals, and tautologous clauses are dropped — they are true in every world and constrain nothing.",
+    38→      formal:
+    39→        "C_1 \\wedge C_2 \\wedge \\dots \\wedge C_m \\quad \\text{where each } C_i = L_1 \\lor \\dots \\lor L_k",
+    40→      why: "CNF is the interchange format of automated reasoning: with negations pressed onto atoms and disjunctions gathered inside conjunctions, a formula becomes a set of clauses — the one shape on which the resolution rule applies uniformly, with no case analysis.",
+    41→    },
+    42→    {
+    43→      kind: "math",
+    44→      title: "A conversion, law by law",
+    45→      derivation: {
+    46→        title: "¬(P → Q) ∨ (R ∧ Q), from formula to clause set",
+    47→        steps: [
+    48→          { expr: "\\neg(P \\rightarrow Q) \\vee (R \\wedge Q)" },
+    49→          { expr: "\\neg(\\neg P \\vee Q) \\vee (R \\wedge Q)", reason: "implication law: P → Q ≡ ¬P ∨ Q" },
+    50→          { expr: "(P \\wedge \\neg Q) \\vee (R \\wedge Q)", reason: "de Morgan + double negation: ¬(¬P ∨ Q) ≡ P ∧ ¬Q" },
+    51→          {
+    52→            expr: "(P \\vee R) \\wedge (\\neg Q \\vee R) \\wedge (P \\vee Q) \\wedge (\\neg Q \\vee Q)",
+    53→            reason: "distribute ∨ over ∧, twice",
+    54→          },
+    55→          {
+    56→            expr: "(P \\vee R) \\wedge (\\neg Q \\vee R) \\wedge (P \\vee Q)",
+    57→            reason: "drop the tautologous clause ¬Q ∨ Q",
+    58→          },
+    59→        ],
+    60→      },
+    61→      caption:
+    62→        "Final clause set: {P, R}, {¬Q, R}, {P, Q} — three sets of literals, each an ∨-clause. Every rewrite is an equivalence from d-02's law list, so the clause set is true in exactly the worlds the original formula is; {¬Q, Q} left because it is satisfied in every world.",
+    63→    },
+    64→    {
+    65→      kind: "pseudocode",
+    66→      title: "TO-CNF — the conversion pipeline",
+    67→      lines: [
+    68→        { text: "FUNCTION TO-CNF(φ)" },
+    69→        {
+    70→          text: "replace every subformula A → B by ¬A ∨ B",
+    71→          indent: 1,
+    72→          note: "implication law — every arrow goes",
+    73→        },
+    74→        { text: "WHILE some ¬ sits on a compound subformula", indent: 1 },
+    75→        {
+    76→          text: "¬(A ∧ B) ↦ ¬A ∨ ¬B,   ¬(A ∨ B) ↦ ¬A ∧ ¬B",
+    77→          indent: 2,
+    78→          note: "de Morgan, pushing negations inward",
+    79→        },
+    80→        { text: "¬¬A ↦ A", indent: 2, note: "double negation" },
+    81→        { text: "WHILE some ∨ sits immediately above a ∧", indent: 1, tone: "key" },
+    82→        {
+    83→          text: "(A ∧ B) ∨ C ↦ (A ∨ C) ∧ (B ∨ C)",
+    84→          indent: 2,
+    85→          note: "distribute ∨ over ∧ — the rewrite that can duplicate literals; the set representation absorbs them",
+    86→        },
+    87→        { text: "read off the clauses C1, …, Cm as sets of literals", indent: 1 },
+    88→        {
+    89→          text: "DELETE every clause containing both L and ¬L",
+    90→          indent: 1,
+    91→          note: "tautologies: true in every world, they constrain nothing",
+    92→        },
+    93→        { text: "RETURN {C1, …, Cm}", indent: 1 },
+    94→      ],
+    95→      note: "Why CNF exists: negations on atoms, ∧ outside, ∨ inside — a formula becomes a set of sets of literals, the one data shape on which the resolution rule is uniform. Distribution can multiply clauses (exponentially in the worst case); provers pay that price for the single rule.",
+    96→    },
+    97→
+    98→    // ------------------------------------------------------------ the rule
+    99→    { kind: "heading", text: "One rule instead of a zoo" },
+   100→    {
+   101→      kind: "math",
+   102→      title: "The resolution rule",
+   103→      displays: [
+   104→        { expr: "\\frac{P \\lor Q, \\; \\neg P \\lor R}{Q \\lor R}", label: "resolution" },
+   105→        { expr: "\\frac{A \\lor L, \\; B \\lor \\neg L}{A \\lor B}", label: "in general" },
+   106→        { expr: "\\{\\neg P, Q\\} + \\{\\neg Q, R\\} => \\{\\neg P, R\\}", label: "set form" },
+   107→        { expr: "KB \\wedge \\neg \\phi \\models \\bot \\iff KB \\models \\phi", label: "the refutation principle" },
+   108→      ],
+   109→      caption:
+   110→        "The set form is the operational reading — find one complementary pair (Q and ¬Q above), delete it, keep every other literal: ¬P survives from the first clause, R from the second. The pair must exhaust BOTH clauses for □, so only complementary unit clauses clash all the way — {Q} with {¬Q} — and a refutation's job is to resolve bigger clauses DOWN to units. The last display is the whole method: proving KB ⊨ φ becomes refuting KB ∧ ¬φ, with □ as the witness.",
+   111→    },
+   112→
+   113→    // ------------------------------------------------------------ refutation
+   114→    { kind: "heading", text: "Refutation: aim at the empty clause" },
+   115→    {
+   116→      kind: "algorithm",
+   117→      name: "Resolution Refutation",
+   118→      family: "Saturation-based inference",
+   119→      problem: "Decide whether a propositional knowledge base entails a formula φ — by machine, with a single inference rule.",
+   120→      idea: "Add the NEGATED goal to the premises' clauses and close the set under the resolution rule. The empty clause □ appears exactly when premises and negated goal contradict each other — which is precisely entailment.",
+   121→      strategy: [
+   122→        "Convert every premise to CNF and collect the clauses.",
+   123→        "Negate the goal, convert that, and add its clauses — the refutation setup.",
+   124→        "Resolve every pair of clauses on every complementary pair of literals: delete the pair, keep the rest.",
+   125→        "Drop tautologous resolvents; add genuinely new clauses to the set.",
+   126→        "Stop when □ appears (entailed) or when a full round derives nothing new (saturated: not entailed).",
+   127→      ],
+   128→      guarantees: [
+   129→        "Sound: every derived clause is entailed by the premises, so □ can appear only when KB ∧ ¬φ is genuinely unsatisfiable.",
+   130→        "Refutation-complete for propositional logic: whenever KB ⊨ φ, some sequence of resolutions reaches □ — the blind resolve-everything loop cannot miss a proof.",
+   131→        "Terminating for propositional logic: over n atoms at most 3^n distinct clauses exist (each atom contributes its positive literal, its negative literal, or neither), so rounds of fresh clauses must stop.",
+   132→        "Honest caveat: a non-theorem ends in saturation — a certified 'not entailed', but with no countermodel on display; and in first-order logic even that 'no' is not guaranteed (semi-decidability, d-07's subject).",
+   133→      ],
+   134→      useWhen: [
+   135→        "One inference engine must answer many queries — the rule is uniform over clauses, so nothing about the query's shape is special-cased.",
+   136→        "The deliverable is a machine-checkable proof — a refutation is a derivation every step of which is the same rule.",
+   137→        "Not when you need the counterexample itself: a truth table (d-02) or a SAT solver exhibits the failing assignment directly.",
+   138→      ],
+   139→      pitfalls: [
+   140→        "Negating the goal wrongly (or not at all) — a valid argument then saturates and looks invalid.",
+   141→        "Resolving multiple complementary pairs in one step — the rule deletes exactly one pair per application.",
+   142→      ],
+   143→    },
+   144→    {
+   145→      kind: "pseudocode",
+   146→      title: "REFUTE — the refutation procedure",
+   147→      lines: [
+   148→        { text: "FUNCTION REFUTE(KB, φ)" },
+   149→        {
+   150→          text: "S ← clauses(TO-CNF(KB)) ∪ clauses(TO-CNF(¬φ))",
+   151→          indent: 1,
+   152→          note: "negate the goal — the refutation setup",
+   153→        },
+   154→        { text: "REPEAT", indent: 1 },
+   155→        { text: "FOR each unordered pair (C, D) of clauses in S", indent: 2 },
+   156→        { text: "FOR each literal L ∈ C with ¬L ∈ D", indent: 3, note: "the complementary pair" },
+   157→        { text: "R ← (C ∪ D) − {L, ¬L}", indent: 4, note: "delete the pair, keep the rest" },
+   158→        {
+   159→          text: "IF R = ∅ THEN RETURN proved — KB ⊨ φ",
+   160→          indent: 4,
+   161→          tone: "key",
+   162→          note: "□ — nothing survives the clash",
+   163→        },
+   164→        { text: "ELSE IF R is tautologous THEN discard R", indent: 4 },
+   165→        { text: "ELSE add R to S if new", indent: 4 },
+   166→        { text: "UNTIL a full round added no new clause", indent: 1 },
+   167→        { text: "RETURN saturated — KB ⊭ φ", indent: 1, note: "the honest 'no': see the guarantees" },
+   168→      ],
+   169→      note: "Invariant: S only ever grows with clauses entailed by the premises (soundness), and it grows strictly or the loop stops — at most 3^n clauses exist over n atoms, so propositional refutation always terminates. Saturation certifies non-entailment but exhibits no countermodel; d-07's first-order version loses even the termination guarantee.",
+   170→    },
+   171→    {
+   172→      kind: "example",
+   173→      title: "Modus ponens, refuted",
+   174→      problem:
+   175→        "Prove {P → Q, P} ⊨ Q by resolution refutation — d-03's hand rule, now derived by the machinery instead of chosen by a rule-picker.",
+   176→      steps: [
+   177→        {
+   178→          text: "Convert the premises to clauses.",
+   179→          detail: "P → Q is ¬P ∨ Q by the implication law — the clause {¬P, Q}. P is already the unit clause {P}.",
+   180→        },
+   181→        {
+   182→          text: "Negate the goal and convert.",
+   183→          detail: "The goal is Q, so ¬Q — already a clause: {¬Q}. The working set is {¬P, Q}, {P}, {¬Q}: three clauses, two of them units.",
+   184→        },
+   185→        {
+   186→          text: "Resolve {¬P, Q} with {P} on the pair P/¬P.",
+   187→          detail: "Delete P and ¬P; what survives is {Q}. Note what just happened: the machine performed modus ponens without knowing the rule's name — it is one resolution.",
+   188→        },
+   189→        {
+   190→          text: "Resolve {Q} with {¬Q} on Q/¬Q.",
+   191→          detail: "Delete the pair and nothing remains: the empty clause □.",
+   192→        },
+   193→        {
+   194→          text: "Read the verdict.",
+   195→          detail: "□ says {P → Q, P, ¬Q} is unsatisfiable — no world satisfies the premises and falsifies Q, which is exactly the definition of {P → Q, P} ⊨ Q.",
+   196→        },
+   197→      ],
+   198→      result: "□ in two resolutions — modus ponens falls out of the single rule; no rule-selection intelligence was spent.",
+   199→    },
+   200→    {
+   201→      kind: "pythonImpl",
+   202→      title: "A propositional resolution prover",
+   203→      intent:
+   204→        "Clauses as sets of literal strings, one resolve-every-pair loop, one saturation check — sound, refutation-complete, and honest about non-theorems.",
+   205→      code: `# A propositional resolution prover.
+   206→# Convention: a clause is a frozenset of literal strings; a literal is
+   207→# "P" or "¬P" (the lesson's notation). The empty clause is frozenset(),
+   208→# printed □. To prove KB ⊨ φ: saturate clauses(KB) + clauses(¬φ) until
+   209→# □ appears (entailed) or no new clause is derivable (not entailed).
+   210→
+   211→from itertools import combinations
+   212→
+   213→
+   214→def negate(lit):
+   215→    return lit[1:] if lit.startswith("¬") else "¬" + lit
+   216→
+   217→
+   218→def lit_key(lit):
+   219→    return (lit.lstrip("¬"), lit.startswith("¬"))     # P sorts before ¬P
+   220→
+   221→
+   222→def clause_str(clause):
+   223→    if not clause:
+   224→        return "□"
+   225→    return "{" + ", ".join(sorted(clause, key=lit_key)) + "}"
+   226→
+   227→
+   228→def is_tautology(clause):
+   229→    return any(negate(l) in clause for l in clause)
+   230→
+   231→
+   232→def resolvents(c1, c2):
+   233→    # The whole inference engine: union the pair, delete ONE
+   234→    # complementary literal pair, keep the rest.
+   235→    return [(c1 | c2) - {l, negate(l)}
+   236→            for l in sorted(c1, key=lit_key) if negate(l) in c2]
+   237→
+   238→
+   239→def saturate(clauses):
+   240→    # Resolve every pair until □ (proved) or a round adds nothing.
+   241→    known = set(clauses)
+   242→    trace = []
+   243→    while True:
+   244→        ordered = sorted(known, key=lambda c: sorted(lit_key(l) for l in c))
+   245→        fresh = []
+   246→        for c1, c2 in combinations(ordered, 2):
+   247→            for r in resolvents(c1, c2):
+   248→                if is_tautology(r) or r in known or r in fresh:
+   249→                    continue            # tautologies dropped, duplicates skipped
+   250→                fresh.append(r)
+   251→                trace.append((c1, c2, r))
+   252→                if not r:               # □ — the refutation is complete
+   253→                    return True, known | set(fresh), trace
+   254→        if not fresh:
+   255→            return False, known, trace  # fixpoint reached: saturated
+   256→        known.update(fresh)
+   257→
+   258→
+   259→def prove(name, premise_clauses, negated_goal_clauses):
+   260→    clauses = [frozenset(c) for c in premise_clauses + negated_goal_clauses]
+   261→    print(name)
+   262→    print("  clauses: " + "   ".join(clause_str(c) for c in clauses))
+   263→    proved, known, trace = saturate(clauses)
+   264→    for c1, c2, r in trace:
+   265→        print(f"  resolve {clause_str(c1)} with {clause_str(c2)}  ->  {clause_str(r)}")
+   266→    if proved:
+   267→        print(f"  □ derived after {len(trace)} resolutions — ENTAILED")
+   268→    else:
+   269→        print(f"  saturated after {len(trace)} resolutions "
+   270→              f"({len(known)} clauses, nothing new) — NOT ENTAILED")
+   271→    print()
+   272→
+   273→
+   274→# Case 1 - modus ponens, d-03's hand rule:  P→Q is {¬P, Q};  P is {P};
+   275→# the negated goal ¬Q is {¬Q}.
+   276→prove("1. modus ponens   {P→Q, P} ⊨ Q",
+   277→      [["¬P", "Q"], ["P"]],
+   278→      [["¬Q"]])
+   279→
+   280→# Case 2 - affirming the consequent, d-03's fallacy:  P→Q is {¬P, Q};
+   281→# Q is {Q};  the negated goal ¬P is {¬P}.
+   282→prove("2. affirming the consequent   {P→Q, Q} ⊭ P",
+   283→      [["¬P", "Q"], ["Q"]],
+   284→      [["¬P"]])
+   285→
+   286→# Case 3 - a chained syllogism:  P→Q is {¬P, Q};  Q→R is {¬Q, R};
+   287→# P is {P};  the negated goal ¬R is {¬R}.
+   288→prove("3. hypothetical syllogism   {P→Q, Q→R, P} ⊨ R",
+   289→      [["¬P", "Q"], ["¬Q", "R"], ["P"]],
+   290→      [["¬R"]])
+   291→
+   292→# Case 4 - the resolution rule proving itself:  P∨Q is {P, Q};
+   293→# ¬P∨R is {¬P, R};  ¬(Q∨R) de Morgans into {¬Q} and {¬R}.
+   294→prove("4. the rule itself   {P∨Q, ¬P∨R} ⊨ Q∨R",
+   295→      [["P", "Q"], ["¬P", "R"]],
+   296→      [["¬Q"], ["¬R"]])`,
+   297→      output: `1. modus ponens   {P→Q, P} ⊨ Q
+   298→  clauses: {¬P, Q}   {P}   {¬Q}
+   299→  resolve {P} with {¬P, Q}  ->  {Q}
+   300→  resolve {¬P, Q} with {¬Q}  ->  {¬P}
+   301→  resolve {P} with {¬P}  ->  □
+   302→  □ derived after 3 resolutions — ENTAILED
+   303→
+   304→2. affirming the consequent   {P→Q, Q} ⊭ P
+   305→  clauses: {¬P, Q}   {Q}   {¬P}
+   306→  saturated after 0 resolutions (3 clauses, nothing new) — NOT ENTAILED
+   307→
+   308→3. hypothetical syllogism   {P→Q, Q→R, P} ⊨ R
+   309→  clauses: {¬P, Q}   {¬Q, R}   {P}   {¬R}
+   310→  resolve {P} with {¬P, Q}  ->  {Q}
+   311→  resolve {¬P, Q} with {¬Q, R}  ->  {¬P, R}
+   312→  resolve {¬Q, R} with {¬R}  ->  {¬Q}
+   313→  resolve {P} with {¬P, R}  ->  {R}
+   314→  resolve {¬P, Q} with {¬Q}  ->  {¬P}
+   315→  resolve {Q} with {¬Q}  ->  □
+   316→  □ derived after 6 resolutions — ENTAILED
+   317→
+   318→4. the rule itself   {P∨Q, ¬P∨R} ⊨ Q∨R
+   319→  clauses: {P, Q}   {¬P, R}   {¬Q}   {¬R}
+   320→  resolve {P, Q} with {¬P, R}  ->  {Q, R}
+   321→  resolve {P, Q} with {¬Q}  ->  {P}
+   322→  resolve {¬P, R} with {¬R}  ->  {¬P}
+   323→  resolve {P} with {¬P}  ->  □
+   324→  □ derived after 4 resolutions — ENTAILED`,
+   325→      walkthrough: [
+   326→        "**Clause representation** — frozensets of literal strings (`\"P\"`, `\"¬P\"`), with `negate` the only place the syntax of negation lives. Everything downstream treats clauses as opaque sets; d-07 swaps in first-order literals and only this seam changes.",
+   327→        "**The engine** — `resolvents` is the entire inference rule: union the pair, delete one complementary pair, keep the rest. Everything else in the file is bookkeeping.",
+   328→        "**The loop** — `saturate` enumerates clause pairs in canonical (sorted) order, so traces are deterministic, and stops the instant □ appears; a round that derives nothing new is the fixpoint.",
+   329→        "Tautologous resolvents are dropped — resolution stays complete without them, and the clause set stays small.",
+   330→        "Case 2 saturates with *zero* resolutions fired — no complementary pair exists anywhere in {¬P, Q}, {Q}, {¬P} — the machine's way of refusing to commit d-03's affirming-the-consequent fallacy. In case 1 it also finds its own refutation (¬Q with ¬P ∨ Q gives ¬P, which clashes with P — a modus-tollens flavored route), a different but equally valid path to □ than the by-hand example.",
+   331→        "**The architecture is three separable pieces** — clause representation, the resolve loop, the saturation check — because d-07 lifts exactly this design to first-order logic: it swaps the pair test for d-06's `unify`, adds substitution bookkeeping, and the loop and the check survive unchanged.",
+   332→      ],
+   333→      project:
+   334→        "The clause engine and the saturation loop drop into the Part D project's resolution prover unchanged.",
+   335→    },
+   336→    {
+   337→      kind: "text",
+   338→      text: "What is guaranteed, stated precisely. The prover is **sound** — every clause it derives is entailed, so □ can appear only when premises and negated goal genuinely clash. It is **refutation-complete** for the propositional calculus — whenever KB ⊨ φ, some sequence of resolutions reaches □, so the blind loop cannot miss a proof. And it **terminates** — over n atoms at most 3^n clauses exist, so rounds of fresh derivations must end. On a non-theorem, that end is saturation: a certified *not entailed*. But notice what you did not get — the countermodel. d-02's truth table would show you the witnessing row (for the affirming-the-consequent case: P false, Q true); resolution simply runs out of moves. In first-order logic even the 'no' evaporates: with infinitely many clauses possible, a non-theorem's saturation may never arrive — the procedure may run forever. That is the **semi-decidability** of first-order entailment, and managing it is d-07's problem. Next come d-05's predicates and d-06's unification — the tools that lift this exact architecture to first order.",
+   339→    },
+   340→
+   341→    // ------------------------------------------------------------ exercises
+   342→    {
+   343→      kind: "exercise",
+   344→      id: "d-04-e1",
+   345→      exerciseKind: "write-code",
+   346→      prompt:
+   347→        "Wire one more argument into the prover: disjunctive syllogism, {P ∨ Q, ¬P} ⊨ Q. Fill in the final prove(...) call — premise clauses first, then the clauses of the NEGATED goal. Literals are the strings \"P\", \"Q\", \"¬P\", \"¬Q\"; the engine is the lesson's, unchanged.",
+   348→      starter: `from itertools import combinations
+   349→
+   350→
+   351→def negate(lit):
+   352→    return lit[1:] if lit.startswith("¬") else "¬" + lit
+   353→
+   354→
+   355→def lit_key(lit):
+   356→    return (lit.lstrip("¬"), lit.startswith("¬"))     # P sorts before ¬P
+   357→
+   358→
+   359→def clause_str(clause):
+   360→    if not clause:
+   361→        return "□"
+   362→    return "{" + ", ".join(sorted(clause, key=lit_key)) + "}"
+   363→
+   364→
+   365→def is_tautology(clause):
+   366→    return any(negate(l) in clause for l in clause)
+   367→
+   368→
+   369→def resolvents(c1, c2):
+   370→    return [(c1 | c2) - {l, negate(l)}
+   371→            for l in sorted(c1, key=lit_key) if negate(l) in c2]
+   372→
+   373→
+   374→def saturate(clauses):
+   375→    known = set(clauses)
+   376→    trace = []
+   377→    while True:
+   378→        ordered = sorted(known, key=lambda c: sorted(lit_key(l) for l in c))
+   379→        fresh = []
+   380→        for c1, c2 in combinations(ordered, 2):
+   381→            for r in resolvents(c1, c2):
+   382→                if is_tautology(r) or r in known or r in fresh:
+   383→                    continue
+   384→                fresh.append(r)
+   385→                trace.append((c1, c2, r))
+   386→                if not r:
+   387→                    return True, known | set(fresh), trace
+   388→        if not fresh:
+   389→            return False, known, trace
+   390→        known.update(fresh)
+   391→
+   392→
+   393→def prove(name, premise_clauses, negated_goal_clauses):
+   394→    clauses = [frozenset(c) for c in premise_clauses + negated_goal_clauses]
+   395→    print(name)
+   396→    print("  clauses: " + "   ".join(clause_str(c) for c in clauses))
+   397→    proved, known, trace = saturate(clauses)
+   398→    for c1, c2, r in trace:
+   399→        print(f"  resolve {clause_str(c1)} with {clause_str(c2)}  ->  {clause_str(r)}")
+   400→    if proved:
+   401→        print(f"  □ derived after {len(trace)} resolutions — ENTAILED")
+   402→    else:
+   403→        print(f"  saturated after {len(trace)} resolutions "
+   404→              f"({len(known)} clauses, nothing new) — NOT ENTAILED")
+   405→    print()
+   406→
+   407→
+   408→# TODO: prove disjunctive syllogism  {P∨Q, ¬P} ⊨ Q.
+   409→#   P ∨ Q is the clause {P, Q};  ¬P is {¬P};  ¬(goal) = ¬Q is {¬Q}.
+   410→# prove("disjunctive syllogism   {P∨Q, ¬P} ⊨ Q", ...premise clauses..., ...negated goal clauses...)`,
+   411→      solution: `from itertools import combinations
+   412→
+   413→
+   414→def negate(lit):
+   415→    return lit[1:] if lit.startswith("¬") else "¬" + lit
+   416→
+   417→
+   418→def lit_key(lit):
+   419→    return (lit.lstrip("¬"), lit.startswith("¬"))     # P sorts before ¬P
+   420→
+   421→
+   422→def clause_str(clause):
+   423→    if not clause:
+   424→        return "□"
+   425→    return "{" + ", ".join(sorted(clause, key=lit_key)) + "}"
+   426→
+   427→
+   428→def is_tautology(clause):
+   429→    return any(negate(l) in clause for l in clause)
+   430→
+   431→
+   432→def resolvents(c1, c2):
+   433→    return [(c1 | c2) - {l, negate(l)}
+   434→            for l in sorted(c1, key=lit_key) if negate(l) in c2]
+   435→
+   436→
+   437→def saturate(clauses):
+   438→    known = set(clauses)
+   439→    trace = []
+   440→    while True:
+   441→        ordered = sorted(known, key=lambda c: sorted(lit_key(l) for l in c))
+   442→        fresh = []
+   443→        for c1, c2 in combinations(ordered, 2):
+   444→            for r in resolvents(c1, c2):
+   445→                if is_tautology(r) or r in known or r in fresh:
+   446→                    continue
+   447→                fresh.append(r)
+   448→                trace.append((c1, c2, r))
+   449→                if not r:
+   450→                    return True, known | set(fresh), trace
+   451→        if not fresh:
+   452→            return False, known, trace
+   453→        known.update(fresh)
+   454→
+   455→
+   456→def prove(name, premise_clauses, negated_goal_clauses):
+   457→    clauses = [frozenset(c) for c in premise_clauses + negated_goal_clauses]
+   458→    print(name)
+   459→    print("  clauses: " + "   ".join(clause_str(c) for c in clauses))
+   460→    proved, known, trace = saturate(clauses)
+   461→    for c1, c2, r in trace:
+   462→        print(f"  resolve {clause_str(c1)} with {clause_str(c2)}  ->  {clause_str(r)}")
+   463→    if proved:
+   464→        print(f"  □ derived after {len(trace)} resolutions — ENTAILED")
+   465→    else:
+   466→        print(f"  saturated after {len(trace)} resolutions "
+   467→              f"({len(known)} clauses, nothing new) — NOT ENTAILED")
+   468→    print()
+   469→
+   470→
+   471→# Disjunctive syllogism:  P∨Q is {P, Q};  ¬P is {¬P};
+   472→# the negated goal ¬Q is {¬Q}.
+   473→prove("disjunctive syllogism   {P∨Q, ¬P} ⊨ Q",
+   474→      [["P", "Q"], ["¬P"]],
+   475→      [["¬Q"]])`,
+   476→      expectedOutput: `disjunctive syllogism   {P∨Q, ¬P} ⊨ Q
+   477→  clauses: {P, Q}   {¬P}   {¬Q}
+   478→  resolve {P, Q} with {¬P}  ->  {Q}
+   479→  resolve {P, Q} with {¬Q}  ->  {P}
+   480→  resolve {P} with {¬P}  ->  □
+   481→  □ derived after 3 resolutions — ENTAILED`,
+   482→      explanation:
+   483→        "The setup is the whole exercise: premises to clauses ({P, Q} and {¬P}), goal negated and converted ({¬Q}). The machine does the rest — {P, Q} resolves with {¬P} on P/¬P to {Q}, and {Q} with {¬Q} clashes all the way to □. Disjunctive syllogism, like modus ponens before it, is one application of the single rule.",
+   484→      concepts: ["refutation setup", "clauses as sets", "resolution rule"],
+   485→    },
+   486→    {
+   487→      kind: "exercise",
+   488→      id: "d-04-e2",
+   489→      exerciseKind: "trace",
+   490→      prompt:
+   491→        "By hand: refute {P ∨ Q, P → R, Q → R} ⊨ R — proof by cases, resolution-style. Write the full clause set (premises plus the negated goal), then a resolution derivation of □. Remember: a clause is a SET of literals, so repeated literals collapse.",
+   492→      solution:
+   493→        "Clause set: P ∨ Q is {P, Q}; P → R is {¬P, R}; Q → R is {¬Q, R}; the negated goal ¬R is the unit clause {¬R}. Derivation: (1) resolve {P, Q} with {¬P, R} on P/¬P — delete the pair, keep the rest: {Q, R}. (2) resolve {Q, R} with {¬Q, R} on Q/¬Q — the union minus the pair leaves {R}: the two copies of R collapse into one, because a clause is a set of literals. (3) resolve {R} with {¬R} on R/¬R — nothing survives: □. Whichever of P, Q holds, R follows; ¬R is impossible.",
+   494→      explanation:
+   495→        "Step (2) is where the set convention earns its keep: the resolvent of Q ∨ R with ¬Q ∨ R is R ∨ R, and R ∨ R ≡ R. Every step deletes exactly one complementary pair, and □ appears only when nothing is left — the machine's own run of this argument takes a longer route to the same clash.",
+   496→      concepts: ["resolution rule", "refutation", "clauses as sets"],
+   497→    },
+   498→    {
+   499→      kind: "exercise",
+   500→      id: "d-04-e3",
+   501→      exerciseKind: "concept-check",
+   502→      prompt:
+   503→        "The prover saturates on {P→Q, Q} with goal P — three clauses, no new resolvent, run over. What may you correctly conclude?",
+   504→      options: [
+   505→        {
+   506→          text: "P is not entailed — and in the propositional calculus that verdict is guaranteed, because the finite saturated closure plus refutation completeness turns 'no refutation exists' into a proof of non-entailment",
+   507→          correct: true,
+   508→          feedback:
+   509→            "Correct — and note the two things saturation does NOT hand you: a countermodel, and any explanation of the failure. It is a certified 'no', not a shown 'why'.",
+   510→        },
+   511→        {
+   512→          text: "Nothing — saturation is inconclusive; the argument might still be valid",
+   513→          correct: false,
+   514→          feedback:
+   515→            "That is the first-order situation, where saturation may never arrive at all. Propositionally the closure is finite and the method refutation-complete, so running out of moves is a verdict.",
+   516→        },
+   517→        {
+   518→          text: "The prover found a countermodel: an assignment with the premises true and P false",
+   519→          correct: false,
+   520→          feedback:
+   521→            "No model is ever constructed — the countermodel here is P false, Q true, but resolution never exhibits it. Exhibiting rows is d-02's truth table's job.",
+   522→        },
+   523→        {
+   524→          text: "The prover is buggy: a correct prover always reaches □",
+   525→          correct: false,
+   526→          feedback:
+   527→            "A prover that always reached □ would be unsound — □ means premises plus the NEGATED goal contradict, which happens exactly when the goal is entailed. On a fallacy, □ had better not appear.",
+   528→        },
+   529→      ],
+   530→      solution:
+   531→        "Saturation, propositional case: a certified 'not entailed' — no countermodel on display, and no such guarantee in first-order logic.",
+   532→      explanation:
+   533→        "This is the boundary of the method: resolution answers 'does it follow?' with perfect reliability in the propositional calculus, but it is a refutation engine — when the answer is no, it stays silent about the world that witnesses the no.",
+   534→      concepts: ["saturation", "refutation completeness", "semi-decidability"],
+   535→    },
+   536→  ],
+   537→  terms: [
+   538→    {
+   539→      term: "conjunctive normal form",
+   540→      definition:
+   541→        "A conjunction of clauses, each clause a disjunction of literals — in this course, a set of sets of literals with tautologous clauses dropped. The interchange format the resolution rule consumes.",
+   542→    },
+   543→    {
+   544→      term: "resolution rule",
+   545→      definition:
+   546→        "From A ∨ L and B ∨ ¬L infer A ∨ B: delete one complementary pair of literals from the union of two clauses and keep the rest. In set form, {¬P, Q} with {¬Q, R} gives {¬P, R}.",
+   547→    },
+   548→    {
+   549→      term: "refutation",
+   550→      definition:
+   551→        "Proof organized as contradiction: KB ⊨ φ is established by deriving the empty clause from KB ∧ ¬φ. Sound and refutation-complete — the standard shape of machine proof.",
+   552→    },
+   553→    {
+   554→      term: "empty clause",
+   555→      definition:
+   556→        "The clause with no literals (□), derived when a resolution deletes a complementary pair and nothing survives; the clause-level face of ⊥ and the target of every refutation.",
+   557→    },
+   558→    {
+   559→      term: "saturation",
+   560→      definition:
+   561→        "The fixpoint of the resolve-every-pair loop: no new clause is derivable. In propositional logic it always arrives (at most 3^n clauses over n atoms) and certifies non-entailment — but exhibits no countermodel.",
+   562→    },
+   563→  ],
+   564→  mistakes: [
+   565→    {
+   566→      mistake: "Resolving two clauses by merging them without deleting the complementary pair.",
+   567→      why: "The plain union keeps both Q and ¬Q, making the result a tautology — true in every world, so the 'inference' carries no information at all.",
+   568→      fix: "Say the rule in set form every time: delete the pair, keep the rest. The resolvent of {¬P, Q} and {¬Q, R} is {¬P, R} — nothing else.",
+   569→    },
+   570→    {
+   571→      mistake: "Reading a tautologous clause like ¬Q ∨ Q as a contradiction and counting it as □.",
+   572→      why: "A clause is a DISJUNCTION: Q ∨ ¬Q is true in every world. Contradictions are conjunctions of opposites; the empty clause arises only when a resolution deletes a pair and nothing survives.",
+   573→      fix: "Test the clause in one world, then another: Q true makes it true, Q false makes it true. Always true means tautology means dropped.",
+   574→    },
+   575→    {
+   576→      mistake: "Feeding the prover the goal itself instead of its negation.",
+   577→      why: "The refutation method needs KB ∧ ¬φ; with φ added instead, the set is usually satisfiable, the loop saturates, and a perfectly valid argument looks unprovable.",
+   578→      fix: "The setup checklist is always: premises to clauses, NEGATE the goal, convert that, target □. If a known-valid argument saturates, check the negation first.",
+   579→    },
+   580→    {
+   581→      mistake: "Expecting saturation to hand you the counterexample.",
+   582→      why: "Saturation certifies non-entailment (propositional case) but constructs no model — the witnessing assignment is something a truth table shows directly.",
+   583→      fix: "When you need WHY the entailment fails, run d-02's table — or search the saturated clauses yourself: they are equivalent to premises-plus-negated-goal, so any model of them is a countermodel.",
+   584→    },
+   585→  ],
+   586→  takeaways: [
+   587→    "CNF is the interchange format: implication out, negations onto atoms, ∨ distributed over ∧ — clauses as sets of literals, tautologies dropped.",
+   588→    "Resolution is one rule — delete a complementary pair, keep the rest: {¬P, Q} with {¬Q, R} gives {¬P, R}.",
+   589→    "Proof by refutation: KB ⊨ φ exactly when KB ∧ ¬φ derives □ — sound and refutation-complete for propositional logic.",
+   590→    "Saturation is the honest 'no': over n atoms at most 3^n clauses exist, so the loop always stops — and its fixpoint certifies non-entailment, though it shows no countermodel.",
+   591→    "Clause representation, resolve loop, saturation check — the prover's three pieces are exactly what d-07 lifts to first-order logic by plugging in unification.",
+   592→  ],
+   593→  quiz: [
+   594→    {
+   595→      id: "d-04-q1",
+   596→      prompt: "Resolve {¬P, Q} with {¬Q, R}:",
+   597→      options: [
+   598→        {
+   599→          text: "{¬P, R}",
+   600→          correct: true,
+   601→          feedback:
+   602→            "Correct — delete the complementary pair Q/¬Q and keep every other literal: ¬P survives from the first clause, R from the second.",
+   603→        },
+   604→        {
+   605→          text: "{¬P, Q, ¬Q, R}",
+   606→          correct: false,
+   607→          feedback:
+   608→            "That is the plain union — it contains both Q and ¬Q, so it is a tautology, true in every world. Resolution must DELETE the pair to say anything.",
+   609→        },
+   610→        {
+   611→          text: "□",
+   612→          correct: false,
+   613→          feedback:
+   614→            "□ requires the pair to exhaust both clauses — {Q} with {¬Q}. Here ¬P and R are left over, and they survive into the resolvent.",
+   615→        },
+   616→        {
+   617→          text: "{P, ¬R}",
+   618→          correct: false,
+   619→          feedback:
+   620→            "Nothing is negated in resolution — the complementary pair leaves by deletion, and the survivors keep their signs: ¬P stays ¬P, R stays R.",
+   621→        },
+   622→      ],
+   623→      explanation:
+   624→        "The set form is the safe form: find one complementary pair, delete it, keep the rest. Every distractor above is a way of doing something else with the union.",
+   625→    },
+   626→    {
+   627→      id: "d-04-q2",
+   628→      prompt: "Mid-conversion you meet the clause (¬Q ∨ Q). The pipeline says:",
+   629→      options: [
+   630→        {
+   631→          text: "Drop it — it is a tautology, true under every assignment, so it constrains nothing",
+   632→          correct: true,
+   633→          feedback:
+   634→            "Correct: a clause holding L and ¬L is satisfied in every world; deleting it preserves equivalence and keeps the clause set minimal, and resolution stays complete without tautologies.",
+   635→        },
+   636→        {
+   637→          text: "Keep it — it will later resolve to □",
+   638→          correct: false,
+   639→          feedback:
+   640→            "A tautologous clause never helps reach □: it is entailed by everything and resolves only into more tautologies. Provers drop it on sight.",
+   641→        },
+   642→        {
+   643→          text: "The conversion failed — CNF forbids a variable appearing twice in a clause",
+   644→          correct: false,
+   645→          feedback:
+   646→            "CNF forbids no such thing; it is just that L ∨ ¬L ≡ ⊤ makes this particular clause dead weight.",
+   647→        },
+   648→        {
+   649→          text: "Drop every clause mentioning Q as well",
+   650→          correct: false,
+   651→          feedback:
+   652→            "Only the tautologous clause goes — {¬Q, R} and {P, Q} from the same conversion carry real content.",
+   653→        },
+   654→      ],
+   655→      explanation:
+   656→        "Tautology-dropping is a convention with a guarantee behind it: the remaining clause set is equivalent to the original formula, and resolution on it remains refutation-complete.",
+   657→    },
+   658→    {
+   659→      id: "d-04-q3",
+   660→      prompt: "The prover reports □ from clauses({P→Q, P}) plus clauses(¬Q). What is proved?",
+   661→      options: [
+   662→        {
+   663→          text: "{P→Q, P} ⊨ Q — premises plus ¬Q are jointly unsatisfiable, which is the definition of entailment",
+   664→          correct: true,
+   665→          feedback:
+   666→            "Correct: □ is the clause-level face of ⊥ — KB ∧ ¬φ ⊨ ⊥, equivalent to KB ⊨ φ.",
+   667→        },
+   668→        {
+   669→          text: "The premises are inconsistent",
+   670→          correct: false,
+   671→          feedback:
+   672→            "The premises alone are perfectly consistent (P true, Q true satisfies both) — the contradiction needs the negated goal in the set. That is the whole refutation trick.",
+   673→        },
+   674→        {
+   675→          text: "Q is unsatisfiable",
+   676→          correct: false,
+   677→          feedback:
+   678→            "□ says the WHOLE set — premises plus negated goal — cannot all be true; Q on its own is satisfiable, and so is ¬Q.",
+   679→        },
+   680→        {
+   681→          text: "The prover found a model of the premises",
+   682→          correct: false,
+   683→          feedback:
+   684→            "Refutations produce no models at all — which is exactly what saturation also fails to give you on a non-theorem.",
+   685→        },
+   686→      ],
+   687→      explanation:
+   688→        "□ certifies unsatisfiability of premises AND negated goal — manufactured by the negation, on purpose. The premises by themselves stay consistent.",
+   689→    },
+   690→  ],
+   691→
+   692→};
+   693→
