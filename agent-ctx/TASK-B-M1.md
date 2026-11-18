@@ -2,6 +2,8 @@
 
 Read /home/z/my-project/agent-ctx/CLASSICAL-AUTHORING.md fully first (the law), then this brief. Types: /home/z/my-project/src/lib/classicalai/types.ts. Exemplar: /home/z/my-project/src/content/classical-ai/part-a/lesson-a-01.ts. Math language: header of /home/z/my-project/src/lib/classicalai/mathexpr.ts.
 
+**IMPORTANT — b-02 already exists.** Lesson b-02 ("The Minimax Algorithm") is fully authored at `src/content/classical-ai/part-b/lesson-b-02.ts` and exports `LESSON_B_02`. Import it into your module's chapter 1 second slot — do NOT rewrite, move or duplicate it. You author b-01, b-03, b-04 inline in module-1.ts (or as sibling lesson files if you prefer — but keep export names/imports clean). b-02's existing components count toward the module's component minimums.
+
 ## YOUR FILE (exactly one)
 - src/content/classical-ai/part-b/module-1.ts — exports `MODULE_B_1: ClassicalModule`:
   title "Games and Minimax", summary "Two players, one tree: backing up values from leaves to the root.",
