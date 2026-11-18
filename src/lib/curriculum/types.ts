@@ -20,7 +20,7 @@
  *   RoadmapDef   -> LearningPath + LearningPathCourse rows (staged)
  */
 
-export type SchoolCode = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I";
+export type SchoolCode = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J";
 
 /** Maps to Course.level in the database. */
 export type Difficulty = "beginner" | "intermediate" | "advanced";
@@ -60,7 +60,8 @@ export interface CurriculumSchool {
   name: string;
   tagline: string;
   description: string;
-  color: string; // console accent
+  /** Identity color — a theme-aware categorical token reference (`var(--dv-viz-N)`); never a raw hex. */
+  color: string;
   icon: string; // lucide icon name
 }
 

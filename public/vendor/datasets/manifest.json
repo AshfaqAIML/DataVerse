@@ -1,0 +1,58 @@
+{
+  "families": [
+    "sales",
+    "hr",
+    "school",
+    "finance",
+    "telecom",
+    "health",
+    "ml"
+  ],
+  "files": [
+    {
+      "path": "finance/transactions.csv",
+      "rows": 533
+    },
+    {
+      "path": "health/weekly_cases.csv",
+      "rows": 156
+    },
+    {
+      "path": "hr/employees.csv",
+      "rows": 281
+    },
+    {
+      "path": "ml/employees_attrition.csv",
+      "rows": 450
+    },
+    {
+      "path": "ml/housing.csv",
+      "rows": 400
+    },
+    {
+      "path": "ml/iris.csv",
+      "rows": 150
+    },
+    {
+      "path": "ml/study_hours.csv",
+      "rows": 25
+    },
+    {
+      "path": "ml/wine.csv",
+      "rows": 300
+    },
+    {
+      "path": "sales/orders.csv",
+      "rows": 422
+    },
+    {
+      "path": "school/students.csv",
+      "rows": 320
+    },
+    {
+      "path": "telecom/churn.csv",
+      "rows": 400
+    }
+  ],
+  "note": "Deterministic, seeded. data/<family>/<file>.csv resolves in both the native verifier and the browser sandbox."
+}

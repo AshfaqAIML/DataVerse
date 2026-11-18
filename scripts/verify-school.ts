@@ -59,6 +59,10 @@ const FILES: Record<string, SchoolFiles> = {
     subjects: "../src/lib/curriculum/data/schools/i-career-development.ts",
     placement: "../src/lib/curriculum/data/placement/i-career-development.ts",
   },
+  J: {
+    subjects: "../src/lib/curriculum/data/schools/j-classical-ai.ts",
+    placement: "../src/lib/curriculum/data/placement/j-classical-ai.ts",
+  },
 };
 
 /**
@@ -162,6 +166,14 @@ const CONTRACT: Record<string, Record<string, {
     "resume-preparation": { code: "I4", difficulty: "beginner", track: "career", prerequisites: ["portfolio-projects"], softPrerequisites: [] },
     "practical-assessments": { code: "I5", difficulty: "intermediate", track: "career", prerequisites: ["portfolio-projects"], softPrerequisites: [] },
     "capstone-projects": { code: "I6", difficulty: "advanced", track: "career", prerequisites: ["portfolio-projects", "exploratory-data-analysis", "model-evaluation"], softPrerequisites: [] },
+  },
+  J: {
+    "search-problem-solving": { code: "J1", difficulty: "intermediate", track: "core", prerequisites: ["python"], softPrerequisites: [] },
+    "adversarial-search-games": { code: "J2", difficulty: "intermediate", track: "core", prerequisites: ["search-problem-solving"], softPrerequisites: [] },
+    "constraint-satisfaction": { code: "J3", difficulty: "intermediate", track: "core", prerequisites: ["search-problem-solving"], softPrerequisites: [] },
+    "knowledge-representation": { code: "J4", difficulty: "intermediate", track: "core", prerequisites: ["python"], softPrerequisites: ["search-problem-solving"] },
+    "classical-planning": { code: "J5", difficulty: "advanced", track: "specialization", prerequisites: ["search-problem-solving", "knowledge-representation"], softPrerequisites: [] },
+    "expert-systems-uncertainty": { code: "J6", difficulty: "advanced", track: "specialization", prerequisites: ["knowledge-representation"], softPrerequisites: [] },
   },
 };
 

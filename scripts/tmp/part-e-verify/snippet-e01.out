@@ -1,0 +1,10 @@
+start: {ArmEmpty, Clear(A), Clear(B), On(A,C), OnT(B), OnT(C)}
+pickup(B) -> {Clear(A), Holding(B), On(A,C), OnT(C)}
+pickup(A) -> None (A is not on the table)
+1. unstack(A,C)   -> {Clear(B), Clear(C), Holding(A), OnT(B), OnT(C)}
+2. putdown(A)     -> {ArmEmpty, Clear(A), Clear(B), Clear(C), OnT(A), OnT(B), OnT(C)}
+3. pickup(B)      -> {Clear(A), Clear(C), Holding(B), OnT(A), OnT(C)}
+4. stack(B,C)     -> {ArmEmpty, Clear(A), Clear(B), On(B,C), OnT(A), OnT(C)}
+5. pickup(A)      -> {Clear(B), Holding(A), On(B,C), OnT(C)}
+6. stack(A,B)     -> {ArmEmpty, Clear(A), On(A,B), On(B,C), OnT(C)}
+goal achieved: True

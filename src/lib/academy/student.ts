@@ -2,10 +2,14 @@
 
 /**
  * The bridge between persisted academy state and the CurriculumEngine's
- * plain-data StudentState — including the python, sql and numpy subjects,
- * whose progress is derived from the interactive course stores
- * (src/lib/course/progress, src/lib/sqlcourse/progress,
- * src/lib/numpycourse/progress).
+ * plain-data StudentState — including the python, sql, numpy and
+ * classical-ai subjects, whose progress is derived from the interactive
+ * course stores (src/lib/course/progress, src/lib/sqlcourse/progress,
+ * src/lib/numpycourse/progress, src/lib/classicalai/progress).
+ *
+ * The Classical AI school's six registry subjects are bridged onto the
+ * Classical AI course (one part per subject), so each subject's page
+ * shows "Start the interactive course" with its part's live lesson count.
  */
 import { useMemo } from "react";
 import { PYTHON_COURSE } from "@/content/python";
@@ -14,11 +18,34 @@ import { SQL_COURSE } from "@/content/sql";
 import { allLessons as sqlAllLessons, countLessons as sqlCountLessons } from "@/lib/sqlcourse/types";
 import { NUMPY_COURSE } from "@/content/numpy";
 import { allNumpyLessons, countNumpyLessons } from "@/lib/numpycourse/types";
+import { CLASSICAL_AI_COURSE } from "@/content/classical-ai";
+import { allClassicalLessons, countClassicalLessons } from "@/lib/classicalai/types";
 import { curriculum } from "@/lib/curriculum/data";
 import type { StudentState } from "@/lib/curriculum/types";
 import { useCourseProgress } from "@/lib/course/progress";
 import { useNumpyProgress } from "@/lib/numpycourse/progress";
+import { useClassicalProgress } from "@/lib/classicalai/progress";
 import { useAcademy, type AcademySnapshot } from "./state";
+
+/** Per-subject bridging data for the Classical AI course (one part per subject). */
+function classicalSubjectBridge(): Record<string, { href: string; label: string; lessons: number; minutes: number }> {
+  const out: Record<string, { href: string; label: string; lessons: number; minutes: number }> = {};
+  for (const part of CLASSICAL_AI_COURSE.parts) {
+    const subject = curriculum.getSubject(part.subjectSlug);
+    if (!subject) continue;
+    const lessons = allClassicalLessons({
+      ...CLASSICAL_AI_COURSE,
+      parts: [part],
+    });
+    out[part.subjectSlug] = {
+      href: `#/classical/part/${part.letter}`,
+      label: `${CLASSICAL_AI_COURSE.title} — Part ${part.letter}: ${part.title}`,
+      lessons: lessons.length,
+      minutes: lessons.reduce((n, l) => n + l.lesson.minutes, 0),
+    };
+  }
+  return out;
+}
 
 /** Subjects with fully-authored interactive courses (registry-driven data). */
 export const AUTHORED_COURSES: Record<string, { href: string; label: string; lessons: number; minutes: number }> = {
@@ -40,16 +67,52 @@ export const AUTHORED_COURSES: Record<string, { href: string; label: string; les
     lessons: countNumpyLessons(NUMPY_COURSE),
     minutes: allNumpyLessons(NUMPY_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
   },
+  ...classicalSubjectBridge(),
 };
 
 const PYTHON_COURSE_LESSONS = countLessons(PYTHON_COURSE);
 const NUMPY_COURSE_LESSONS = countNumpyLessons(NUMPY_COURSE);
+
+/**
+ * The deduplicated course list for navigation surfaces (footer, mobile
+ * sheet, search palette). AUTHORED_COURSES itself keeps one entry per
+ * bridged subject — that is what powers per-subject progress — but
+ * rendering it raw would print the Classical AI course six times in a
+ * menu.
+ */
+export const DISPLAY_COURSES: Array<{ href: string; label: string; lessons: number; minutes: number }> = (() => {
+  const seen = new Map<string, { href: string; label: string; lessons: number; minutes: number }>();
+  for (const entry of Object.values(AUTHORED_COURSES)) {
+    const first = entry.href.split("/").slice(0, 3).join("/");
+    if (!seen.has(first)) seen.set(first, entry);
+  }
+  // the classical entry should point at the course home, not a part
+  for (const entry of seen.values()) {
+    if (entry.href.startsWith("#/classical/part/")) {
+      const lessons = countClassicalLessons(CLASSICAL_AI_COURSE);
+      seen.set(entry.href, entry); // keep shape stable
+      return Array.from(seen.values()).map((e) =>
+        e.href.startsWith("#/classical/part/")
+          ? {
+              ...e,
+              href: "#/classical",
+              label: CLASSICAL_AI_COURSE.title,
+              lessons,
+              minutes: allClassicalLessons(CLASSICAL_AI_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
+            }
+          : e
+      );
+    }
+  }
+  return Array.from(seen.values());
+})();
 
 /** Pure assembly of the engine's StudentState from the persisted stores. */
 export function studentState(
   academy: AcademySnapshot,
   courseLessonsDone: Record<string, true>,
   numpyLessonsDone: Record<string, true> = {},
+  classicalLessonsDone: Record<string, true> = {},
 ): StudentState {
   const progress: StudentState["progress"] = {};
 
@@ -88,6 +151,24 @@ export function studentState(
     };
   }
 
+  // The Classical AI school's six subjects, through the school's course.
+  // Course parts stand in for their registry subjects: progress is the
+  // course lessons completed, measured against the registry syllabus
+  // total (the interactive course covers the subject's core lessons).
+  for (const part of CLASSICAL_AI_COURSE.parts) {
+    const partLessons = allClassicalLessons({ ...CLASSICAL_AI_COURSE, parts: [part] });
+    const done = partLessons.filter((l) => classicalLessonsDone[l.lesson.slug]).length;
+    if (done > 0) {
+      const total = curriculum.lessonCount(part.subjectSlug);
+      progress[part.subjectSlug] = {
+        lessonsCompleted: Math.min(done, total),
+        lessonsTotal: total,
+        lastAccessedAt: academy.lastAccessedAt[part.subjectSlug],
+        completedAt: done >= total ? (academy.lastAccessedAt[part.subjectSlug] ?? null) : null,
+      };
+    }
+  }
+
   return { progress, placement: academy.placementScores, waived: academy.waived };
 }
 
@@ -96,8 +177,9 @@ export function useStudentState(): StudentState {
   const academy = useAcademy();
   const courseLessonsDone = useCourseProgress((s) => s.lessonsDone);
   const numpyLessonsDone = useNumpyProgress((s) => s.lessonsDone);
+  const classicalLessonsDone = useClassicalProgress((s) => s.lessonsDone);
   return useMemo(
-    () => studentState(academy, courseLessonsDone, numpyLessonsDone),
-    [academy, courseLessonsDone, numpyLessonsDone],
+    () => studentState(academy, courseLessonsDone, numpyLessonsDone, classicalLessonsDone),
+    [academy, courseLessonsDone, numpyLessonsDone, classicalLessonsDone],
   );
 }

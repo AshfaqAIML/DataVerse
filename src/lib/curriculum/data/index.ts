@@ -39,6 +39,7 @@ import { schoolF } from "./schools/f-machine-learning";
 import { schoolG } from "./schools/g-deep-learning-ai";
 import { schoolH } from "./schools/h-visualization-bi";
 import { schoolI } from "./schools/i-career-development";
+import { schoolJ } from "./schools/j-classical-ai";
 import { schoolAPlacement } from "./placement/a-programming";
 import { schoolBPlacement } from "./placement/b-mathematics";
 import { schoolCPlacement } from "./placement/c-statistics";
@@ -48,13 +49,14 @@ import { schoolFPlacement } from "./placement/f-machine-learning";
 import { schoolGPlacement } from "./placement/g-deep-learning-ai";
 import { schoolHPlacement } from "./placement/h-visualization-bi";
 import { schoolIPlacement } from "./placement/i-career-development";
+import { schoolJPlacement } from "./placement/j-classical-ai";
 import { DATA_SCIENTIST_ROADMAP } from "./roadmaps";
 
 export { SCHOOLS };
 
 // ---------------------------------------------------------------- subjects
 
-/** All 77 subjects, in deterministic school/code order. */
+/** All 83 subjects, in deterministic school/code order. */
 export const availableSubjects: SubjectDef[] = [
   ...schoolA,
   ...schoolB,
@@ -65,6 +67,7 @@ export const availableSubjects: SubjectDef[] = [
   ...schoolG,
   ...schoolH,
   ...schoolI,
+  ...schoolJ,
 ];
 
 export function subjectBySlug(slug: string): SubjectDef | null {
@@ -84,6 +87,7 @@ export const PLACEMENT_BANKS: PlacementBank = {
   ...schoolGPlacement,
   ...schoolHPlacement,
   ...schoolIPlacement,
+  ...schoolJPlacement,
 };
 
 // ----------------------------------------------------------------- manifest
@@ -98,6 +102,7 @@ const bySchool: Record<SchoolCode, { subjects: number; lessons: number; hours: n
   G: { subjects: 0, lessons: 0, hours: 0 },
   H: { subjects: 0, lessons: 0, hours: 0 },
   I: { subjects: 0, lessons: 0, hours: 0 },
+  J: { subjects: 0, lessons: 0, hours: 0 },
 };
 
 let modules = 0;

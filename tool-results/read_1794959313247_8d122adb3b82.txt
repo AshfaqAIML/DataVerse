@@ -1,0 +1,702 @@
+    50→    50→import { curriculum } from "@/lib/curriculum/data";
+    51→    51→import type { SubjectDef } from "@/lib/curriculum/types";
+    52→    52→import { useStudentState } from "@/lib/academy/student";
+    53→    53→import { DifficultyBadge, StatusBadge, formatHours, subjectStatus, type SubjectStatus } from "./shared";
+    54→    54→import { ClassicalHeroArt, LogicArt } from "./artwork";
+    55→    55→
+    56→    56→/* ------------------------------------------------------------------ data */
+    57→    57→
+    58→    58→const J = (slug: string) => curriculum.subject(slug);
+    59→    59→
+    60→    60→const HISTORY: Array<{ year: string; event: string; detail: string }> = [
+    61→    61→  {
+    62→    62→    year: "1950",
+    63→    63→    event: "The Turing test",
+    64→    64→    detail: "Alan Turing publishes Computing Machinery and Intelligence — can machines think, and how would we know?",
+    65→    65→  },
+    66→    66→  {
+    67→    67→    year: "1956",
+    68→    68→    event: "Dartmouth",
+    69→    69→    detail: "The summer workshop that names the field: artificial intelligence as search, logic and learning.",
+    70→    70→  },
+    71→    71→  {
+    72→    72→    year: "1957",
+    73→    73→    event: "General Problem Solver",
+    74→    74→    detail: "Newell, Shaw & Simon demonstrate means-ends reasoning — problem solving as search through a state space.",
+    75→    75→  },
+    76→    76→  {
+    77→    77→    year: "1958",
+    78→    78→    event: "Pruning game trees",
+    79→    79→    detail: "Alpha–beta pruning appears in early chess programs — the first great search efficiency result.",
+    80→    80→  },
+    81→    81→  {
+    82→    82→    year: "1965",
+    83→    83→    event: "DENDRAL",
+    84→    84→    detail: "The first knowledge-based system: chemistry reasoning encoded as rules, not numbers.",
+    85→    85→  },
+    86→    86→  {
+    87→    87→    year: "1968",
+    88→    88→    event: "A* is published",
+    89→    89→    detail: "Hart, Nilsson & Raphael formalize heuristic search with admissibility — route planning has never been the same.",
+    90→    90→  },
+    91→    91→  {
+    92→    92→    year: "1971",
+    93→    93→    event: "STRIPS",
+    94→    94→    detail: "Fikes & Nilsson define actions by preconditions and effects — the language of automated planning.",
+    95→    95→  },
+    96→    96→  {
+    97→    97→    year: "1972",
+    98→    98→    event: "Prolog & MYCIN",
+    99→    99→    detail: "Logic programming in Marseille; a rule-based medical advisor at Stanford that outperforms junior clinicians.",
+   100→   100→  },
+   101→   101→  {
+   102→   102→    year: "1980",
+   103→   103→    event: "The expert-systems era",
+   104→   104→    detail: "XCON configures real computers at DEC — knowledge engineering becomes an industry.",
+   105→   105→  },
+   106→   106→  {
+   107→   107→    year: "1997",
+   108→   108→    event: "Deep Blue",
+   109→   109→    detail: "Search — evaluated by the ton — defeats the world chess champion. Classical AI's capstone moment.",
+   110→   110→  },
+   111→   111→];
+   112→   112→
+   113→   113→const A_STAR_CODE = `from heapq import heappush, heappop
+   114→   114→
+   115→   115→def a_star(graph, start, goal, h):
+   116→   116→    """Optimal when h never overestimates."""
+   117→   117→    frontier = [(h(start), start)]
+   118→   118→    came_from, best_g = {}, {start: 0}
+   119→   119→    while frontier:
+   120→   120→        _, node = heappop(frontier)
+   121→   121→        if node == goal:
+   122→   122→            return rebuild(came_from, node)
+   123→   123→        for nxt, step in graph[node]:
+   124→   124→            g = best_g[node] + step
+   125→   125→            if g < best_g.get(nxt, float("inf")):
+   126→   126→                best_g[nxt] = g
+   127→   127→                heappush(frontier, (g + h(nxt), nxt))
+   128→   128→    return None        # frontier exhausted: no path`;
+   129→   129→
+   130→   130→const TIER_STYLE: Record<string, string> = {
+   131→   131→  guided: "bg-info-bg text-info-text border-info-border",
+   132→   132→  independent: "bg-warning-bg text-warning-text border-warning-border",
+   133→   133→  capstone: "bg-gold-100 text-gold-700 border-gold-300 dark:bg-gold-100/10 dark:text-gold-300 dark:border-gold-700",
+   134→   134→};
+   135→   135→
+   136→   136→const PILLARS = [
+   137→   137→  {
+   138→   138→    icon: Network,
+   139→   139→    kicker: "Reasoning as search",
+   140→   140→    text: "State spaces, uninformed and informed search, heuristics with guarantees, local search when there is no map.",
+   141→   141→    codes: ["J1"],
+   142→   142→    subjects: ["search-problem-solving"],
+   143→   143→  },
+   144→   144→  {
+   145→   145→    icon: TreeDeciduous,
+   146→   146→    kicker: "Reasoning against opponents & constraints",
+   147→   147→    text: "Game trees and minimax with alpha–beta pruning; constraint satisfaction, propagation and tractable structure.",
+   148→   148→    codes: ["J2", "J3"],
+   149→   149→    subjects: ["adversarial-search-games", "constraint-satisfaction"],
+   150→   150→  },
+   151→   151→  {
+   152→   152→    icon: ScrollText,
+   153→   153→    kicker: "Knowledge as logic",
+   154→   154→    text: "Propositional and first-order logic, unification and resolution — knowledge you can inspect, infer from and trust.",
+   155→   155→    codes: ["J4"],
+   156→   156→    subjects: ["knowledge-representation"],
+   157→   157→  },
+   158→   158→  {
+   159→   159→    icon: Waypoints,
+   160→   160→    kicker: "Action & judgment",
+   161→   161→    text: "Planning languages and hierarchies; expert systems, and the turn to probability when knowledge is uncertain.",
+   162→   162→    codes: ["J5", "J6"],
+   163→   163→    subjects: ["classical-planning", "expert-systems-uncertainty"],
+   164→   164→  },
+   165→   165→] as const;
+   166→   166→
+   167→   167→/* ------------------------------------------------------------- the map */
+   168→   168→
+   169→   169→interface MapNode {
+   170→   170→  slug: string;
+   171→   171→  code: string;
+   172→   172→  label: string;
+   173→   173→  x: number; // viewBox units, 1000 × 470
+   174→   174→  y: number;
+   175→   175→  external?: boolean;
+   176→   176→}
+   177→   177→
+   178→   178→const MAP_NODES: MapNode[] = [
+   179→   179→  { slug: "python", code: "A1", label: "Python", x: 90, y: 235, external: true },
+   180→   180→  { slug: "search-problem-solving", code: "J1", label: "Search & Problem Solving", x: 290, y: 235 },
+   181→   181→  { slug: "adversarial-search-games", code: "J2", label: "Adversarial Search", x: 500, y: 88 },
+   182→   182→  { slug: "constraint-satisfaction", code: "J3", label: "Constraint Satisfaction", x: 500, y: 382 },
+   183→   183→  { slug: "knowledge-representation", code: "J4", label: "Knowledge & Reasoning", x: 690, y: 235 },
+   184→   184→  { slug: "classical-planning", code: "J5", label: "Classical Planning", x: 890, y: 88 },
+   185→   185→  { slug: "expert-systems-uncertainty", code: "J6", label: "Expert Systems & Uncertainty", x: 890, y: 382 },
+   186→   186→];
+   187→   187→
+   188→   188→/** Solid = hard prerequisite, dashed = recommendation. Edges run node-center
+   189→   189→ *  to node-center with horizontal S-approaches; the opaque node cards cover
+   190→   190→ *  the ends. */
+   191→   191→const MAP_EDGES: Array<{ d: string; soft?: boolean; to: string }> = [
+   192→   192→  { d: "M 90 235 L 290 235", to: "search-problem-solving" },
+   193→   193→  { d: "M 290 192 C 360 110, 430 88, 500 88", to: "adversarial-search-games" },
+   194→   194→  { d: "M 290 278 C 360 360, 430 382, 500 382", to: "constraint-satisfaction" },
+   195→   195→  { d: "M 90 235 C 90 380, 160 436, 250 436 L 560 436 C 650 436, 690 360, 690 235", to: "knowledge-representation" },
+   196→   196→  { d: "M 290 235 L 690 235", soft: true, to: "knowledge-representation" },
+   197→   197→  { d: "M 690 235 C 790 235, 830 88, 890 88", to: "classical-planning" },
+   198→   198→  { d: "M 690 235 C 790 235, 830 382, 890 382", to: "expert-systems-uncertainty" },
+   199→   199→  { d: "M 346 220 C 392 176, 420 16, 470 16 L 770 16 C 846 16, 888 18, 890 30", to: "classical-planning" },
+   200→   200→];
+   201→   201→
+   202→   202→/** The explicit origin dot for the J1→J5 bypass, so the lift-off reads. */
+   203→   203→const MAP_ORIGIN_DOTS: Array<{ cx: number; cy: number }> = [
+   204→   204→  { cx: 349, cy: 220 },
+   205→   205→];
+   206→   206→
+   207→   207→const STATUS_RING: Record<SubjectStatus, string> = {
+   208→   208→  mastered: "border-success-text",
+   209→   209→  waived: "border-gold-500",
+   210→   210→  "in-progress": "border-primary",
+   211→   211→  ready: "border-warning-text",
+   212→   212→  locked: "border-border-strong",
+   213→   213→};
+   214→   214→
+   215→   215→const STATUS_DOT: Record<SubjectStatus, string> = {
+   216→   216→  mastered: "bg-success-text",
+   217→   217→  waived: "bg-gold-500",
+   218→   218→  "in-progress": "bg-primary",
+   219→   219→  ready: "bg-warning-text",
+   220→   220→  locked: "bg-border-strong",
+   221→   221→};
+   222→   222→
+   223→   223→/* ------------------------------------------------------------ the view */
+   224→   224→
+   225→   225→export function ClassicalAIView({ navigate }: { navigate: (hash: string) => void }) {
+   226→   226→  const state = useStudentState();
+   227→   227→  const mapRef = useRef<HTMLDivElement>(null);
+   228→   228→
+   229→   229→  const school = curriculum.registry.schools.find((s) => s.slug === "classical-ai")!;
+   230→   230→  const subjects = useMemo(() => curriculum.registry.subjects.filter((s) => s.school === "J"), []);
+   231→   231→  const stats = curriculum.stats().bySchool["J"];
+   232→   232→
+   233→   233→  const totals = useMemo(() => {
+   234→   234→    const chapters = subjects.reduce(
+   235→   235→      (n, s) => n + s.modules.reduce((m, mod) => m + mod.chapters.length, 0),
+   236→   236→      0
+   237→   237→    );
+   238→   238→    const exercises = subjects.reduce(
+   239→   239→      (n, s) =>
+   240→   240→        n +
+   241→   241→        s.modules.reduce(
+   242→   242→          (m, mod) => m + mod.chapters.reduce((k, c) => k + c.lessons.reduce((a, l) => a + l.exercises, 0), 0),
+   243→   243→          0
+   244→   244→        ),
+   245→   245→      0
+   246→   246→    );
+   247→   247→    const assessments =
+   248→   248→      subjects.reduce((n, s) => n + s.modules.length, 0) + subjects.length; // module checkpoints + final exams
+   249→   249→    return {
+   250→   250→      modules: subjects.reduce((n, s) => n + s.modules.length, 0),
+   251→   251→      chapters,
+   252→   252→      exercises,
+   253→   253→      assessments,
+   254→   254→      projects: subjects.reduce((n, s) => n + s.projects.length, 0),
+   255→   255→    };
+   256→   256→  }, [subjects]);
+   257→   257→
+   258→   258→  const j1 = J("search-problem-solving");
+   259→   259→  const j1Status = subjectStatus(curriculum, state, "search-problem-solving");
+   260→   260→  const j1Progress = state.progress["search-problem-solving"];
+   261→   261→
+   262→   262→  const statusOf = (slug: string) => subjectStatus(curriculum, state, slug);
+   263→   263→  const lessonsOf = (slug: string) => curriculum.lessonCount(slug);
+   264→   264→
+   265→   265→  const outcomes = useMemo(
+   266→   266→    () => subjects.flatMap((s) => s.outcomes.map((o) => ({ code: s.code, slug: s.slug, outcome: o }))),
+   267→   267→    [subjects]
+   268→   268→  );
+   269→   269→
+   270→   270→  const beginCta =
+   271→   271→    j1Status === "in-progress"
+   272→   272→      ? { label: "Continue Search & Problem Solving", icon: Play }
+   273→   273→      : j1Status === "mastered" || j1Status === "waived"
+   274→   274→        ? { label: "Continue into the school", icon: Play }
+   275→   275→        : { label: "Start Search & Problem Solving", icon: GraduationCap };
+   276→   276→
+   277→   277→  return (
+   278→   278→    <div className="min-w-0">
+   279→   279→      {/* ============================================================ 1 · HERO */}
+   280→   280→      <section className="dv-wash relative overflow-hidden border-b border-border-subtle">
+   281→   281→        <div className="dv-grid-texture absolute inset-0" aria-hidden="true" />
+   282→   282→        <div className="dv-container relative pb-14 pt-10 sm:pb-18 sm:pt-14 lg:pb-20">
+   283→   283→          <button
+   284→   284→            type="button"
+   285→   285→            onClick={() => navigate("#/explore")}
+   286→   286→            className="flex items-center gap-1 text-xs font-medium text-ink-3 transition-colors hover:text-ink hover:underline"
+   287→   287→          >
+   288→   288→            <ArrowRight className="h-3 w-3 rotate-180" /> All schools
+   289→   289→          </button>
+   290→   290→
+   291→   291→          <div className="mt-6 grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6">
+   292→   292→            <div className="min-w-0 dv-rise">
+   293→   293→              <p className="eyebrow" style={{ color: school.color }}>
+   294→   294→                School {school.code} · {school.name}
+   295→   295→              </p>
+   296→   296→              <h1 className="t-hero mt-4 text-ink">
+   297→   297→                The <em className="font-display italic" style={{ color: school.color }}>symbolic</em> half
+   298→   298→                of intelligence.
+   299→   299→              </h1>
+   300→   300→              <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-ink-2 sm:text-base">
+   301→   301→                Search before learning, logic before statistics, and every algorithm implemented by hand at
+   302→   302→                least once — the ideas that still power route planners, verifiers, schedulers and game
+   303→   303→                engines, taught the honest way.
+   304→   304→              </p>
+   305→   305→              <div className="mt-8 flex flex-wrap items-center gap-3">
+   306→   306→                <button
+   307→   307→                  type="button"
+   308→   308→                  onClick={() => navigate("#/subject/search-problem-solving")}
+   309→   309→                  className="flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-e2 transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-e3"
+   310→   310→                >
+   311→   311→                  <beginCta.icon className="h-4 w-4" />
+   312→   312→                  {beginCta.label}
+   313→   313→                </button>
+   314→   314→                <button
+   315→   315→                  type="button"
+   316→   316→                  onClick={() => mapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+   317→   317→                  className="flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 text-sm font-medium text-ink shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-e2"
+   318→   318→                >
+   319→   319→                  <Waypoints className="h-4 w-4 text-ink-3" />
+   320→   320→                  Explore the curriculum
+   321→   321→                </button>
+   322→   322→              </div>
+   323→   323→              <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-3">
+   324→   324→                <span className="flex items-center gap-1.5">
+   325→   325→                  <ShieldCheck className="h-3.5 w-3.5" style={{ color: school.color }} />
+   326→   326→                  Every algorithm built from scratch
+   327→   327→                </span>
+   328→   328→                <span className="flex items-center gap-1.5">
+   329→   329→                  <CheckCircle2 className="h-3.5 w-3.5 text-success-text" />
+   330→   330→                  {totals.exercises} exercises, machine-verified
+   331→   331→                </span>
+   332→   332→                <span className="flex items-center gap-1.5">
+   333→   333→                  <GitBranch className="h-3.5 w-3.5 text-ink-3" />
+   334→   334→                  Dependency-honest order
+   335→   335→                </span>
+   336→   336→              </p>
+   337→   337→            </div>
+   338→   338→            <div className="min-w-0 dv-rise dv-delay-2 mx-auto w-full max-w-md lg:max-w-[32rem]">
+   339→   339→              <ClassicalHeroArt className="h-auto w-full" />
+   340→   340→            </div>
+   341→   341→          </div>
+   342→   342→
+   343→   343→          {/* the registry, stated plainly */}
+   344→   344→          <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border-subtle bg-border-subtle sm:grid-cols-4">
+   345→   345→            {[
+   346→   346→              { value: String(subjects.length), label: "subjects" },
+   347→   347→              { value: String(stats.lessons), label: `lessons · ${totals.chapters} chapters` },
+   348→   348→              { value: String(totals.exercises), label: "graded exercises" },
+   349→   349→              { value: `~${Math.round(stats.hours)} h`, label: "estimated study time" },
+   350→   350→            ].map((s) => (
+   351→   351→              <div key={s.label} className="bg-surface px-4 py-3.5">
+   352→   352→                <p className="tabular font-display text-2xl font-medium leading-none text-ink">{s.value}</p>
+   353→   353→                <p className="t-caption mt-1.5">{s.label}</p>
+   354→   354→              </div>
+   355→   355→            ))}
+   356→   356→          </div>
+   357→   357→          <p className="tabular mt-3 text-xs text-ink-3">
+   358→   358→            {totals.modules} modules · {totals.chapters} chapters · {totals.assessments} assessments ·{" "}
+   359→   359→            {totals.projects} projects — every number read live from the curriculum registry.
+   360→   360→          </p>
+   361→   361→        </div>
+   362→   362→      </section>
+   363→   363→
+   364→   364→      {/* ============================================== 2 · INTRODUCTION */}
+   365→   365→      <section className="dv-container dv-section">
+   366→   366→        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+   367→   367→          <div className="min-w-0">
+   368→   368→            <p className="eyebrow">The tradition</p>
+   369→   369→            <h2 className="t-section mt-2 text-ink">Intelligence you can inspect</h2>
+   370→   370→            <p className="t-lede mt-4">
+   371→   371→              Before machine learning, artificial intelligence meant reasoning: representing what is known,
+   372→   372→              searching for what follows, and explaining every step. This school teaches that tradition in
+   373→   373→              full — not as history, but as the working toolbox behind modern verifiers, planners and
+   374→   374→              decision engines.
+   375→   375→            </p>
+   376→   376→            <p className="t-body mt-4">
+   377→   377→              Classical AI matters precisely where answers must be justified: a route an auditor can re-derive,
+   378→   378→              a schedule that provably satisfies every constraint, a diagnosis with an explanation trace. You
+   379→   379→              will model problems as state spaces, weigh knowledge as heuristics, encode facts as logic, and
+   380→   380→              automate action as planning — the way engineers did for half a century, and still do wherever
+   381→   381→              correctness is not negotiable.
+   382→   382→            </p>
+   383→   383→          </div>
+   384→   384→          <div className="min-w-0 dv-band flex flex-col rounded-2xl p-6 sm:p-8">
+   385→   385→            <LogicArt className="mx-auto w-full max-w-sm" />
+   386→   386→            <div className="mt-5 border-t border-border-subtle pt-4">
+   387→   387→              <p className="text-center font-mono text-[11px] tracking-wide text-ink-3">
+   388→   388→                knowledge representation · propositional & first-order logic · automated reasoning
+   389→   389→              </p>
+   390→   390→            </div>
+   391→   391→          </div>
+   392→   392→        </div>
+   393→   393→      </section>
+   394→   394→
+   395→   395→      {/* ======================================== 3 · WHAT YOU WILL LEARN */}
+   396→   396→      <section className="dv-band border-y border-border-subtle dv-section">
+   397→   397→        <div className="dv-container">
+   398→   398→          <div className="max-w-2xl">
+   399→   399→            <p className="eyebrow">What you will learn</p>
+   400→   400→            <h2 className="t-section mt-2 text-ink">Four pillars, one discipline</h2>
+   401→   401→            <p className="t-caption mt-1.5">
+   402→   402→              The whole school in four moves — each pillar taught by the subjects that own it, with the
+   403→   403→              objectives exactly as they appear in the registry.
+   404→   404→            </p>
+   405→   405→          </div>
+   406→   406→          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+   407→   407→            {PILLARS.map((pillar) => {
+   408→   408→              const Icon = pillar.icon;
+   409→   409→              const owners = pillar.subjects.map((slug) => J(slug));
+   410→   410→              return (
+   411→   411→                <div
+   412→   412→                  key={pillar.kicker}
+   413→   413→                  className="flex flex-col rounded-xl border border-border-subtle bg-surface p-5 shadow-e1 sm:p-6"
+   414→   414→                >
+   415→   415→                  <div className="flex items-center gap-3">
+   416→   416→                    <span
+   417→   417→                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+   418→   418→                      style={{ backgroundColor: `color-mix(in srgb, ${school.color} 12%, transparent)`, color: school.color }}
+   419→   419→                    >
+   420→   420→                      <Icon className="h-[18px] w-[18px]" />
+   421→   421→                    </span>
+   422→   422→                    <p className="t-item text-ink">{pillar.kicker}</p>
+   423→   423→                  </div>
+   424→   424→                  <p className="mt-3.5 text-sm leading-relaxed text-ink-2">{pillar.text}</p>
+   425→   425→                  <div className="mt-4 space-y-2 border-t border-border-subtle pt-4">
+   426→   426→                    {owners.map((s) => (
+   427→   427→                      <div key={s.slug} className="min-w-0">
+   428→   428→                        <button
+   429→   429→                          type="button"
+   430→   430→                          onClick={() => navigate(`#/subject/${s.slug}`)}
+   431→   431→                          className="group flex w-fit items-center gap-2 text-left"
+   432→   432→                        >
+   433→   433→                          <span className="font-mono text-[11px] text-ink-3">{s.code}</span>
+   434→   434→                          <span className="text-[13px] font-medium text-ink group-hover:text-primary group-hover:underline">
+   435→   435→                            {s.title}
+   436→   436→                          </span>
+   437→   437→                        </button>
+   438→   438→                        <ul className="mt-1.5 space-y-1">
+   439→   439→                          {s.objectives.slice(0, 2).map((o) => (
+   440→   440→                            <li key={o} className="flex items-start gap-2 text-[13px] leading-snug text-ink-3">
+   441→   441→                              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: school.color }} />
+   442→   442→                              {o}
+   443→   443→                            </li>
+   444→   444→                          ))}
+   445→   445→                        </ul>
+   446→   446→                      </div>
+   447→   447→                    ))}
+   448→   448→                  </div>
+   449→   449→                </div>
+   450→   450→              );
+   451→   451→            })}
+   452→   452→          </div>
+   453→   453→        </div>
+   454→   454→      </section>
+   455→   455→
+   456→   456→      {/* ================================================ 4 · HISTORY */}
+   457→   457→      <section className="dv-container dv-section">
+   458→   458→        <div className="max-w-2xl">
+   459→   459→          <p className="eyebrow">The lineage</p>
+   460→   460→          <h2 className="t-section mt-2 text-ink">History and evolution</h2>
+   461→   461→          <p className="t-caption mt-1.5">
+   462→   462→            Every subject you will study was a real turning point. The school follows the arc — and the arc
+   463→   463→            explains the syllabus.
+   464→   464→          </p>
+   465→   465→        </div>
+   466→   466→        <div className="mt-8">
+   467→   467→          <div className="relative">
+   468→   468→            <div className="absolute inset-x-0 top-[7px] hidden h-px bg-border-subtle sm:block" aria-hidden="true" />
+   469→   469→            <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:thin] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-x-6 sm:overflow-visible sm:px-0">
+   470→   470→              {HISTORY.map((h) => (
+   471→   471→                <div key={h.year} className="w-56 shrink-0 snap-start sm:w-auto">
+   472→   472→                  <span
+   473→   473→                    className="relative z-10 block h-3.5 w-3.5 rounded-full border-2 border-surface"
+   474→   474→                    style={{ backgroundColor: school.color }}
+   475→   475→                  />
+   476→   476→                  <p className="tabular mt-3 font-mono text-[13px] font-semibold text-ink">{h.year}</p>
+   477→   477→                  <p className="mt-1 text-[13px] font-medium text-ink">{h.event}</p>
+   478→   478→                  <p className="mt-1 text-xs leading-relaxed text-ink-3">{h.detail}</p>
+   479→   479→                </div>
+   480→   480→              ))}
+   481→   481→            </div>
+   482→   482→          </div>
+   483→   483→        </div>
+   484→   484→      </section>
+   485→   485→
+   486→   486→      {/* ==================================== 5 · CURRICULUM OVERVIEW */}
+   487→   487→      <section className="dv-band border-y border-border-subtle dv-section">
+   488→   488→        <div className="dv-container">
+   489→   489→          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+   490→   490→            <div className="min-w-0">
+   491→   491→              <p className="eyebrow">The curriculum</p>
+   492→   492→              <h2 className="t-section mt-2 text-ink">Six subjects, thirteen modules</h2>
+   493→   493→              <p className="t-caption mt-1.5 max-w-xl">
+   494→   494→                Each card is the real registry entry — objectives, prerequisites, chapter counts and
+   495→   495→                difficulty exactly as the platform enforces them.
+   496→   496→              </p>
+   497→   497→            </div>
+   498→   498→            <button type="button" onClick={() => navigate("#/explore")} className="link-dv w-fit text-sm">
+   499→   499→              Compare every subject →
+   500→   500→            </button>
+   501→   501→          </div>
+   502→   502→
+   503→   503→          <div className="mt-8 space-y-4">
+   504→   504→            {subjects.map((s) => (
+   505→   505→              <SubjectCard key={s.slug} subject={s} status={statusOf(s.slug)} navigate={navigate} state={state} />
+   506→   506→            ))}
+   507→   507→          </div>
+   508→   508→        </div>
+   509→   509→      </section>
+   510→   510→
+   511→   511→      {/* ============================== 6 · MAJOR LEARNING DOMAINS · THE MAP */}
+   512→   512→      <section ref={mapRef} className="dv-container dv-section scroll-mt-20">
+   513→   513→        <div className="max-w-2xl">
+   514→   514→          <p className="eyebrow">Major learning domains</p>
+   515→   515→          <h2 className="t-section mt-2 text-ink">The curriculum map</h2>
+   516→   516→          <p className="t-caption mt-1.5">
+   517→   517→            The school as a dependency graph. Solid edges are hard gates the registry enforces; the dashed
+   518→   518→            edge is a recommendation. Every node is live — click to open that subject.
+   519→   519→          </p>
+   520→   520→        </div>
+   521→   521→
+   522→   522→        {/* the interactive map (lg and up) */}
+   523→   523→        <div className="mt-8 hidden lg:block">
+   524→   524→          <div className="relative w-full" style={{ aspectRatio: "1000 / 470" }}>
+   525→   525→            <svg
+   526→   526→              viewBox="0 0 1000 470"
+   527→   527→              className="absolute inset-0 h-full w-full"
+   528→   528→              fill="none"
+   529→   529→              aria-hidden="true"
+   530→   530→            >
+   531→   531→              <defs>
+   532→   532→                <marker id="dv-map-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+   533→   533→                  <path d="M0 1 L8 5 L0 9 z" fill="var(--dv-border-strong)" />
+   534→   534→                </marker>
+   535→   535→              </defs>
+   536→   536→              {MAP_EDGES.map((e, i) => {
+   537→   537→                const targetReady = statusOf(e.to) !== "locked";
+   538→   538→                return (
+   539→   539→                  <path
+   540→   540→                    key={i}
+   541→   541→                    d={e.d}
+   542→   542→                    stroke={e.soft ? "var(--dv-ink-3)" : targetReady ? `color-mix(in srgb, ${school.color} 55%, var(--dv-border-strong))` : "var(--dv-border-strong)"}
+   543→   543→                    strokeWidth={e.soft ? 1.6 : 2.2}
+   544→   544→                    strokeDasharray={e.soft ? "4 6" : undefined}
+   545→   545→                    markerEnd="url(#dv-map-arrow)"
+   546→   546→                    opacity={e.soft ? 0.7 : 1}
+   547→   547→                  />
+   548→   548→                );
+   549→   549→              })}
+   550→   550→              {MAP_ORIGIN_DOTS.map((d, i) => (
+   551→   551→                <circle key={i} cx={d.cx} cy={d.cy} r="3.4" fill="var(--dv-border-strong)" stroke="var(--dv-surface)" strokeWidth="1.4" />
+   552→   552→              ))}
+   553→   553→            </svg>
+   554→   554→            {MAP_NODES.map((n) => (
+   555→   555→              <MapNodeCard key={n.slug} node={n} status={statusOf(n.slug)} lessons={lessonsOf(n.slug)} navigate={navigate} />
+   556→   556→            ))}
+   557→   557→          </div>
+   558→   558→          {/* legend */}
+   559→   559→          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-ink-3">
+   560→   560→            {(
+   561→   561→              [
+   562→   562→                ["Mastered", "bg-success-text"],
+   563→   563→                ["In progress", "bg-primary"],
+   564→   564→                ["Ready to start", "bg-warning-text"],
+   565→   565→                ["Locked — prerequisites unmet", "bg-border-strong"],
+   566→   566→              ] as const
+   567→   567→            ).map(([label, dot]) => (
+   568→   568→              <span key={label} className="flex items-center gap-1.5">
+   569→   569→                <span className={cn("h-2 w-2 rounded-full", dot)} />
+   570→   570→                {label}
+   571→   571→              </span>
+   572→   572→            ))}
+   573→   573→            <span className="flex items-center gap-1.5">
+   574→   574→              <svg width="26" height="6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="var(--dv-border-strong)" strokeWidth="1.8" /></svg>
+   575→   575→              hard prerequisite
+   576→   576→            </span>
+   577→   577→            <span className="flex items-center gap-1.5">
+   578→   578→              <svg width="26" height="6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="var(--dv-ink-3)" strokeWidth="1.3" strokeDasharray="4 6" /></svg>
+   579→   579→              recommended
+   580→   580→            </span>
+   581→   581→          </div>
+   582→   582→        </div>
+   583→   583→
+   584→   584→        {/* compact map for small screens */}
+   585→   585→        <div className="mt-8 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:hidden">
+   586→   586→          {MAP_NODES.map((n) => {
+   587→   587→            const st = statusOf(n.slug);
+   588→   588→            const progress = state.progress[n.slug];
+   589→   589→            return (
+   590→   590→              <button
+   591→   591→                key={n.slug}
+   592→   592→                type="button"
+   593→   593→                onClick={() => navigate(`#/subject/${n.slug}`)}
+   594→   594→                className="group flex items-center gap-3 rounded-lg border border-border-subtle bg-surface px-3.5 py-3 text-left shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2"
+   595→   595→              >
+   596→   596→                <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[st])} />
+   597→   597→                <span className="min-w-0 flex-1">
+   598→   598→                  <span className="block truncate text-[13px] font-medium text-ink group-hover:text-primary">
+   599→   599→                    <span className="mr-1.5 font-mono text-[11px] font-normal text-ink-3">{n.code}</span>
+   600→   600→                    {n.label}
+   601→   601→                  </span>
+   602→   602→                  <span className="tabular mt-0.5 block text-[11px] text-ink-3">
+   603→   603→                    {n.external
+   604→   604→                      ? "School A · the entry gate"
+   605→   605→                      : progress
+   606→   606→                        ? `${progress.lessonsCompleted}/${progress.lessonsTotal} lessons · ${st.replace("-", " ")}`
+   607→   607→                        : `${lessonsOf(n.slug)} lessons · ${st.replace("-", " ")}`}
+   608→   608→                  </span>
+   609→   609→                </span>
+   610→   610→                {st === "locked" ? <Lock className="h-3.5 w-3.5 shrink-0 text-ink-3" /> : <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-ink-3" />}
+   611→   611→              </button>
+   612→   612→            );
+   613→   613→          })}
+   614→   614→        </div>
+   615→   615→      </section>
+   616→   616→
+   617→   617→      {/* ============================================ 7 · THE LABORATORY */}
+   618→   618→      <section className="dv-band border-y border-border-subtle dv-section">
+   619→   619→        <div className="dv-container grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
+   620→   620→          <div className="min-w-0">
+   621→   621→            <p className="eyebrow">Practice, honestly</p>
+   622→   622→            <h2 className="t-section mt-2 text-ink">The interactive laboratory</h2>
+   623→   623→            <p className="t-lede mt-4">
+   624→   624→              There is no simulated classical-AI sandbox here. Every algorithm in this school is implemented
+   625→   625→              by your own hand in the Python laboratory — a real engine running in your browser — and every
+   626→   626→              exercise is checked by running your code, not by trusting your prose.
+   627→   627→            </p>
+   628→   628→            <ul className="mt-5 space-y-2.5">
+   629→   629→              {[
+   630→   630→                `${totals.exercises} machine-graded exercises across the school`,
+   631→   631→                `${totals.assessments} checkpoint and final assessments, written against the real syllabus`,
+   632→   632→                "A placement test that lets you prove J1 mastery and move straight to J2–J6",
+   633→   633→              ].map((line) => (
+   634→   634→                <li key={line} className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-2">
+   635→   635→                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
+   636→   636→                  {line}
+   637→   637→                </li>
+   638→   638→              ))}
+   639→   639→            </ul>
+   640→   640→            <div className="mt-7 flex flex-wrap gap-3">
+   641→   641→              <button
+   642→   642→                type="button"
+   643→   643→                onClick={() => navigate("#/playground")}
+   644→   644→                className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-e1 transition-colors duration-150 hover:bg-primary-hover"
+   645→   645→              >
+   646→   646→                <Terminal className="h-4 w-4" />
+   647→   647→                Open the Python Playground
+   648→   648→              </button>
+   649→   649→              <button
+   650→   650→                type="button"
+   651→   651→                onClick={() => navigate("#/labs")}
+   652→   652→                className="flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-e1 transition-colors duration-150 hover:bg-surface-subtle"
+   653→   653→              >
+   654→   654→                <FlaskConical className="h-4 w-4 text-ink-3" />
+   655→   655→                All laboratories
+   656→   656→              </button>
+   657→   657→            </div>
+   658→   658→          </div>
+   659→   659→          <div className="min-w-0">
+   660→   660→            <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-e2">
+   661→   661→              <div className="flex items-center justify-between border-b border-border-subtle px-4 py-2.5">
+   662→   662→                <span className="flex items-center gap-2">
+   663→   663→                  <span className="flex gap-1.5" aria-hidden="true">
+   664→   664→                    <span className="h-2.5 w-2.5 rounded-full bg-danger-border" />
+   665→   665→                    <span className="h-2.5 w-2.5 rounded-full bg-warning-border" />
+   666→   666→                    <span className="h-2.5 w-2.5 rounded-full bg-success-border" />
+   667→   667→                  </span>
+   668→   668→                  <span className="ml-2 font-mono text-[11px] text-ink-3">astar.py · Python playground</span>
+   669→   669→                </span>
+   670→   670→                <span className="font-mono text-[10px] uppercase tracking-wider" style={{ color: school.color }}>
+   671→   671→                  school J · search
+   672→   672→                </span>
+   673→   673→              </div>
+   674→   674→              <pre className="overflow-x-auto px-4 py-4 font-mono text-[11.5px] leading-relaxed text-ink-2">
+   675→   675→                <code>{A_STAR_CODE}</code>
+   676→   676→              </pre>
+   677→   677→              <div className="flex items-center gap-2 border-t border-border-subtle px-4 py-2.5">
+   678→   678→                <CheckCircle2 className="h-3.5 w-3.5 text-success-text" />
+   679→   679→                <span className="font-mono text-[11px] text-ink-3">the J1 project implements exactly this — then breaks it on purpose</span>
+   680→   680→              </div>
+   681→   681→            </div>
+   682→   682→          </div>
+   683→   683→        </div>
+   684→   684→      </section>
+   685→   685→
+   686→   686→      {/* ============================================== 8 · THE PROJECTS */}
+   687→   687→      <section className="dv-container dv-section">
+   688→   688→        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+   689→   689→          <div className="min-w-0">
+   690→   690→            <p className="eyebrow">Learn by building</p>
+   691→   691→            <h2 className="t-section mt-2 text-ink">The project record</h2>
+   692→   692→            <p className="t-caption mt-1.5 max-w-xl">
+   693→   693→              One project closes every subject — guided first builds, independent engines, then capstones
+   694→   694→              scored like a hiring panel. Briefs, rubrics and deliverables exactly as the registry defines
+   695→   695→              them.
+   696→   696→            </p>
+   697→   697→          </div>
+   698→   698→          <button type="button" onClick={() => navigate("#/projects")} className="link-dv w-fit text-sm">
+   699→   699→            Every project in the academy →
+   700→   700→          </button>
+   701→   701→        </div>
+   702→   702→        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+   703→   703→          {subjects.flatMap((s) => s.projects.map((p) => ({ ...p, subject: s }))).map((p) => (
+   704→   704→            <div
+   705→   705→              key={p.title}
+   706→   706→              className="group flex flex-col rounded-xl border border-border-subtle bg-surface p-5 shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2"
+   707→   707→            >
+   708→   708→              <div className="flex items-center justify-between gap-2">
+   709→   709→                <span className={cn("rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize", TIER_STYLE[p.tier])}>
+   710→   710→                  {p.tier}
+   711→   711→                </span>
+   712→   712→                <span className="tabular text-xs text-ink-3">{p.hours} h</span>
+   713→   713→              </div>
+   714→   714→              <p className="t-item mt-4 text-ink">{p.title}</p>
+   715→   715→              <p className="mt-1.5 line-clamp-3 flex-1 text-[13px] leading-relaxed text-ink-3">{p.brief}</p>
+   716→   716→              <div className="mt-4 border-t border-border-subtle pt-3.5">
+   717→   717→                <button
+   718→   718→                  type="button"
+   719→   719→                  onClick={() => navigate(`#/subject/${p.subject.slug}`)}
+   720→   720→                  className="group/meta flex w-full items-center justify-between text-left"
+   721→   721→                >
+   722→   722→                  <span className="text-xs text-ink-3">
+   723→   723→                    <span className="font-mono">{p.subject.code}</span> · {p.deliverables.length} deliverables ·{" "}
+   724→   724→                    {p.rubric.length} rubric criteria
+   725→   725→                  </span>
+   726→   726→                  <ArrowUpRight className="h-3.5 w-3.5 text-ink-3 transition-transform duration-150 group-hover/meta:-translate-y-0.5 group-hover/meta:translate-x-0.5" />
+   727→   727→                </button>
+   728→   728→                <p className="mt-1.5 truncate font-mono text-[10.5px] text-ink-3">{p.tools.join(" · ")}</p>
+   729→   729→              </div>
+   730→   730→            </div>
+   731→   731→          ))}
+   732→   732→        </div>
+   733→   733→      </section>
+   734→   734→
+   735→   735→      {/* ============================================== 9 · OUTCOMES */}
+   736→   736→      <section className="dv-band border-y border-border-subtle dv-section">
+   737→   737→        <div className="dv-container">
+   738→   738→          <div className="max-w-2xl">
+   739→   739→            <p className="eyebrow">After the school</p>
+   740→   740→            <h2 className="t-section mt-2 text-ink">Learning outcomes</h2>
+   741→   741→            <p className="t-caption mt-1.5">
+   742→   742→              The registry states each outcome as a verifiable claim about you — {outcomes.length} in all.
+   743→   743→              If a claim cannot be tested, it does not appear.
+   744→   744→            </p>
+   745→   745→          </div>
+   746→   746→          <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2">
+   747→   747→            {outcomes.map(({ code, slug, outcome }) => (
+   748→   748→              <button
+   749→   749→                key={outcome}
+
+[showing lines 50-749 of 1208; use offset=750 with limit to continue reading]

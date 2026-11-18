@@ -55,7 +55,7 @@ export function validateRegistry(registry: CurriculumRegistry): ValidationReport
   const slugs = new Set<string>();
   const codes = new Set<string>();
 
-  if (registry.schools.length !== 9) E("SCHOOLS", "schools", `Expected 9 schools, found ${registry.schools.length}`);
+  if (registry.schools.length !== 10) E("SCHOOLS", "schools", `Expected 10 schools, found ${registry.schools.length}`);
 
   for (const subject of registry.subjects) {
     const p = subject.slug;

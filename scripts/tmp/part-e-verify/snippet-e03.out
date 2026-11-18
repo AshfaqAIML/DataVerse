@@ -1,0 +1,11 @@
+goal found at depth 6 after 20 expansions
+plan: unstack(A,C) -> putdown(A) -> pickup(B) -> stack(B,C) -> pickup(A) -> stack(A,B)
+replay check, goal holds: True
+whole reachable space: 22 states
+  depth 0: 1 states
+  depth 1: 2 states
+  depth 2: 3 states
+  depth 3: 3 states
+  depth 4: 5 states
+  depth 5: 4 states
+  depth 6: 4 states

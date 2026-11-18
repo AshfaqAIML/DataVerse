@@ -1,0 +1,29 @@
+delivery instance: goal ['At(p1,C2)', 'At(p2,C2)']
+level 0: 3 props, 5 actions, 3 action mutexes, 0 prop mutexes
+level 1: 5 props, 11 actions, 36 action mutexes, 3 prop mutexes
+level 2: 7 props, 16 actions, 88 action mutexes, 10 prop mutexes
+level 3: 8 props, 18 actions, 98 action mutexes, 12 prop mutexes
+level 4: 8 props, 18 actions, 86 action mutexes, 9 prop mutexes
+level 5: 8 props, 18 actions, 80 action mutexes, 7 prop mutexes
+level 6: 8 props, 18 actions, 80 action mutexes, 7 prop mutexes
+S1 prop mutexes:
+   At(p1,C1) X In(p1,t)
+   At(t,C1) X At(t,C2)
+   At(t,C2) X In(p1,t)
+S2 prop mutexes:
+   At(p1,C1) X At(p1,C2)
+   At(p1,C1) X In(p1,t)
+   At(p1,C2) X At(t,C1)
+   At(p1,C2) X At(t,C2)
+   At(p1,C2) X In(p1,t)
+   At(p1,C2) X In(p2,t)
+   At(p2,C2) X In(p2,t)
+   At(t,C1) X At(t,C2)
+   At(t,C1) X In(p2,t)
+   In(p1,t) X In(p2,t)
+
+certificate instance: goal At(p1,C1) + In(p1,t)
+level 0: 2 props, 0 prop mutexes
+level 1: 3 props, 1 prop mutexes
+level 2: 3 props, 1 prop mutexes
+goal pair mutex at level-off: True -> no plan exists

@@ -1,0 +1,1339 @@
+{
+ "e05": {
+  "title": "E-05 display",
+  "levels": [
+   {
+    "propositions": [
+     "At(p1,C1)",
+     "At(p2,C2)",
+     "At(t,C1)"
+    ],
+    "actions": [
+     {
+      "name": "drive(t,C1,C2)",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C2)"
+      ],
+      "mutexWith": [
+       "load(p1,t,C1)",
+       "noop(At(t,C1))"
+      ]
+     },
+     {
+      "name": "load(p1,t,C1)",
+      "pre": [
+       "At(p1,C1)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "noop(At(p1,C1))"
+      ]
+     },
+     {
+      "name": "noop(At(p1,C1))",
+      "pre": [
+       "At(p1,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ]
+     },
+     {
+      "name": "noop(At(p2,C2))",
+      "pre": [
+       "At(p2,C2)"
+      ],
+      "add": [
+       "At(p2,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C1))",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ]
+     }
+    ]
+   },
+   {
+    "propositions": [
+     "At(p1,C1)",
+     "At(p2,C2)",
+     "At(t,C1)",
+     "At(t,C2)",
+     "In(p1,t)"
+    ],
+    "actions": [
+     {
+      "name": "drive(t,C1,C2)",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C2)"
+      ],
+      "mutexWith": [
+       "drive(t,C2,C1)",
+       "load(p1,t,C1)",
+       "load(p2,t,C2)",
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "drive(t,C2,C1)",
+      "pre": [
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ],
+      "mutexWith": [
+       "load(p1,t,C1)",
+       "load(p2,t,C2)",
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "load(p1,t,C1)",
+      "pre": [
+       "At(p1,C1)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "load(p2,t,C2)",
+       "noop(At(p1,C1))",
+       "noop(At(t,C2))",
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "load(p2,t,C2)",
+      "pre": [
+       "At(p2,C2)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "In(p2,t)"
+      ],
+      "mutexWith": [
+       "noop(At(p2,C2))",
+       "noop(At(t,C1))",
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(p1,C1))",
+      "pre": [
+       "At(p1,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ],
+      "mutexWith": [
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(p2,C2))",
+      "pre": [
+       "At(p2,C2)"
+      ],
+      "add": [
+       "At(p2,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C1))",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ],
+      "mutexWith": [
+       "noop(At(t,C2))",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C2))",
+      "pre": [
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(t,C2)"
+      ],
+      "mutexWith": [
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(In(p1,t))",
+      "pre": [
+       "In(p1,t)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p1,t,C1)",
+      "pre": [
+       "In(p1,t)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p1,t,C2)",
+      "pre": [
+       "In(p1,t)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(p1,C2)"
+      ]
+     }
+    ]
+   },
+   {
+    "propositions": [
+     "At(p1,C1)",
+     "At(p1,C2)",
+     "At(p2,C2)",
+     "At(t,C1)",
+     "At(t,C2)",
+     "In(p1,t)",
+     "In(p2,t)"
+    ],
+    "actions": [
+     {
+      "name": "drive(t,C1,C2)",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C2)"
+      ],
+      "mutexWith": [
+       "drive(t,C2,C1)",
+       "load(p1,t,C1)",
+       "load(p1,t,C2)",
+       "load(p2,t,C2)",
+       "noop(At(p1,C2))",
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "drive(t,C2,C1)",
+      "pre": [
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ],
+      "mutexWith": [
+       "load(p1,t,C1)",
+       "load(p1,t,C2)",
+       "load(p2,t,C2)",
+       "noop(At(p1,C2))",
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "load(p1,t,C1)",
+      "pre": [
+       "At(p1,C1)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "load(p1,t,C2)",
+       "load(p2,t,C2)",
+       "noop(At(p1,C1))",
+       "noop(At(p1,C2))",
+       "noop(At(t,C2))",
+       "noop(In(p1,t))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "load(p1,t,C2)",
+      "pre": [
+       "At(p1,C2)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "load(p2,t,C2)",
+       "noop(At(p1,C1))",
+       "noop(At(p1,C2))",
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "noop(In(p1,t))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "load(p2,t,C2)",
+      "pre": [
+       "At(p2,C2)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "In(p2,t)"
+      ],
+      "mutexWith": [
+       "noop(At(p1,C2))",
+       "noop(At(p2,C2))",
+       "noop(At(t,C1))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(p1,C1))",
+      "pre": [
+       "At(p1,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ],
+      "mutexWith": [
+       "noop(At(p1,C2))",
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(p1,C2))",
+      "pre": [
+       "At(p1,C2)"
+      ],
+      "add": [
+       "At(p1,C2)"
+      ],
+      "mutexWith": [
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "noop(In(p1,t))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(p2,C2))",
+      "pre": [
+       "At(p2,C2)"
+      ],
+      "add": [
+       "At(p2,C2)"
+      ],
+      "mutexWith": [
+       "noop(In(p2,t))",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C1))",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ],
+      "mutexWith": [
+       "noop(At(t,C2))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C2))",
+      "pre": [
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(t,C2)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C1)",
+       "unload(p2,t,C1)"
+      ]
+     },
+     {
+      "name": "noop(In(p1,t))",
+      "pre": [
+       "In(p1,t)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(In(p2,t))",
+      "pre": [
+       "In(p2,t)"
+      ],
+      "add": [
+       "In(p2,t)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p1,t,C1)",
+      "pre": [
+       "In(p1,t)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p1,t,C2)",
+      "pre": [
+       "In(p1,t)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(p1,C2)"
+      ],
+      "mutexWith": [
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p2,t,C1)",
+      "pre": [
+       "In(p2,t)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(p2,C1)"
+      ],
+      "mutexWith": [
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p2,t,C2)",
+      "pre": [
+       "In(p2,t)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(p2,C2)"
+      ]
+     }
+    ]
+   }
+  ],
+  "mutexProps": [
+   {
+    "level": 1,
+    "a": "At(p1,C1)",
+    "b": "In(p1,t)",
+    "reason": "noop(At(p1,C1)) X load(p1,t,C1) [interference]"
+   },
+   {
+    "level": 1,
+    "a": "At(t,C1)",
+    "b": "At(t,C2)",
+    "reason": "noop(At(t,C1)) X drive(t,C1,C2) [interference]"
+   },
+   {
+    "level": 1,
+    "a": "At(t,C2)",
+    "b": "In(p1,t)",
+    "reason": "drive(t,C1,C2) X load(p1,t,C1) [interference]"
+   }
+  ],
+  "leveledOff": false,
+  "reading": "",
+  "caption": ""
+ },
+ "e06": {
+  "title": "E-06 display",
+  "levels": [
+   {
+    "propositions": [
+     "At(p1,C1)",
+     "At(p2,C2)",
+     "At(t,C1)"
+    ],
+    "actions": [
+     {
+      "name": "drive(t,C1,C2)",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C2)"
+      ],
+      "mutexWith": [
+       "load(p1,t,C1)",
+       "noop(At(t,C1))"
+      ]
+     },
+     {
+      "name": "load(p1,t,C1)",
+      "pre": [
+       "At(p1,C1)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "noop(At(p1,C1))"
+      ]
+     },
+     {
+      "name": "noop(At(p1,C1))",
+      "pre": [
+       "At(p1,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ]
+     },
+     {
+      "name": "noop(At(p2,C2))",
+      "pre": [
+       "At(p2,C2)"
+      ],
+      "add": [
+       "At(p2,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C1))",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ]
+     }
+    ]
+   },
+   {
+    "propositions": [
+     "At(p1,C1)",
+     "At(p2,C2)",
+     "At(t,C1)",
+     "At(t,C2)",
+     "In(p1,t)"
+    ],
+    "actions": [
+     {
+      "name": "drive(t,C1,C2)",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C2)"
+      ],
+      "mutexWith": [
+       "drive(t,C2,C1)",
+       "load(p1,t,C1)",
+       "load(p2,t,C2)",
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "drive(t,C2,C1)",
+      "pre": [
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ],
+      "mutexWith": [
+       "load(p1,t,C1)",
+       "load(p2,t,C2)",
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "load(p1,t,C1)",
+      "pre": [
+       "At(p1,C1)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "load(p2,t,C2)",
+       "noop(At(p1,C1))",
+       "noop(At(t,C2))",
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "load(p2,t,C2)",
+      "pre": [
+       "At(p2,C2)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "In(p2,t)"
+      ],
+      "mutexWith": [
+       "noop(At(p2,C2))",
+       "noop(At(t,C1))",
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(p1,C1))",
+      "pre": [
+       "At(p1,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ],
+      "mutexWith": [
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(p2,C2))",
+      "pre": [
+       "At(p2,C2)"
+      ],
+      "add": [
+       "At(p2,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C1))",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ],
+      "mutexWith": [
+       "noop(At(t,C2))",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C2))",
+      "pre": [
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(t,C2)"
+      ],
+      "mutexWith": [
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(In(p1,t))",
+      "pre": [
+       "In(p1,t)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p1,t,C1)",
+      "pre": [
+       "In(p1,t)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p1,t,C2)",
+      "pre": [
+       "In(p1,t)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(p1,C2)"
+      ]
+     }
+    ]
+   },
+   {
+    "propositions": [
+     "At(p1,C1)",
+     "At(p1,C2)",
+     "At(p2,C2)",
+     "At(t,C1)",
+     "At(t,C2)",
+     "In(p1,t)",
+     "In(p2,t)"
+    ],
+    "actions": [
+     {
+      "name": "drive(t,C1,C2)",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C2)"
+      ],
+      "mutexWith": [
+       "drive(t,C2,C1)",
+       "load(p1,t,C1)",
+       "load(p1,t,C2)",
+       "load(p2,t,C2)",
+       "noop(At(p1,C2))",
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "drive(t,C2,C1)",
+      "pre": [
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ],
+      "mutexWith": [
+       "load(p1,t,C1)",
+       "load(p1,t,C2)",
+       "load(p2,t,C2)",
+       "noop(At(p1,C2))",
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "load(p1,t,C1)",
+      "pre": [
+       "At(p1,C1)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "load(p1,t,C2)",
+       "load(p2,t,C2)",
+       "noop(At(p1,C1))",
+       "noop(At(p1,C2))",
+       "noop(At(t,C2))",
+       "noop(In(p1,t))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "load(p1,t,C2)",
+      "pre": [
+       "At(p1,C2)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "load(p2,t,C2)",
+       "noop(At(p1,C1))",
+       "noop(At(p1,C2))",
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "noop(In(p1,t))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "load(p2,t,C2)",
+      "pre": [
+       "At(p2,C2)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "In(p2,t)"
+      ],
+      "mutexWith": [
+       "noop(At(p1,C2))",
+       "noop(At(p2,C2))",
+       "noop(At(t,C1))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(p1,C1))",
+      "pre": [
+       "At(p1,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ],
+      "mutexWith": [
+       "noop(At(p1,C2))",
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(p1,C2))",
+      "pre": [
+       "At(p1,C2)"
+      ],
+      "add": [
+       "At(p1,C2)"
+      ],
+      "mutexWith": [
+       "noop(At(t,C1))",
+       "noop(At(t,C2))",
+       "noop(In(p1,t))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(p2,C2))",
+      "pre": [
+       "At(p2,C2)"
+      ],
+      "add": [
+       "At(p2,C2)"
+      ],
+      "mutexWith": [
+       "noop(In(p2,t))",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C1))",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ],
+      "mutexWith": [
+       "noop(At(t,C2))",
+       "noop(In(p2,t))",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C2))",
+      "pre": [
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(t,C2)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C1)",
+       "unload(p2,t,C1)"
+      ]
+     },
+     {
+      "name": "noop(In(p1,t))",
+      "pre": [
+       "In(p1,t)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "noop(In(p2,t))",
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "noop(In(p2,t))",
+      "pre": [
+       "In(p2,t)"
+      ],
+      "add": [
+       "In(p2,t)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C1)",
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p1,t,C1)",
+      "pre": [
+       "In(p1,t)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C2)",
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p1,t,C2)",
+      "pre": [
+       "In(p1,t)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(p1,C2)"
+      ],
+      "mutexWith": [
+       "unload(p2,t,C1)",
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p2,t,C1)",
+      "pre": [
+       "In(p2,t)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(p2,C1)"
+      ],
+      "mutexWith": [
+       "unload(p2,t,C2)"
+      ]
+     },
+     {
+      "name": "unload(p2,t,C2)",
+      "pre": [
+       "In(p2,t)",
+       "At(t,C2)"
+      ],
+      "add": [
+       "At(p2,C2)"
+      ]
+     }
+    ]
+   }
+  ],
+  "mutexProps": [
+   {
+    "level": 1,
+    "a": "At(p1,C1)",
+    "b": "In(p1,t)",
+    "reason": "noop(At(p1,C1)) X load(p1,t,C1) [interference]"
+   },
+   {
+    "level": 1,
+    "a": "At(t,C1)",
+    "b": "At(t,C2)",
+    "reason": "noop(At(t,C1)) X drive(t,C1,C2) [interference]"
+   },
+   {
+    "level": 1,
+    "a": "At(t,C2)",
+    "b": "In(p1,t)",
+    "reason": "drive(t,C1,C2) X load(p1,t,C1) [interference]"
+   },
+   {
+    "level": 2,
+    "a": "At(p1,C1)",
+    "b": "At(p1,C2)",
+    "reason": "noop(At(p1,C1)) X unload(p1,t,C2) [competing needs]; unload(p1,t,C1) X unload(p1,t,C2) [interference]"
+   },
+   {
+    "level": 2,
+    "a": "At(p1,C1)",
+    "b": "In(p1,t)",
+    "reason": "noop(At(p1,C1)) X load(p1,t,C1) [interference]; noop(At(p1,C1)) X noop(In(p1,t)) [competing needs]; unload(p1,t,C1) X load(p1,t,C1) [interference]; unload(p1,t,C1) X noop(In(p1,t)) [interference]"
+   },
+   {
+    "level": 2,
+    "a": "At(p1,C2)",
+    "b": "At(t,C1)",
+    "reason": "unload(p1,t,C2) X drive(t,C2,C1) [interference]; unload(p1,t,C2) X noop(At(t,C1)) [competing needs]"
+   },
+   {
+    "level": 2,
+    "a": "At(p1,C2)",
+    "b": "At(t,C2)",
+    "reason": "unload(p1,t,C2) X drive(t,C1,C2) [competing needs]; unload(p1,t,C2) X noop(At(t,C2)) [competing needs]"
+   },
+   {
+    "level": 2,
+    "a": "At(p1,C2)",
+    "b": "In(p1,t)",
+    "reason": "unload(p1,t,C2) X load(p1,t,C1) [interference]; unload(p1,t,C2) X noop(In(p1,t)) [interference]"
+   },
+   {
+    "level": 2,
+    "a": "At(p1,C2)",
+    "b": "In(p2,t)",
+    "reason": "unload(p1,t,C2) X load(p2,t,C2) [competing needs]"
+   },
+   {
+    "level": 2,
+    "a": "At(p2,C2)",
+    "b": "In(p2,t)",
+    "reason": "noop(At(p2,C2)) X load(p2,t,C2) [interference]"
+   },
+   {
+    "level": 2,
+    "a": "At(t,C1)",
+    "b": "At(t,C2)",
+    "reason": "drive(t,C2,C1) X drive(t,C1,C2) [interference]; drive(t,C2,C1) X noop(At(t,C2)) [interference]; noop(At(t,C1)) X drive(t,C1,C2) [interference]; noop(At(t,C1)) X noop(At(t,C2)) [competing needs]"
+   },
+   {
+    "level": 2,
+    "a": "At(t,C1)",
+    "b": "In(p2,t)",
+    "reason": "drive(t,C2,C1) X load(p2,t,C2) [interference]; noop(At(t,C1)) X load(p2,t,C2) [competing needs]"
+   },
+   {
+    "level": 2,
+    "a": "In(p1,t)",
+    "b": "In(p2,t)",
+    "reason": "load(p1,t,C1) X load(p2,t,C2) [competing needs]; noop(In(p1,t)) X load(p2,t,C2) [competing needs]"
+   }
+  ],
+  "leveledOff": false,
+  "reading": "",
+  "caption": ""
+ },
+ "cert": {
+  "title": "Certificate display",
+  "levels": [
+   {
+    "propositions": [
+     "At(p1,C1)",
+     "At(t,C1)"
+    ],
+    "actions": [
+     {
+      "name": "load(p1,t,C1)",
+      "pre": [
+       "At(p1,C1)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "noop(At(p1,C1))"
+      ]
+     },
+     {
+      "name": "noop(At(p1,C1))",
+      "pre": [
+       "At(p1,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C1))",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ]
+     }
+    ]
+   },
+   {
+    "propositions": [
+     "At(p1,C1)",
+     "At(t,C1)",
+     "In(p1,t)"
+    ],
+    "actions": [
+     {
+      "name": "load(p1,t,C1)",
+      "pre": [
+       "At(p1,C1)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "noop(At(p1,C1))",
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)"
+      ]
+     },
+     {
+      "name": "noop(At(p1,C1))",
+      "pre": [
+       "At(p1,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ],
+      "mutexWith": [
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C1))",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ]
+     },
+     {
+      "name": "noop(In(p1,t))",
+      "pre": [
+       "In(p1,t)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C1)"
+      ]
+     },
+     {
+      "name": "unload(p1,t,C1)",
+      "pre": [
+       "In(p1,t)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ]
+     }
+    ]
+   },
+   {
+    "propositions": [
+     "At(p1,C1)",
+     "At(t,C1)",
+     "In(p1,t)"
+    ],
+    "actions": [
+     {
+      "name": "load(p1,t,C1)",
+      "pre": [
+       "At(p1,C1)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "noop(At(p1,C1))",
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)"
+      ]
+     },
+     {
+      "name": "noop(At(p1,C1))",
+      "pre": [
+       "At(p1,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ],
+      "mutexWith": [
+       "noop(In(p1,t))",
+       "unload(p1,t,C1)"
+      ]
+     },
+     {
+      "name": "noop(At(t,C1))",
+      "pre": [
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(t,C1)"
+      ]
+     },
+     {
+      "name": "noop(In(p1,t))",
+      "pre": [
+       "In(p1,t)"
+      ],
+      "add": [
+       "In(p1,t)"
+      ],
+      "mutexWith": [
+       "unload(p1,t,C1)"
+      ]
+     },
+     {
+      "name": "unload(p1,t,C1)",
+      "pre": [
+       "In(p1,t)",
+       "At(t,C1)"
+      ],
+      "add": [
+       "At(p1,C1)"
+      ]
+     }
+    ]
+   }
+  ],
+  "mutexProps": [
+   {
+    "level": 1,
+    "a": "At(p1,C1)",
+    "b": "In(p1,t)",
+    "reason": "noop(At(p1,C1)) X load(p1,t,C1) [interference]"
+   },
+   {
+    "level": 2,
+    "a": "At(p1,C1)",
+    "b": "In(p1,t)",
+    "reason": "noop(At(p1,C1)) X load(p1,t,C1) [interference]; noop(At(p1,C1)) X noop(In(p1,t)) [competing needs]; unload(p1,t,C1) X load(p1,t,C1) [interference]; unload(p1,t,C1) X noop(In(p1,t)) [interference]"
+   }
+  ],
+  "leveledOff": true,
+  "reading": "",
+  "caption": ""
+ }
+}

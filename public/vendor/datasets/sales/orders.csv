@@ -1,0 +1,423 @@
+order_id,customer_id,product,category,quantity,unit_price,discount_pct,order_date,ship_city,status
+ORD-0326,C066,T-Shirt,Clothing,2,14.99,5.0,2024-05-24,Zurich,delivered
+ORD-0234,C061,Sci-Fi Trilogy,Books,2,29.99,0.0,2024-01-22,Cologne,delivered
+ORD-0158,C072,Sci-Fi Trilogy,Books,3,29.99,0.0,2024-02-02,Berlin,delivered
+ORD-0349,C002,Mystery Novel,Books,1,11.25,0.0,2024-04-01,,delivered
+ORD-0359,C012,Socks,Clothing,5,5.99,0.0,2024-01-24,Hamburg,cancelled
+ORD-0089,C003,Bluetooth Speaker,Electronics,5,49.9,0.0,2024-02-09,Hamburg,delivered
+ORD-0356,C009,Yoga Mat,Sports,3,22.5,0.0,2024-03-26,Cologne,delivered
+ORD-0147,C061,Sci-Fi Trilogy,Books,5,29.99,10.0,2024-02-21,,delivered
+ORD-0364,C017,Bluetooth Speaker,Electronics,2,49.9,20.0,2024-04-09,Vienna,delivered
+ORD-0250,C077,Cookbook,Books,3,19.99,0.0,2024-04-27,Hamburg,shipped
+ORD-0074,C075,Water Bottle,Sports,1,12.5,0.0,2024-02-15,Vienna,delivered
+ORD-0148,C062,Dumbbell Set,Sports,2,55.0,0.0,2024-04-16,Munich,shipped
+ORD-0243,C070,T-Shirt,Clothing,2,14.99,20.0,2024-05-31,Munich,delivered
+ORD-0352,C005,Wireless Mouse,Electronics,2,24.99,20.0,2024-04-08,Berlin,delivered
+ORD-0017,C018,Yoga Mat,Sports,2,22.5,0.0,2024-06-23,,delivered
+ORD-0184,C011,Jeans,Clothing,5,39.99,20.0,2024-01-31,Zurich,cancelled
+ORD-0386,C039,Yoga Mat,Sports,5,22.5,0.0,2024-03-20,Hamburg,shipped
+ORD-0295,C035,Blender,Home & Kitchen,5,64.9,0.0,2024-05-07,,delivered
+ORD-0120,C034,Cutting Board,Home & Kitchen,5,15.25,0.0,2024-03-23,Munich,delivered
+ORD-0183,C010,Bluetooth Speaker,Electronics,3,49.9,0.0,2024-04-05,,delivered
+ORD-0014,C015,Notebook,Books,2,4.99,20.0,2024-02-16,,delivered
+ORD-0345,C085,Water Bottle,Sports,1,12.5,5.0,2024-04-17,Munich,delivered
+ORD-0369,C022,Wireless Mouse,Electronics,2,24.99,20.0,2024-06-26,Cologne,cancelled
+ORD-0226,C053,Jump Rope,Sports,3,8.99,0.0,2024-04-12,,delivered
+ORD-0075,C076,Notebook,Books,1,4.99,20.0,2024-06-07,Hamburg,shipped
+ORD-0404,C057,Cookbook,Books,3,19.99,0.0,2024-05-28,Vienna,returned
+ORD-0398,C051,Mystery Novel,Books,3,11.25,5.0,2024-04-13,Cologne,delivered
+ORD-0286,C026,Phone Case,Electronics,1,18.5,0.0,2024-02-25,Cologne,delivered
+ORD-0266,C006,Cookbook,Books,4,19.99,5.0,2024-01-31,Munich,delivered
+ORD-0052,C053,Phone Case,Electronics,2,18.5,5.0,2024-04-11,,delivered
+ORD-0002,C003,Mystery Novel,Books,5,11.25,0.0,2024-03-15,Cologne,delivered
+ORD-0415,C068,Jump Rope,Sports,4,8.99,0.0,2024-03-16,Zurich,delivered
+ORD-0233,C060,Jeans,Clothing,5,39.99,20.0,2024-01-11,,delivered
+ORD-0353,C006,USB-C Cable,Electronics,5,9.99,0.0,2024-02-16,Zurich,shipped
+ORD-0328,C068,Notebook,Books,4,4.99,0.0,2024-04-07,Berlin,delivered
+ORD-0070,C071,Jump Rope,Sports,2,8.99,10.0,2024-03-19,Hamburg,delivered
+ORD-0046,C047,Water Bottle,Sports,2,12.5,0.0,2024-01-08,,delivered
+ORD-0174,C001,Blender,Home & Kitchen,3,64.9,10.0,2024-04-12,Zurich,returned
+ORD-0135,C049,Cookbook,Books,4,19.99,0.0,2024-03-01,Hamburg,delivered
+ORD-0037,C038,Socks,Clothing,2,5.99,0.0,2024-02-19,Vienna,cancelled
+ORD-0042,C043,Bluetooth Speaker,Electronics,5,49.9,0.0,2024-01-26,Hamburg,delivered
+ORD-0055,C056,Jump Rope,Sports,2,8.99,5.0,2024-05-15,Berlin,delivered
+ORD-0053,C054,Socks,CLOTHING,4,5.99,0.0,2024-04-05,,delivered
+ORD-0143,C057,Jump Rope,Sports,5,8.99,0.0,2024-04-23,Berlin,delivered
+ORD-0379,C032,Towel Set,Home & Kitchen,2,21.99,5.0,2024-05-14,Berlin,cancelled
+ORD-0387,C040,Mystery Novel,Books,4,11.25,10.0,2024-04-21,Berlin,delivered
+ORD-0200,C027,Notebook,Books,3,4.99,0.0,2024-04-22,Vienna,delivered
+ORD-0084,C085,Sci-Fi Trilogy,Books,3,29.99,10.0,2024-01-28,Zurich,delivered
+ORD-0013,C014,Bluetooth Speaker,Electronics,5,49.9,20.0,2024-04-24,,delivered
+ORD-0144,C058,USB-C Cable,Electronics,5,9.99,10.0,2024-01-13,Cologne,delivered
+ORD-0163,C077,USB-C Cable,Electronics,5,9.99,0.0,2024-01-28,Cologne,delivered
+ORD-0372,C025,Dumbbell Set,Sports,3,55.0,0.0,2024-05-26,,delivered
+ORD-0392,C045,Bluetooth Speaker,Electronics,5,49.9,5.0,2024-03-16,Cologne,delivered
+ORD-0336,C076,Towel Set,Home & Kitchen,3,21.99,10.0,2024-03-10,Hamburg,shipped
+ORD-0092,C006,Water Bottle,Sports,4,12.5,20.0,2024-03-27,Zurich,delivered
+ORD-0230,C057,Chef Knife,Home & Kitchen,5,42.0,0.0,2024-01-28,Zurich,returned
+ORD-0205,C032,Cookbook,Books,3,19.99,0.0,2024-04-15,Hamburg,delivered
+ORD-0104,C018,Hoodie,Clothing,5,34.5,10.0,2024-05-21,Cologne,delivered
+ORD-0281,C021,Cutting Board,Home & Kitchen,1,15.25,20.0,2024-06-14,Vienna,delivered
+ORD-0176,C003,Dumbbell Set,Sports,2,55.0,0.0,2024-03-22,Hamburg,delivered
+ORD-0014,C015,Notebook,Books,2,4.99,20.0,2024-02-16,,delivered
+ORD-0127,C041,Towel Set,Home & Kitchen,4,21.99,0.0,2024-02-28,Cologne,delivered
+ORD-0134,C048,Notebook,Books,4,4.99,0.0,2024-03-20,Vienna,delivered
+ORD-0087,C001,Dumbbell Set,Sports,4,55.0,0.0,2024-01-08,Hamburg,delivered
+ORD-0146,C060,Cookbook,Books,2,19.99,10.0,2024-02-14,Berlin,delivered
+ORD-0137,C051,Blender,Home & Kitchen,1,64.9,10.0,2024-04-04,Vienna,shipped
+ORD-0397,C050,Towel Set,Home & Kitchen,4,21.99,0.0,2024-02-02,Zurich,delivered
+ORD-0047,C048,Cutting Board,Home & Kitchen,2,15.25,0.0,2024-05-15,Hamburg,delivered
+ORD-0117,C031,Jeans,Clothing,1,39.99,0.0,2024-04-25,Cologne,delivered
+ORD-0201,C028,Jump Rope,Sports,3,8.99,20.0,2024-02-13,Munich,delivered
+ORD-0252,C079,Jump Rope,Sports,2,8.99,5.0,2024-02-07,Cologne,delivered
+ORD-0199,C026,Yoga Mat,Sports,3,22.5,0.0,2024-04-03,Cologne,returned
+ORD-0204,C031,USB-C Cable,Electronics,5,9.99,5.0,2024-03-29,Berlin,delivered
+ORD-0030,C031,Yoga Mat,Sports,3,,10.0,2024-02-23,Berlin,delivered
+ORD-0021,C022,Bluetooth Speaker,Electronics,2,49.9,0.0,2024-05-01,Zurich,delivered
+ORD-0024,C025,Cookbook,Books,2,19.99,0.0,2024-06-20,Berlin,delivered
+ORD-0297,C037,Wireless Mouse,Electronics,4,24.99,20.0,2024-04-17,Hamburg,delivered
+ORD-0119,C033,Blender,Home & Kitchen,2,64.9,5.0,2024-03-29,Munich,shipped
+ORD-0177,C004,Mystery Novel,Books,3,11.25,0.0,2024-04-08,Vienna,delivered
+ORD-0412,C065,T-Shirt,Clothing,3,14.99,0.0,2024-05-02,Cologne,delivered
+ORD-0325,C065,Notebook,Books,5,4.99,5.0,2024-01-14,Zurich,delivered
+ORD-0105,C019,T-Shirt,Clothing,4,14.99,0.0,2024-02-22,Zurich,delivered
+ORD-0061,C062,Dumbbell Set,Sports,1,55.0,0.0,2024-05-30,Berlin,delivered
+ORD-0327,C067,Phone Case,Electronics,4,18.5,0.0,2024-06-13,Hamburg,cancelled
+ORD-0216,C043,Socks,Clothing,1,5.99,10.0,2024-05-17,Zurich,delivered
+ORD-0016,C017,Yoga Mat,Sports,1,22.5,10.0,2024-05-21,Zurich,delivered
+ORD-0028,C029,Towel Set,Home & Kitchen,2,21.99,5.0,2024-02-23,Cologne,delivered
+ORD-0273,C013,Chef Knife,Home & Kitchen,1,42.0,0.0,2024-01-31,,delivered
+ORD-0190,C017,Sci-Fi Trilogy,Books,5,29.99,10.0,2024-04-25,Vienna,returned
+ORD-0300,C040,Chef Knife,Home & Kitchen,2,42.0,5.0,2024-02-20,Vienna,delivered
+ORD-0125,C039,Cookbook,Books,3,19.99,20.0,2024-02-05,Vienna,returned
+ORD-0088,C002,Jeans,Clothing,3,39.99,0.0,2024-01-21,Zurich,delivered
+ORD-0115,C029,Mystery Novel,Books,3,11.25,10.0,2024-02-08,Munich,cancelled
+ORD-0217,C044,Sci-Fi Trilogy,Books,2,29.99,0.0,2024-01-26,Vienna,delivered
+ORD-0411,C064,Cutting Board,Home & Kitchen,2,15.25,10.0,2024-01-23,Cologne,delivered
+ORD-0124,C038,Socks,Clothing,5,5.99,20.0,2024-03-15,Vienna,delivered
+ORD-0407,C060,Mystery Novel,Books,2,11.25,0.0,2024-04-24,Zurich,delivered
+ORD-0116,C030,Water Bottle,Sports,3,12.5,20.0,2024-01-11,Vienna,cancelled
+ORD-0251,C078,Socks,Clothing,1,5.99,5.0,2024-06-20,Hamburg,delivered
+ORD-0110,C024,Dumbbell Set,Sports,3,55.0,10.0,2024-01-21,,delivered
+ORD-0265,C005,Dumbbell Set,SPORTS,1,55.0,0.0,2024-01-12,Berlin,delivered
+ORD-0219,C046,Phone Case,Electronics,5,18.5,5.0,2024-06-28,,delivered
+ORD-0060,C061,T-Shirt,Clothing,5,14.99,0.0,2024-05-18,Vienna,delivered
+ORD-0323,C063,Hoodie,Clothing,4,34.5,5.0,2024-02-12,Munich,delivered
+ORD-0161,C075,Notebook,Books,4,4.99,0.0,2024-04-27,Zurich,delivered
+ORD-0402,C055,Blender,Home & Kitchen,1,64.9,20.0,2024-05-22,Berlin,shipped
+ORD-0209,C036,Chef Knife,Home & Kitchen,2,42.0,0.0,2024-05-02,Zurich,cancelled
+ORD-0076,C077,USB-C Cable,Electronics,2,9.99,10.0,2024-06-22,,delivered
+ORD-0264,C004,Phone Case,Electronics,4,18.5,20.0,2024-03-14,Cologne,delivered
+ORD-0172,C086,Yoga Mat,Sports,5,22.5,5.0,2024-06-18,Vienna,delivered
+ORD-0038,C039,Mystery Novel,Books,1,11.25,10.0,2024-05-16,Berlin,delivered
+ORD-0378,C031,USB-C Cable,Electronics,1,9.99,10.0,2024-05-29,Berlin,delivered
+ORD-0354,C007,Sci-Fi Trilogy,Books,3,29.99,0.0,2024-02-05,Hamburg,shipped
+ORD-0403,C056,Hoodie,Clothing,3,34.5,5.0,2024-04-18,Munich,delivered
+ORD-0313,C053,Jump Rope,Sports,5,8.99,5.0,2024-05-21,Hamburg,delivered
+ORD-0098,C012,Cutting Board,Home & Kitchen,2,15.25,0.0,2024-06-05,Zurich,cancelled
+ORD-0018,C019,Bluetooth Speaker,Electronics,2,49.9,0.0,2024-04-30,Munich,delivered
+ORD-0054,C055,Sci-Fi Trilogy,Books,4,29.99,0.0,2024-02-13,Vienna,cancelled
+ORD-0029,C030,USB-C Cable,Electronics,1,9.99,10.0,2024-03-29,Zurich,delivered
+ORD-0315,C055,Yoga Mat,Sports,5,22.5,20.0,2024-04-28,Hamburg,delivered
+ORD-0312,C052,T-Shirt,Clothing,2,14.99,0.0,2024-06-12,Zurich,delivered
+ORD-0153,C067,Yoga Mat,Sports,1,22.5,0.0,2024-06-10,Cologne,delivered
+ORD-0347,C087,Cookbook,Books,3,19.99,5.0,2024-01-31,Cologne,delivered
+ORD-0096,C010,Socks,Clothing,4,5.99,0.0,2024-02-12,,delivered
+ORD-0289,C029,Towel Set,Home & Kitchen,5,21.99,20.0,2024-02-17,,delivered
+ORD-0162,C076,Wireless Mouse,Electronics,5,24.99,0.0,2024-04-25,Zurich,delivered
+ORD-0268,C008,Water Bottle,Sports,3,12.5,0.0,2024-06-27,Zurich,delivered
+ORD-0237,C064,Yoga Mat,Sports,3,22.5,10.0,2024-06-16,,returned
+ORD-0114,C028,Jump Rope,Sports,2,8.99,20.0,2024-03-29,,delivered
+ORD-0262,C002,Dumbbell Set,Sports,2,55.0,5.0,2024-05-27,,delivered
+ORD-0207,C034,Sci-Fi Trilogy,Books,3,29.99,5.0,2024-06-20,Hamburg,returned
+ORD-0112,C026,Jump Rope,Sports,1,8.99,20.0,2024-01-17,Zurich,delivered
+ORD-0086,C087,Sci-Fi Trilogy,Books,3,29.99,10.0,2024-03-28,Zurich,delivered
+ORD-0253,C080,Cutting Board,Home & Kitchen,1,15.25,0.0,2024-05-14,,delivered
+ORD-0282,C022,Phone Case,Electronics,5,18.5,5.0,2024-03-02,,delivered
+ORD-0193,C020,Towel Set,Home & Kitchen,4,21.99,20.0,2024-03-04,Vienna,delivered
+ORD-0308,C048,Towel Set,Home & Kitchen,4,21.99,20.0,2024-03-20,Cologne,delivered
+ORD-0009,C010,Bluetooth Speaker,Electronics,3,49.9,0.0,2024-03-09,Vienna,delivered
+ORD-0340,C080,Jeans,Clothing,2,39.99,20.0,2024-01-30,Berlin,cancelled
+ORD-0272,C012,Wireless Mouse,Electronics,1,24.99,0.0,2024-04-24,Vienna,delivered
+ORD-0180,C007,Blender,Home & Kitchen,2,64.9,0.0,2024-03-23,Cologne,returned
+ORD-0082,C083,Cutting Board,Home & Kitchen,1,15.25,0.0,2024-04-30,Cologne,delivered
+ORD-0102,C016,Sci-Fi Trilogy,Books,5,29.99,0.0,2024-01-27,Vienna,delivered
+ORD-0381,C034,Water Bottle,Sports,1,12.5,0.0,2024-01-07,Hamburg,delivered
+ORD-0133,C047,Cookbook,Books,3,19.99,0.0,2024-06-07,,returned
+ORD-0344,C084,Sci-Fi Trilogy,Books,1,29.99,10.0,2024-05-30,Zurich,delivered
+ORD-0020,C021,Wireless Mouse,Electronics,4,24.99,10.0,2024-04-28,Zurich,shipped
+ORD-0374,C027,Jeans,Clothing,3,39.99,0.0,2024-04-13,Cologne,delivered
+ORD-0376,C029,Towel Set,Home & Kitchen,5,21.99,0.0,2024-03-14,,returned
+ORD-0283,C023,Cutting Board,Home & Kitchen,1,15.25,20.0,2024-06-27,Hamburg,delivered
+ORD-0305,C045,Water Bottle,Sports,4,12.5,5.0,2024-05-12,,delivered
+ORD-0005,C006,Water Bottle,Sports,2,12.5,0.0,2024-04-21,Cologne,delivered
+ORD-0370,C023,Chef Knife,Home & Kitchen,2,42.0,0.0,2024-01-27,Hamburg,delivered
+ORD-0246,C073,Phone Case,Electronics,4,18.5,10.0,2024-05-31,Cologne,delivered
+ORD-0363,C016,Bluetooth Speaker,Electronics,2,49.9,0.0,2024-06-23,,delivered
+ORD-0187,C014,Sci-Fi Trilogy,Books,5,29.99,20.0,2024-03-06,,delivered
+ORD-0079,C080,Water Bottle,Sports,2,12.5,0.0,2024-04-23,Hamburg,delivered
+ORD-0118,C032,Sci-Fi Trilogy,Books,1,29.99,5.0,2024-03-13,Hamburg,delivered
+ORD-0050,C051,Jump Rope,Sports,1,8.99,0.0,2024-06-19,Berlin,delivered
+ORD-0006,C007,T-Shirt,Clothing,5,14.99,20.0,2024-03-26,Zurich,delivered
+ORD-0189,C016,Phone Case,Electronics,2,18.5,5.0,2024-03-28,Zurich,cancelled
+ORD-0341,C081,Bluetooth Speaker,Electronics,5,49.9,0.0,2024-01-21,Berlin,delivered
+ORD-0222,C049,Blender,Home & Kitchen,4,64.9,5.0,2024-04-11,Zurich,delivered
+ORD-0007,C008,Water Bottle,Sports,2,12.5,5.0,2024-01-21,Cologne,cancelled
+ORD-0101,C015,Phone Case,Electronics,2,18.5,5.0,2024-02-16,Cologne,returned
+ORD-0401,C054,T-Shirt,Clothing,3,14.99,20.0,2024-05-10,Hamburg,delivered
+ORD-0258,C085,Jeans,Clothing,4,39.99,0.0,2024-04-23,Berlin,delivered
+ORD-0260,C087,Dumbbell Set,Sports,2,55.0,5.0,2024-01-22,Cologne,delivered
+ORD-0026,C027,Hoodie,Clothing,5,34.5,20.0,2024-06-10,Vienna,delivered
+ORD-0389,C042,Mystery Novel,Books,5,11.25,0.0,2024-06-07,Zurich,delivered
+ORD-0316,C056,T-Shirt,Clothing,2,14.99,0.0,2024-05-02,,delivered
+ORD-0111,C025,Wireless Mouse,Electronics,1,24.99,0.0,2024-02-06,Zurich,shipped
+ORD-0365,C018,Blender,Home & Kitchen,3,64.9,0.0,2024-04-01,,delivered
+ORD-0248,C075,Jeans,Clothing,1,39.99,0.0,2024-06-09,Zurich,delivered
+ORD-0094,C008,Dumbbell Set,Sports,2,55.0,0.0,2024-02-28,Cologne,delivered
+ORD-0320,C060,Socks,Clothing,5,5.99,5.0,2024-06-01,,delivered
+ORD-0318,C058,USB-C Cable,ELECTRONICS,3,9.99,0.0,2024-06-19,Hamburg,delivered
+ORD-0338,C078,Cookbook,Books,2,19.99,10.0,2024-05-06,Cologne,cancelled
+ORD-0263,C003,Cutting Board,Home & Kitchen,4,15.25,0.0,2024-04-13,,delivered
+ORD-0303,C043,Cookbook,Books,2,19.99,20.0,2024-04-30,Vienna,delivered
+ORD-0321,C061,Jump Rope,Sports,1,8.99,0.0,2024-01-21,Berlin,delivered
+ORD-0304,C044,Towel Set,Home & Kitchen,5,21.99,10.0,2024-01-13,Hamburg,delivered
+ORD-0238,C065,Notebook,Books,1,4.99,5.0,2024-02-26,Cologne,delivered
+ORD-0275,C015,Cutting Board,Home & Kitchen,2,15.25,0.0,2024-04-17,Hamburg,shipped
+ORD-0335,C075,Yoga Mat,Sports,3,22.5,0.0,2024-05-19,,shipped
+ORD-0154,C068,Dumbbell Set,Sports,3,55.0,0.0,2024-03-15,Munich,delivered
+ORD-0031,C032,Cookbook,Books,1,19.99,5.0,2024-04-26,Zurich,delivered
+ORD-0290,C030,Phone Case,Electronics,3,18.5,0.0,2024-03-26,,delivered
+ORD-0065,C066,Socks,Clothing,4,5.99,0.0,2024-02-18,Munich,delivered
+ORD-0288,C028,T-Shirt,Clothing,4,14.99,0.0,2024-04-26,,delivered
+ORD-0062,C063,Hoodie,Clothing,2,34.5,10.0,2024-02-03,Vienna,delivered
+ORD-0048,C049,Dumbbell Set,Sports,3,55.0,10.0,2024-06-19,Zurich,cancelled
+ORD-0416,C069,Phone Case,Electronics,4,18.5,20.0,2024-06-11,Vienna,returned
+ORD-0400,C053,Hoodie,Clothing,5,34.5,10.0,2024-02-01,Cologne,shipped
+ORD-0276,C016,Jump Rope,Sports,3,8.99,5.0,2024-01-11,Munich,delivered
+ORD-0083,C084,Hoodie,Clothing,2,34.5,0.0,2024-05-18,Munich,delivered
+ORD-0377,C030,Dumbbell Set,Sports,1,55.0,0.0,2024-02-21,Hamburg,delivered
+ORD-0394,C047,Towel Set,Home & Kitchen,5,21.99,0.0,2024-01-27,Vienna,delivered
+ORD-0080,C081,Water Bottle,Sports,3,12.5,20.0,2024-01-11,Zurich,cancelled
+ORD-0391,C044,Bluetooth Speaker,Electronics,1,49.9,0.0,2024-03-15,Hamburg,delivered
+ORD-0040,C041,Wireless Mouse,Electronics,4,24.99,10.0,2024-05-27,Zurich,shipped
+ORD-0142,C056,Wireless Mouse,Electronics,2,24.99,0.0,2024-03-04,Zurich,delivered
+ORD-0090,C004,Jeans,Clothing,1,39.99,10.0,2024-01-03,Hamburg,cancelled
+ORD-0314,C054,Notebook,Books,1,4.99,5.0,2024-01-09,,delivered
+ORD-0357,C010,Chef Knife,Home & Kitchen,3,42.0,0.0,2024-02-21,Munich,delivered
+ORD-0132,C046,Notebook,Books,2,4.99,0.0,2024-02-04,Zurich,cancelled
+ORD-0413,C066,Notebook,Books,2,4.99,20.0,2024-03-26,Munich,cancelled
+ORD-0350,C003,Wireless Mouse,Electronics,1,24.99,20.0,2024-02-29,Zurich,delivered
+ORD-0155,C069,Sci-Fi Trilogy,Books,2,29.99,0.0,2024-05-07,Vienna,shipped
+ORD-0095,C009,Wireless Mouse,Electronics,5,24.99,0.0,2024-05-15,Vienna,delivered
+ORD-0301,C041,Bluetooth Speaker,Electronics,4,49.9,0.0,2024-06-20,Munich,delivered
+ORD-0008,C009,Yoga Mat,Sports,4,22.5,0.0,2024-05-17,Berlin,delivered
+ORD-0225,C052,Blender,Home & Kitchen,3,64.9,0.0,2024-02-12,Berlin,delivered
+ORD-0139,C053,Notebook,Books,4,4.99,0.0,2024-05-04,Vienna,shipped
+ORD-0182,C009,Phone Case,Electronics,1,18.5,0.0,2024-05-16,Berlin,delivered
+ORD-0032,C033,Mystery Novel,Books,4,11.25,20.0,2024-06-12,Berlin,delivered
+ORD-0218,C045,Towel Set,Home & Kitchen,5,21.99,10.0,2024-01-16,,delivered
+ORD-0197,C024,Notebook,Books,1,4.99,0.0,2024-03-11,Munich,delivered
+ORD-0309,C049,Socks,Clothing,4,5.99,0.0,2024-06-29,Vienna,delivered
+ORD-0244,C071,Yoga Mat,Sports,2,22.5,5.0,2024-02-24,Cologne,delivered
+ORD-0366,C019,Notebook,Books,1,4.99,0.0,2024-04-24,Zurich,delivered
+ORD-0068,C069,USB-C Cable,Electronics,3,9.99,0.0,2024-06-12,Munich,delivered
+ORD-0259,C086,Cutting Board,Home & Kitchen,3,15.25,5.0,2024-02-07,,delivered
+ORD-0171,C085,Towel Set,Home & Kitchen,2,21.99,0.0,2024-02-21,Berlin,returned
+ORD-0213,C040,Notebook,Books,1,4.99,5.0,2024-01-08,Vienna,cancelled
+ORD-0361,C014,Wireless Mouse,Electronics,1,24.99,10.0,2024-03-20,Berlin,returned
+ORD-0299,C039,Towel Set,Home & Kitchen,1,21.99,0.0,2024-03-15,Munich,delivered
+ORD-0151,C065,Sci-Fi Trilogy,Books,5,29.99,10.0,2024-02-21,,returned
+ORD-0181,C008,Jump Rope,Sports,5,8.99,10.0,2024-03-18,Munich,delivered
+ORD-0409,C062,Hoodie,Clothing,3,34.5,0.0,2024-05-09,Vienna,delivered
+ORD-0240,C067,Jump Rope,Sports,2,8.99,5.0,2024-05-05,Munich,shipped
+ORD-0206,C033,Mystery Novel,Books,2,11.25,10.0,2024-05-13,Zurich,delivered
+ORD-0057,C058,Towel Set,Home & Kitchen,2,21.99,0.0,2024-05-03,Munich,delivered
+ORD-0012,C013,Chef Knife,Home & Kitchen,5,42.0,20.0,2024-01-03,Berlin,delivered
+ORD-0383,C036,Sci-Fi Trilogy,Books,4,29.99,10.0,2024-04-09,Vienna,delivered
+ORD-0324,C064,USB-C Cable,Electronics,1,9.99,20.0,2024-01-29,Zurich,delivered
+ORD-0129,C043,Sci-Fi Trilogy,Books,2,29.99,5.0,2024-05-05,Zurich,delivered
+ORD-0214,C041,Blender,Home & Kitchen,2,64.9,0.0,2024-03-12,Cologne,delivered
+ORD-0049,C050,Sci-Fi Trilogy,Books,4,29.99,10.0,2024-03-09,,delivered
+ORD-0168,C082,Cookbook,Books,5,19.99,20.0,2024-02-17,,delivered
+ORD-0059,C060,Wireless Mouse,Electronics,4,24.99,0.0,2024-03-30,,delivered
+ORD-0043,C044,Jeans,Clothing,4,39.99,20.0,2024-05-23,Cologne,delivered
+ORD-0186,C013,Towel Set,Home & Kitchen,2,21.99,0.0,2024-03-03,,delivered
+ORD-0396,C049,Phone Case,Electronics,3,18.5,20.0,2024-02-04,Vienna,delivered
+ORD-0123,C037,Cookbook,Books,3,19.99,0.0,2024-04-29,Berlin,delivered
+ORD-0039,C040,Mystery Novel,Books,5,11.25,20.0,2024-05-04,Munich,delivered
+ORD-0064,C065,T-Shirt,Clothing,5,14.99,0.0,2024-05-02,Berlin,shipped
+ORD-0408,C061,Socks,Clothing,2,5.99,20.0,2024-03-02,Berlin,delivered
+ORD-0019,C020,Bluetooth Speaker,Electronics,2,49.9,0.0,2024-03-13,Zurich,delivered
+ORD-0331,C071,Wireless Mouse,Electronics,3,24.99,0.0,2024-03-03,,delivered
+ORD-0170,C084,Mystery Novel,Books,1,11.25,10.0,2024-04-14,Cologne,delivered
+ORD-0399,C052,Socks,Clothing,3,5.99,0.0,2024-05-18,Zurich,delivered
+ORD-0239,C066,Hoodie,Clothing,4,34.5,20.0,2024-03-28,Hamburg,delivered
+ORD-0405,C058,Jump Rope,Sports,2,8.99,0.0,2024-01-05,Hamburg,delivered
+ORD-0360,C013,Cookbook,Books,4,19.99,20.0,2024-03-19,Berlin,delivered
+ORD-0085,C086,Cutting Board,Home & Kitchen,2,15.25,10.0,2024-04-17,Zurich,delivered
+ORD-0358,C011,Wireless Mouse,Electronics,2,24.99,20.0,2024-06-30,Vienna,delivered
+ORD-0371,C024,Wireless Mouse,ELECTRONICS,3,24.99,20.0,2024-06-24,Cologne,delivered
+ORD-0131,C045,Bluetooth Speaker,Electronics,4,49.9,5.0,2024-03-23,,delivered
+ORD-0078,C079,Socks,Clothing,2,5.99,0.0,2024-04-03,Munich,delivered
+ORD-0073,C074,Water Bottle,Sports,5,12.5,0.0,2024-02-03,Berlin,delivered
+ORD-0296,C036,Cutting Board,Home & Kitchen,4,15.25,5.0,2024-04-19,Munich,delivered
+ORD-0034,C035,USB-C Cable,Electronics,4,9.99,20.0,2024-04-17,Berlin,delivered
+ORD-0100,C014,Cookbook,Books,5,19.99,0.0,2024-02-04,Munich,delivered
+ORD-0003,C004,Blender,Home & Kitchen,1,64.9,0.0,2024-02-20,Munich,delivered
+ORD-0220,C047,Cutting Board,Home & Kitchen,4,15.25,20.0,2024-02-19,,delivered
+ORD-0063,C064,Mystery Novel,Books,5,11.25,10.0,2024-06-26,Berlin,delivered
+ORD-0004,C005,Jump Rope,Sports,2,8.99,5.0,2024-03-25,Munich,cancelled
+ORD-0045,C046,Jeans,Clothing,4,39.99,0.0,2024-06-03,Munich,delivered
+ORD-0215,C042,Jump Rope,Sports,5,8.99,0.0,2024-05-27,Hamburg,delivered
+ORD-0138,C052,Dumbbell Set,Sports,4,55.0,0.0,2024-04-04,Munich,shipped
+ORD-0122,C036,Cookbook,Books,1,19.99,20.0,2024-04-04,Munich,delivered
+ORD-0027,C028,Socks,Clothing,5,5.99,10.0,2024-03-23,Hamburg,cancelled
+ORD-0194,C021,  Socks  ,Clothing,4,5.99,0.0,2024-05-06,,delivered
+ORD-0221,C048,Bluetooth Speaker,Electronics,4,49.9,0.0,2024-02-28,Hamburg,delivered
+ORD-0208,C035,Wireless Mouse,Electronics,3,24.99,0.0,2024-04-21,,shipped
+ORD-0231,C058,Hoodie,Clothing,5,34.5,0.0,2024-03-09,Vienna,shipped
+ORD-0337,C077,Jump Rope,Sports,2,8.99,10.0,2024-06-27,,delivered
+ORD-0071,C072,Notebook,Books,2,4.99,20.0,2024-02-08,Zurich,delivered
+ORD-0333,C073,Bluetooth Speaker,Electronics,2,49.9,20.0,2024-01-08,Munich,delivered
+ORD-0390,C043,Sci-Fi Trilogy,Books,1,29.99,0.0,2024-06-18,Cologne,delivered
+ORD-0001,C002,Mystery Novel,Books,5,11.25,0.0,2024-04-30,Berlin,cancelled
+ORD-0274,C014,Notebook,Books,4,4.99,20.0,2024-01-02,Vienna,delivered
+ORD-0179,C006,Notebook,Books,2,4.99,0.0,2024-03-24,Berlin,delivered
+ORD-0380,C033,Jump Rope,Sports,2,8.99,0.0,2024-03-31,Zurich,delivered
+ORD-0036,C037,USB-C Cable,Electronics,2,9.99,20.0,2024-02-11,Munich,shipped
+ORD-0109,C023,USB-C Cable,Electronics,3,9.99,0.0,2024-02-16,Berlin,shipped
+ORD-0241,C068,Cookbook,Books,4,19.99,0.0,2024-03-09,Hamburg,shipped
+ORD-0066,C067,Socks,Clothing,4,5.99,5.0,2024-01-17,Munich,delivered
+ORD-0223,C050,Phone Case,Electronics,5,18.5,0.0,2024-04-14,,delivered
+ORD-0077,C078,USB-C Cable,Electronics,1,9.99,5.0,2024-04-04,Zurich,returned
+ORD-0157,C071,Mystery Novel,Books,2,11.25,0.0,2024-01-14,Hamburg,delivered
+ORD-0284,C024,Cookbook,Books,5,19.99,10.0,2024-05-31,Munich,delivered
+ORD-0417,C070,USB-C Cable,Electronics,4,9.99,10.0,2024-06-30,,cancelled
+ORD-0261,C001,Jeans,Clothing,3,39.99,0.0,2024-01-10,Munich,delivered
+ORD-0175,C002,Towel Set,Home & Kitchen,5,21.99,5.0,2024-01-17,Cologne,delivered
+ORD-0108,C022,Socks,Clothing,5,5.99,5.0,2024-01-30,,delivered
+ORD-0362,C015,USB-C Cable,Electronics,4,9.99,0.0,2024-06-08,Berlin,shipped
+ORD-0256,C083,Phone Case,Electronics,1,18.5,0.0,2024-06-10,Berlin,shipped
+ORD-0099,C013,Phone Case,Electronics,1,18.5,20.0,2024-02-14,Cologne,cancelled
+ORD-0384,C037,T-Shirt,Clothing,5,14.99,0.0,2024-06-28,Berlin,delivered
+ORD-0393,C046,Notebook,Books,5,4.99,0.0,2024-02-21,Munich,delivered
+ORD-0103,C017,Dumbbell Set,Sports,5,55.0,20.0,2024-04-28,Zurich,cancelled
+ORD-0224,C051,Jump Rope,Sports,1,8.99,5.0,2024-06-07,Hamburg,delivered
+ORD-0395,C048,Notebook,Books,2,4.99,0.0,2024-03-10,Hamburg,delivered
+ORD-0126,C040,USB-C Cable,Electronics,4,9.99,0.0,2024-03-05,Berlin,delivered
+ORD-0058,C059,Yoga Mat,Sports,4,22.5,0.0,2024-06-09,,delivered
+ORD-0247,C074,Bluetooth Speaker,Electronics,4,49.9,5.0,2024-05-13,Munich,delivered
+ORD-0406,C059,Blender,Home & Kitchen,3,64.9,20.0,2024-02-17,Cologne,delivered
+ORD-0202,C029,Yoga Mat,,1,22.5,10.0,2024-04-25,Zurich,delivered
+ORD-0033,C034,Cutting Board,Home & Kitchen,1,15.25,10.0,2024-04-26,Hamburg,returned
+ORD-0121,C035,Water Bottle,Sports,2,12.5,20.0,2024-03-27,Hamburg,delivered
+ORD-0293,C033,Water Bottle,Sports,5,12.5,20.0,2024-03-05,Munich,delivered
+ORD-0130,C044,Hoodie,Clothing,4,34.5,10.0,2024-04-30,,delivered
+ORD-0015,C016,Notebook,Books,2,4.99,0.0,2024-02-09,Hamburg,delivered
+ORD-0348,C001,Cookbook,Books,2,19.99,0.0,2024-05-07,Berlin,delivered
+ORD-0298,C038,Jump Rope,Sports,1,8.99,20.0,2024-06-27,Berlin,delivered
+ORD-0287,C027,Mystery Novel,Books,4,11.25,0.0,2024-01-06,Cologne,delivered
+ORD-0044,C045,Cutting Board,Home & Kitchen,2,15.25,0.0,2024-04-10,Munich,delivered
+ORD-0067,C068,Bluetooth Speaker,Electronics,2,49.9,20.0,2024-01-03,Berlin,delivered
+ORD-0388,C041,  Socks  ,Clothing,5,5.99,0.0,2024-01-17,Hamburg,delivered
+ORD-0212,C039,Cutting Board,HOME & KITCHEN,1,15.25,10.0,2024-02-10,Zurich,shipped
+ORD-0078,C079,Socks,Clothing,2,5.99,0.0,2024-04-03,Munich,delivered
+ORD-0332,C072,USB-C Cable,Electronics,3,9.99,5.0,2024-01-10,Vienna,delivered
+ORD-0022,C023,Sci-Fi Trilogy,Books,3,29.99,0.0,2024-02-05,Hamburg,delivered
+ORD-0069,C070,Jeans,Clothing,3,39.99,0.0,2024-05-29,Hamburg,delivered
+ORD-0255,C082,Hoodie,Clothing,3,34.5,0.0,2024-03-02,Vienna,delivered
+ORD-0285,C025,Cutting Board,Home & Kitchen,1,15.25,20.0,2024-03-05,Berlin,delivered
+ORD-0166,C080,Chef Knife,Home & Kitchen,4,42.0,10.0,2024-01-27,Berlin,delivered
+ORD-0035,C036,USB-C Cable,Electronics,3,9.99,0.0,2024-06-14,,returned
+ORD-0346,C086,Wireless Mouse,Electronics,3,24.99,0.0,2024-04-21,Vienna,cancelled
+ORD-0368,C021,Chef Knife,Home & Kitchen,5,42.0,0.0,2024-04-17,Zurich,delivered
+ORD-0093,C007,Wireless Mouse,Electronics,3,24.99,0.0,2024-05-21,Cologne,delivered
+ORD-0145,C059,Phone Case,Electronics,4,18.5,5.0,2024-06-26,,delivered
+ORD-0307,C047,Sci-Fi Trilogy,Books,3,29.99,20.0,2024-02-05,Cologne,delivered
+ORD-0342,C082,Notebook,Books,2,4.99,20.0,2024-05-17,Berlin,delivered
+ORD-0191,C018,Bluetooth Speaker,Electronics,2,49.9,0.0,2024-01-26,Munich,delivered
+ORD-0330,C070,Hoodie,Clothing,3,34.5,10.0,2024-02-08,Munich,delivered
+ORD-0334,C074,Yoga Mat,Sports,4,22.5,20.0,2024-01-10,Berlin,delivered
+ORD-0159,C073,Chef Knife,HOME & KITCHEN,2,42.0,10.0,2024-02-18,Cologne,delivered
+ORD-0150,C064,Mystery Novel,Books,3,11.25,0.0,2024-03-11,Zurich,delivered
+ORD-0051,C052,Yoga Mat,Sports,4,22.5,0.0,2024-04-01,Berlin,delivered
+ORD-0279,C019,Bluetooth Speaker,Electronics,5,49.9,0.0,2024-03-28,Vienna,delivered
+ORD-0235,C062,Yoga Mat,Sports,2,22.5,10.0,2024-04-08,Munich,delivered
+ORD-0025,C026,Cutting Board,Home & Kitchen,3,15.25,0.0,2024-04-25,,cancelled
+ORD-0385,C038,Bluetooth Speaker,Electronics,5,49.9,0.0,2024-04-26,Vienna,delivered
+ORD-0339,C079,Towel Set,Home & Kitchen,4,21.99,20.0,2024-05-29,Vienna,delivered
+ORD-0292,C032,USB-C Cable,Electronics,4,9.99,0.0,2024-06-30,,cancelled
+ORD-0306,C046,Jeans,Clothing,5,39.99,0.0,2024-01-07,Zurich,delivered
+ORD-0414,C067,Cookbook,Books,5,19.99,0.0,2024-04-09,Berlin,delivered
+ORD-0269,C009,Chef Knife,Home & Kitchen,5,42.0,20.0,2024-04-18,Vienna,delivered
+ORD-0373,C026,Blender,Home & Kitchen,3,64.9,20.0,2024-01-02,,returned
+ORD-0192,C019,Blender,Home & Kitchen,5,64.9,20.0,2024-04-21,Vienna,delivered
+ORD-0270,C010,Jump Rope,Sports,4,8.99,20.0,2024-01-21,Berlin,delivered
+ORD-0185,C012,Dumbbell Set,Sports,4,55.0,0.0,2024-01-26,Zurich,delivered
+ORD-0097,C011,  Chef Knife  ,Home & Kitchen,1,42.0,0.0,2024-06-25,Zurich,shipped
+ORD-0128,C042,Dumbbell Set,Sports,2,55.0,0.0,2024-05-20,Vienna,delivered
+ORD-0195,C022,Hoodie,Clothing,5,34.5,5.0,2024-01-30,Hamburg,delivered
+ORD-0420,C073,Jeans,Clothing,5,39.99,20.0,2024-04-23,Berlin,delivered
+ORD-0322,C062,Yoga Mat,Sports,4,22.5,10.0,2024-06-14,,delivered
+ORD-0232,C059,Sci-Fi Trilogy,Books,1,29.99,5.0,2024-01-28,,delivered
+ORD-0164,C078,Cutting Board,Home & Kitchen,1,15.25,0.0,2024-01-25,Zurich,delivered
+ORD-0382,C035,Mystery Novel,Books,4,11.25,20.0,2024-05-22,Vienna,shipped
+ORD-0245,C072,Socks,Clothing,2,5.99,0.0,2024-05-07,Cologne,delivered
+ORD-0367,C020,Chef Knife,Home & Kitchen,1,42.0,0.0,2024-03-09,Cologne,delivered
+ORD-0173,C087,Chef Knife,Home & Kitchen,4,42.0,20.0,2024-01-24,Cologne,delivered
+ORD-0210,C037,Cookbook,Books,3,19.99,0.0,2024-04-27,Cologne,cancelled
+ORD-0081,C082,Blender,Home & Kitchen,1,64.9,0.0,2024-04-04,Hamburg,shipped
+ORD-0167,C081,Sci-Fi Trilogy,Books,4,29.99,0.0,2024-01-22,Munich,delivered
+ORD-0291,C031,  Towel Set  ,Home & Kitchen,1,21.99,0.0,2024-02-25,Vienna,delivered
+ORD-0236,C063,Towel Set,Home & Kitchen,1,21.99,10.0,2024-06-25,Zurich,shipped
+ORD-0056,C057,Cookbook,Books,1,19.99,20.0,2024-05-06,Hamburg,delivered
+ORD-0196,C023,Phone Case,Electronics,2,18.5,0.0,2024-05-24,,delivered
+ORD-0351,C004,USB-C Cable,Electronics,5,9.99,5.0,2024-06-14,,cancelled
+ORD-0229,C056,Sci-Fi Trilogy,Books,3,29.99,0.0,2024-03-17,,delivered
+ORD-0211,C038,Dumbbell Set,Sports,3,55.0,0.0,2024-01-25,Cologne,delivered
+ORD-0355,C008,Chef Knife,Home & Kitchen,5,42.0,5.0,2024-03-29,Hamburg,delivered
+ORD-0152,C066,Dumbbell Set,Sports,4,55.0,0.0,2024-04-16,Zurich,delivered
+ORD-0317,C057,Water Bottle,Sports,5,12.5,0.0,2024-05-27,Munich,cancelled
+ORD-0271,C011,Jeans,Clothing,5,39.99,5.0,2024-02-07,Cologne,delivered
+ORD-0010,C011,Phone Case,Electronics,2,18.5,0.0,2024-01-18,,delivered
+ORD-0091,C005,Notebook,Books,1,4.99,5.0,2024-03-29,,delivered
+ORD-0107,C021,Yoga Mat,Sports,1,22.5,0.0,2024-06-11,Munich,shipped
+ORD-0072,C073,Yoga Mat,Sports,5,22.5,5.0,2024-02-17,Hamburg,delivered
+ORD-0188,C015,Wireless Mouse,Electronics,2,24.99,0.0,2024-05-24,Hamburg,delivered
+ORD-0242,C069,Bluetooth Speaker,Electronics,5,49.9,0.0,2024-04-11,Vienna,returned
+ORD-0169,C083,USB-C Cable,Electronics,3,9.99,0.0,2024-04-01,Zurich,delivered
+ORD-0343,C083,Notebook,Books,2,4.99,0.0,2024-04-15,Berlin,delivered
+ORD-0418,C071,Jump Rope,Sports,2,8.99,0.0,2024-04-01,Zurich,delivered
+ORD-0165,C079,Water Bottle,Sports,1,12.5,0.0,2024-01-22,Zurich,delivered
+ORD-0294,C034,Bluetooth Speaker,Electronics,1,49.9,0.0,2024-06-15,,delivered
+ORD-0041,C042,Cookbook,Books,3,19.99,5.0,2024-02-05,Zurich,delivered
+ORD-0278,C018,Water Bottle,Sports,5,12.5,0.0,2024-04-03,Vienna,delivered
+ORD-0310,C050,Water Bottle,Sports,5,12.5,0.0,2024-02-19,Munich,delivered
+ORD-0228,C055,Cookbook,Books,4,19.99,0.0,2024-03-24,Munich,delivered
+ORD-0302,C042,Jump Rope,Sports,3,8.99,5.0,2024-03-16,Berlin,delivered
+ORD-0149,C063,Dumbbell Set,Sports,4,55.0,5.0,2024-04-05,Hamburg,delivered
+ORD-0280,C020,USB-C Cable,Electronics,3,9.99,0.0,2024-04-04,Vienna,delivered
+ORD-0113,C027,Cookbook,Books,4,19.99,5.0,2024-06-14,Hamburg,delivered
+ORD-0329,C069,Notebook,Books,4,4.99,20.0,2024-04-10,Munich,delivered
+ORD-0277,C017,Water Bottle,Sports,3,12.5,20.0,2024-06-06,Zurich,delivered
+ORD-0156,C070,T-Shirt,Clothing,3,14.99,10.0,2024-04-01,Cologne,delivered
+ORD-0419,C072,Bluetooth Speaker,Electronics,2,49.9,5.0,2024-01-17,,cancelled
+ORD-0140,C054,Notebook,Books,1,4.99,20.0,2024-01-31,Berlin,delivered
+ORD-0254,C081,Mystery Novel,Books,3,11.25,10.0,2024-01-11,Vienna,delivered
+ORD-0106,C020,Wireless Mouse,ELECTRONICS,2,24.99,0.0,2024-02-23,Hamburg,delivered
+ORD-0011,C012,Jump Rope,Sports,5,8.99,5.0,2024-02-13,Cologne,returned
+ORD-0227,C054,Dumbbell Set,Sports,1,55.0,0.0,2024-03-22,Zurich,delivered
+ORD-0141,C055,USB-C Cable,Electronics,,9.99,0.0,2024-03-25,,delivered
+ORD-0267,C007,Dumbbell Set,Sports,1,55.0,0.0,2024-06-17,Munich,delivered
+ORD-0249,C076,Bluetooth Speaker,Electronics,4,49.9,20.0,2024-05-21,Cologne,delivered
+ORD-0410,C063,Jeans,Clothing,1,39.99,20.0,2024-04-25,Zurich,delivered
+ORD-0023,C024,Blender,Home & Kitchen,4,64.9,20.0,2024-01-15,Zurich,delivered
+ORD-0319,C059,Sci-Fi Trilogy,Books,5,29.99,0.0,2024-05-19,Cologne,delivered
+ORD-0160,C074,Wireless Mouse,Electronics,4,24.99,0.0,2024-03-14,Hamburg,delivered
+ORD-0136,C050,Mystery Novel,Books,4,11.25,0.0,2024-03-10,Hamburg,delivered
+ORD-0203,C030,T-Shirt,Clothing,2,14.99,5.0,2024-06-01,Cologne,delivered
+ORD-0178,C005,Towel Set,Home & Kitchen,5,21.99,10.0,2024-01-03,Hamburg,cancelled
+ORD-0257,C084,Towel Set,Home & Kitchen,4,21.99,0.0,2024-03-16,Cologne,delivered
+ORD-0198,C025,Socks,Clothing,2,5.99,0.0,2024-02-21,Zurich,shipped
+ORD-0375,C028,Wireless Mouse,Electronics,3,24.99,5.0,2024-01-12,Berlin,delivered
+ORD-0311,C051,Cutting Board,Home & Kitchen,2,15.25,0.0,2024-01-17,Berlin,shipped

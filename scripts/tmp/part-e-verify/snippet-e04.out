@@ -1,0 +1,6 @@
+h_add goal costs: {'On(A,B)': 2, 'On(B,C)': 3}
+h_max goal costs: {'On(A,B)': 2, 'On(B,C)': 2}
+h_add(S0) = 5
+h_max(S0) = 2
+h+(S0)   = 4 (shortest relaxed plan)
+h*(S0)   = 6 (the progression search of the previous lesson)
