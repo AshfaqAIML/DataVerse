@@ -281,3 +281,41 @@ hardened prompt (no git commands, no touching other files, ignore other
 files' errors), verify with scripts/verify-one-lesson.ts, commit, and
 END THE TURN PER PART so the user's next message advances the platform
 checkpoint (turn boundary = the only durable persistence).
+
+## STATUS — 2026-11-18 (evening): PART C COMPLETE at full registry depth
+
+This session resumed after a corrupted-toolloop interruption. On-disk
+recovery check: c-02, c-03, c-05, c-07, c-08 were INTACT (re-verified
+25/0 across the 7 then-existing part-c lessons before any new work —
+trust but verify after every interruption). Lesson c-04 was authored by
+dispatch (agent followed the hardened protocol; report archived in
+session context) and verified 9/0. Part C assembled exactly like Part B:
+module-1.ts (Constraint Networks [c-01,c-02] / Backtracking Search
+[c-03,c-04]), module-2.ts (Consistency [c-05,c-06] / Exploiting
+Structure [c-07,c-08]), exercises.ts + assessment.ts + project.ts (the
+old index's batteries KEPT VERBATIM — 3 exercises, 6 assessment
+questions, Sudoku project), index.ts rewritten to assemble.
+
+Cross-lesson arithmetic now locked in Part C: c-04's plain engine
+reproduces c-03's hand traces number for number (Australia WA-first
+7/4/0, solution WA=r NT=g SA=b Q=r NSW=g V=r T=r; sink-first schedule
+6/9/3, J1=1 J2=2 J3=3); MRV+degree from empty picks SA first (degree-5
+hub, seven-way tie at 3) with honest counters 7/8/0 — same placements,
+MORE rejections than static, which c-07's "measurement refuses to
+flatter" thesis absorbs; one-swap order 8/6/1 appears in both c-03-e2
+and c-04-e3. Counter definitions (placements incl. undone / rejected =
+past-vetoed / retreats = loop exhaustions) stated identically in
+c-03, c-04, c-05, c-07.
+
+Gates at close: tsc 0 · verify-classical-outputs 30/0 · verify-registry
+CLEAN · verify-school j CLEAN · lint 0 errors (2 pre-existing warnings
+in unrelated files) · tests 173/173. Course totals: 27 lessons (was 21).
+
+Next per protocol (one part per turn): Part D — author d-01, d-03, d-04
+(module 1) + d-05, d-07 (module 2); d-02, d-06, d-08 exist (verify on
+disk first — d-01/d-03 were authored and swept TWICE in past sessions,
+so if d-01/d-03 exist on disk, re-verify before re-dispatching). Brief:
+TASK-D.md. Then E (e-02,e-03,e-04,e-06,e-07,e-08), F (f-01,f-03,f-04,
+f-05,f-08), A (a-02..a-06, a-08..a-11). Same dispatch protocol, same
+assembly pattern (part-b/part-c are the templates), same four part-close
+gates + lint + tests.
