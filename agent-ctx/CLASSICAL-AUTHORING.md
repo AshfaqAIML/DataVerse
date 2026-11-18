@@ -319,3 +319,56 @@ TASK-D.md. Then E (e-02,e-03,e-04,e-06,e-07,e-08), F (f-01,f-03,f-04,
 f-05,f-08), A (a-02..a-06, a-08..a-11). Same dispatch protocol, same
 assembly pattern (part-b/part-c are the templates), same four part-close
 gates + lint + tests.
+
+## STATUS — 2026-11-18 (late evening): PART D COMPLETE at full registry depth
+
+Recovery check: d-02, d-06, d-08 intact. NOTE the gate found 2 LATENT
+checkMath failures in d-06 (\Rightarrow, \doteq are not in the math
+mini-language) — fixed surgically (\implies, \equiv). Also d-06-e1 was
+factually WRONG: claimed unify(('R','x','x'), ('R','a','b')) prints
+None, but under d-06's own convention lowercase = variable, so it
+prints {'x': 'a', 'a': 'b'}; fixed to uppercase ('R','A','B') → None
+(the d-05 dispatch spotted it — parallel dispatches reviewing siblings
+is a useful side effect).
+
+Dispatching pattern that worked (repeat for E/F/A): batch the
+INDEPENDENT lessons in parallel (one file each, all anchors pinned in
+the prompts so no sibling read-dependency is needed), then the dependent
+ones after. Part D: batch of 4 (d-01, d-03, d-04, d-05) + d-07 alone
+(reads d-04's prover + d-06's unifier). d-07's dispatch hit a Task-tool
+context deadline BUT the file was fully written and passed the gate —
+always check disk after a dispatch timeout before re-dispatching.
+
+Lessons: d-01 (432 lines, propositions ×2, Wason honest: fewer than
+one in ten abstract, ~three-quarters thematic, answer A and 7) · d-03
+(388, fallacies refuted by truthTable, resolution preview pinned to
+{¬P,Q}+{¬Q,R}⇒{¬P,R}, inferenceChain forward course-enrollment KB
+R1–R5, every firing hand-verified) · d-04 (692, CNF + REFUTE
+pseudocode, algorithm card, prover clauses-as-frozensets deterministic,
+4 cases incl. affirming-the-consequent saturating at 0 resolutions) ·
+d-05 (375, 1000-fact king problem with counted arithmetic, term
+conventions aligned to d-06) · d-07 (1037, Skolem function M(x) worked
+example "everyone has a mother/mothers love/everyone is loved" with
+MGU {y/M(x), w/x}, backward inferenceChain, prover extends d-04 with
+d-06's unifier verbatim, machine-notation caveat Rena uppercase, 3
+cases incl. non-theorem saturation). Cross-lesson arithmetic locked:
+d-03's modus ponens == d-04's example case; d-04's rule ==
+d-as-3 == d-07's lifted rule with σ={}; d-07's Dog/Barks case ==
+battery d-a1 (workhorse {x/Rena}, machine takes an honest 3-resolution
+route vs the hand trace's 2).
+
+Assembly: module-1/module-2 (registry-exact chapters), batteries split
+verbatim (4 exercises, 6 assessment, project), index rewritten.
+
+Gates at close: tsc 0 · verify-classical-outputs 35/0 · verify-registry
+CLEAN · verify-school j CLEAN · lint 0 errors (same 2 pre-existing
+warnings, unrelated files) · tests 173/173. Course totals: 32 lessons.
+
+NEXT (one part per turn): Part E — author e-02, e-03, e-04 (module 1)
++ e-06, e-07, e-08 (module 2); e-01, e-05 exist (verify on disk
+first). Brief: TASK-E.md. Then F (f-01,f-03,f-04,f-05,f-08 — f-02,
+f-06, f-07 exist), then A (a-02..a-06, a-08..a-11 — a-01, a-07, a-12
+exist; batteries.ts already split-ready; briefs TASK-A1/A2). Same
+protocol: parallel batch of independents + dependent second, assemble
+from part-b/c/d templates, four gates + lint + tests, update STATUS,
+commit, END TURN.

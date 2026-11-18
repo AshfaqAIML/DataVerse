@@ -72,7 +72,7 @@ export const LESSON_D_06: ClassicalLesson = {
       term: "Most general unifier",
       informal:
         "The least-committal substitution making two atoms identical — bind only what must be bound, and only to what it must be bound to.",
-      formal: "\\sigma: \\text{Unify}(a, b) = \\sigma \\Rightarrow a\\sigma = b\\sigma, \\text{ and } \\sigma \\text{ factors through every other unifier}",
+      formal: "\\sigma: \\text{Unify}(a, b) = \\sigma \\implies a\\sigma = b\\sigma, \\text{ and } \\sigma \\text{ factors through every other unifier}",
       why: "Resolution's completeness depends on MGUs; ad-hoc matchers that over-commit silently lose proofs.",
     },
     {
@@ -80,7 +80,7 @@ export const LESSON_D_06: ClassicalLesson = {
       title: "Unification, worked",
       entries: [
         {
-          formula: "P(x, y) \\doteq P(a, z)",
+          formula: "P(x, y) \\equiv P(a, z)",
           name: "two variables, two directions",
           reading: "The canonical first example: bind x to the constant a, and y to the variable z.",
         },
@@ -178,11 +178,11 @@ None`,
       id: "d-06-e1",
       exerciseKind: "predict-output",
       prompt:
-        "Extend the program with one more pair: unify(('R', 'x', 'x'), ('R', 'a', 'b')). What does it print?",
+        "Extend the program with one more pair: unify(('R', 'x', 'x'), ('R', 'A', 'B')) — uppercase constants, per the walkthrough's convention. What does it print?",
       expectedOutput: "None",
       solution: "None",
       explanation:
-        "The first argument binds x to a; the second then requires x (now a) to unify with b — constant against constant, no substitution possible. Unification is sequential: earlier bindings constrain later positions, and equal-variables-in-one-atom encode an equality demand.",
+        "The first argument binds x to the constant A; the second then requires x (now A) to unify with the constant B — constant against constant, no substitution possible. (Mind the convention: lowercase strings are variables, so 'a' and 'b' would unify rather than clash.) Unification is sequential: earlier bindings constrain later positions, and equal-variables-in-one-atom encode an equality demand.",
       concepts: ["unification", "MGU"],
     },
     {
