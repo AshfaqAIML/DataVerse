@@ -29,7 +29,7 @@ const cat = (name: string, values: string[]): DataColumn => ({ name, type: "cate
 
 /* ------------------------------------------------ monthly revenue (24 mo) */
 
-const months = [
+export const months = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
