@@ -855,7 +855,7 @@ export const schoolJ: SubjectDef[] = [
               "Forward Chaining: Rete and Conflict Resolution",
               35,
               ["forward chaining", "Rete network", "conflict resolution"],
-              "Data-driven reasoning: match rules against working memory, decide what fires, repeat — with the Rrete speed-up idea.",
+              "Data-driven reasoning: match rules against working memory, decide what fires, repeat — with the Rete speed-up idea.",
               "code",
               3
             ),

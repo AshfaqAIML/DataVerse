@@ -27,6 +27,7 @@ export const LESSON_F_07: ClassicalLesson = {
       kind: "math",
       title: "The factorization",
       displays: [
+        { expr: "P(X_1, \\dots, X_n) = \\prod_{i=1}^{n} P(X_i \\mid X_1, \\dots, X_{i-1})", label: "the chain rule — always true" },
         { expr: "P(X_1, \\dots, X_n) = \\prod_{i=1}^{n} P(X_i \\mid \\text{Parents}(X_i))", label: "the network's semantics" },
         { expr: "n \\cdot 2^{k} \\text{ numbers instead of } 2^{n} \\text{ — for } k \\text{ parents each}", label: "the compactness dividend" },
       ],
@@ -59,7 +60,7 @@ export const LESSON_F_07: ClassicalLesson = {
           { given: "B=t, E=t", probs: [0.95, 0.05] },
           { given: "B=t, E=f", probs: [0.94, 0.06] },
           { given: "B=f, E=t", probs: [0.29, 0.71] },
-          { given: "B=f, E=f", probs: [0.001, 0.996] },
+          { given: "B=f, E=f", probs: [0.001, 0.999] },
         ],
         J: [
           { given: "A=t", probs: [0.90, 0.10] },
@@ -91,13 +92,29 @@ export const LESSON_F_07: ClassicalLesson = {
         { formula: "A \\to B \\leftarrow C: A \\perp C \\text{ marginally, but } \\neg(A \\perp C \\mid B)", name: "converging (collider) — explaining away", reading: "Two independent causes of an OBSERVED effect become dependent: hearing the alarm, an earthquake makes burglary LESS likely — the effect is already explained.", tone: "law" },
       ],
       caption:
-        "Every independence a Bayesian network asserts is a path through these three patterns — d-separation is the systematic rule for reading them off any DAG.",
+        "Every independence a Bayesian network asserts is a path through these three patterns — d-separation is the systematic rule for reading them off any DAG. The figure below shows the three shapes side by side; the caption maps each onto the alarm network.",
     },
     {
-      kind: "callout",
-      tone: "info",
-      title: "Explaining away, in the wild",
-      text: "The collider pattern is the most counterintuitive and the most useful: independent causes compete to explain shared evidence. A job rejection you attribute to your CV makes the 'strong cohort' hypothesis feel MORE likely — both explain the rejection, and each explains it, the other gets discounted. Diagnostic systems lean on it constantly: a confirmed flat tire explains the warning light, and the axle hypothesis loses urgency.",
+      kind: "bayesNet",
+      title: "The three patterns, side by side",
+      nodes: [
+        { id: "sA", label: "A", parents: [], states: ["t", "f"], x: 13, y: 10 },
+        { id: "sB", label: "B", parents: ["sA"], states: ["t", "f"], x: 13, y: 50 },
+        { id: "sC", label: "C", parents: ["sB"], states: ["t", "f"], x: 13, y: 90 },
+        { id: "fB", label: "B", parents: [], states: ["t", "f"], x: 50, y: 10 },
+        { id: "fA", label: "A", parents: ["fB"], states: ["t", "f"], x: 35, y: 55 },
+        { id: "fC", label: "C", parents: ["fB"], states: ["t", "f"], x: 65, y: 55 },
+        { id: "cA", label: "A", parents: [], states: ["t", "f"], x: 76, y: 10 },
+        { id: "cC", label: "C", parents: [], states: ["t", "f"], x: 96, y: 10 },
+        { id: "cB", label: "B", parents: ["cA", "cC"], states: ["t", "f"], x: 86, y: 55 },
+      ],
+      independences: [
+        "Serial A → B → C: A ⊥ C | B — the chain blocks at the middle node",
+        "Diverging A ← B → C: A ⊥ C | B — the common cause screens off its children",
+        "Converging A → B ← C: A ⊥ C marginally; given observed B they are DEPENDENT — the collider opens (explaining away)",
+      ],
+      caption:
+        "Three panels, one rule each — and all three appear inside the alarm network. Serial is B → A → J: given the alarm, John's call adds nothing further about the burglary. Diverging is J ← A → M: given the alarm, the neighbors' calls are independent — the workhorse that keeps every CPT local. Converging is B → A ← E: burglary and earthquake, independent until the alarm rings — then each explains the evidence at the other's expense. Explaining away is diagnostic reasoning's daily bread: a confirmed flat tire explains the warning light, and the axle hypothesis loses urgency.",
     },
     { kind: "heading", text: "Inference by enumeration" },
     {
@@ -116,12 +133,12 @@ export const LESSON_F_07: ClassicalLesson = {
       steps: [
         { text: "Enumerate the four (E, A) combinations with B = t.", detail: "(t,t), (t,f), (f,t), (f,f) — the hidden variables' joint rows we must sum." },
         { text: "Row (E=t, A=t): P(B)·P(E)·P(A|B,E)·P(J|A)·P(M|A).", detail: "0.001 × 0.002 × 0.95 × 0.90 × 0.70 = 0.001 × 0.002 = 2e-6; × 0.95 = 1.9e-6; × 0.63 = 1.197e-6. — every factor from a CPT row, exactly as the graph prescribes." },
-        { text: "Row (E=t, A=f): 0.001 × 0.002 × 0.05 × 0.05 × 0.01 = 5e-12 — negligible.", detail: "A false with burglary AND earthquake: barely possible, and the neighbors barely call." },
-        { text: "Row (E=f, A=t): 0.001 × 0.998 × 0.94 × 0.63 = 5.907e-4.", detail: "The dominant term: burglary, no quake, alarm trips, both neighbors call." },
+        { text: "Row (E=t, A=f): 0.001 × 0.002 × 0.05 × 0.05 × 0.01 = 5e-11 — negligible.", detail: "A false with burglary AND earthquake: barely possible, and the neighbors barely call." },
+        { text: "Row (E=f, A=t): 0.001 × 0.998 × 0.94 × 0.63 = 5.910e-4.", detail: "The dominant term: burglary, no quake, alarm trips, both neighbors call." },
         { text: "Row (E=f, A=f): 0.001 × 0.998 × 0.06 × 0.0005 ≈ 3e-8 — negligible.", detail: "No alarm and both calling is nearly impossible." },
       ],
       result:
-        "P(B=t, J=t, M=t) ≈ 1.197e-6 + 5.907e-4 ≈ 5.919e-4 — one branch done; the ¬B branch (computed in the next lesson with the program) supplies the denominator's other half, and the posterior lands at ≈ 0.284.",
+        "P(B=t, J=t, M=t) ≈ 1.197e-6 + 5.910e-4 ≈ 5.922e-4 — one branch done; the ¬B branch (computed in the next lesson with the program) supplies the denominator's other half, and the posterior lands at ≈ 0.284.",
     },
     {
       kind: "pythonImpl",
@@ -150,7 +167,7 @@ print(f"P(B | J, M) = {num:.6f} / {den:.6f} = {num/den:.4f}")`,
       output: `P(B | J, M) = 0.000592 / 0.002084 = 0.2842`,
       walkthrough: [
         "enum(b) sums four rows: both hidden variables (E, A) both ways, each row a product of exactly the CPT factors the graph names.",
-        "The B=true branch is the example's 0.000592 (5.919e-4, rounded here by the format).",
+        "The B=true branch is the example's 0.000592 (5.922e-4, rounded by the format).",
         "The B=false branch contributes 0.001492 — larger in absolute terms (burglary is rare!), which is precisely why the posterior is under one half.",
         "0.2842: both neighbors called, the alarm logic says burglary — with 28% confidence. Rare priors die hard, even against two witnesses; the program is the lesson of f-06 wearing the network's clothes.",
       ],
@@ -179,10 +196,10 @@ print(f"P(B | J, M) = {num:.6f} / {den:.6f} = {num/den:.4f}")`,
       exerciseKind: "predict-output",
       prompt:
         "In the enumeration program, change P_B to 0.01 (a burglar-prone neighborhood) keeping everything else fixed. What is the new P(B | J, M) to four decimals? Reason or run — then type it.",
-      expectedOutput: "0.7911",
-      solution: "0.7911",
+      expectedOutput: "0.8002",
+      solution: "0.8002",
       explanation:
-        "A 10× prior multiplies the B-branch's numerator by 10 (0.00592) while the ¬B branch shrinks slightly (0.99 × old-terms). New posterior ≈ 0.00592/(0.00592+0.001478) ≈ 0.80 — the f-06 lesson again: priors and likelihoods compete multiplicatively, and a 10× prior shift moves the posterior from 28% to ~79%. Verify with the program — the exact four-decimal answer depends on running it.",
+        "A 10× prior multiplies the B-branch's numerator by 10 (0.00592) while the ¬B branch shrinks slightly (0.99 × old-terms = 0.001478). New posterior = 0.00592/(0.00592 + 0.001478) = 0.8002 — the f-06 lesson again: priors and likelihoods compete multiplicatively, and a 10× prior shift moves the posterior from 28% to 80%. Run the modified program and confirm.",
       concepts: ["enumeration inference", "prior sensitivity"],
     },
     {

@@ -18,10 +18,9 @@ export const LESSON_A_12: ClassicalLesson = {
   ],
   why: "Knowing nine algorithms is trivia; choosing among them is engineering. Every choice in this subject has been quietly making one trade: guaranteed optimality for reachability under constraints — memory, time, or knowledge. This closing lesson makes the ledger explicit, then turns it into a decision procedure you can defend to a colleague, a reviewer, or an interviewer. The framework also maps the rest of the school: when an opponent appears you extend to minimax (Part B), when constraints appear you switch formalism entirely (Part C), and when actions have preconditions and effects you graduate to planning (Part E).",
   blocks: [
-    { kind: "heading", text: "The full ledger" },
     {
       kind: "text",
-      text: "Nine algorithms, one table. Three honest columns of cost, and two columns of promise — because a guarantee you cannot afford is not a guarantee you have. The `b` is the branching factor, `d` the shallowest solution depth, `m` the maximum path length, and ε the least step cost.",
+      text: "Nine algorithms, one ledger. Three honest columns of cost, and two columns of promise — because a guarantee you cannot afford is not a guarantee you have. The `b` is the branching factor, `d` the shallowest solution depth, `m` the maximum path length, and ε the least step cost.",
     },
     {
       kind: "complexity",

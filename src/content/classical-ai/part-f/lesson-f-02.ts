@@ -59,17 +59,30 @@ export const LESSON_F_02: ClassicalLesson = {
         { id: "r2", label: "R2", if: ["influenza-likely", "body-aches"], then: "influenza" },
         { id: "r3", label: "R3", if: ["fever", "recent-travel", "rash"], then: "tropical-screen" },
         { id: "r4", label: "R4", if: ["tropical-screen"], then: "order-dengue-test" },
+        { id: "r5", label: "R5", if: ["influenza-likely"], then: "rest-and-fluids" },
+        { id: "r6", label: "R6", if: ["fever", "rash"], then: "measles-screen" },
+        { id: "r7", label: "R7", if: ["order-dengue-test"], then: "notify-public-health" },
+        { id: "r8", label: "R8", if: ["influenza"], then: "antiviral-considered" },
       ],
-      derived: ["tropical-screen", "influenza-likely", "influenza", "order-dengue-test"],
+      derived: [
+        "tropical-screen",
+        "influenza-likely",
+        "influenza",
+        "measles-screen",
+        "antiviral-considered",
+        "rest-and-fluids",
+        "order-dengue-test",
+        "notify-public-health",
+      ],
       caption:
-        "Four rules, five facts, four derivations. R3 fires before R1 in the program below — not by rule number, but by the conflict-resolution strategy's verdict. Read the rule list under the diagram: every firing is a licensed, inspectable move.",
+        "Eight rules of the ten-rule base below (R9's supportive care and R10's vaccination review fire in the program too). Cycle 1's conflict set is {R1, R3, R6, R9}: SPECIFICITY picks R3 — three conditions against two, two, and one. Read the rule list under the diagram: every firing is a licensed, inspectable move.",
     },
     {
       kind: "definition",
       term: "Conflict resolution",
       informal:
         "When several rules match, the strategy that chooses: specificity (most conditions matched), recency (facts most recently added), priority (author-declared order).",
-      formal: "\\text{fire} = \\arg\\max_{r \\in \\text{conflict set}} \\text{strategy}(r)",
+      formal: "\\text{fire} = \\max_{r \\in \\text{conflict set}} \\text{strategy}(r)",
       why: "The strategy encodes intent — and different strategies license different traces on the SAME rule base. It is the production system's semantics dial.",
     },
     { kind: "heading", text: "The strategy, measured" },
@@ -77,40 +90,60 @@ export const LESSON_F_02: ClassicalLesson = {
       kind: "pythonImpl",
       title: "A forward chainer with specificity + recency resolution",
       intent:
-        "Run the loop with a declared strategy and print each firing — then observe which rule wins the first conflict and why.",
-      code: `# forward chaining with specificity + recency conflict resolution
+        "Run the loop with a declared strategy over a ten-rule triage base, printing each cycle's conflict set and the strategy's choice — ten firings, three tiebreaks, all visible in the trace.",
+      code: `# forward chaining with specificity + recency + rule-order conflict resolution
 RULES = [
-    ("R1", ["fever", "cough"], "influenza-likely"),
-    ("R2", ["influenza-likely", "body-aches"], "influenza"),
-    ("R3", ["fever", "recent-travel", "rash"], "tropical-screen"),
-    ("R4", ["tropical-screen"], "order-dengue-test"),
+    ("R1",  ["fever", "cough"],                  "influenza-likely"),
+    ("R2",  ["influenza-likely", "body-aches"],  "influenza"),
+    ("R3",  ["fever", "recent-travel", "rash"],  "tropical-screen"),
+    ("R4",  ["tropical-screen"],                 "order-dengue-test"),
+    ("R5",  ["influenza-likely"],                "rest-and-fluids"),
+    ("R6",  ["fever", "rash"],                   "measles-screen"),
+    ("R7",  ["order-dengue-test"],               "notify-public-health"),
+    ("R8",  ["influenza"],                       "antiviral-considered"),
+    ("R9",  ["fever"],                           "paracetamol-advised"),
+    ("R10", ["measles-screen", "recent-travel"], "review-vaccination-history"),
 ]
 FACTS = ["fever", "cough", "body-aches", "recent-travel", "rash"]
 
-wm = dict.fromkeys(FACTS, 0)        # fact -> arrival order
-fired = []
+wm = dict.fromkeys(FACTS, 0)          # fact -> arrival index (initial facts all tie at 0)
+fired = set()
+cycle = 0
 while True:
+    cycle += 1
     matches = [(rid, conds) for rid, conds, _ in RULES
                if all(c in wm for c in conds) and rid not in fired]
     if not matches:
         break
+    # strategy: specificity (more conditions), then recency (newest condition),
+    # then rule-base order (max() returns the first maximal element)
     rid, conds = max(matches, key=lambda m: (len(m[1]), max(wm[c] for c in m[1])))
     _, _, conclusion = next(r for r in RULES if r[0] == rid)
+    conflict = ", ".join(m[0] for m in matches)
+    print(f"cycle {cycle}: conflict {{{conflict}}} -> fire {rid} => {conclusion}")
     wm[conclusion] = len(wm)
-    fired.append(rid)
-    print(f"{rid} fires -> {conclusion}")
+    fired.add(rid)
+print(f"quiescence after {len(fired)} firings")
 print("final working memory:", ", ".join(wm))`,
-      output: `R3 fires -> tropical-screen
-R1 fires -> influenza-likely
-R2 fires -> influenza
-R4 fires -> order-dengue-test
-final working memory: fever, cough, body-aches, recent-travel, rash, tropical-screen, influenza-likely, influenza, order-dengue-test`,
+      output: `cycle 1: conflict {R1, R3, R6, R9} -> fire R3 => tropical-screen
+cycle 2: conflict {R1, R4, R6, R9} -> fire R1 => influenza-likely
+cycle 3: conflict {R2, R4, R5, R6, R9} -> fire R2 => influenza
+cycle 4: conflict {R4, R5, R6, R8, R9} -> fire R6 => measles-screen
+cycle 5: conflict {R4, R5, R8, R9, R10} -> fire R10 => review-vaccination-history
+cycle 6: conflict {R4, R5, R8, R9} -> fire R8 => antiviral-considered
+cycle 7: conflict {R4, R5, R9} -> fire R5 => rest-and-fluids
+cycle 8: conflict {R4, R9} -> fire R4 => order-dengue-test
+cycle 9: conflict {R7, R9} -> fire R7 => notify-public-health
+cycle 10: conflict {R9} -> fire R9 => paracetamol-advised
+quiescence after 10 firings
+final working memory: fever, cough, body-aches, recent-travel, rash, tropical-screen, influenza-likely, influenza, measles-screen, review-vaccination-history, antiviral-considered, rest-and-fluids, order-dengue-test, notify-public-health, paracetamol-advised`,
       walkthrough: [
-        "Cycle 1's conflict set is {R1 (2 conditions), R3 (3 conditions)}: SPECIFICITY picks R3 — more conditions matched, the more specific pattern wins.",
-        "Cycle 2: R1 now competes with R4 (tropical-screen was just derived): R1's 2 conditions beat R4's 1 — specificity again.",
-        "Cycle 3: R2 (conditions now derivable) beats R4 on specificity; cycle 4 fires R4; cycle 5 finds no new matchable rule — quiescence.",
-        "The recency tiebreak (max arrival order among a rule's conditions) never had to decide here — specificity settled every conflict. Change R3 to two conditions and recency takes over: the exercise asks you to make that happen.",
-        "Nine facts, four firings, one trace — and every line of it is an AUDIT the domain expert can check against their intent. That inspectability, more than the reasoning itself, is what made clinicians trust MYCIN.",
+        "Cycle 1's conflict set is {R1, R3, R6, R9}: SPECIFICITY picks R3 — three conditions against two, two, and one. The rule that says the most is the rule that knows the most about this patient.",
+        "Cycle 2: R1 and R6 tie at two conditions AND at recency 0 (all initial facts arrived together) — so rule-base ORDER decides, and Python's max() returns the first maximal element: R1. A strategy's last tiebreak is a design decision too.",
+        "Cycle 3: R2 and R6 both carry two conditions, and now RECENCY separates them — R2's newest condition (influenza-likely, derived at cycle 2) outranks R6's initial rash. The derived fact is one cycle old; the rash has been sitting there since cycle 1.",
+        "Cycles 5–9: among one-condition rules, recency ranks by the freshness of each condition — R10 (measles-screen just derived) at cycle 5, then R8, R5, R4, and the public-health cascade R7 the moment R4 creates its condition.",
+        "R9 (paracetamol for fever) is matchable from cycle 1 yet fires LAST — strategies order the matched; no strategy can promote a rule past every more-specific competitor. It still fires: fever alone licenses supportive care.",
+        "Ten firings, then quiescence: every rule that can fire has — the fixpoint reached by the data, not by a stopping flag.",
       ],
       project: "The Diagnostic Advisor project's forward engine is this program grown up: retraction, negation, and the WHY/HOW trace of the next lesson.",
     },
@@ -125,30 +158,50 @@ final working memory: fever, cough, body-aches, recent-travel, rash, tropical-sc
       title: "Rete in one sentence",
       text: "A truth-maintenance subscription service for rule matching: each condition node is a watcher that tells its parent when its pattern gains or loses a witness, so the full 'which rules match' answer is always current — at the cost of memory proportional to the partial matches, never recomputed from scratch. It is AC-3's queue discipline, re-invented for pattern matching: propagate the CHANGE, not the whole state.",
     },
+    {
+      kind: "steps",
+      title: "What the Rete network keeps between cycles",
+      items: [
+        "Alpha memories: for each condition pattern ('fever present', 'rash present'), the set of facts currently matching it — updated on each arrival, never recomputed from scratch.",
+        "Beta memories: for each rule, the partial joins — which combinations of its conditions have matches so far. With the five initial facts, R10's recent-travel condition has a witness but its measles-screen condition does not; the beta node sits half-filled until cycle 4 derives one, and the network already knows R10 cannot fire before then.",
+        "The change feed: each working-memory addition or retraction propagates through only the condition nodes its pattern can touch — one fact, one small ripple through the network.",
+        "The payoff: after a firing, the conflict set updates in time proportional to what changed, not to rules × facts — memory buys speed, and the trace above would cost the same whether the base held ten rules or ten thousand.",
+      ],
+    },
+    {
+      kind: "complexity",
+      title: "The matching cost, two ways",
+      rows: [
+        { algorithm: "Naive re-match (each cycle)", best: "O(R × C)", average: "O(R × C)", worst: "O(R × C)", space: "O(F)", note: "R rules × C conditions each, re-evaluated every cycle — most of the work proves nothing new" },
+        { algorithm: "Rete (incremental per change)", best: "O(1)", average: "O(affected patterns)", worst: "O(R × C)", space: "O(partial matches)", note: "one change touches only the patterns that can care; degenerates only when a change ripples through every join", highlight: true },
+      ],
+      reading:
+        "Matching is the cycle's bottleneck, and the two rows price the same loop differently: from-scratch matching pays R × C every cycle; Rete pays memory to make each firing's cost proportional to the change. The worst-case row is honest — a heavily-joined fact can still ripple widely.",
+    },
     { kind: "heading", text: "Practice" },
     {
       kind: "exercise",
       id: "f-02-e1",
       exerciseKind: "predict-output",
       prompt:
-        "Change R3's conditions to ['fever', 'recent-travel'] (drop the rash requirement — 2 conditions, tied with R1). With specificity tied, recency decides: R1's newest condition is body-aches (arrival 2), R3's is recent-travel (arrival 3). Which rule fires FIRST now? Type the rule id.",
-      expectedOutput: "R1",
-      solution: "R1",
+        "Remove 'rash' from FACTS (the patient has no rash; keep everything else). Predict the FIRST TWO rules to fire, in order — then run the modified program and check. Type the two rule ids, comma-separated.",
+      expectedOutput: "R1, R2",
+      solution: "R1, R2",
       explanation:
-        "Recency compares the NEWEST condition of each competing rule: R1's newest is body-aches (arrival index 2) versus R3's recent-travel (arrival 3)? Careful — dict.fromkeys assigns 0 to all initial facts! In the program, all five starting facts have arrival 0, so recency ties at 0 and the tiebreak falls to the order in `matches`... the max() with equal keys returns the FIRST maximal element: R1 (listed before R3). Run it and confirm: R1 fires first — by list order, after strategy ties. The lesson: when strategies tie, something still chooses, and knowing WHAT (here: rule-base order, an implicit priority) is the difference between a specified and an accidental system.",
-      concepts: ["conflict resolution", "recency", "tie-breaking"],
+        "Without rash, R3 and R6 (both need it) never match — data flow gates what any strategy can even consider. Cycle 1's conflict set is {R1, R9}: R1 wins on SPECIFICITY (two conditions over one). Cycle 2: {R2, R5, R9} — R2's two conditions beat the single-condition rules. The rash rules' absence also starves R4, R7 and R10 downstream: the run totals five firings instead of ten, and the whole tropical-disease branch of the trace vanishes.",
+      concepts: ["data flow", "specificity"],
     },
     {
       kind: "exercise",
       id: "f-02-e2",
       exerciseKind: "trace",
       prompt:
-        "Add rule R5: ['influenza-likely'] → 'rest-and-fluids'. Predict the full firing order (with the original R3, three conditions) and the final working memory. Then answer: could ANY strategy fire R5 before R1? Why or why not?",
+        "At cycle 3 the program fires R2 before R6 — both have two conditions. (a) Cite the exact criterion that decided, with the arrival numbers. (b) Would moving R6 ABOVE R2 in the RULES list flip cycle 3 to R6? Why or why not? (c) Which single initial fact's deletion would make R6 fire before R2 ever could?",
       solution:
-        "Firing order: R3 (3 conds) → R1 (2 conds) → then conflict set {R2 (2 conds), R5 (1 cond)}: specificity picks R2 → R4 (1 cond; R5 also 1 cond — tie! recency: R4's condition tropical-screen arrived after influenza-likely, so R4 wins) → R5. Final memory: the five facts + tropical-screen, influenza-likely, influenza, order-dengue-test, rest-and-fluids. R5 before R1? NO — R5's condition influenza-likely exists only AFTER R1 fires; no strategy can fire a rule whose conditions do not yet hold. Strategy orders the conflict set; it cannot conjure matches. (Strategies with PRIORITY could not help either — priority ranks fireable rules only.)",
+        "(a) RECENCY: R2's newest condition is influenza-likely (derived at cycle 2, arrival 6); R6's conditions fever and rash are both initial (arrival 0). Key (2, 6) beats (2, 0). (b) NO — rule order is only the LAST tiebreak, consulted only when specificity AND recency both tie; recency already separates these two. (c) body-aches: it is one of R2's conditions, so deleting it makes R2 unmatchable — cycle 3's contest then has R6 as the only two-condition rule and it wins on specificity. (Deleting fever instead kills both R2 and R6 — and R1, R3, R9 too: fever is the busiest fact in the base.)",
       explanation:
-        "Two disciplines in one trace: specificity then recency as tie-breaks, and the fundamental constraint — strategies choose among the MATCHED. Data flow still governs what is even possible.",
-      concepts: ["conflict resolution", "quiescence", "data flow"],
+        "Three lessons in one contest: the tiebreaks form a lexicographic order (specificity, then recency, then rule order); recency outranks rule order in the key; and data flow still gates everything — the cleanest way to change a firing is to change what can match at all.",
+      concepts: ["recency", "tie-breaking", "data flow"],
     },
     {
       kind: "exercise",

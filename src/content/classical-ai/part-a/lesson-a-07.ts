@@ -40,7 +40,7 @@ export const LESSON_A_07: ClassicalLesson = {
       term: "A* Search",
       informal:
         "Best-first search over the frontier ordered by f = g + h: the cost already incurred plus an admissible estimate of the cost still to go.",
-      formal: "\\text{pop } \\arg\\min_{n \\in F} \\left[ g(n) + h(n) \\right]",
+      formal: "\\text{pop } n : f(n) = \\min_{m \\in F} [g(m) + h(m)]",
       why: "Every other algorithm in this module is a special case: h = 0 gives uniform-cost search; ignoring g gives greedy best-first.",
     },
     {
@@ -73,10 +73,6 @@ export const LESSON_A_07: ClassicalLesson = {
       ],
     },
     { kind: "heading", text: "The trace, by hand" },
-    {
-      kind: "text",
-      text: "Here is the Romania map from the first lesson, with each city annotated by its straight-line distance to Bucharest — the admissible heuristic, because no road ever built is shorter than a ruler. Watch the frontier order change the moment the estimate joins the arithmetic:",
-    },
     {
       kind: "searchTree",
       title: "A* from Arad, the decisive first steps",
@@ -121,7 +117,7 @@ export const LESSON_A_07: ClassicalLesson = {
         ],
       },
       caption:
-        "After expanding Arad (f = 366) the frontier holds Zerind (f = 449), Timișoara (f = 447) and Sibiu (f = 393). A* takes Sibiu — cheapest bound — and its children become the new competition: R. Vâlcea (f = 413) and Făgăraș (f = 415) now outrank everything else on the map.",
+        "Here is the Romania map from the first lesson, each city annotated by its straight-line distance to Bucharest — the admissible heuristic, because no road ever built is shorter than a ruler. After expanding Arad (f = 366) the frontier holds Zerind (f = 449), Timișoara (f = 447) and Sibiu (f = 393). A* takes Sibiu — cheapest bound — and its children become the new competition: R. Vâlcea (f = 413) and Făgăraș (f = 415) now outrank everything else on the map.",
     },
     {
       kind: "text",
@@ -136,7 +132,6 @@ export const LESSON_A_07: ClassicalLesson = {
       caption:
         "For any frontier node n on an optimal path: h admissible means h(n) ≤ h*(n) ≤ C* − g*(n) ≤ C* − g(n). Rearranged: f(n) ≥ C*. Every open alternative bounds the optimal cost from below — so when a goal reaches the top of the frontier at C*, nothing left behind can beat it.",
     },
-    { kind: "heading", text: "The implementation" },
     {
       kind: "pseudocode",
       title: "A* with a lazy-deletion priority frontier",
@@ -211,7 +206,7 @@ optimal cost: 418`,
         "The frontier holds `(f, g, city)` triples — Python's heap orders by f first, so the tie-broken pop is exactly `argmin f`.",
         "`best_g` is the relaxation ledger: a city re-enters the frontier only when a cheaper way to reach it is found. This is what makes it graph search, not tree search.",
         "The `city in came` check is lazy deletion: heaps cannot decrease-key, so stale entries are skipped when they surface. Without it, a city could be expanded twice with an old g.",
-        "Six expansions — versus uniform-cost search, which must expand every city with g < 418 (ten of them on this map) before touching Bucharest. That gap is the heuristic's entire value.",
+        "Six expansions — versus uniform-cost search, which must expand every city with g < 418 (twelve of them on this map) before touching Bucharest. That gap is the heuristic's entire value.",
         "Bucharest pops at f = 418 = g: the estimate was exactly zero at the goal, and the optimality guarantee cashes out.",
       ],
       project: "The frontier interface here is the one the Part A project's three search implementations share.",
@@ -234,7 +229,6 @@ optimal cost: 418`,
       title: "Tree search, graph search — and the fine print",
       text: "The optimality argument above is for TREE-search A*: with an admissible h, the first goal popped is optimal. GRAPH-search A* — one expansion per state, the version everyone implements — additionally needs h to be CONSISTENT (h(n) ≤ c(n,n') + h(n')), or it must be willing to reopen expanded nodes when a cheaper g arrives. Straight-line distance is consistent, so the program above is safe; the next lesson builds the counterexample where a merely-admissible h and a permanent closed list conspire to return a suboptimal path.",
     },
-    { kind: "heading", text: "Practice" },
     {
       kind: "exercise",
       id: "a-07-e1",
@@ -244,7 +238,7 @@ optimal cost: 418`,
       expectedOutput: "Fagaras",
       solution: "Fagaras",
       explanation:
-        "After R. Vâlcea (f = 413), the frontier holds Făgăraș (f = 415), Timișoara (f = 447), Zerind (f = 449), Craiova (g = 366, f = 526) and Pitești (g = 317, f = 417)... wait — Pitești enters only AFTER R. Vâlcea is expanded, with f = 317 + 100 = 417. So the race is Pitești (417) versus Făgăraș (415): Făgăraș pops first, expands Bucharest at g = 450 (f = 450), and only then Pitești (417) opens the cheaper road.",
+        "After R. Vâlcea (f = 413) the frontier holds Făgăraș (f = 415), Pitești (g = 317, f = 417), Timișoara (f = 447), Zerind (f = 449) and Craiova (g = 366, f = 526). The race is Pitești (417) versus Făgăraș (415): Făgăraș pops first — the fourth expansion — and adds Bucharest at g = 450 (f = 450); only then does Pitești (417) open the cheaper road, and Bucharest finally pops at 418.",
       concepts: ["A*", "frontier ordering"],
     },
     {
@@ -254,7 +248,7 @@ optimal cost: 418`,
       prompt:
         "A colleague sets h ≡ 0 in the program. What exactly changes in the expansion order, and which algorithm have they recovered? Trace the first three pops.",
       solution:
-        "With h ≡ 0 the frontier is ordered by g alone: Arad (0) pops, then Timișoara (118) — wait, Zerind is 75, so Zerind (75) pops, then Timișoara (118)... ordering strictly by g: Arad 0, Zerind 75, Timișoara 118, Sibiu 140, ... The order becomes the uniform-cost order (Zerind and Timișoara before Sibiu), Craiova and every other city under the cost bound gets expanded, and Bucharest still pops at 418 — later, with more work. They have recovered uniform-cost search: h = 0 is A*'s degenerate heuristic.",
+        "With h ≡ 0 the frontier is ordered by g alone: Arad (0) pops, then Zerind (75), then Timișoara (118) — Sibiu (140) waits its turn. The order becomes the uniform-cost order (Zerind and Timișoara before Sibiu), Craiova and every other city under the cost bound gets expanded, and Bucharest still pops at 418 — later, with more work. They have recovered uniform-cost search: h = 0 is A*'s degenerate heuristic.",
       explanation:
         "A* with h ≡ 0 is UCS — the evaluation function reduces to g. This is worth internalizing: heuristic strength is a dial, and the dial's zero point is exhaustive cheapest-first search.",
       concepts: ["A*", "uniform-cost search"],

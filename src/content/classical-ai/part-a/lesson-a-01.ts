@@ -28,19 +28,11 @@ export const LESSON_A_01: ClassicalLesson = {
     // ------------------------------------------------------------ opening
     {
       kind: "text",
-      text: "Watch someone solve the eight-puzzle for the first time and you will see the whole of classical AI in miniature: eyes on the tiles, a silent *\u201cif I slide this one, then that one opens up\u2026\u201d*, a retreat, another try. Nothing about that behavior requires learning, statistics or a nervous system. It requires a **space of configurations** and a way of moving between them. The founding insight of classical artificial intelligence — Newell, Shaw and Simon's General Problem Solver, 1957 — is that this is not a metaphor for problem solving. It *is* problem solving, and once a problem is stated as a space, a single family of algorithms can search it.",
-    },
-    {
-      kind: "text",
-      text: "This lesson builds the object those algorithms consume. We formulate it once, formally, and then test the formulation on three famous problems: finding a driving route, sliding tiles, and ferrying missionaries and cannibals across a river without anyone being eaten.",
+      text: "Watch someone solve the eight-puzzle for the first time and you will see the whole of classical AI in miniature: eyes on the tiles, a silent *\u201cif I slide this one, then that one opens up\u2026\u201d*, a retreat, another try. Nothing about that behavior requires learning, statistics or a nervous system. It requires a **space of configurations** and a way of moving between them. The founding insight of classical artificial intelligence — Newell, Shaw and Simon's General Problem Solver, 1957 — is that this is not a metaphor for problem solving. It *is* problem solving, and once a problem is stated as a space, a single family of algorithms can search it. This lesson builds the object those algorithms consume: we formulate it once, formally, and then test the formulation on three famous problems — finding a driving route, sliding tiles, and ferrying missionaries and cannibals across a river without anyone being eaten.",
     },
 
     // ------------------------------------------------------------ the formal object
     { kind: "heading", text: "The search problem, defined" },
-    {
-      kind: "text",
-      text: "A search problem is a small tuple of pieces. Nothing in it is code yet — it is pure specification, and every algorithm in the next two modules will consume exactly these five pieces.",
-    },
     {
       kind: "math",
       title: "The definition tuple",
@@ -49,7 +41,7 @@ export const LESSON_A_01: ClassicalLesson = {
         { expr: "c(s, a, s') > 0", label: "step cost" },
       ],
       caption:
-        "A solution is a sequence of actions from s\u2080 to a goal state; an optimal solution is one of minimum total cost.",
+        "A search problem is a small tuple of pieces — pure specification, no code yet — and every algorithm in the next two modules consumes exactly these five. A solution is a sequence of actions from s\u2080 to a goal state; an optimal solution is one of minimum total cost.",
     },
     {
       kind: "definition",
@@ -75,10 +67,9 @@ export const LESSON_A_01: ClassicalLesson = {
     },
 
     // ------------------------------------------------------------ three formulations
-    { kind: "heading", text: "Three problems, one object" },
     {
       kind: "text",
-      text: "Route finding is the gentlest instance. The states are cities, the operators are the roads between them, the cost of a move is the distance on that road, and the goal test is `city == \"Bucharest\"`. Because the map is small and drawable, it is the classical specimen of a state space — the figure below is the very map Hart, Nilsson and Raphael used when they introduced A* in 1968, in straight-line disguise.",
+      text: "Three problems, one object. Route finding is the gentlest instance: the states are cities, the operators are the roads between them, the cost of a move is the distance on that road, and the goal test is `city == \"Bucharest\"` — the map below is the classical specimen. The eight-puzzle compresses the same idea into 3\u00d73: the state is the full board (the blank is just a tile with no face), the operators slide the blank up, down, left or right when the walls allow, and every move costs 1, so an optimal solution is simply a shortest one. Its space is small enough to measure exactly — sliding a tile is an even permutation, so the parity of the board can never change: exactly half of the 9! = 362,880 arrangements are reachable (181,440), which is why the goal test is equality with one solved board, never \u201clooks solved-ish\u201d. Notice throughout what the state *is not*: not a single tile, not a set of tiles, not the sequence of past moves. States are whole configurations; the path between them is where moves live.",
     },
     {
       kind: "stateSpace",
@@ -124,24 +115,10 @@ export const LESSON_A_01: ClassicalLesson = {
           ["edge", "operator + step cost (km)"],
         ],
         caption:
-          "States are cities, operators are roads, step cost is road length. A solution is any Arad \u2192 Bucharest path; the optimal one (through Sibiu, R. Vâlcea, Pitești) costs 418.",
+          "States are cities, operators are roads, step cost is road length — a specimen of the very map Hart, Nilsson and Raphael used when they introduced A* in 1968. A solution is any Arad \u2192 Bucharest path; the optimal one (through Sibiu, R. Vâlcea, Pitești) costs 418.",
       },
       solutionNote:
         "A sequence of roads from Arad to Bucharest; the optimal such sequence costs 418 km.",
-    },
-    {
-      kind: "text",
-      text: "The eight-puzzle compresses the same idea into 3\u00d73. The state is the full board — the blank is just a tile with no face — and the operators are \u201cslide the blank up, down, left, right when the wall allows it\u201d. The goal test compares against the target arrangement, and every move costs 1, so an optimal solution is simply a shortest one. Notice what the state *is not*: it is not a single tile, not a set of tiles, and not the sequence of past moves. States are whole configurations; the path between them is where moves live.",
-    },
-    {
-      kind: "math",
-      title: "How big is the eight-puzzle's space?",
-      displays: [
-        { expr: "\\frac{9!}{2} = 181\\,440 \\text{ reachable states}" },
-        { expr: "\\text{parity is invariant: a slide is an even permutation}" },
-      ],
-      caption:
-        "Exactly half of the 9! arrangements are reachable from a given start: sliding a tile is an even permutation, so the parity of the permutation cannot change. The other 181,440 boards exist as configurations but are unreachable — which is why the goal test is equality with one solved board, never \u201clooks solved-ish\u201d.",
     },
     {
       kind: "example",
@@ -259,30 +236,13 @@ crossings needed: 11`,
         "The first loop is deliberately naive: it walks the whole reachable space once just to count it — 16 states out of the 4\u00d75\u00d72 = 40 syntactically possible triples.",
         "The second walk is already a real search: breadth-first over the same space, with `parent` doubling as the visited set and, afterwards, the path-reconstruction chain.",
         "Eleven crossings is provably minimal: BFS explores the space level by level, so the first time it touches the goal, no shorter route exists.",
+        "Read the trace against the advice every puzzle book gives — \u201csend a cannibal back, bring two across, send two back\u2026\u201d The program has never read that sentence. It knows only states, operators and a queue — and that is the point of formulating before solving: once the space exists, solving is bookkeeping.",
       ],
       project: "The state-space engine you will reuse for the Part A project's benchmark harness.",
-    },
-    {
-      kind: "text",
-      text: "Run the program and read the trace against the advice every puzzle book gives: *send a cannibal back, bring two across, send two back\u2026* The program has never read that sentence. It knows only states, operators and a queue — and that is the point of formulating before solving: once the space exists, solving is bookkeeping.",
     },
 
     // ------------------------------------------------------------ scale
     { kind: "heading", text: "Why formulation is an engineering choice" },
-    {
-      kind: "text",
-      text: "Nothing forces a problem to have exactly one state space. The crossing problem *could* have tracked the right bank explicitly — 6 numbers per state instead of 3, for the same reachable configurations. It could have treated \u201ctwo cross, then one returns\u201d as a single operator — halving the depth of the space at the price of operators that are harder to write and solutions that hide their steps. Every formulation trades state size against operator complexity, and the search algorithms of the next module feel that trade directly.",
-    },
-    {
-      kind: "math",
-      title: "The size of a naive enumeration",
-      displays: [
-        { expr: "b^d \\text{ paths of length } d \\text{ at branching factor } b" },
-        { expr: "\\text{8-puzzle}: b \\approx 2.67, d \\le 31 \\quad \\text{chess}: b \\approx 35, d \\approx 80" },
-      ],
-      caption:
-        "A tree of branching factor b and depth d holds b^d paths — moves *considered*, not states. This exponential is the adversary every algorithm in this school fights: BFS's frontier, A*'s heuristic, minimax's pruning and Graphplan's mutexes are all ways of not touching most of it.",
-    },
     {
       kind: "table",
       title: "Three formulations, three orders of magnitude",
@@ -309,17 +269,10 @@ crossings needed: 11`,
         ["Chess (positions)", "whole board", "~10\u2074\u2070", "Generated by moves; never enumerated, only searched"],
       ],
       caption:
-        "The right question at formulation time is never \u201chow big is the space?\u201d but \u201chow big is the part a good search will touch?\u201d",
-    },
-    {
-      kind: "callout",
-      tone: "warning",
-      title: "The formulation error the next lessons keep catching",
-      text: "Writing the state as *the blank's position* (instead of the whole board), or as *the tiles already placed* (instead of the arrangement), changes the problem into a different, easier-looking one — usually a space that has lost its solutions or gained false ones. When a search returns nonsense, the bug is in the formulation more often than in the algorithm. The first exercise below is exactly this failure.",
+        "Nothing forces a problem to have exactly one state space — the crossing problem could have tracked both banks explicitly (6 numbers per state, the same configurations) or bundled \u201ctwo cross, one returns\u201d into a single operator (half the depth, harder operators): every formulation trades state size against operator complexity. Behind all of it sits the adversary of the next two modules — a tree of branching factor b and depth d holds b^d paths, moves *considered* rather than states, and every algorithm in this school exists to avoid touching most of it. The right question at formulation time is never \u201chow big is the space?\u201d but \u201chow big is the part a good search will touch?\u201d",
     },
 
     // ------------------------------------------------------------ exercises
-    { kind: "heading", text: "Practice this formulation" },
     {
       kind: "exercise",
       id: "a-01-e1",
@@ -353,7 +306,7 @@ crossings needed: 11`,
       solution:
         "A formulation must carry every fact the goal test and operators read. The blank's position carries one fact out of the nine needed.",
       explanation:
-        "This is the state-completeness criterion: the state must be a sufficient statistic for everything that happens next. We will re-use it when A*'s closed list assumes one best path per state.",
+        "This is the state-completeness criterion — the state must be a sufficient statistic for everything that happens next. Writing the state as the blank's position, or as the tiles already placed, changes the problem into a different, easier-looking one that has usually lost its solutions or gained false ones: when a search returns nonsense, the bug is in the formulation more often than in the algorithm. We will re-use this criterion when A*'s closed list assumes one best path per state.",
       concepts: ["problem formulation", "state"],
     },
     {

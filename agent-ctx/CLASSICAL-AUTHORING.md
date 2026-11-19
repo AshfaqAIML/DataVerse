@@ -372,3 +372,230 @@ exist; batteries.ts already split-ready; briefs TASK-A1/A2). Same
 protocol: parallel batch of independents + dependent second, assemble
 from part-b/c/d templates, four gates + lint + tests, update STATUS,
 commit, END TURN.
+
+## STATUS — 2026-11-19: PART E COMPLETE at full registry depth
+
+Recovery check: e-01, e-05 on disk intact. TWO LATENT errors found and
+fixed surgically BEFORE dispatch (the gate-plus-review protocol pays):
+(1) e-05's planning graph was the flat world at only 2 levels
+(self-labeled "abridged") — did not meet its own task spec of 3-4
+levels, and e-06 depends on it. REBUILT by hand on the Sussman start:
+S0 (6 facts) → A0 (3 licensed moves, all pairs mutex by interference)
+→ S1 (10 facts, TEN prop mutexes complete with citations) → A1 (all 12
+real operators listed) → S2 (13 facts = the whole vocabulary), plus a
+new O(n^2)-pairs polynomial-size math block. (2) e-05-e3's
+expectedOutput was "2" while its own honest trace concluded S3 —
+verified by hand (on(B,C) ∈ S1, on(A,B) ∈ S2, pair mutex at S2 via
+clear(A)~on(B,C) at S1, first non-mutex together at S3 = the 3-step
+plan's level) and fixed to "3" with a corrected trace. Also fixed in
+e-01's why: "the 1971 Stanford system" → "Stanford Research Institute
+system" (SRI, per e-08's pinned history).
+
+Dispatch: batch of 6 in parallel (e-02, e-03, e-04, e-06, e-07, e-08)
+after the e-05 rebuild — all independent given pinned anchors. e-03's
+dispatch died TWICE at the Task-tool layer (context deadline, then
+context canceled, file never written) — WROTE IT MYSELF instead:
+16 blocks, full hand-traced progression (frontier sizes 1·3·5·4,
+13 pops = the ENTIRE reachable space, exhaustion-verified), regression
+BFS with relevance+consistency, program runs both engines: progression
+reproduces e-01 EXACTLY (plan move(C,A,Table) → move(B,Table,C) →
+move(A,Table,B), 13 expanded); regression: same plan, 240 subgoal-sets
+expanded, lands on exactly START — the honest "regression is not a
+free lunch" measurement (949 distinct sets generated). NB: I hit the
+same parent-chain-reversal bug I then taught as a mistake entry; and
+the battery e-b3 starter initially printed 12 mutexes not 10 — the
+SAME shared-producer bug e-06's agent hit (a shared producer is an
+ACQUITTAL: producer-set intersection ⇒ not mutex; excluding self-
+pairs from enumeration is NOT enough). Both fixed; starters now print
+10, matching e-06's machine-verified marking.
+
+Lessons: e-02 (391 lines; domain/problem layering executable: logistics
+grounding 8 ops + replay checker incl. a REFUSED step; typed grounding
+192→8) · e-03 (16 blocks, both directions) · e-04 (329; h+ admissibility
+inclusion argument; h-max/h-add hand-verified per fact on the Sussman
+start — 0/1/2 tiers, goal h-max 2 h-add 3 vs h+ 3 h* 3; program
+reproduces every pinned number) · e-06 (462; the two action-mutex +
+prop-mutex definition blocks; A0 complete marking 8 pairs (3 real-real
++ 5 persist-involving) and S1 complete 10 pairs COMPUTED from scratch —
+program output == e-05's hand marking exactly; extraction walkthrough:
+greedy A1 selection blocked by clear(A)~on(B,C) (the anomaly's
+fingerprint), backtrack selects move(B,Table,C) at A1, lands on exactly
+START, recovers e-01's 3-step plan) · e-07 (295; travel HTN with
+decisionTree block for method choice; semi-decidability stated; O-Plan/
+SHOP2 sober) · e-08 (369; SHAKEY 1966-72/STRIPS 1971/SRI, DS1 Remote
+Agent May 1999, EO-1 ASE/CASPER 2003, PDDL 1998; assumption-breakdown
+map reusing e-01's five; sober LLM-planner essay).
+
+Assembly: module-1/module-2 (registry-exact), index rewritten. The OLD
+battery was UNDER-REGISTRY (3 exercises, 6 assessment) — EXPANDED, not
+kept verbatim: exercises to 8 (e-b2 logistics licensing count 2, e-b3
+mutex count 10 + citations, e-i2 h-max/h-add tower goal {on(C,B),
+on(B,A)} → h-max 2 h-add 3 vs h* 3, e-i3 flat-world two-stack → plan
+length 2 expanded 11, e-a2 extraction's instructive failure trace; all
+starters RUN, expectedOutputs are real stdout) and assessment to 10
+(e-as-7 domain/problem portability, e-as-8 regression-wins-when, e-as-9
+h-max-only-admissible, e-as-10 HTN-procedural-expertise). e-b1's
+expectedOutput was WRONG (never applied the second operator's deletes)
+— fixed to {on(A,Table), on(B,A), clear(B), clear(Table)} with a
+committed solution. e-as-4's "always shorter" tightened to "never
+longer … h+ ≤ h*". Course-type Exercise has NO explanation field —
+merge prose into solution (tsc caught it).
+
+Gates at close: tsc 0 · verify-classical-outputs 44/0 · verify-registry
+CLEAN · verify-school j CLEAN · lint 0 errors (same 2 pre-existing
+warnings) · tests 173/173 (NOTE: run `bun run test`, NOT bare
+`bun test` — bare skips the prisma db push and 3 integration tests
+fail on a schemaless test.db). Course totals: 40 lessons.
+
+LATENT, NOT FIXED (out of Part E scope, flagged by e-08's agent):
+mathexpr.ts tokenizer null-derefs on a bare "." outside \text{} (e.g.
+an ellipsis in a math expr) — harmless until some future lesson uses
+one; fix defensively when a part next touches shared math rendering.
+
+NEXT (one part per turn): Part F — author f-01, f-03, f-04, f-05, f-08
+(f-02, f-06, f-07 exist — verify on disk first; check whether they meet
+their own TASK-F specs like e-05 didn't). Brief: TASK-F.md. Then A
+(a-02..a-06, a-08..a-11 — a-01, a-07, a-12 exist; batteries.ts already
+split-ready; briefs TASK-A1/A2). Same protocol: recovery-check existing
+files against their task specs FIRST, parallel batch of independents
+with pinned anchors, write-yourself fallback when the Task tool drops
+a dispatch twice, assemble from part-b/c/d/e templates, six gates,
+update STATUS, commit, END TURN.
+
+## STATUS — 2026-11-19 (later): PART F COMPLETE at full registry depth
+
+Recovery context: the previous session authored all of Part F and assembled
+it (modules, batteries, index, project) but was interrupted BEFORE the gate
+run — everything sat on disk unverified (auto-committed by the platform's
+UUID commit). This session ran the recovery protocol: re-verified every
+lesson with verify-one-lesson (f-01..f-08 ALL LESSON VERIFIED, 52 executable
+blocks / 0 failures), then ran the six gates and found exactly two failures,
+both in the battery — the session had died mid-close on them.
+
+The two failures (verify-classical-outputs 52/2, both with empty real
+stdout): f-i2 and f-a2's `solution` fields mixed CODE + RAW PROSE, and the
+verify design runs `runnable(starter) ?? runnable(solution)` — both starters
+carry TODOs (they are write-code exercises), so the SOLUTION had to be the
+runnable artifact, and the prose broke Python (f-a2's odds narrative hit
+`SyntaxError: invalid character '×'`; f-i2's prove() lacked RULES/FACTS and
+the driver). FIX: both solutions rewritten as fully STANDALONE Python —
+f-i2 now ships RULES + FACTS + prove() + the driver (stdout byte-exact:
+5 trace lines + `PROVEN e`), f-a2 ships the enumeration program
+(`P(A=t | B=t, C=t) = 0.126000 / 0.142000 = 0.8873`) — with the prose
+answers preserved as trailing # comments. Lesson for future parts: for a
+write-code battery item with expectedOutput, the solution IS the program;
+prose goes in comments, never bare after the code.
+
+Lessons on disk (line counts): f-01 489 (16 blocks; triage rule base,
+recognize-act algorithm card + pseudocode, forward inferenceChain) ·
+f-02 285 (upgraded original; conflict-set inferenceChain, forward chainer
+pythonImpl — scripts/f02-forward-chainer.py companion) · f-03 491 (backward
+chainer with WHY/HOW trace) · f-04 389 (reading; MYCIN/XCON history kept
+inside the canon — Stanford early-1970s/1972, ~450–600 rules, bacteremia
+therapy, competitive-on-narrow-task, never routine clinical use; XCON/R1
+McDermott CMU+DEC 1980, 10,000+ rules by late 1980s, VAX, maintenance
+crisis) · f-05 446 (axioms + complement/inclusion-exclusion derivation) ·
+f-06 253 (upgraded original; Bayes derivation, medical example
+0.0099/0.0594 ≈ 0.1667 program-reproduced, sequential updating) ·
+f-07 294 (upgraded original; canonical alarm CPTs exact — P(B)=0.001,
+P(E)=0.002, P(A|B,E)=0.95, P(A|B,¬E)=0.94, P(A|¬B,E)=0.29, P(A|¬B,¬E)=0.001,
+P(J|A)=0.90, P(J|¬A)=0.05, P(M|A)=0.70, P(M|¬A)=0.01; d-separation trio) ·
+f-08 532 (full enumeration: B branch 5.922e-4 — f-07's deferred debt —
++ ¬B branch 1.492e-3, normalized 0.2842 == the Lab's browser-verified
+28.4%; school-closing synthesis search/logic/planning/probability).
+
+Battery: exercises.ts 8 tiered (f-b1, f-i1 original kept verbatim; f-b2,
+f-b3, f-i2, f-i3, f-a1, f-a2 at full depth; 6 auto-gradable — f-b2
+recency-flips-order 0.036/0.132-style, f-b3 posterior 0.2727, f-a1
+0.080/0.350 = 0.2286, f-i2/f-a2 fixed above) · assessment.ts 10
+(f-as-1..10, both modules) · project.ts "The Diagnostic Advisor" 8h
+independent (starter RUNS as given — verified `(False, [])`).
+
+Cross-lesson arithmetic locked: f-07's burglary branch == f-08's row-by-row
+completion; f-b3 is f-06's medical structure with friendlier numbers;
+f-a2's diverging-pattern posterior 0.8873 pairs with the f-04 CF critique;
+f-i2's unprovable leaf mirrors f-02's data-flow gate.
+
+Gates at close: tsc 0 · verify-classical-outputs 52/0 (ALL VERIFIED) ·
+verify-registry CLEAN · verify-school j CLEAN · lint 0 errors · tests
+173/173. Course totals: 43 lessons (A 3 + B..F 8 each), 6 parts.
+
+NEXT (one part per turn): Part A — the LAST part. Author a-02..a-06
+(modules 1–2) + a-08..a-11 (modules 2–3); a-01, a-07, a-12 exist on disk
+(verify against TASK-A1/A2 specs FIRST — e-05 taught us originals can be
+under-registry); batteries.ts is split-ready (expand to 8 exercises /
+10 assessment like E/F did). Briefs: TASK-A1.md, TASK-A2.md. Same
+protocol: recovery-check originals, dispatch with pinned anchors,
+write-yourself fallback on double Task-tool failure, assemble, six gates,
+update STATUS, commit, END TURN.
+
+## STATUS — 2026-11-19 (final): PART A COMPLETE — CLASSICAL AI COURSE DONE
+
+Recovery context: the morning session authored 11 of Part A's 12 lessons
+(a-02..a-06, a-09..a-11 new; a-01/a-07/a-12 trimmed) but died before
+a-08, before verification, before the battery split and assembly — all
+of it sat on disk uncommitted. This session finished the part: authored
+a-08, re-verified every lesson, rebuilt the battery, assembled, gated.
+
+a-08 "Admissibility, Consistency and Optimality" (562 lines, 16 blocks,
+19 checks 0 failed): the tree-search optimality derivation, consistency
+as the triangle inequality, f-nondecreasing, and THE counterexample —
+S→A=5, S→B=2, B→A=2, A→G=4 with h(S)=5, h(A)=0, h(B)=6, h(G)=0:
+admissible everywhere, inconsistent on exactly B→A (6 > 2+0). All three
+engines run: tree search 8 (optimal), never-reopen graph search 9 (the
+stale-g failure), with-reopen 8 (the repair). The consistent repair
+h(A)=4 is forced (admissibility caps at h*(A)=4; edge B→A demands ≥ 4)
+and is machine-checked in e2.
+
+a-01 trimmed 25→16 blocks (the course contract; the morning session had
+started this — 26→25 — and stopped). Merges: tuple-setup text → math
+caption; route + eight-puzzle + parity math → one specimen text (HNR
+1968 provenance → map caption); trace-reading text → pythonImpl
+walkthrough bullet; tradeoff text + b^d math → table caption; warning
+callout → e1 explanation. All specialized block types still present.
+Verify-one-lesson: ALL 12 part-A lessons LESSON VERIFIED.
+
+Battery: exercises.ts 8 tiered (a-b1 typo `parent] = n` FIXED — starter
+now runs, output verified; a-i1 comment cleaned; a-i2 kept verbatim;
+a-a1 kept; NEW a-b2 UCS cost 7 via S->A->B->C->G, a-b3 IDS pass
+arithmetic b=3 d=2 → 1/4/13/18 vs BFS 13, a-i3 A* expansion order
+S,A,B,D,G with C never expanded, a-a2 first-choice hill climbing
+measured 5 solved / 95 stuck / 7965 evaluations on 100 seed-7 starts
+vs a-09's steepest-ascent 13/87). 7 of 8 auto-gradable. assessment.ts
+12 (a-as-1..6 kept with TWO factual repairs: a-as-2's option-A feedback
+claimed IDS generates FEWER nodes than BFS — a-04's pinned arithmetic
+says 11.1% MORE at b=10 (123,456 vs 111,111), advantage is memory, so
+the option is now the true "generates ~33% more at b=4" statement;
+a-as-3's option D was incoherent — replaced with the max-vs-sum
+contrast: sum of two admissible heuristics is NOT admissible, the max
+IS); NEW a-as-7..12 spanning UCS repair, IDS memory wall, concrete
+admissibility audit, consistency/reopening, beam information sharing,
+the nine-algorithm decision). project.ts: carried verbatim EXCEPT the
+starter's `STARTS = [...]` (literal Ellipsis — crashed at runtime) is
+now `[]` with a banner line; starter runs as given.
+
+Assembly: module-1/2/3 (registry-exact placement), index rewritten.
+
+Gates at close: tsc 0 · verify-classical-outputs 69/0 · verify-registry
+CLEAN · verify-school j CLEAN (6 subjects, 52 lessons) · lint 0 errors
+(same 2 pre-existing warnings) · tests 173/173.
+
+COURSE COMPLETE: 52 lessons, 6 parts (A 12 + B–F 8 each), all at full
+registry depth. b-part latent note: b-01 20 / b-03 19 / b-07 17 / b-08
+17 blocks exceed the 8–16 authoring contract (committed precedent; the
+close gates do not check block count) — harmless, noted for the record.
+
+NEXT: the Data Visualization Academy (School H) — a NEW course build,
+not a registry-deepening. The registry exists (schools/h-visualization-
+bi.ts: H1 Visualization Principles, H2 Statistical Charts, H3 Dashboard
+Design, H4 Data Storytelling, H5 Power BI, H6 Tableau — 129 lessons,
+24 modules, 12 projects; placement bank exists) but there is NO content
+system yet. Build plan: (1) content system src/content/dataviz/ with
+course types modeled on classicalai (chart-spec blocks + interpretation
+exercises), (2) components src/components/dataviz/ (home/part/lesson),
+(3) the CHART PLAYGROUND (#/viz/playground): upload/sample datasets,
+chart-type selection, parameters, colours, labels, live output, compare
+mode, (4) chart interpretation exercises woven through lessons, (5)
+wiring into page.tsx + School H page, (6) content for the user's
+Part A–E spec (Foundations 8 / Matplotlib 12 / Seaborn 9 / Plotly 6 /
+BI 6 = 41 lessons mapped onto H1–H6), (7) tests + gates + commit.

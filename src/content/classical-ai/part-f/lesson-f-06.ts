@@ -62,6 +62,31 @@ export const LESSON_F_06: ClassicalLesson = {
       title: "The fallacy is mechanical, not moral",
       text: "Confusing P(+|D) with P(D|+) — the probability of the test being positive given disease with the probability of disease given a positive test — is a conditioning-direction error. The two are related by exactly Bayes' rule and the base rates. Every base-rate fallacy in the wild is this one transposition, and the fix is never scolding: it is the division the example walks through.",
     },
+    { kind: "heading", text: "The witness — and the odds form" },
+    {
+      kind: "example",
+      title: "The cab problem — a witness, weighed",
+      problem:
+        "A hit-and-run at night. The city's cabs are 85% Blue and 15% Green. A witness identifies the fleeing cab as Green; in these conditions witnesses are right 80% of the time and wrong 20%, in either direction. What is P(Green | says-green)?",
+      steps: [
+        { text: "Name the quantities: P(B) = 0.85, P(G) = 0.15, P(saysG|G) = 0.80, P(saysG|B) = 0.20.", detail: "The witness's 80% is a LIKELIHOOD — the probability of the report given the color, not the probability of the color given the report. The whole problem lives in that distinction." },
+        { text: "Numerator: P(saysG|G)·P(G) = 0.80 × 0.15 = 0.12.", detail: "Green cabs, correctly reported." },
+        { text: "Denominator: 0.12 + P(saysG|B)·P(B) = 0.12 + 0.20 × 0.85 = 0.12 + 0.17 = 0.29.", detail: "The report has two sources: green cabs seen rightly, and blue cabs mis-called — and the blue fleet is almost six times the size of the green one." },
+        { text: "Divide: P(G|saysG) = 0.12 / 0.29 ≈ 0.414.", detail: "Under one half. The 80%-reliable witness is outvoted by the 85%-blue base rate — the medical example's structure with the colors swapped." },
+      ],
+      result:
+        "P(G|saysG) = 0.12/0.29 ≈ 0.4138: the green hypothesis remains the minority explanation of the witness's word. A court that convicts on 'the witness is 80% reliable' has transposed the conditional.",
+    },
+    {
+      kind: "math",
+      title: "Posterior odds = prior odds × likelihood ratio",
+      displays: [
+        { expr: "O(H) = \\frac{P(H)}{1 - P(H)}", label: "odds from probability" },
+        { expr: "O(H|E) = O(H) \\times \\frac{P(E|H)}{P(E|\\neg H)}", label: "the odds form of Bayes' rule" },
+      ],
+      caption:
+        "Every example in this lesson, redone as one multiplication each. Medical: prior odds 1:99, likelihood ratio 0.99/0.05 = 19.8 → posterior odds 1:5 (p = 1/6 ≈ 0.167). Witness: 3:17 × 4 = 12:17 (p = 12/29 ≈ 0.414). Spam token: 9:11 × 150 = 1350:11 (p ≈ 0.992). The likelihood ratio is the evidence's strength; the prior odds are the starting line; which side outvotes which is never a matter of taste.",
+    },
     { kind: "heading", text: "Sequential belief revision" },
     {
       kind: "math",
@@ -103,12 +128,12 @@ after a second positive: 0.7984`,
       id: "f-06-e1",
       exerciseKind: "predict-output",
       prompt:
-        "The witness problem: a hit-and-run taxi, 85% of the city's cabs are Blue. A witness says the cab was Green; witnesses are right 80% of the time (both directions). What is P(Blue | says-blue)?... Careful, asked precisely: what is P(Green | says-green)? Run the arithmetic and type the probability to four decimals.",
-      expectedOutput: "0.4706",
-      solution: "0.4706",
+        "Airport security screens for a rare threat: prevalence 0.1% of passengers, detector sensitivity 99%, false-positive rate 5%. The alarm sounds on a random passenger. Compute P(threat | alarm) to four decimals — run the arithmetic (or adapt the bayes function) and type it.",
+      expectedOutput: "0.0194",
+      solution: "0.0194",
       explanation:
-        "P(G)=0.15, P(saysG|G)=0.80, P(saysG|B)=0.20. Numerator: 0.80×0.15 = 0.12. Denominator: 0.12 + 0.20×0.85 = 0.12+0.17 = 0.29. P(G|saysG) = 0.12/0.29 ≈ 0.4706 — UNDER HALF, despite the 80% witness: the 85%-Blue base rate drags the answer down. The witness's word is evidence, not verdict; the court that convicts on it has transposed the conditional.",
-      concepts: ["Bayes' rule", "base rates"],
+        "Numerator: 0.99 × 0.001 = 0.00099. Denominator: 0.00099 + 0.05 × 0.999 = 0.05094. Posterior = 0.00099/0.05094 ≈ 0.0194 — under 2%. In odds: prior odds 1:999, likelihood ratio 0.99/0.05 = 19.8, posterior odds ≈ 19.8:999 — barely 1:50. Even a 99%-sensitive detector barely dents a one-in-a-thousand base rate: the medical example's lesson, amplified. (And the sequential lesson applies too: a second, independent alarm would lift it to ≈ 0.2818 — evidence compounds even from tiny starting odds.)",
+      concepts: ["Bayes' rule", "base rates", "likelihood ratio"],
     },
     {
       kind: "exercise",
@@ -168,6 +193,10 @@ after test 3: 0.9874`,
       definition: "The prior probability of the condition in the population under test; low base rates make even accurate tests produce mostly false positives.",
     },
     {
+      term: "likelihood ratio",
+      definition: "P(E|H) / P(E|¬H): the evidence's strength — how many times more expected the evidence is under the hypothesis than under its negation.",
+    },
+    {
       term: "posterior odds",
       definition: "Prior odds times likelihood ratio — Bayes' rule in competitive form, and the arithmetic behind sequential updating.",
     },
@@ -204,7 +233,7 @@ after test 3: 0.9874`,
         { text: "The test is unreliable", correct: false, feedback: "99% sensitivity is excellent detection; the issue was never the test's quality." },
         { text: "The false-positive mass over the 99%-healthy population (0.05 × 0.99 ≈ 0.0495) dwarfs the true-positive mass (0.0099)", correct: true, feedback: "Correct — five times the mass, from a 5% leak over a huge population. The denominator is a popularity contest between error sources." },
         { text: "Bayes' rule penalizes rare diseases by definition", correct: false, feedback: "Bayes is neutral bookkeeping; the arithmetic reflects the world's actual numbers, not a bias against rarity." },
-        { text: "The prevalence should have been 50%", correct: false, feedback: "With 50% prevalence the posterior would be 0.495/0.545 ≈ 91% — the base rate is the whole story, which is the lesson." },
+        { text: "The prevalence should have been 50%", correct: false, feedback: "With 50% prevalence the posterior would be 0.495/0.520 ≈ 95% — the base rate is the whole story, which is the lesson." },
       ],
       explanation: "One divided number, understood: 0.0099/0.0594. Every base-rate surprise decomposes the same way.",
     },

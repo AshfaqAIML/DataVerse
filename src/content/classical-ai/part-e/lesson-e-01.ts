@@ -17,7 +17,7 @@ export const LESSON_E_01: ClassicalLesson = {
     "Explain classical planning's five assumptions and their limits",
     "Recognize the Sussman anomaly and why greedy subgoal pursuit fails",
   ],
-  why: "Planning is where the school's two halves meet: search (Part A) over states described by logic (Part D). STRIPS — named for the 1971 Stanford system that introduced it — makes the marriage concrete: a state is a set of propositions, an action is a triple of preconditions and effects, and planning is search through the space such triples generate. The blocks world is its demonstration ground, small enough to draw and deep enough to hide the Sussman anomaly — the three-block instance where achieving each subgoal in order makes the others impossible. That anomaly, and the planner's response to it, is the intellectual center of the subject.",
+  why: "Planning is where the school's two halves meet: search (Part A) over states described by logic (Part D). STRIPS — named for the 1971 Stanford Research Institute system that introduced it — makes the marriage concrete: a state is a set of propositions, an action is a triple of preconditions and effects, and planning is search through the space such triples generate. The blocks world is its demonstration ground, small enough to draw and deep enough to hide the Sussman anomaly — the three-block instance where achieving each subgoal in order makes the others impossible. That anomaly, and the planner's response to it, is the intellectual center of the subject.",
   blocks: [
     {
       kind: "text",

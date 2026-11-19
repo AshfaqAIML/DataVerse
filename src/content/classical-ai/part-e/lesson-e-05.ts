@@ -35,33 +35,63 @@ export const LESSON_E_05: ClassicalLesson = {
     },
     {
       kind: "planningGraph",
-      title: "A planning graph for the flat-to-stacked world (abridged)",
+      title: "The Sussman anomaly's planning graph, built three proposition levels deep",
       levels: [
         {
-          propositions: ["on(A,Table)", "on(B,Table)", "on(C,Table)", "clear(A)", "clear(B)", "clear(C)", "clear(Table)"],
+          propositions: ["on(C,A)", "on(A,Table)", "on(B,Table)", "clear(C)", "clear(B)", "clear(Table)"],
           actions: [
-            { name: "move(A,Table,B)", pre: ["on(A,Table)", "clear(A)", "clear(B)"], add: ["on(A,B)", "clear(Table)"], mutexWith: ["move(B,Table,A)"] },
-            { name: "move(A,Table,C)", pre: ["on(A,Table)", "clear(A)", "clear(C)"], add: ["on(A,C)"], mutexWith: ["move(C,Table,A)"] },
-            { name: "move(B,Table,A)", pre: ["on(B,Table)", "clear(B)", "clear(A)"], add: ["on(B,A)"], mutexWith: ["move(A,Table,B)", "move(C,Table,A)"] },
-            { name: "move(B,Table,C)", pre: ["on(B,Table)", "clear(B)", "clear(C)"], add: ["on(B,C)"], mutexWith: ["move(C,Table,B)"] },
-            { name: "move(C,Table,A)", pre: ["on(C,Table)", "clear(C)", "clear(A)"], add: ["on(C,A)"], mutexWith: ["move(A,Table,C)", "move(B,Table,A)"] },
-            { name: "move(C,Table,B)", pre: ["on(C,Table)", "clear(C)", "clear(B)"], add: ["on(C,B)"], mutexWith: ["move(B,Table,C)"] },
+            { name: "move(C,A,Table)", pre: ["on(C,A)", "clear(C)", "clear(Table)"], add: ["on(C,Table)", "clear(A)"], mutexWith: ["move(C,A,B)", "move(B,Table,C)"] },
+            { name: "move(C,A,B)", pre: ["on(C,A)", "clear(C)", "clear(B)"], add: ["on(C,B)", "clear(A)"], mutexWith: ["move(C,A,Table)", "move(B,Table,C)"] },
+            { name: "move(B,Table,C)", pre: ["on(B,Table)", "clear(B)", "clear(C)"], add: ["on(B,C)"], mutexWith: ["move(C,A,Table)", "move(C,A,B)"] },
           ],
         },
         {
-          propositions: ["on(A,Table)", "on(B,Table)", "on(C,Table)", "clear(A)", "clear(B)", "clear(C)", "clear(Table)", "on(A,B)", "on(A,C)", "on(B,A)", "on(B,C)", "on(C,A)", "on(C,B)"],
+          propositions: ["on(C,A)", "on(A,Table)", "on(B,Table)", "clear(C)", "clear(B)", "clear(Table)", "on(C,Table)", "clear(A)", "on(C,B)", "on(B,C)"],
+          actions: [
+            { name: "move(B,Table,A)", pre: ["on(B,Table)", "clear(B)", "clear(A)"], add: ["on(B,A)"] },
+            { name: "move(A,Table,B)", pre: ["on(A,Table)", "clear(A)", "clear(B)"], add: ["on(A,B)"] },
+            { name: "move(A,Table,C)", pre: ["on(A,Table)", "clear(A)", "clear(C)"], add: ["on(A,C)"] },
+            { name: "move(C,Table,A)", pre: ["on(C,Table)", "clear(C)", "clear(A)"], add: ["on(C,A)"] },
+            { name: "move(C,Table,B)", pre: ["on(C,Table)", "clear(C)", "clear(B)"], add: ["on(C,B)"] },
+            { name: "move(C,B,Table)", pre: ["on(C,B)", "clear(C)", "clear(B)"], add: ["on(C,Table)", "clear(B)"] },
+            { name: "move(C,B,A)", pre: ["on(C,B)", "clear(C)", "clear(A)"], add: ["on(C,A)", "clear(B)"] },
+            { name: "move(B,C,Table)", pre: ["on(B,C)", "clear(B)", "clear(Table)"], add: ["on(B,Table)", "clear(C)"] },
+            { name: "move(B,C,A)", pre: ["on(B,C)", "clear(B)", "clear(A)"], add: ["on(B,A)", "clear(C)"] },
+          ],
+        },
+        {
+          propositions: ["on(C,A)", "on(A,Table)", "on(B,Table)", "clear(C)", "clear(B)", "clear(Table)", "on(C,Table)", "clear(A)", "on(C,B)", "on(B,C)", "on(B,A)", "on(A,B)", "on(A,C)"],
           actions: [],
         },
       ],
       mutexProps: [
-        { level: 1, a: "on(A,B)", b: "on(B,A)", reason: "inconsistent support: producers are mutex (A-onto-B deletes clear(B) that B-onto-A needs)" },
-        { level: 1, a: "on(A,B)", b: "on(A,C)", reason: "competing producers: only one A, and the two moves are mutex" },
+        { level: 1, a: "on(C,A)", b: "on(C,Table)", reason: "inconsistent support: move(C,A,Table), the only producer of on(C,Table), deletes on(C,A)" },
+        { level: 1, a: "on(C,A)", b: "on(C,B)", reason: "inconsistent support: move(C,A,B) deletes on(C,A)" },
+        { level: 1, a: "on(C,A)", b: "clear(A)", reason: "inconsistent support: both producers of clear(A) delete on(C,A)" },
+        { level: 1, a: "on(C,Table)", b: "on(C,B)", reason: "competing producers: their moves are mutex — each deletes the on(C,A) the other needs" },
+        { level: 1, a: "on(C,Table)", b: "on(B,C)", reason: "competing producers: move(B,Table,C) deletes clear(C), which move(C,A,Table) needs" },
+        { level: 1, a: "on(C,B)", b: "on(B,C)", reason: "competing producers: move(C,A,B) and move(B,Table,C) are mutex — the latter deletes clear(C)" },
+        { level: 1, a: "on(C,B)", b: "clear(B)", reason: "inconsistent support: move(C,A,B) deletes clear(B), the very fact its co-producer would keep" },
+        { level: 1, a: "clear(A)", b: "on(B,C)", reason: "competing producers: every producer of clear(A) is mutex with the only producer of on(B,C)" },
+        { level: 1, a: "on(B,C)", b: "on(B,Table)", reason: "inconsistent support: move(B,Table,C) deletes on(B,Table)" },
+        { level: 1, a: "on(B,C)", b: "clear(C)", reason: "inconsistent support: move(B,Table,C) deletes clear(C) — B on C means C is no longer clear" },
       ],
       leveledOff: false,
       reading:
-        "S0 (seven facts, the flat world) → A0 (six stacking moves, pairwise mutex where they fight over the same block or surface) → S1 (thirteen facts: everything reachable in one step). The dashed arcs mark proposition-level mutexes: on(A,B) cannot coexist with on(B,A) — two blocks cannot hold each other up.",
+        "S0 is the anomaly's start (C on A, six facts). A0: exactly three moves are licensed — the three from Lesson e-01's count — and ALL THREE PAIRS are mutex, each by interference. S1: ten facts (four new: on(C,Table), clear(A), on(C,B), on(B,C)). A1: the three A0 moves remain licensed and nine restacking moves join as the new facts appear — the twelve real operators are listed, plus one persistence no-op per fact (omitted from the listing). S2: thirteen facts — on(B,A), on(A,B), on(A,C) join — which is this world's ENTIRE vocabulary: proposition growth ends here. (A2 would license six restacking moves for the new stacks — move(A,B,Table), move(A,B,C), move(A,C,Table), move(A,C,B), move(B,A,Table), move(B,A,C) — none adding a new fact; the listing stops.)",
       caption:
-        "Abridged to two levels: the real Sussman graph runs one level further before extraction succeeds. The structure is polynomial — O(actions × facts) nodes — no matter how deep the plan.",
+        "Ten proposition mutexes are marked at S1, each with its citation. Notice what the marks say about the anomaly: clear(A) and on(B,C) cannot coexist after one step — A's becoming free and B's landing on C fight over C's clearness. Extraction must therefore wait, and interleave — which is Lesson e-06's story.",
+    },
+    {
+      kind: "math",
+      title: "Why the graph stays polynomial",
+      displays: [
+        { expr: "\text{nodes} \le (n + a) \cdot L", label: "n facts + a actions, per level, L levels" },
+        { expr: "L \le n + \frac{n(n-1)}{2} + 1", label: "levels before the fixpoint (loose)" },
+        { expr: "\frac{n(n-1)}{2}", label: "proposition pairs to test per level" },
+      ],
+      caption:
+        "Propositions only grow (at most n additions before they stop) and mutexes only shrink (at most n(n-1)/2 of them, each level removing at least one or declaring the fixpoint) — so the level count L is polynomially bounded and the whole structure is a polynomial object, against the search tree's exponential branch-out. Building it is bookkeeping; the exponential hides in extraction.",
     },
     { kind: "heading", text: "Reading the mutexes" },
     {
@@ -76,13 +106,13 @@ export const LESSON_E_05: ClassicalLesson = {
     {
       kind: "example",
       title: "Justifying a mutex by rule",
-      problem: "Why are move(A,Table,B) and move(C,Table,B) mutex at level A0 in the graph above?",
+      problem: "In the graph above, why is clear(A) mutex with on(B,C) at S1 — and why is that NOT true of on(C,A) with on(B,C)?",
       steps: [
-        { text: "Test interference: does either delete a precondition or effect of the other?", detail: "move(A,Table,B) deletes clear(B); move(C,Table,B) REQUIRES clear(B). One deletes what the other needs — interference, rule 1, done." },
-        { text: "Rule 2 (competing needs) is not even needed here.", detail: "Both actions' preconditions are non-mutex at S0 (the world is flat and everything is clear) — but rule 1 already settles it." },
-        { text: "Consequence for propositions: on(A,B) and on(C,B) at S1.", detail: "Both were produced by mutex actions, and no other producers exist (nothing else stacks onto B in one step) — so the propositions are mutex at S1: two blocks cannot both be on B." },
+        { text: "List the producers of each fact at A0.", detail: "clear(A) has two: move(C,A,Table) and move(C,A,B) (both move C off A). on(B,C) has one: move(B,Table,C) — plus no persistence no-op, since on(B,C) is not in S0." },
+        { text: "Test every producer pair for mutex.", detail: "move(B,Table,C) deletes clear(C); both of clear(A)'s producers REQUIRE clear(C). Each of the two pairs is mutex by interference — so ALL producer pairs fight, and the propositions are mutex: A cannot become clear in the same step that B lands on C. Both events need C clear, and one of them consumes it." },
+        { text: "Now the contrast: on(C,A) with on(B,C).", detail: "on(C,A)'s only producer at A0 is its persistence no-op — and move(B,Table,C) deletes neither on(C,A) nor anything the no-op needs. No interference, and no competing needs (S0 has no mutexes at all). The pair is free — correctly: the tower A–C–B (C on A, B on C) is a perfectly legal state." },
       ],
-      result: "Mutex justified by interference; the proposition-level consequence follows by competing producers. Every mutex in every planning graph is one of these two citations away.",
+      result: "Mutex by all-pairs-producer fighting; freedom by one surviving non-mutex producer pair. Every proposition mutex in every planning graph is one of these two citations away — and the citations are checkable, which is what makes the graph a certificate rather than an opinion.",
     },
     {
       kind: "callout",
@@ -112,9 +142,9 @@ export const LESSON_E_05: ClassicalLesson = {
       id: "e-05-e2",
       exerciseKind: "trace",
       prompt:
-        "In the graph above, list the propositions of S1 and verify the two stated mutexes against your own reasoning: on(A,B) with on(B,A), and on(A,B) with on(A,C). State the rule citation for each.",
+        "In the graph above, list the ten propositions of S1, then verify two of the marked mutexes against your own reasoning: on(C,B) with clear(B), and clear(A) with on(B,C). State the rule citation for each.",
       solution:
-        "S1 = the seven S0 facts plus the six on(x,y) facts the moves add (on(A,B), on(A,C), on(B,A), on(B,C), on(C,A), on(C,B)) — thirteen propositions. Mutex 1 (on(A,B) vs on(B,A)): the only producers are move(A,Table,B) and move(B,Table,A), which are mutex by interference (A-onto-B deletes clear(B), which B-onto-A needs) — competing producers with no alternative ⇒ propositions mutex. Mutex 2 (on(A,B) vs on(A,C)): producers move(A,Table,B) and move(A,Table,C) are mutex by interference (both delete... they share the resource A: each requires clear(A) and the other consumes it — actually each DELETES clear(A)? No: they delete on(A,Table) and clear(B or C); the interference is that each requires clear(A) and both CONSUME A: move(A,Table,B) deletes clear(B) not needed... the clean citation: they both need clear(A) at S0, and after either, A is no longer clear to be moved again — one block, one move: competing needs via the shared precondition's post-condition. State it as: both moves delete on(A,Table), which the other requires — interference by the shared source location.) Either citation path is correct if every link is justified.",
+        "S1 = the six S0 facts plus four new ones — on(C,Table), clear(A), on(C,B), on(B,C) — ten propositions. Mutex 1 (on(C,B) vs clear(B)): on(C,B)'s only producer at A0 is move(C,A,B), whose DELETE list contains clear(B); clear(B)'s only producer is its persistence no-op, asserting the very fact that move deletes — interference between the producers, so no consistent one-step world has both: C sitting on B means B is not clear. Mutex 2 (clear(A) vs on(B,C)): clear(A)'s producers are move(C,A,Table) and move(C,A,B); on(B,C)'s only producer is move(B,Table,C) (no persistence — it is not in S0). move(B,Table,C) deletes clear(C), a precondition of BOTH of clear(A)'s producers: every producer pair is mutex, hence the propositions are mutex — A becoming free and B landing on C both need C clear, and B's landing consumes it.",
       explanation:
         "Mutex justification is rule citation, not intuition: name the deleted precondition, name the mutex preconditions. The exercise rehearses exactly the discipline the project's mutex marks require.",
       concepts: ["mutex", "inference rules", "planning graph"],
@@ -124,11 +154,11 @@ export const LESSON_E_05: ClassicalLesson = {
       id: "e-05-e3",
       exerciseKind: "predict-output",
       prompt:
-        "The Sussman goal is {on(A,B), on(B,C)}. In a fully-built planning graph from the anomaly's true start (C on A), at which level do both goal facts first appear TOGETHER (non-mutex)? Type the level number (S-level index).",
-      expectedOutput: "2",
-      solution: "2",
+        "The Sussman goal is {on(A,B), on(B,C)}. In the fully-built planning graph from the anomaly's start (C on A), at which level do both goal facts first appear TOGETHER and non-mutex? Type the level number (S-level index).",
+      expectedOutput: "3",
+      solution: "3",
       explanation:
-        "S0 has neither goal fact. A0 can produce on(C,Table) (moving C off A) — nothing else useful; S1 contains on(C,Table) plus the persists. A1 can now produce on(B,C); S2 contains on(B,C). A2 can produce on(A,B); S3 contains both — so the TOGETHER level is S3? Careful: check whether an earlier level holds both: on(A,B) needs B on C first (A stacks onto B only when B is clear — B on C means B is NOT clear... wait, B on C has B clear on top!). Trace honestly: the shortest plan is three steps (e-01's program), so both facts coexist first at S3 — after three action levels. The program says 3 steps; the graph agrees: answer S3, level 3.",
+        "Trace honestly. on(B,C) is early: move(B,Table,C) is licensed from the start (one of e-01's three licensed operators), so on(B,C) enters at S1. on(A,B) needs clear(A), which only the C-off-A moves create, so it first appears at S2 (move(A,Table,B) at A1). But PRESENT is not TOGETHER: at S2 the pair is still marked mutex — clear(A) is mutex with on(B,C) at S1 (every producer of clear(A) fights move(B,Table,C) over C's clearness), so move(A,Table,B) has competing needs with on(B,C)'s persistence, and with move(B,Table,C) itself by interference (it deletes the clear(B) the stacking needs). At S2 the clear(A)/on(B,C) mark finally loosens — persist(clear(A)) no longer fights move(B,Table,C) — so at A2 the two supporters can be chosen together, and both goals hold non-mutex at S3. e-01's program agrees: the shortest plan is three steps (length 3, 13 states expanded), and level 3 is exactly where it lands.",
       concepts: ["planning graph", "level index", "shortest plan"],
     },
   ],
