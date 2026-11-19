@@ -71,6 +71,11 @@ import { ClassicalCourseHome } from "@/components/classicalai/home";
 import { ClassicalPartView } from "@/components/classicalai/part";
 import { ClassicalLessonView } from "@/components/classicalai/lesson";
 import { ClassicalAILab } from "@/components/classicalai/lab/host";
+import { DATA_VIZ_COURSE } from "@/content/dataviz";
+import { DataVizHome } from "@/components/dataviz/home";
+import { DataVizPartView } from "@/components/dataviz/part";
+import { DataVizLessonView } from "@/components/dataviz/lesson";
+import { VizPlayground } from "@/components/dataviz/Playground";
 
 type Route =
   | { view: "academy" }
@@ -105,7 +110,11 @@ type Route =
   | { view: "numpy-home" }
   | { view: "numpy-part"; letter: string }
   | { view: "numpy-lesson"; slug: string }
-  | { view: "numpy-playground" };
+  | { view: "numpy-playground" }
+  | { view: "viz-home" }
+  | { view: "viz-part"; letter: string }
+  | { view: "viz-lesson"; slug: string }
+  | { view: "viz-playground" };
 
 function parseHash(hash: string): Route {
   const clean = hash.replace(/^#\/?/, "");
@@ -180,6 +189,22 @@ function parseHash(hash: string): Route {
         return { view: "classical-home" };
     }
   }
+  if (head === "viz") {
+    const [sub, subArg] = pathPart.split("/").slice(1) as string[];
+    switch (sub) {
+      case undefined:
+      case "":
+        return { view: "viz-home" };
+      case "playground":
+        return { view: "viz-playground" };
+      case "part":
+        return subArg ? { view: "viz-part", letter: subArg.toUpperCase() } : { view: "viz-home" };
+      case "lesson":
+        return subArg ? { view: "viz-lesson", slug: subArg.toLowerCase() } : { view: "viz-home" };
+      default:
+        return { view: "viz-home" };
+    }
+  }
   switch (head) {
     case "":
       return { view: "academy" };
@@ -245,6 +270,8 @@ export default function Page() {
   const numpyPart = route.view === "numpy-part" ? NUMPY_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const classicalPart =
     route.view === "classical-part" ? CLASSICAL_AI_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
+  const vizPart =
+    route.view === "viz-part" ? DATA_VIZ_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
 
   // Map the parsed route to the shell's coarse navigation state.
   const shellRoute: ShellRoute =
@@ -254,6 +281,8 @@ export default function Page() {
       : route.view.startsWith("numpy") ? "numpy"
       : route.view.startsWith("classical")
         ? route.view === "classical-home" ? "course" : route.view === "classical-part" ? "part" : route.view === "classical-lab" ? "playground" : "lesson"
+      : route.view.startsWith("viz")
+        ? route.view === "viz-home" ? "course" : route.view === "viz-part" ? "part" : route.view === "viz-playground" ? "playground" : "lesson"
       : route.view === "academy" || route.view === "school" || route.view === "subject"
         || route.view === "placement-hub" || route.view === "placement-test" ? "academy"
       : route.view === "explore" ? "explore"
@@ -297,6 +326,25 @@ export default function Page() {
       ) : route.view === "classical-lab" ? (
         <main className="flex-1">
           <ClassicalAILab labId={route.lab} navigate={navigate} />
+        </main>
+      ) : route.view.startsWith("viz") ? (
+        <main className="flex-1">
+          {route.view === "viz-home" && <DataVizHome course={DATA_VIZ_COURSE} navigate={navigate} />}
+          {route.view === "viz-playground" && <VizPlayground />}
+          {route.view === "viz-part" &&
+            (vizPart ? (
+              <DataVizPartView course={DATA_VIZ_COURSE} part={vizPart} navigate={navigate} />
+            ) : (
+              <div className="mx-auto max-w-2xl px-4 py-20 text-center">
+                <p className="text-sm text-slate-500">Part {route.letter} of the Data Visualization course is not published yet.</p>
+                <button onClick={() => navigate("#/viz")} className="mt-3 text-sm font-semibold text-teal-700">
+                  ← Back to the course
+                </button>
+              </div>
+            ))}
+          {route.view === "viz-lesson" && (
+            <DataVizLessonView course={DATA_VIZ_COURSE} slug={route.slug} navigate={navigate} />
+          )}
         </main>
       ) : (
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
