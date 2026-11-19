@@ -599,3 +599,52 @@ mode, (4) chart interpretation exercises woven through lessons, (5)
 wiring into page.tsx + School H page, (6) content for the user's
 Part A–E spec (Foundations 8 / Matplotlib 12 / Seaborn 9 / Plotly 6 /
 BI 6 = 41 lessons mapped onto H1–H6), (7) tests + gates + commit.
+
+## STATUS — 2026-11-19 (dataviz launch): DATA VISUALIZATION ACADEMY — architecture + Parts A,D live
+
+The user's new request (this session): build the Data Visualization Academy
+(School H) — Parts A-E per the user's spec (Foundations 8 / Matplotlib 12 /
+Seaborn 9 / Plotly 6 / BI 6 = 41 lessons) + chart playground + interpretation
+exercises. DELIVERED SO FAR (commit 8bf94b8):
+
+ARCHITECTURE (all browser-verified): src/lib/dataviz/types.ts (course +
+ChartSpec type system) · src/components/dataviz/charts.tsx (shared SVG engine,
+10 chart types, 9 palettes incl. Okabe-Ito, truncation warning marker) ·
+Playground.tsx (#/viz/playground: 6 sample datasets + CSV upload, 10 chart
+types, mapping/agg/bins/topN params, palettes, labels, live render, COMPARE
+mode A/B, INTERPRET mode with 12 live-rendered drills) · home/part/lesson
+views · routes wired in page.tsx (#/viz, #/viz/part/x, #/viz/lesson/x-01,
+#/viz/playground — full-bleed main) · scripts/verify-dataviz.ts (structural
+gate: 8-14 blocks, ≥2 charts, ≥1 interpretation, exactly-1-correct MCQs,
+ChartSpec validity, id uniqueness) · datasets.ts + drills.ts.
+
+CONTENT: Part A live with 7 of 8 lessons (a-08 "Avoiding Misleading
+Visualizations" MISSING — next session authors it; note a-07 covers labels;
+the part-a index marks the slot). Part D COMPLETE (6 lessons + agent battery
++ index — d-03/d-06 had unescaped-quote syntax bugs, FIXED). Course index
+includes PART_V_A + PART_V_D.
+
+ON DISK BUT NOT IN COURSE INDEX (agent dispatches died at the deadline,
+files are committed for next session to finish): Part B b-01..b-06 (6 of 12;
+b-07..b-12 missing + battery + index missing) · Part C c-01..c-08 (8 of 9;
+c-09 + battery + index missing) · Part E e-01..e-04 (4 of 6; e-05, e-06 +
+battery + index missing). All pass tsc after the b-02 quote fix; none have
+been through verify-dataviz yet (they are not in the course index).
+
+NEXT (one part per turn): 1) Part B completion: author b-07..b-12 + battery
+(exercises 8 / assessment 12 / project) + index; wire PART_V_B into course
+index; verify-dataviz must stay CLEAN. 2) Part C: author c-09 + battery +
+index; wire in. 3) Part E: author e-05, e-06 + battery + index; wire in.
+4) Part A: author a-08, slot into part-a index chapter "Text, Labels, and
+Misleading Charts". 5) School H page (#/school/data-visualization-bi)
+should link the course + playground (like ClassicalAIView does for School
+J) — not yet wired. 6) LabsHub link for the playground. 7) Add a
+tests/unit/dataviz test file. The four parallel Task dispatches died at
+"context deadline exceeded" — dispatch ONE agent at a time next session, or
+author directly; the partial files prove the specs were followed.
+
+Gates at close: tsc 0 · verify-dataviz CLEAN (2 parts, 13 lessons, 48
+exercises+questions) · lint 0 errors (2 pre-existing warnings) · tests
+173/173 · browser: #/viz, #/viz/lesson/a-01, #/viz/playground all render
+(playground: 26 SVGs live). Classical AI course is COMPLETE and closed (52
+lessons — see the Part A status above).
