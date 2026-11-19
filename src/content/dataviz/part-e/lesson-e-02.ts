@@ -110,6 +110,7 @@ SUMX (
       },
       why: "Category lives in DimProduct — one word per product — yet it slices the fact's events (Q4: 1,394 hot vs 671 cold). This is the star's quiet superpower: attributes you never stored on the events still group them, because the relationship carries the filter.",
     },
+    { kind: "heading", text: "Direction: the relationship contract" },
     {
       kind: "text",
       text: "Relationships have **direction**. In the star's default, filters flow one way: from the dimension into the fact (dim → fact). Click a category in DimProduct and the filter travels to FactSales; click a fact row and nothing travels back — the fact is many, the dimension is one, and 'many' cannot sensibly filter 'one'. Power BI therefore marks every star relationship **one-to-many, single direction**, and it is right to. Bidirectional filtering exists as an option, and it is occasionally the correct one — but it is also the classic source of ambiguous filter paths and slow models, so the discipline is: single direction by default, bidirectional only when you can write the sentence that justifies it.",

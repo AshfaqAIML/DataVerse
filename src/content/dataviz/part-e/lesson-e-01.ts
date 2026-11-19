@@ -100,6 +100,19 @@ in
       why: "What the wells produce: Product dragged onto Axis, Cups onto Values, a bar visual selected from the gallery — and SUM(Cups) per product is what the engine renders. Cold Brew leads at 671; Filter trails at 258. Note what the Values well quietly did: it AGGREGATED (summed) — the default behavior that e-04's dimensions-versus-measures lesson will make explicit.",
     },
     {
+      kind: "chart",
+      chart: {
+        type: "line",
+        title: "Same wells, new gallery choice: Date on Axis, Revenue on Values",
+        categories: months,
+        series: [{ name: "revenue", values: REVENUE_2024 }],
+        xLabel: "month (Axis well)",
+        yLabel: "revenue (k$) (Values well)",
+        showLegend: false,
+      },
+      why: "The gallery half of the grammar: keep the fields where they were (month on Axis, a measure on Values) and swap the visual from bar to line — the wells accept both, and the mark family changes while the query stays the same. One workflow, two charts from one field assignment: 124 climbing to 204 k$ as a trend instead of twelve verdicts.",
+    },
+    {
       kind: "heading",
       text: "Import vs DirectQuery",
     },

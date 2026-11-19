@@ -121,6 +121,24 @@ fig.savefig("margin_report.png", dpi=300, facecolor="#f8fafc")`,
       text: "The workflow that prevents every export surprise is **target-first sizing**: decide the destination's physical slot (a 6-inch report column, a 13.3×7.5-inch slide), make figsize match it, and let dpi follow from the pixel math. Resizing a saved PNG afterwards is the anti-pattern — upscaling invents pixels (blur), downscaling throws away the thin lines you styled (b-11's spines, hairline grids). The figure is born at its final size, or it ships compromised.",
     },
     {
+      kind: "chart",
+      chart: {
+        type: "line",
+        title: "Cumulative margin, 2024 — the report-column version",
+        categories: months,
+        series: [
+          {
+            name: "cumulative margin",
+            values: MARGIN_2024.reduce<number[]>((acc, m, i) => [...acc, (acc[i - 1] ?? 0) + m], []),
+          },
+        ],
+        xLabel: "month",
+        yLabel: "cumulative margin (k$)",
+        showLegend: false,
+      },
+      why: "The same margin data, one question deeper — the year's compounding, 26 k$ in January to 514 k$ by December — as the figure destined for the report's 6-inch column: figsize born to its slot, saved once, sharp forever in its SVG twin. The export discipline exists so that THIS reading survives the destination.",
+    },
+    {
       kind: "interpretation",
       id: "b-12-i1",
       chart: {

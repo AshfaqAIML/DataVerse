@@ -10,6 +10,8 @@
  * The Classical AI school's six registry subjects are bridged onto the
  * Classical AI course (one part per subject), so each subject's page
  * shows "Start the interactive course" with its part's live lesson count.
+ * School H's six subjects are bridged onto the Data Visualization course
+ * the same way (each subject mapped to the part that most advances it).
  */
 import { useMemo } from "react";
 import { PYTHON_COURSE } from "@/content/python";
@@ -20,6 +22,8 @@ import { NUMPY_COURSE } from "@/content/numpy";
 import { allNumpyLessons, countNumpyLessons } from "@/lib/numpycourse/types";
 import { CLASSICAL_AI_COURSE } from "@/content/classical-ai";
 import { allClassicalLessons, countClassicalLessons } from "@/lib/classicalai/types";
+import { DATA_VIZ_COURSE } from "@/content/dataviz";
+import { allDataVizLessons } from "@/lib/dataviz/types";
 import { curriculum } from "@/lib/curriculum/data";
 import type { StudentState } from "@/lib/curriculum/types";
 import { useCourseProgress } from "@/lib/course/progress";
@@ -68,7 +72,34 @@ export const AUTHORED_COURSES: Record<string, { href: string; label: string; les
     minutes: allNumpyLessons(NUMPY_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
   },
   ...classicalSubjectBridge(),
+  ...vizSubjectBridge(),
 };
+
+/** Per-subject bridging data for the Data Visualization course (subjects mapped to the part that most advances them). */
+function vizSubjectBridge(): Record<string, { href: string; label: string; lessons: number; minutes: number }> {
+  const partFor: Record<string, string> = {
+    "visualization-principles": "A", // Foundations
+    "statistical-charts": "B", // Matplotlib — the foundational charting tool
+    "dashboard-design": "E", // the BI decision layer (Dash delivery lives in D)
+    "data-storytelling": "E",
+    "power-bi": "E",
+    "tableau": "E",
+  };
+  const out: Record<string, { href: string; label: string; lessons: number; minutes: number }> = {};
+  for (const [slug, letter] of Object.entries(partFor)) {
+    const part = DATA_VIZ_COURSE.parts.find((p) => p.letter === letter);
+    const subject = curriculum.getSubject(slug);
+    if (!part || !subject) continue;
+    const lessons = allDataVizLessons({ ...DATA_VIZ_COURSE, parts: [part] });
+    out[slug] = {
+      href: `#/viz/part/${part.letter}`,
+      label: `${DATA_VIZ_COURSE.title} — Part ${part.letter}: ${part.title}`,
+      lessons: lessons.length,
+      minutes: lessons.reduce((n, l) => n + l.lesson.minutes, 0),
+    };
+  }
+  return out;
+}
 
 const PYTHON_COURSE_LESSONS = countLessons(PYTHON_COURSE);
 const NUMPY_COURSE_LESSONS = countNumpyLessons(NUMPY_COURSE);
@@ -77,8 +108,8 @@ const NUMPY_COURSE_LESSONS = countNumpyLessons(NUMPY_COURSE);
  * The deduplicated course list for navigation surfaces (footer, mobile
  * sheet, search palette). AUTHORED_COURSES itself keeps one entry per
  * bridged subject — that is what powers per-subject progress — but
- * rendering it raw would print the Classical AI course six times in a
- * menu.
+ * rendering it raw would print the Classical AI and Data Visualization
+ * courses six times each in a menu.
  */
 export const DISPLAY_COURSES: Array<{ href: string; label: string; lessons: number; minutes: number }> = (() => {
   const seen = new Map<string, { href: string; label: string; lessons: number; minutes: number }>();
@@ -86,25 +117,31 @@ export const DISPLAY_COURSES: Array<{ href: string; label: string; lessons: numb
     const first = entry.href.split("/").slice(0, 3).join("/");
     if (!seen.has(first)) seen.set(first, entry);
   }
-  // the classical entry should point at the course home, not a part
-  for (const entry of seen.values()) {
-    if (entry.href.startsWith("#/classical/part/")) {
-      const lessons = countClassicalLessons(CLASSICAL_AI_COURSE);
-      seen.set(entry.href, entry); // keep shape stable
-      return Array.from(seen.values()).map((e) =>
-        e.href.startsWith("#/classical/part/")
-          ? {
-              ...e,
-              href: "#/classical",
-              label: CLASSICAL_AI_COURSE.title,
-              lessons,
-              minutes: allClassicalLessons(CLASSICAL_AI_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
-            }
-          : e
-      );
+  // per-part entries (classical, viz) collapse to their course home with
+  // the whole course's counters, so menus list the course once
+  const out: Array<{ href: string; label: string; lessons: number; minutes: number }> = [];
+  for (const e of seen.values()) {
+    if (e.href.startsWith("#/classical/part/")) {
+      out.push({
+        ...e,
+        href: "#/classical",
+        label: CLASSICAL_AI_COURSE.title,
+        lessons: countClassicalLessons(CLASSICAL_AI_COURSE),
+        minutes: allClassicalLessons(CLASSICAL_AI_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
+      });
+    } else if (e.href.startsWith("#/viz/part/")) {
+      out.push({
+        ...e,
+        href: "#/viz",
+        label: DATA_VIZ_COURSE.title,
+        lessons: allDataVizLessons(DATA_VIZ_COURSE).length,
+        minutes: allDataVizLessons(DATA_VIZ_COURSE).reduce((n, r) => n + r.lesson.minutes, 0),
+      });
+    } else {
+      out.push(e);
     }
   }
-  return Array.from(seen.values());
+  return out;
 })();
 
 /** Pure assembly of the engine's StudentState from the persisted stores. */

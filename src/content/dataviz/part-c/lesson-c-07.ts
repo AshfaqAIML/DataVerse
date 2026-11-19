@@ -87,6 +87,7 @@ sns.pairplot(iris, hue="species")`,
       },
       why: `The diagonal explains the off-diagonal: petal length is TWO islands — ${setosaPetals.length} setosa flowers below ${setosaMax} cm, then a ${petalGap} cm empty gap, then ${versicolorPetals.length} versicolor flowers from ${versicolorMin} cm up. Any scatter involving petal length inherits that separation, which is why the payoff cell pays off.`,
     },
+    { kind: "heading", text: "Taming the grid: corner and vars" },
     {
       kind: "text",
       text: "The grid is symmetric: the (sepal length, petal length) panel and the (petal length, sepal length) panel show the same relationship with axes swapped. Half the grid is a mirror — which is what `corner=True` removes: it draws only the lower triangle, keeping every distinct pair exactly once. And when only some columns matter, `vars=` selects them: `vars=[\"sepal_length\", \"petal_length\"]` turns a 3x3 grid into the 2x2 that carries the news.",

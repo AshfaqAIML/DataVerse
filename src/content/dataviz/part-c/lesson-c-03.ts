@@ -101,6 +101,7 @@ sns.catplot(
       },
       why: "Compare by overlap: Design's whole box (7.75 to 9) floats above every other department's, while Support's (4 to 5.25) sits below everyone's. The box shows the middle half of responses; whiskers reach the rest; no outliers here because no response sits beyond 1.5 IQR.",
     },
+    { kind: "heading", text: "The kind= ladder: five lenses on one question" },
     {
       kind: "text",
       text: "The `kind=` parameter is the whole family. **strip** and **swarm** draw every response as a dot (swarm packs them without overlap — readable up to roughly a hundred rows per group). **box** draws the five-number summary. **violin** draws a density estimate per group — the shape of the responses, not just their quartiles. **bar** draws the mean with a whisker. One dispatcher, five lenses, one long DataFrame.",

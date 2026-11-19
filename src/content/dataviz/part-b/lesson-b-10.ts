@@ -80,6 +80,7 @@ plt.style.use("default")         # restore — styles persist until changed`,
       },
       why: "Same marks, same scale, same values — different palette and (in matplotlib) a grey panel with white grid. This is the boundary of styling: everything that changed is dress; everything that means something did not move.",
     },
+    { kind: "heading", text: "Style sheets: looks you can name" },
     {
       kind: "definition",
       term: "Style sheet",

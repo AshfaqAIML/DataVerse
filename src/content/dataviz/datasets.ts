@@ -89,16 +89,19 @@ export const TEMPS: Record<string, number[]> = {
 
 /* ------------------------------------------------- website traffic (28 d) */
 
-const days = Array.from({ length: 28 }, (_, i) => `Day ${i + 1}`);
-const visitors = [
+export const TRAFFIC_DAYS = Array.from({ length: 28 }, (_, i) => `Day ${i + 1}`);
+export const TRAFFIC_VISITORS = [
   1180, 1240, 1310, 1290, 1350, 2100, 2260, 1220, 1280, 1330, 1300, 1380,
   2190, 2340, 1290, 1360, 1410, 1390, 1440, 2280, 2410, 1350, 1420, 1470,
   1510, 1460, 2340, 2520,
 ];
-const signups = [
+export const TRAFFIC_SIGNUPS = [
   23, 26, 29, 27, 30, 44, 49, 24, 27, 30, 28, 31, 47, 52, 26, 31, 33, 30,
   34, 50, 55, 28, 33, 35, 38, 33, 52, 58,
 ];
+const visitors = TRAFFIC_VISITORS;
+const signups = TRAFFIC_SIGNUPS;
+const days = TRAFFIC_DAYS;
 
 /* ---------------------------------------------------- employee survey */
 

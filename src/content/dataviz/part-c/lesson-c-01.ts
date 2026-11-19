@@ -204,7 +204,7 @@ sns.displot(data=survey, x="satisfaction", bins=7, kde=True)`,
         },
       ],
       explanation:
-        "A distribution claim names centre, spread and shape. Here: centre 6, spread 3-9, one peak with a healthy high shelf — and 26 of 60 responses at 7 or above, which no average alone would have told you.",
+        "A distribution claim names centre, spread and shape. Here: centre 6, spread 3-9, one peak with a healthy high shelf — and 27 of 60 responses at 7 or above, which no average alone would have told you.",
     },
     {
       kind: "exercise",

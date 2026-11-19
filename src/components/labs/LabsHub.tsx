@@ -5,7 +5,7 @@
  * working environment on the platform; the hub is honest about what
  * each lab runs on.
  */
-import { ArrowRight, FlaskConical, Play, Sigma, Table2, Terminal } from "lucide-react";
+import { ArrowRight, BarChart3, FlaskConical, Play, Sigma, Table2, Terminal } from "lucide-react";
 
 const LABS = [
   {
@@ -34,6 +34,15 @@ const LABS = [
     hash: "#/numpy/playground",
     icon: Play,
     hue: "var(--dv-viz-5)",
+  },
+  {
+    id: "chart-playground",
+    name: "The Chart Playground",
+    desc: "Pick a dataset or upload your own CSV, then bend every encoding decision — chart type, mapping, aggregation, colours, labels — with the chart answering live. Compare two encodings side by side, then switch to Interpret and prove you can read charts, not just build them.",
+    engine: "live SVG chart engine",
+    hash: "#/viz/playground",
+    icon: BarChart3,
+    hue: "var(--dv-viz-6)",
   },
   {
     id: "sql-lab",

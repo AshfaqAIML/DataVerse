@@ -235,3 +235,65 @@ subject's core lessons (3/3/2/2/3/2 per part) against the registry's full
 52-lesson syllabus — the stats-course bridge pattern; subject pages show
 the full syllabus plus the live course bridge. The b-05 game-tree root
 carries α but no value badge (the conclusion text states the root value).
+
+---
+
+## Addendum — 2026-11-19: the Data Visualization Academy completed (School H live)
+
+**Incoming state**: the dataviz course existed as PART A (7 lessons +
+batteries, assembled) and PART D (6 lessons + batteries, assembled) in
+`DATA_VIZ_COURSE.parts`; parts B (12 lessons) and C (8 lessons) had
+authored lesson files but no assembly; part E had 4 lessons (e-01..e-04),
+no e-05/e-06; the course was not bridged into AUTHORED_COURSES and the
+LabsHub had no Chart Playground card.
+
+**Delivered this session**:
+1. **Part A completed**: new lesson a-08 "Avoiding Misleading
+   Visualizations" (the device catalogue: truncated axis, cherry-picked
+   window, denominator swap, area inflation — each rigged chart rendered
+   live then repaired), slotted into the "Text, Labels, and Misleading
+   Charts" chapter.
+2. **Part B assembled** (subagent): index (2 modules × 2 chapters × 12
+   lessons), 8 exercises (2b/3i/3a), 12-question checkpoint, project
+   "The 2024 Story, Four Tiles".
+3. **Part C assembled** (subagent): index (2×2×8), 8 exercises,
+   12-question checkpoint, project "The First-Look Report" (iris).
+4. **Part E completed**: new lessons e-05 "Dashboard Design" (KPIs as
+   claims, five-second layout, default filter state, DAX KPI measure) and
+   e-06 "Business Storytelling" (SCQA, title test, so-what ladder,
+   pyramid); assembly with subjectSlugs [power-bi, tableau,
+   dashboard-design, data-storytelling], 8 exercises, 12-question
+   checkpoint, project "From CSV to Boardroom".
+5. **Course wiring**: `parts: [A, B, C, D, E]` — 40 lessons,
+   40 in-lesson interpretation/exercise batteries, 40 exercises,
+   60 checkpoint questions, 5 capstone projects.
+6. **Registry bridge**: `vizSubjectBridge()` in student.ts maps all six
+   School H subjects onto the course (H1→A, H2→B, H3/H4/H5/H6→E);
+   DISPLAY_COURSES collapses viz part entries to the #/viz home.
+7. **LabsHub**: new "The Chart Playground" lab card → #/viz/playground.
+8. **Datasets**: TRAFFIC_DAYS/VISITORS/SIGNUPS exported from datasets.ts
+   (single source of truth; a-08/e-05/e-06 consume them).
+9. **Contract repairs on pre-existing lessons** (first full-course
+   verify surfaced them): b-12 +1 chart (cumulative margin line);
+   e-01 +1 chart (same-wells-new-gallery line); e-03 text merged into
+   the YTD code note (15→14 blocks); headings added to b-10, c-03,
+   c-07, e-02 (warnings); factual slips fixed (c-01 "26 of 60"→27;
+   c-05 "one per fifty"→forty-four).
+
+**Gates**: verify-dataviz CLEAN (0 warnings) · tsc 0 · lint 0 errors
+(2 pre-existing warnings) · tests 173/173.
+
+**Browser-verified**: #/viz home (5 parts, 40 lessons); Part A syllabus
+with a-08; a-08 lesson (6 SVG charts render; interpretation answered,
+scored, explained); e-06 (3 charts); playground build (type switch →
+immediate re-render) / compare (2 charts) / interpret (drill 1/1);
+Part B + E tabs (8 exercises / 12 questions / project); subject bridges
+(visualization-principles → #/viz/part/A, power-bi → #/viz/part/E);
+footer dedup (viz course once); labs card → playground; 390px no
+overflow; zero console/page errors.
+
+**Known scope notes (honest)**: the viz course has no progress store —
+viz lesson completions do not yet feed registry subject progress (the
+bridge is discoverability-only, like the early classical bridge was);
+wire it the way useClassicalProgress does when a viz progress store is
+built. Interpretation drills in the playground cycle 12 items.

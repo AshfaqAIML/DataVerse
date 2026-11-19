@@ -76,7 +76,7 @@ export const LESSON_V_C_05: DataVizLesson = {
     "Fit one model per group with sns.lmplot(col=) and say why the pooled fit can lie",
     "State the extrapolation rule: the model is honest only inside the range of the observed x",
   ],
-  why: "A scatter shows the relationship; a regression line summarizes it with two numbers — slope and intercept — and suddenly you can talk: 'roughly one signup per fifty visitors'. Seaborn draws the line and, crucially, the uncertainty band around it, in one call. But a fitted line is a MODEL, an opinion fitted to data, and models mislead in two predictable ways this lesson teaches: extrapolated past the range of the data (5000 visitors nobody ever observed), and fitted across hidden groups (two iris species whose pooled 'relationship' is mostly the gap between them). Both failures are visible in the chart — if you know what to look at.",
+  why: "A scatter shows the relationship; a regression line summarizes it with two numbers — slope and intercept — and suddenly you can talk: 'roughly one signup per forty-four visitors'. Seaborn draws the line and, crucially, the uncertainty band around it, in one call. But a fitted line is a MODEL, an opinion fitted to data, and models mislead in two predictable ways this lesson teaches: extrapolated past the range of the data (5000 visitors nobody ever observed), and fitted across hidden groups (two iris species whose pooled 'relationship' is mostly the gap between them). Both failures are visible in the chart — if you know what to look at.",
   blocks: [
     {
       kind: "text",

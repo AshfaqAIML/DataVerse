@@ -118,16 +118,12 @@ CALCULATE (
       why: "The CALCULATE effect as numbers: the same underlying measure, evaluated once in the unfiltered context (2,065 cups) and once inside the rewritten context (671). Two bars, one formula, two windows — filter context made visible.",
     },
     {
-      kind: "text",
-      text: "The same machinery powers **time intelligence** — the family of calculations that no spreadsheet formula carries: year-to-date, same-period-last-year, moving averages. The simplest is `TOTALYTD`, which accumulates a measure from January 1 to the date in the current context. Its one prerequisite is real: a proper date dimension (a table marked as a date table, with contiguous dates), because 'year to date' is a claim about a calendar the engine must be able to walk.",
-    },
-    {
       kind: "code",
       title: "Time intelligence, one line",
       code: `YTD Sales :=
 TOTALYTD ( [Total Sales], 'Date'[Date] )`,
       language: "dax",
-      note: "In a March cell this evaluates [Total Sales] over January 1 through March 31 (the year-so-far window); in a December cell, the full year. The date table is passed by its date column, in single quotes because Date is a table name.",
+      note: "In a March cell this evaluates [Total Sales] over January 1 through March 31 (the year-so-far window); in a December cell, the full year. The date table is passed by its date column, in single quotes because Date is a table name. Time intelligence — the family no spreadsheet formula carries: year-to-date, same-period-last-year, moving averages — has one real prerequisite here: a proper date dimension (a table marked as a date table, with contiguous dates), because 'year to date' is a claim about a calendar the engine must be able to walk.",
       produces:
         "The running year-to-date revenue: 124 in January, 255 after February, 1,866 after December — one measure, every month's cell its own year-so-far window.",
     },
