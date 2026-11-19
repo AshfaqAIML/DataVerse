@@ -109,11 +109,18 @@ function ThemeToggle() {
 /** One resource entry — shared by the desktop dropdown and the mobile sheet. */
 const RESOURCES = [
   {
+    hash: "#/dap",
+    title: "Data Analyst Project Academy",
+    desc: "36 portfolio projects across 12 industries — guided or independent, with instructor evaluation",
+    icon: FolderGit2,
+    hue: "var(--dv-primary)",
+  },
+  {
     hash: "#/labs",
     title: "Learning Laboratories",
     desc: "Six engine-backed labs: Python, SQL, NumPy, pandas, statistics, charts",
     icon: FlaskConical,
-    hue: "var(--dv-primary)",
+    hue: "var(--dv-viz-1)",
   },
   {
     hash: "#/playground",

@@ -42,6 +42,27 @@ export function ProjectsView({ navigate }: { navigate: (hash: string) => void })
         </p>
       </header>
 
+      <button
+        type="button"
+        onClick={() => navigate("#/dap")}
+        className="group flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-dashed border-teal-400/70 bg-teal-50/50 p-5 text-left transition-all hover:border-teal-500 hover:bg-teal-50"
+      >
+        <span className="min-w-0">
+          <span className="eyebrow text-teal-800">New · full engagements</span>
+          <span className="mt-1 block font-serif text-lg font-semibold text-teal-950">
+            The Data Analyst Project Academy
+          </span>
+          <span className="mt-1 block max-w-2xl text-[13px] leading-relaxed text-teal-900/80">
+            36 end-to-end analytics projects across 12 industries — realistic datasets with seeded quality
+            defects, guided or independent modes, GitHub/file submissions and instructor-grade evaluation on
+            six dimensions.
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-transform group-hover:-translate-y-0.5">
+          Open the academy <ArrowUpRight className="h-4 w-4" />
+        </span>
+      </button>
+
       <div className="flex flex-wrap gap-1.5">
         {TIERS.map((t) => (
           <button

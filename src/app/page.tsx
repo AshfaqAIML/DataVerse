@@ -76,6 +76,8 @@ import { DataVizHome } from "@/components/dataviz/home";
 import { DataVizPartView } from "@/components/dataviz/part";
 import { DataVizLessonView } from "@/components/dataviz/lesson";
 import { VizPlayground } from "@/components/dataviz/Playground";
+import { DapHome } from "@/components/dap/home";
+import { DapWorkspace } from "@/components/dap/workspace";
 
 type Route =
   | { view: "academy" }
@@ -114,7 +116,9 @@ type Route =
   | { view: "viz-home" }
   | { view: "viz-part"; letter: string }
   | { view: "viz-lesson"; slug: string }
-  | { view: "viz-playground" };
+  | { view: "viz-playground" }
+  | { view: "dap-home" }
+  | { view: "dap-project"; id: string };
 
 function parseHash(hash: string): Route {
   const clean = hash.replace(/^#\/?/, "");
@@ -205,6 +209,11 @@ function parseHash(hash: string): Route {
         return { view: "viz-home" };
     }
   }
+  if (head === "dap") {
+    const [sub, subArg] = pathPart.split("/").slice(1) as string[];
+    if (sub === "project" && subArg) return { view: "dap-project", id: subArg.toLowerCase() };
+    return { view: "dap-home" };
+  }
   switch (head) {
     case "":
       return { view: "academy" };
@@ -283,6 +292,8 @@ export default function Page() {
         ? route.view === "classical-home" ? "course" : route.view === "classical-part" ? "part" : route.view === "classical-lab" ? "playground" : "lesson"
       : route.view.startsWith("viz")
         ? route.view === "viz-home" ? "course" : route.view === "viz-part" ? "part" : route.view === "viz-playground" ? "playground" : "lesson"
+      : route.view.startsWith("dap")
+        ? "projects"
       : route.view === "academy" || route.view === "school" || route.view === "subject"
         || route.view === "placement-hub" || route.view === "placement-test" ? "academy"
       : route.view === "explore" ? "explore"
@@ -348,6 +359,10 @@ export default function Page() {
         </main>
       ) : (
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+          {route.view === "dap-home" && <DapHome navigate={navigate} />}
+
+          {route.view === "dap-project" && <DapWorkspace projectId={route.id} navigate={navigate} />}
+
           {route.view === "explore" && <ExploreView navigate={navigate} />}
 
           {route.view === "projects" && <ProjectsView navigate={navigate} />}
