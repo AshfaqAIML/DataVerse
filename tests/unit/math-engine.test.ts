@@ -111,7 +111,7 @@ describe("linear algebra kernel", () => {
       [1, 3],
       [2, 4],
     ]);
-    expect(() => matMul(A, [[1, 2, 3]])).not.toThrow; // shape guard exists
+    expect(() => matMul(A, [[1, 2, 3]])).toThrow(/Shape mismatch/); // the shape guard throws on bad shapes
   });
 
   test("determinants (2x2, 3x3, singular)", () => {

@@ -1,0 +1,43 @@
+{
+  "versions": {
+    "python": "3.12.7",
+    "numpy": "2.0.2",
+    "pandas": "2.2.3",
+    "scipy": "1.14.1",
+    "sklearn": "1.6.1",
+    "matplotlib": "3.8.4"
+  },
+  "stdout": "Mechanical keyboard x2\nUnit price: 89.99\nTotal: 179.98\n32.0\n98.6\n-40.0\n1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\nand 1\ncat 2\ndog 1\nran 1\nsaw 1\nthe 3\n15\n[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n(4, 3)\nint32\n12\n[16.99, 41.75, 2.98, 105.0, 65.12]\n46.368\n[5, 6, 7, 8]\n[4, 8, 12]\n[[2, 3], [6, 7]]\n21.92\n2.637\n4\n[-1.4142, -0.7071, 0.0, 0.7071, 1.4142]\n0.0\n5 rows, 3 columns\n486.5\n{dtype('O'): 1, dtype('float64'): 1, dtype('int64'): 1}\n3\n700.49\n[101, 103, 105]\n3\n[9.99, 14.5, 14.5, 14.5, 22.0]\n19\n750\n{'North': 37, 'South': 17, 'East': 10}\n['Ann', 'Ben', 'Ann', 'Cleo']\n{'gold': 380.0, 'silver': 80.0}\n18\n15.5\n13.491\n182\n0.8413\n129.3995\n0.9545\n0.4425\n0.6736\nTrue\n0.9828\n0.9659\n12.642\n12.1 13.183\n1.986\n0.067\n19.924\n[1, 1, 1, 0, 0, 0]\n[[10.17, 10.17], [0.17, 0.17]]\n[0, 17, 15, 1, 8]\n15\n['A', 'B']\n1.0\n1.0\n[0, 0, 0, 1, 1, 1, 0, 1]\nmax month: Jun\ngrowth: 6.6\ntotal: 860\ntop: Laptops\nbins chosen: 6\nmedian: 74.0\nslope: 1.999\nintercept: -0.007\npanels: 2\nbest year: 2024\n",
+  "captures": {
+    "py-receipt": "Mechanical keyboard x2\nUnit price: 89.99\nTotal: 179.98\n",
+    "py-celsius": "32.0\n98.6\n-40.0\n",
+    "py-fizzbuzz": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz\n",
+    "py-words": "and 1\ncat 2\ndog 1\nran 1\nsaw 1\nthe 3\n",
+    "py-primes": "15\n[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n",
+    "np-anatomy": "(4, 3)\nint32\n12\n",
+    "np-broadcast": "[16.99, 41.75, 2.98, 105.0, 65.12]\n46.368\n",
+    "np-slice": "[5, 6, 7, 8]\n[4, 8, 12]\n[[2, 3], [6, 7]]\n",
+    "np-stats": "21.92\n2.637\n4\n",
+    "np-normalize": "[-1.4142, -0.7071, 0.0, 0.7071, 1.4142]\n0.0\n",
+    "pd-build": "5 rows, 3 columns\n486.5\n{dtype('O'): 1, dtype('float64'): 1, dtype('int64'): 1}\n",
+    "pd-filter": "3\n700.49\n[101, 103, 105]\n",
+    "pd-clean": "3\n[9.99, 14.5, 14.5, 14.5, 22.0]\n19\n",
+    "pd-group": "750\n{'North': 37, 'South': 17, 'East': 10}\n",
+    "pd-merge": "['Ann', 'Ben', 'Ann', 'Cleo']\n{'gold': 380.0, 'silver': 80.0}\n",
+    "st-centre": "18\n15.5\n13.491\n182\n",
+    "st-normal": "0.8413\n129.3995\n0.9545\n",
+    "st-ttest": "0.4425\n0.6736\nTrue\n",
+    "st-corr": "0.9828\n0.9659\n",
+    "st-ci": "12.642\n12.1 13.183\n",
+    "ml-line": "1.986\n0.067\n19.924\n",
+    "ml-kmeans": "[1, 1, 1, 0, 0, 0]\n[[10.17, 10.17], [0.17, 0.17]]\n",
+    "ml-split": "[0, 17, 15, 1, 8]\n15\n",
+    "ml-knn": "['A', 'B']\n1.0\n",
+    "ml-tree": "1.0\n[0, 0, 0, 1, 1, 1, 0, 1]\n",
+    "viz-line": "max month: Jun\ngrowth: 6.6\n",
+    "viz-bar": "total: 860\ntop: Laptops\n",
+    "viz-hist": "bins chosen: 6\nmedian: 74.0\n",
+    "viz-scatter": "slope: 1.999\nintercept: -0.007\n",
+    "viz-panel": "panels: 2\nbest year: 2024\n"
+  }
+}

@@ -108,41 +108,7 @@ export async function getConversation(userId: string, conversationId: string) {
 }
 
 export async function sendTutorMessage(userId: string, conversationId: string, content: string) {
-  const conversation = await db.aIConversation.findFirst({
-    where: { id: conversationId, userId },
-    include: { messages: { orderBy: { createdAt: "asc" } } },
-  });
-  if (!conversation) throw notFound("Conversation not found");
-
-  // persist the learner message first (source of truth), then generate
-  const userMessage = await db.aIMessage.create({
-    data: { conversationId, role: "USER", content },
-  });
-
-  let contextBlock = "";
-  if (conversation.contextLessonId) {
-    try {
-      contextBlock = await buildLessonContext(conversation.contextLessonId);
-    } catch {
-      contextBlock = ""; // lesson may have been deleted (SetNull handles FK; ignore content)
-    }
-  }
-
-  const history = conversation.messages
-    .filter((m) => m.role !== "SYSTEM")
-    .slice(-MAX_HISTORY_MESSAGES)
-    .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
-
-  const messages = [
-    {
-      role: "system" as const,
-      content: contextBlock
-        ? `${ADA_SYSTEM_PROMPT}\n\n--- LESSON CONTEXT ---\n${contextBlock}`
-        : `${ADA_SYSTEM_PROMPT}\n\n(No lesson attached — answer generally about data science, AI, statistics and programming for beginners.)`,
-    },
-    ...history,
-    { role: "user" as const, content },
-  ];
+  const { messages } = await buildTutorMessages(userId, conversationId, content);
 
   let replyText: string;
   let degraded = false;
@@ -168,16 +134,119 @@ export async function sendTutorMessage(userId: string, conversationId: string, c
       "I could not reach the tutor service just now. Please try again in a moment — your message was saved and we can continue right where you left off.";
   }
 
+  const { userMessage, assistantMessage } = await persistExchange(conversationId, content, replyText);
+  return { userMessage, assistantMessage, degraded };
+}
+
+/**
+ * Streaming variant — same grounding and persistence contract as
+ * sendTutorMessage, but the LLM call runs with stream: true and deltas are
+ * yielded to the caller (the SSE route) as they arrive. The full reply is
+ * persisted once the stream closes, so conversation history stays complete.
+ */
+export async function* streamTutorMessage(
+  userId: string,
+  conversationId: string,
+  content: string
+): AsyncGenerator<{ delta?: string; done?: boolean; degraded?: boolean; userMessageId?: string; assistantMessageId?: string; error?: string }> {
+  const { messages, conversation } = await buildTutorMessages(userId, conversationId, content);
+
+  let replyText = "";
+  let degraded = false;
+  try {
+    const { default: ZAI } = await import("z-ai-web-dev-sdk");
+    const zai = await ZAI.create();
+    const response = await zai.chat.completions.create({
+      messages,
+      stream: true,
+      thinking: { type: "disabled" },
+    });
+
+    if (response && typeof response[Symbol.asyncIterator] === "function") {
+      for await (const chunk of response) {
+        const delta =
+          chunk?.choices?.[0]?.delta?.content ??
+          chunk?.delta ??
+          (typeof chunk === "string" ? chunk : undefined);
+        if (delta) {
+          replyText += delta;
+          yield { delta };
+        }
+      }
+    } else {
+      // provider returned a full response despite stream: true
+      replyText =
+        response?.choices?.[0]?.message?.content ??
+        (typeof response === "string" ? response : "");
+      if (replyText) yield { delta: replyText };
+    }
+    if (!replyText) throw new Error("Empty completion");
+  } catch (err) {
+    logger.error("ai_tutor_stream_failed", {
+      conversationId,
+      err: err instanceof Error ? err.message : String(err),
+    });
+    degraded = true;
+    const fallback =
+      "I could not reach the tutor service just now. Please try again in a moment — your message was saved and we can continue right where you left off.";
+    replyText = fallback;
+    yield { delta: fallback, degraded: true };
+  }
+
+  const { userMessage, assistantMessage } = await persistExchange(conversationId, content, replyText);
+  yield { done: true, degraded, userMessageId: userMessage.id, assistantMessageId: assistantMessage.id };
+}
+
+/* ------------------------------------------------------------- shared core */
+
+async function buildTutorMessages(userId: string, conversationId: string, content: string) {
+  const conversation = await db.aIConversation.findFirst({
+    where: { id: conversationId, userId },
+    include: { messages: { orderBy: { createdAt: "asc" } } },
+  });
+  if (!conversation) throw notFound("Conversation not found");
+
+  let contextBlock = "";
+  if (conversation.contextLessonId) {
+    try {
+      contextBlock = await buildLessonContext(conversation.contextLessonId);
+    } catch {
+      contextBlock = ""; // lesson may have been deleted (SetNull handles FK; ignore content)
+    }
+  }
+
+  const history = conversation.messages
+    .filter((m) => m.role !== "SYSTEM")
+    .slice(-MAX_HISTORY_MESSAGES)
+    .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+
+  const messages = [
+    {
+      role: "system" as const,
+      content: contextBlock
+        ? `${ADA_SYSTEM_PROMPT}\n\n--- LESSON CONTEXT ---\n${contextBlock}`
+        : `${ADA_SYSTEM_PROMPT}\n\n(No lesson attached — answer generally about data science, AI, statistics and programming for beginners.)`,
+    },
+    ...history,
+    { role: "user" as const, content },
+  ];
+  return { messages, conversation };
+}
+
+async function persistExchange(conversationId: string, content: string, replyText: string) {
+  // persist the learner message first (source of truth), then the reply
+  const userMessage = await db.aIMessage.create({
+    data: { conversationId, role: "USER", content },
+  });
   const assistantMessage = await db.aIMessage.create({
     data: { conversationId, role: "ASSISTANT", content: replyText },
   });
-
+  const convo = await db.aIConversation.findUnique({ where: { id: conversationId }, select: { title: true } });
   await db.aIConversation.update({
     where: { id: conversationId },
-    data: { updatedAt: new Date(), title: conversation.title ?? content.slice(0, 60) },
-  });
-
-  return { userMessage, assistantMessage, degraded };
+    data: { updatedAt: new Date(), ...(convo && !convo.title ? { title: content.slice(0, 60) } : {}) },
+  }).catch(() => null);
+  return { userMessage, assistantMessage };
 }
 
 /** Static mirror exposure for the console RBAC panel. */

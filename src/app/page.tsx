@@ -5,6 +5,11 @@
  *
  * A single-page experience (the only user-visible route), hash-routed:
  *   #/                     academy home — the institutional front door
+ *   #/dashboard            the personalized student dashboard (auth-gated)
+ *   #/assessments          the Assessment Center
+ *   #/assessment/<id>      a quiz runner (MCQ/numerical/short, timed, finals)
+ *   #/challenge/<id>       a server-graded coding challenge
+ *   #/study/<lessonId>     the lesson reader with real progress posting
  *   #/explore              the full catalogue (programmes, schools, subjects)
  *   #/projects             the practical-project hub
  *   #/career               the Career Centre
@@ -13,6 +18,7 @@
  *   #/subject/<slug>       a subject's full curriculum + prerequisite state
  *   #/roadmap              staged roadmaps with pace control
  *   #/labs                 the Learning Laboratories hub
+ *   #/lab/<discipline>     one of the seven lab workspaces
  *   #/placement            placement hub (test out of what you know)
  *   #/placement/<slug>     a subject's placement test
  *   #/course               The Complete Python Programming Course
@@ -27,9 +33,10 @@
  *   #/numpy…               the NumPy course + playground
  *
  * All curriculum structure is typed registry data — adding subjects or
- * lessons means adding data, never application code. Progress persists to
- * localStorage per browser. Global chrome (header/footer/brand) lives in
- * src/components/academy/shell.tsx.
+ * lessons means adding data, never application code. Guest course progress
+ * persists to localStorage per browser; account progress (dashboard,
+ * assessments, tutor) lives on the server. Global chrome (header/footer/brand)
+ * lives in src/components/academy/shell.tsx.
  */
 import { useCallback, useEffect, useState } from "react";
 import { PYTHON_COURSE } from "@/content/python";
@@ -50,6 +57,12 @@ import { RoadmapView } from "@/components/academy/roadmap";
 import { PlacementHub, PlacementTest } from "@/components/academy/placement";
 import { SiteHeader, SiteFooter, type ShellRoute } from "@/components/academy/shell";
 import { LabsHub } from "@/components/labs/LabsHub";
+import { LabWorkspace } from "@/components/labs/LabWorkspace";
+import { StudentDashboard } from "@/components/dashboard/StudentDashboard";
+import { AssessmentCenter } from "@/components/assessments/AssessmentCenter";
+import { AssessmentRunner } from "@/components/assessments/AssessmentRunner";
+import { CodingChallenge } from "@/components/assessments/CodingChallenge";
+import { LessonStudy } from "@/components/study/LessonStudy";
 import { HomeView } from "@/components/course/home";
 import { PartView } from "@/components/course/part";
 import { LessonView } from "@/components/course/lesson";
@@ -81,6 +94,12 @@ import { DapWorkspace } from "@/components/dap/workspace";
 
 type Route =
   | { view: "academy" }
+  | { view: "dashboard" }
+  | { view: "assessments" }
+  | { view: "assessment"; id: string }
+  | { view: "challenge"; id: string }
+  | { view: "study"; lessonId: string }
+  | { view: "lab"; discipline: string; exercise?: number }
   | { view: "explore" }
   | { view: "projects" }
   | { view: "career" }
@@ -217,6 +236,26 @@ function parseHash(hash: string): Route {
   switch (head) {
     case "":
       return { view: "academy" };
+    case "dashboard":
+      return { view: "dashboard" };
+    case "assessments":
+      return { view: "assessments" };
+    case "assessment":
+      return arg ? { view: "assessment", id: decodeURIComponent(arg) } : { view: "assessments" };
+    case "challenge":
+      return arg ? { view: "challenge", id: decodeURIComponent(arg) } : { view: "assessments" };
+    case "study":
+      return arg ? { view: "study", lessonId: decodeURIComponent(arg) } : { view: "dashboard" };
+    case "lab": {
+      const [sub] = pathPart.split("/").slice(1) as string[];
+      if (!sub) return { view: "labs" };
+      const ex = params.get("ex");
+      return {
+        view: "lab",
+        discipline: sub,
+        exercise: ex !== null && /^\d+$/.test(ex) ? Number(ex) : undefined,
+      };
+    }
     case "explore":
       return { view: "explore" };
     case "projects":
@@ -296,6 +335,10 @@ export default function Page() {
         ? "projects"
       : route.view === "academy" || route.view === "school" || route.view === "subject"
         || route.view === "placement-hub" || route.view === "placement-test" ? "academy"
+      : route.view === "dashboard" ? "academy"
+      : route.view === "assessments" || route.view === "assessment" || route.view === "challenge" ? "assessments"
+      : route.view === "study" ? "academy"
+      : route.view === "lab" ? "playground"
       : route.view === "explore" ? "explore"
       : route.view === "projects" ? "projects"
       : route.view === "career" ? "career"
@@ -358,7 +401,25 @@ export default function Page() {
           )}
         </main>
       ) : (
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        <main
+          className={
+            route.view === "dashboard" || route.view === "lab" || route.view === "assessments" || route.view === "assessment" || route.view === "challenge" || route.view === "study"
+              ? "mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
+              : "mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
+          }
+        >
+          {route.view === "dashboard" && <StudentDashboard navigate={navigate} />}
+
+          {route.view === "assessments" && <AssessmentCenter navigate={navigate} />}
+
+          {route.view === "assessment" && <AssessmentRunner quizId={route.id} navigate={navigate} />}
+
+          {route.view === "challenge" && <CodingChallenge exerciseId={route.id} navigate={navigate} />}
+
+          {route.view === "study" && <LessonStudy lessonId={route.lessonId} navigate={navigate} />}
+
+          {route.view === "lab" && <LabWorkspace disciplineId={route.discipline} initialExercise={route.exercise} navigate={navigate} />}
+
           {route.view === "dap-home" && <DapHome navigate={navigate} />}
 
           {route.view === "dap-project" && <DapWorkspace projectId={route.id} navigate={navigate} />}

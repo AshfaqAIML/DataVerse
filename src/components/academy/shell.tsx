@@ -19,6 +19,7 @@ import {
   ChevronDown,
   Compass,
   Database,
+  LayoutDashboard,
   FlaskConical,
   FolderGit2,
   GraduationCap,
@@ -118,9 +119,16 @@ const RESOURCES = [
   {
     hash: "#/labs",
     title: "Learning Laboratories",
-    desc: "Six engine-backed labs: Python, SQL, NumPy, pandas, statistics, charts",
+    desc: "Seven lab disciplines — Python, SQL, NumPy, pandas, statistics, visualization, ML — on real in-browser engines",
     icon: FlaskConical,
     hue: "var(--dv-viz-1)",
+  },
+  {
+    hash: "#/assessments",
+    title: "Assessment Center",
+    desc: "Checkpoints, timed quizzes, final exams and coding challenges — graded server-side",
+    icon: GraduationCap,
+    hue: "var(--dv-violet-500)",
   },
   {
     hash: "#/playground",
@@ -256,7 +264,7 @@ function MenuIconTile({ hue, children }: { hue: string; children: React.ReactNod
 
 export type ShellRoute =
   | "academy" | "school" | "subject" | "roadmap" | "placement"
-  | "explore" | "projects" | "career" | "tutor"
+  | "explore" | "projects" | "career" | "tutor" | "assessments"
   | "course" | "part" | "lesson" | "playground"
   | "sql" | "sql-lab" | "math" | "numpy" | "pandas" | "stats";
 
@@ -295,6 +303,7 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
     paths: route === "roadmap",
     projects: route === "projects",
     resources: route === "playground" || route === "sql-lab" || route === "placement",
+    assessments: route === "assessments",
     career: route === "career",
   };
 
@@ -310,6 +319,14 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
           <button type="button" onClick={() => go("#/")} className={cn(navBtn, isActive.home ? "text-ink" : idle)}>
             Home
             {isActive.home && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+          </button>
+          <button type="button" onClick={() => go("#/dashboard")} className={cn(navBtn, isActive.home ? "text-ink" : idle)}>
+            Dashboard
+            {isActive.home && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+          </button>
+          <button type="button" onClick={() => go("#/assessments")} className={cn(navBtn, isActive.assessments ? "text-ink" : idle)}>
+            Assessments
+            {isActive.assessments && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
           </button>
           <button type="button" onClick={() => go("#/explore")} className={cn(navBtn, isActive.explore ? "text-ink" : idle)}>
             Explore
@@ -429,6 +446,8 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
               <div className="mt-2 grid gap-1">
                 {[
                   { label: "Home", desc: "The academy front door", hash: "#/", icon: GraduationCap },
+                  { label: "My Dashboard", desc: "Progress, goals, streaks and skills", hash: "#/dashboard", icon: LayoutDashboard },
+                  { label: "Assessments", desc: "Checkpoints, timed quizzes, final exams", hash: "#/assessments", icon: GraduationCap },
                   { label: "Explore", desc: "Courses, schools and subjects", hash: "#/explore", icon: Compass },
                   { label: "Learning Paths", desc: "The staged roadmaps", hash: "#/roadmap", icon: Map },
                   { label: "Projects", desc: "Every project across the academy", hash: "#/projects", icon: FolderGit2 },

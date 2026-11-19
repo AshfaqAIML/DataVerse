@@ -41,6 +41,20 @@ function normalizeText(s: string): string {
   return s.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+/** Parses "3.14", " 3,14 " (comma decimal), "42", "1.5e3" — or returns null. */
+function parseNumber(s: string): number | null {
+  const cleaned = s.trim().replace(",", ".").replace(/%$/, "");
+  if (!/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(cleaned)) return null;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Numeric equivalence with a small relative tolerance (rounding-safe). */
+function numbersClose(a: number, b: number): boolean {
+  const tol = Math.max(1e-6, Math.abs(b) * 1e-4);
+  return Math.abs(a - b) <= tol;
+}
+
 export async function gradeQuizAttempt(quizId: string, answers: QuizAnswerInput[]): Promise<QuizGrade> {
   const quiz = await db.quiz.findUnique({
     where: { id: quizId },
@@ -61,11 +75,21 @@ export async function gradeQuizAttempt(quizId: string, answers: QuizAnswerInput[
     const correctIds = new Set(q.answerOptions.filter((o) => o.isCorrect).map((o) => o.id));
     let isCorrect = false;
 
-    if (q.kind === "SHORT_ANSWER") {
-      // accepted answers = correct options text (case-insensitive contains)
-      const accepted = q.answerOptions.filter((o) => o.isCorrect).map((o) => normalizeText(o.text));
+    if (q.kind === "SHORT_ANSWER" || q.kind === "NUMERICAL") {
+      // accepted answers = correct options' text. Text answers match
+      // case-insensitively; both text kinds additionally accept numeric
+      // equivalence ("3.50" == "3.5") when both sides parse as numbers.
+      const acceptedTexts = q.answerOptions.filter((o) => o.isCorrect).map((o) => normalizeText(o.text));
+      const acceptedNums = acceptedTexts.map((t) => parseNumber(t));
       const given = normalizeText(answer?.text ?? "");
-      isCorrect = given.length > 0 && accepted.some((a) => a === given || a.split(",").some((syn) => syn === given));
+      const givenNum = parseNumber(given);
+      isCorrect =
+        given.length > 0 &&
+        acceptedTexts.some((a, i) => {
+          if (a === given || a.split(",").some((syn) => syn === given)) return true;
+          const acceptedNum = acceptedNums[i];
+          return acceptedNum !== null && givenNum !== null && numbersClose(givenNum, acceptedNum);
+        });
     } else {
       const selected = new Set(answer?.selectedOptionIds ?? []);
       // exact set match required (handles MCQ, MULTI_SELECT and TRUE_FALSE)

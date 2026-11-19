@@ -1,0 +1,421 @@
+{
+  "sql-first-look": {
+    "columns": [
+      "name",
+      "price"
+    ],
+    "rows": [
+      [
+        "MoodLight Strip 5m",
+        "29.00"
+      ],
+      [
+        "SmartPlug 4-Pack",
+        "39.00"
+      ],
+      [
+        "FlexStand Aluminum Dock",
+        "49.00"
+      ],
+      [
+        "ChargeHub 100W GaN",
+        "59.00"
+      ],
+      [
+        "ProPad Elite Controller",
+        "69.00"
+      ],
+      [
+        "TravelPod Tripod Kit",
+        "79.00"
+      ],
+      [
+        "TrailBack 25L Backpack",
+        "79.00"
+      ],
+      [
+        "BassStation Mini Speaker",
+        "89.00"
+      ],
+      [
+        "HomeEye Indoor Camera",
+        "89.00"
+      ],
+      [
+        "PulseFit SE Tracker",
+        "99.00"
+      ],
+      [
+        "WaveRider Waterproof Buds",
+        "129.00"
+      ],
+      [
+        "SoundCore Lite Earbuds",
+        "129.00"
+      ],
+      [
+        "Guardian Hub v2",
+        "149.00"
+      ],
+      [
+        "StudioMic Pro USB",
+        "179.00"
+      ],
+      [
+        "InkReader 7 E-ink",
+        "189.00"
+      ],
+      [
+        "SoundCore ANC Headphones",
+        "249.00"
+      ],
+      [
+        "Optiq 50mm Prime Lens",
+        "299.00"
+      ],
+      [
+        "RacingWheel GT Set",
+        "299.00"
+      ],
+      [
+        "PulseFit 5 Smartwatch",
+        "329.00"
+      ],
+      [
+        "BudgetBook 11 Everyday",
+        "399.00"
+      ],
+      [
+        "Altitude GPS Watch",
+        "449.00"
+      ],
+      [
+        "GameStation 5 Console",
+        "549.00"
+      ],
+      [
+        "TabSlate 11 Tablet",
+        "649.00"
+      ],
+      [
+        "WorkMate 15 Business",
+        "899.00"
+      ],
+      [
+        "AeroBook 14 Laptop",
+        "1299.00"
+      ],
+      [
+        "Zenith X20 Mirrorless",
+        "1499.00"
+      ],
+      [
+        "AeroBook 16 Pro Laptop",
+        "2199.00"
+      ],
+      [
+        "StudioBook X Creator",
+        "2499.00"
+      ]
+    ],
+    "rowCount": 28
+  },
+  "sql-filter-sort": {
+    "columns": [
+      "name",
+      "price",
+      "stock"
+    ],
+    "rows": [
+      [
+        "ChargeHub 100W GaN",
+        "59.00",
+        90
+      ],
+      [
+        "FlexStand Aluminum Dock",
+        "49.00",
+        36
+      ],
+      [
+        "MoodLight Strip 5m",
+        "29.00",
+        75
+      ],
+      [
+        "ProPad Elite Controller",
+        "69.00",
+        70
+      ],
+      [
+        "SmartPlug 4-Pack",
+        "39.00",
+        120
+      ],
+      [
+        "TrailBack 25L Backpack",
+        "79.00",
+        44
+      ],
+      [
+        "TravelPod Tripod Kit",
+        "79.00",
+        42
+      ]
+    ],
+    "rowCount": 7
+  },
+  "sql-category-agg": {
+    "columns": [
+      "category",
+      "product_count",
+      "avg_price"
+    ],
+    "rows": [
+      [
+        "Audio",
+        5,
+        "155.00"
+      ],
+      [
+        "Laptops",
+        5,
+        "1459.00"
+      ],
+      [
+        "Smart Home",
+        4,
+        "76.50"
+      ],
+      [
+        "Accessories",
+        3,
+        "62.33"
+      ],
+      [
+        "Gaming",
+        3,
+        "305.67"
+      ],
+      [
+        "Photography",
+        3,
+        "625.67"
+      ],
+      [
+        "Wearables",
+        3,
+        "292.33"
+      ],
+      [
+        "Tablets",
+        2,
+        "419.00"
+      ]
+    ],
+    "rowCount": 8
+  },
+  "sql-big-spenders": {
+    "columns": [
+      "customer_id",
+      "total_spent"
+    ],
+    "rows": [
+      [
+        11,
+        "3396.00"
+      ],
+      [
+        12,
+        "2817.00"
+      ],
+      [
+        6,
+        "2535.00"
+      ],
+      [
+        10,
+        "2347.00"
+      ],
+      [
+        7,
+        "2297.00"
+      ],
+      [
+        2,
+        "2125.00"
+      ],
+      [
+        14,
+        "2047.00"
+      ],
+      [
+        1,
+        "1644.00"
+      ],
+      [
+        5,
+        "1176.00"
+      ],
+      [
+        13,
+        "1077.00"
+      ],
+      [
+        9,
+        "967.00"
+      ],
+      [
+        8,
+        "718.00"
+      ],
+      [
+        3,
+        "667.00"
+      ]
+    ],
+    "rowCount": 13
+  },
+  "sql-monthly-revenue": {
+    "columns": [
+      "month",
+      "revenue"
+    ],
+    "rows": [
+      [
+        "2024-03",
+        "2034.00"
+      ],
+      [
+        "2024-04",
+        "129.00"
+      ],
+      [
+        "2024-05",
+        "1037.00"
+      ],
+      [
+        "2024-06",
+        "249.00"
+      ],
+      [
+        "2024-07",
+        "2217.00"
+      ],
+      [
+        "2024-08",
+        "738.00"
+      ],
+      [
+        "2024-09",
+        "1047.00"
+      ],
+      [
+        "2024-10",
+        "79.00"
+      ],
+      [
+        "2024-11",
+        "717.00"
+      ],
+      [
+        "2024-12",
+        "978.00"
+      ],
+      [
+        "2025-01",
+        "308.00"
+      ],
+      [
+        "2025-02",
+        "2537.00"
+      ],
+      [
+        "2025-03",
+        "129.00"
+      ],
+      [
+        "2025-04",
+        "1499.00"
+      ],
+      [
+        "2025-05",
+        "59.00"
+      ],
+      [
+        "2025-06",
+        "2127.00"
+      ],
+      [
+        "2025-07",
+        "99.00"
+      ],
+      [
+        "2025-08",
+        "157.00"
+      ],
+      [
+        "2025-09",
+        "179.00"
+      ],
+      [
+        "2025-10",
+        "129.00"
+      ],
+      [
+        "2025-11",
+        "747.00"
+      ],
+      [
+        "2026-01",
+        "89.00"
+      ],
+      [
+        "2026-02",
+        "2199.00"
+      ],
+      [
+        "2026-03",
+        "49.00"
+      ],
+      [
+        "2026-05",
+        "1798.00"
+      ],
+      [
+        "2026-07",
+        "129.00"
+      ],
+      [
+        "2026-08",
+        "29.00"
+      ],
+      [
+        "2026-09",
+        "549.00"
+      ],
+      [
+        "2026-10",
+        "2499.00"
+      ],
+      [
+        "2026-11",
+        "288.00"
+      ]
+    ],
+    "rowCount": 30
+  },
+  "sql-null-phone": {
+    "columns": [
+      "with_phone",
+      "without_phone"
+    ],
+    "rows": [
+      [
+        16,
+        4
+      ]
+    ],
+    "rowCount": 1
+  }
+}

@@ -101,9 +101,11 @@ export async function getAttempt(userId: string, attemptId: string, isStaff: boo
     options: q.answerOptions.map((o) => {
       const graded = attempt.status === "GRADED";
       return graded
-        ? { id: o.id, text: o.text, isCorrect: o.isCorrect }
+        ? { id: o.id, text: o.text, isCorrect: o.isCorrect, feedback: o.feedback }
         : { id: o.id, text: o.text };
     }),
+    // teaching explanations are answer material — released with the key
+    explanation: attempt.status === "GRADED" ? q.explanation : undefined,
   }));
 
   return { attempt, questions };

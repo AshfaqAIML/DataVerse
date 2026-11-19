@@ -17,6 +17,8 @@ export interface RunResult {
   stderr: string;
   error: string | null;
   ok: boolean;
+  /** matplotlib figures rendered by the run (raw base64 PNG payloads). */
+  images?: string[];
 }
 
 export interface RunOptions {
@@ -55,13 +57,13 @@ export function usePyodide(): PyodideState {
     if (workerRef.current) return workerRef.current;
     const worker = new Worker("/workers/pyodide-runner.js");
     worker.onmessage = (event: MessageEvent) => {
-      const { id, stdout, stderr, error, ok } = event.data || {};
+      const { id, stdout, stderr, error, ok, images } = event.data || {};
       const pending = pendingRef.current.get(id);
       if (!pending) return;
       clearTimeout(pending.timer);
       pendingRef.current.delete(id);
       if (pendingRef.current.size === 0) setRunning(false);
-      pending.resolve({ stdout, stderr, error, ok });
+      pending.resolve({ stdout, stderr, error, ok, images: images ?? [] });
     };
     worker.onerror = (event) => {
       setEngineError(event.message || "The Python engine failed to load.");

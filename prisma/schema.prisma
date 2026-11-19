@@ -385,6 +385,7 @@ model Quiz {
   passingScore     Int     @default(80) // percent
   maxAttempts      Int? // null = unlimited
   shuffleQuestions Boolean @default(false)
+  timeLimitMinutes Int? // null = untimed; timed quizzes show a countdown and auto-submit
 
   questions QuizQuestion[]
   attempts  AssessmentAttempt[]

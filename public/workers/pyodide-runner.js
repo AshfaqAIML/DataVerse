@@ -22,7 +22,47 @@ let loadingPromise = null;
 const loadedPackages = new Set();
 
 /** Package names the runner is allowed to install (vendored locally). */
-const SUPPORTED_PACKAGES = new Set(["numpy"]);
+const SUPPORTED_PACKAGES = new Set([
+  "numpy",
+  "pandas",
+  "scipy",
+  "scikit-learn",
+  "matplotlib",
+]);
+
+/** True once the agg backend has been forced for this interpreter. */
+let matplotlibAgg = false;
+
+/** After user code runs: every open matplotlib figure exported as a base64
+ * PNG (data after the prefix), so the lab can render real charts. */
+function collectFigures(py) {
+  try {
+    const hasMpl = py.runPython('import sys\n"matplotlib" in sys.modules');
+    if (hasMpl !== true) return [];
+    const json = py.runPython(
+      [
+        "import base64, io, json",
+        "import matplotlib.pyplot as plt",
+        "nums = plt.get_fignums()",
+        "images = []",
+        "for n in nums:",
+        "    fig = plt.figure(n)",
+        "    buf = io.BytesIO()",
+        "    try:",
+        "        fig.savefig(buf, format=\"png\", dpi=110, bbox_inches=\"tight\")",
+        "        images.append(base64.b64encode(buf.getvalue()).decode())",
+        "    except Exception:",
+        "        pass",
+        "    plt.close(fig)",
+        "json.dumps(images)",
+      ].join("\n")
+    );
+    if (typeof json !== "string" || json.trim() === "") return [];
+    return JSON.parse(json);
+  } catch {
+    return [];
+  }
+}
 
 function ensurePyodide() {
   if (pyodide) return Promise.resolve(pyodide);
@@ -67,10 +107,20 @@ self.onmessage = async (event) => {
 
   let stdout = "";
   let stderr = "";
+  let images = [];
 
   try {
     const py = await ensurePyodide();
     await ensurePackages(py, packages);
+
+    // matplotlib must render headless in the worker (no canvas here)
+    if ((packages || []).includes("matplotlib") && !matplotlibAgg) {
+      await py.runPythonAsync(
+        'import matplotlib\nmatplotlib.use("agg")'
+      );
+      matplotlibAgg = true;
+    }
+
     py.setStdout({ batched: (s) => (stdout += s + "\n") });
     py.setStderr({ batched: (s) => (stderr += s + "\n") });
 
@@ -82,12 +132,16 @@ self.onmessage = async (event) => {
       error = String(err && err.message ? err.message : err);
     }
 
-    self.postMessage({ id, stdout, stderr, error, ok: !error });
+    // capture any figures the program created (matplotlib labs)
+    if (!error) images = collectFigures(py);
+
+    self.postMessage({ id, stdout, stderr, error, images, ok: !error });
   } catch (fatal) {
     self.postMessage({
       id,
       stdout,
       stderr,
+      images,
       error: String(fatal && fatal.message ? fatal.message : fatal),
       ok: false,
     });

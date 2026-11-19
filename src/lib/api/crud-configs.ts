@@ -267,7 +267,12 @@ export const exercisesCrud: CrudConfig = {
     status: { column: "status", type: "string" },
   },
   include: {
-    lesson: { select: { id: true, title: true, chapter: { select: { module: { select: { courseId: true } } } } } },
+    lesson: {
+      select: {
+        id: true, title: true,
+        chapter: { select: { module: { select: { courseId: true, title: true, course: { select: { title: true } } } } } },
+      },
+    },
     testCases: { orderBy: { orderIndex: "asc" } },
     _count: { select: { submissions: true } },
   },
@@ -319,8 +324,19 @@ export const quizzesCrud: CrudConfig = {
   defaultSort: { field: "createdAt", dir: "asc" },
   filters: { lessonId: { column: "lessonId", type: "string" } },
   include: {
-    lesson: { select: { id: true, title: true, chapter: { select: { module: { select: { courseId: true } } } } } },
-    questions: { orderBy: { orderIndex: "asc" }, include: { answerOptions: { orderBy: { orderIndex: "asc" } } }, select: { id: true, prompt: true, kind: true, points: true, orderIndex: true, answerOptions: { select: { id: true, text: true, orderIndex: true } } } },
+    lesson: {
+      select: {
+        id: true, title: true,
+        chapter: { select: { module: { select: { courseId: true, title: true, course: { select: { title: true } } } } } },
+      },
+    },
+    questions: {
+      orderBy: { orderIndex: "asc" },
+      select: {
+        id: true, prompt: true, kind: true, points: true, orderIndex: true,
+        answerOptions: { orderBy: { orderIndex: "asc" }, select: { id: true, text: true, orderIndex: true } },
+      },
+    },
     _count: { select: { attempts: true } },
   },
   scopeWhere: (user) => {

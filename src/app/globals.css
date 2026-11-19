@@ -980,3 +980,88 @@
     background: color-mix(in srgb, var(--dv-viz-3) 25%, transparent);
   }
 }
+
+/* ==========================================================================
+   ADA PROSE — markdown inside tutor bubbles and study sections
+   (src/components/academy/tutor.tsx, src/components/study/LessonStudy.tsx)
+   ========================================================================== */
+@layer components {
+  .ada-prose {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--dv-ink-2);
+  }
+  .ada-prose > *:first-child {
+    margin-top: 0;
+  }
+  .ada-prose > *:last-child {
+    margin-bottom: 0;
+  }
+  .ada-prose p {
+    margin-block: 0.55em;
+  }
+  .ada-prose strong {
+    color: var(--dv-ink);
+    font-weight: 600;
+  }
+  .ada-prose h1, .ada-prose h2, .ada-prose h3, .ada-prose h4 {
+    font-family: var(--font-sans);
+    color: var(--dv-ink);
+    font-weight: 600;
+    margin-top: 1.1em;
+    margin-bottom: 0.35em;
+    letter-spacing: -0.01em;
+  }
+  .ada-prose h1 { font-size: 1.15em; }
+  .ada-prose h2 { font-size: 1.08em; }
+  .ada-prose h3 { font-size: 1em; }
+  .ada-prose ul, .ada-prose ol {
+    margin-block: 0.55em;
+    padding-left: 1.4em;
+  }
+  .ada-prose ul { list-style: disc; }
+  .ada-prose ol { list-style: decimal; }
+  .ada-prose li {
+    margin-block: 0.28em;
+  }
+  .ada-prose li::marker {
+    color: var(--dv-ink-3);
+  }
+  .ada-prose blockquote {
+    border-left: 2.5px solid color-mix(in srgb, var(--dv-primary) 45%, transparent);
+    padding: 0.15em 0 0.15em 0.9em;
+    margin-block: 0.7em;
+    color: var(--dv-ink-3);
+    font-style: italic;
+  }
+  .ada-prose table th {
+    background: var(--dv-surface-subtle);
+    color: var(--dv-ink);
+    font-weight: 600;
+    text-align: left;
+    padding: 0.45em 0.7em;
+    border-bottom: 1px solid var(--dv-border-subtle);
+  }
+  .ada-prose table td {
+    padding: 0.4em 0.7em;
+    border-bottom: 1px solid var(--dv-border-subtle);
+    color: var(--dv-ink-2);
+  }
+  .ada-prose table tr:last-child td {
+    border-bottom: none;
+  }
+  .ada-prose hr {
+    border: none;
+    border-top: 1px solid var(--dv-border-subtle);
+    margin-block: 0.9em;
+  }
+  .ada-prose .katex-display {
+    margin-block: 0.7em;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-block: 0.15em;
+  }
+  .ada-prose .katex {
+    font-size: 1.05em;
+  }
+}

@@ -1,13 +1,20 @@
-import { withApi } from "@/lib/api/handler";
-import { ok } from "@/lib/api/errors";
+import { withApi, parseBody } from "@/lib/api/handler";
+import { ok, created } from "@/lib/api/errors";
 import { requirePermission } from "@/auth/rbac";
-import { listEnrollments } from "@/lib/services/enrollment";
+import { listEnrollments, enrollUser } from "@/lib/services/enrollment";
 import { db } from "@/lib/db";
+import { z } from "zod";
 
 /**
- * GET /api/enrollments — own enrollments (students) or all (analytics:read-all
+ * GET  /api/enrollments — own enrollments (students) or all (analytics:read-all
  * staff, filterable by user/course/status).
+ *
+ * POST /api/enrollments — self-service enrollment in a PUBLISHED course
+ * (powers the dashboard's course picker; the service creates the eager
+ * CourseProgress row and sends the welcome notification).
  */
+const enrollCreateSchema = z.object({ courseId: z.string().min(1, "courseId is required") }).strict();
+
 export const GET = withApi({ auth: true, rateLimit: "read" }, async (ctx) => {
   const user = ctx.user!;
   const sp = ctx.req.nextUrl.searchParams;
@@ -42,4 +49,10 @@ export const GET = withApi({ auth: true, rateLimit: "read" }, async (ctx) => {
     take: 100,
   });
   return ok(rows);
+});
+
+export const POST = withApi({ auth: true, rateLimit: "write", bucket: "enroll-create" }, async (ctx) => {
+  const { courseId } = await parseBody(ctx.req, enrollCreateSchema);
+  const enrollment = await enrollUser(ctx.user!.id, courseId, "self");
+  return created(enrollment, { message: "Enrolled — your first lesson is waiting" });
 });

@@ -1,0 +1,821 @@
+     1→     1→// =====================================================================
+     2→     2→// DataVerse Academy — Technical Foundation
+     3→     3→// Prisma schema (SQLite in sandbox; portable to PostgreSQL 16 for prod)
+     4→     4→//
+     5→     5→// Conventions
+     6→     6→//  - All identifiers are cuid() strings (portable, index-friendly)
+     7→     7→//  - SQLite has no native ENUM / SCHEMA: status-like fields are String
+     8→     8→//    and validated at the application layer (src/lib/domain/constants.ts)
+     9→     9→//  - Cascade rules:
+    10→    10→//      * structural content (Course -> Module -> Chapter -> Lesson ...)
+    11→    11→//        cascades on delete — content is owned by its parent
+    12→    12→//      * user-owned records (enrollments, progress, notes, bookmarks ...)
+    13→    13→//        cascade when the USER is deleted, but RESTRICT / SetNull on the
+    14→    14→//        content side so content cannot be silently orphaned
+    15→    15→//      * catalog references (Course.subjectId) use RESTRICT via app check
+    16→    16→//        (SQLite FK enforcement is ON in Prisma)
+    17→    17→// =====================================================================
+    18→    18→
+    19→    19→generator client {
+    20→    20→  provider = "prisma-client-js"
+    21→    21→}
+    22→    22→
+    23→    23→datasource db {
+    24→    24→  provider = "sqlite"
+    25→    25→  url      = env("DATABASE_URL")
+    26→    26→}
+    27→    27→
+    28→    28→// ---------------------------------------------------------------------
+    29→    29→// Identity, roles & permissions
+    30→    30→// ---------------------------------------------------------------------
+    31→    31→
+    32→    32→model Permission {
+    33→    33→  id              String           @id @default(cuid())
+    34→    34→  key             String           @unique // e.g. "course:create"
+    35→    35→  description     String
+    36→    36→  rolePermissions RolePermission[]
+    37→    37→
+    38→    38→  createdAt DateTime @default(now())
+    39→    39→}
+    40→    40→
+    41→    41→model Role {
+    42→    42→  id          String @id @default(cuid())
+    43→    43→  key         String @unique // GUEST | STUDENT | INSTRUCTOR | CONTENT_EDITOR | ADMINISTRATOR
+    44→    44→  name        String
+    45→    45→  description String
+    46→    46→  rank        Int    @default(0) // ordering of privilege (higher = more)
+    47→    47→
+    48→    48→  users           User[]
+    49→    49→  rolePermissions RolePermission[]
+    50→    50→
+    51→    51→  createdAt DateTime @default(now())
+    52→    52→  updatedAt DateTime @updatedAt
+    53→    53→}
+    54→    54→
+    55→    55→model RolePermission {
+    56→    56→  roleId       String
+    57→    57→  permissionId String
+    58→    58→
+    59→    59→  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+    60→    60→  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+    61→    61→
+    62→    62→  @@id([roleId, permissionId])
+    63→    63→  @@index([permissionId])
+    64→    64→}
+    65→    65→
+    66→    66→model User {
+    67→    67→  id           String  @id @default(cuid())
+    68→    68→  email        String  @unique
+    69→    69→  passwordHash String
+    70→    70→  name         String
+    71→    71→  avatarUrl    String?
+    72→    72→  bio          String?
+    73→    73→  headline     String? // e.g. "Career switcher -> Data Analyst"
+    74→    74→  status       String  @default("ACTIVE") // ACTIVE | SUSPENDED | PENDING
+    75→    75→  roleId       String
+    76→    76→  role         Role    @relation(fields: [roleId], references: [id], onDelete: Restrict)
+    77→    77→
+    78→    78→  sessions                   Session[]
+    79→    79→  enrollments                Enrollment[]
+    80→    80→  lessonProgress             LessonProgress[]
+    81→    81→  moduleProgress             ModuleProgress[]
+    82→    82→  courseProgress             CourseProgress[]
+    83→    83→  bookmarks                  Bookmark[]
+    84→    84→  notes                      StudentNote[]
+    85→    85→  submissions                Submission[]
+    86→    86→  assessmentAttempts         AssessmentAttempt[]
+    87→    87→  projectSubmissions         ProjectSubmission[]
+    88→    88→  certificates               Certificate[]
+    89→    89→  achievementUnlocks         AchievementUnlock[]
+    90→    90→  discussions                Discussion[]
+    91→    91→  comments                   Comment[]
+    92→    92→  notifications              Notification[]
+    93→    93→  aiConversations            AIConversation[]
+    94→    94→  taughtCourses              Course[]            @relation("CourseInstructor")
+    95→    95→  reviewedProjectSubmissions ProjectSubmission[] @relation("ProjectReviewer")
+    96→    96→  glossaryContributions      GlossaryTerm[]
+    97→    97→
+    98→    98→  createdAt DateTime  @default(now())
+    99→    99→  updatedAt DateTime  @updatedAt
+   100→   100→  subjects  Subject[]
+   101→   101→
+   102→   102→  @@index([roleId])
+   103→   103→  @@index([status])
+   104→   104→  @@index([createdAt])
+   105→   105→}
+   106→   106→
+   107→   107→model Session {
+   108→   108→  id        String   @id @default(cuid()) // opaque token stored in httpOnly cookie
+   109→   109→  userId    String
+   110→   110→  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+   111→   111→  expiresAt DateTime
+   112→   112→  ip        String?
+   113→   113→  userAgent String?
+   114→   114→
+   115→   115→  createdAt DateTime @default(now())
+   116→   116→
+   117→   117→  @@index([userId])
+   118→   118→  @@index([expiresAt])
+   119→   119→}
+   120→   120→
+   121→   121→// ---------------------------------------------------------------------
+   122→   122→// Catalog: subjects, courses, learning paths
+   123→   123→// ---------------------------------------------------------------------
+   124→   124→
+   125→   125→model Subject {
+   126→   126→  id          String  @id @default(cuid())
+   127→   127→  slug        String  @unique
+   128→   128→  title       String
+   129→   129→  description String
+   130→   130→  color       String  @default("#10b981") // accent used by the console UI
+   131→   131→  icon        String? // lucide icon name
+   132→   132→  orderIndex  Int     @default(0)
+   133→   133→
+   134→   134→  courses       Course[]
+   135→   135→  glossaryTerms GlossaryTerm[]
+   136→   136→  // subject owner (Content Editor responsible for this subject)
+   137→   137→  ownerId       String?
+   138→   138→  owner         User?          @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+   139→   139→
+   140→   140→  createdAt DateTime @default(now())
+   141→   141→  updatedAt DateTime @updatedAt
+   142→   142→}
+   143→   143→
+   144→   144→model Course {
+   145→   145→  id           String  @id @default(cuid())
+   146→   146→  slug         String  @unique
+   147→   147→  title        String
+   148→   148→  subtitle     String?
+   149→   149→  description  String
+   150→   150→  subjectId    String
+   151→   151→  subject      Subject @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+   152→   152→  instructorId String?
+   153→   153→  instructor   User?   @relation("CourseInstructor", fields: [instructorId], references: [id], onDelete: SetNull)
+   154→   154→
+   155→   155→  level              String    @default("BEGINNER") // BEGINNER | INTERMEDIATE | ADVANCED
+   156→   156→  status             String    @default("DRAFT") // DRAFT | IN_REVIEW | PUBLISHED | ARCHIVED
+   157→   157→  heroImage          String?
+   158→   158→  estimatedHours     Int       @default(0)
+   159→   159→  priceCents         Int       @default(0)
+   160→   160→  completionCriteria Json? // e.g. { "minQuizScore": 80, "requiredProject": true }
+   161→   161→  publishedAt        DateTime?
+   162→   162→
+   163→   163→  // curriculum registry projections (source of truth: src/lib/curriculum/data)
+   164→   164→  objectives Json? // ["Write and run Python programs from scratch", ...]
+   165→   165→  outcomes  Json? // measurable "learner can ..." statements
+   166→   166→
+   167→   167→  modules              Module[]
+   168→   168→  enrollments          Enrollment[]
+   169→   169→  projects             Project[]
+   170→   170→  discussions          Discussion[]
+   171→   171→  certificates         Certificate[]
+   172→   172→  courseProgress       CourseProgress[]
+   173→   173→  learningPathCourses  LearningPathCourse[]
+   174→   174→  coursePrerequisites  CoursePrerequisite[] @relation("CourseThatRequires")
+   175→   175→  prerequisiteFor      CoursePrerequisite[] @relation("CourseThatIsRequired")
+   176→   176→
+   177→   177→  createdAt DateTime @default(now())
+   178→   178→  updatedAt DateTime @updatedAt
+   179→   179→
+   180→   180→  @@index([subjectId])
+   181→   181→  @@index([instructorId])
+   182→   182→  @@index([status])
+   183→   183→  @@index([status, level])
+   184→   184→  @@index([createdAt])
+   185→   185→}
+   186→   186→
+   187→   187→model LearningPath {
+   188→   188→  id          String  @id @default(cuid())
+   189→   189→  slug        String  @unique
+   190→   190→  title       String
+   191→   191→  description String
+   192→   192→  heroImage   String?
+   193→   193→  status      String  @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+   194→   194→  audience    String? // e.g. "Career switchers", "Analysts"
+   195→   195→
+   196→   196→  courses LearningPathCourse[]
+   197→   197→
+   198→   198→  createdAt DateTime @default(now())
+   199→   199→  updatedAt DateTime @updatedAt
+   200→   200→
+   201→   201→  @@index([status])
+   202→   202→}
+   203→   203→
+   204→   204→model CoursePrerequisite {
+   205→   205→  id                   String @id @default(cuid())
+   206→   206→  courseId             String
+   207→   207→  course               Course @relation("CourseThatRequires", fields: [courseId], references: [id], onDelete: Cascade)
+   208→   208→  prerequisiteCourseId String
+   209→   209→  prerequisiteCourse   Course @relation("CourseThatIsRequired", fields: [prerequisiteCourseId], references: [id], onDelete: Cascade)
+   210→   210→  kind                 String @default("HARD") // HARD = gate | SOFT = recommended
+   211→   211→
+   212→   212→  createdAt DateTime @default(now())
+   213→   213→
+   214→   214→  @@unique([courseId, prerequisiteCourseId])
+   215→   215→  @@index([courseId])
+   216→   216→  @@index([prerequisiteCourseId])
+   217→   217→}
+   218→   218→
+   219→   219→model LearningPathCourse {
+   220→   220→  learningPathId String
+   221→   221→  courseId       String
+   222→   222→  orderIndex     Int     @default(0)
+   223→   223→  stageIndex     Int     @default(1) // curriculum stage within the path (1-based)
+   224→   224→  stageTitle     String? // e.g. "Code Foundations"
+   225→   225→
+   226→   226→  learningPath LearningPath @relation(fields: [learningPathId], references: [id], onDelete: Cascade)
+   227→   227→  course       Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+   228→   228→
+   229→   229→  @@id([learningPathId, courseId])
+   230→   230→  @@index([courseId])
+   231→   231→}
+   232→   232→
+   233→   233→// ---------------------------------------------------------------------
+   234→   234→// Content tree: Module -> Chapter -> Lesson -> Section -> CodeExample
+   235→   235→// ---------------------------------------------------------------------
+   236→   236→
+   237→   237→model Module {
+   238→   238→  id         String  @id @default(cuid())
+   239→   239→  courseId   String
+   240→   240→  course     Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+   241→   241→  title      String
+   242→   242→  summary    String?
+   243→   243→  orderIndex Int     @default(0)
+   244→   244→  status     String  @default("DRAFT")
+   245→   245→
+   246→   246→  chapters       Chapter[]
+   247→   247→  moduleProgress ModuleProgress[]
+   248→   248→
+   249→   249→  createdAt DateTime @default(now())
+   250→   250→  updatedAt DateTime @updatedAt
+   251→   251→
+   252→   252→  @@index([courseId, orderIndex])
+   253→   253→}
+   254→   254→
+   255→   255→model Chapter {
+   256→   256→  id         String  @id @default(cuid())
+   257→   257→  moduleId   String
+   258→   258→  module     Module  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+   259→   259→  title      String
+   260→   260→  summary    String?
+   261→   261→  orderIndex Int     @default(0)
+   262→   262→
+   263→   263→  lessons Lesson[]
+   264→   264→
+   265→   265→  createdAt DateTime @default(now())
+   266→   266→  updatedAt DateTime @updatedAt
+   267→   267→
+   268→   268→  @@index([moduleId, orderIndex])
+   269→   269→}
+   270→   270→
+   271→   271→model Lesson {
+   272→   272→  id               String  @id @default(cuid())
+   273→   273→  chapterId        String
+   274→   274→  chapter          Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+   275→   275→  title            String
+   276→   276→  slug             String?
+   277→   277→  summary          String?
+   278→   278→  estimatedMinutes Int     @default(15)
+   279→   279→  status           String  @default("DRAFT") // DRAFT | IN_REVIEW | PUBLISHED
+   280→   280→  orderIndex       Int     @default(0)
+   281→   281→  isPreviewFree    Boolean @default(false)
+   282→   282→
+   283→   283→  sections               LessonSection[]
+   284→   284→  exercises              Exercise[]
+   285→   285→  quizzes                Quiz[]
+   286→   286→  bookmarks              Bookmark[]
+   287→   287→  notes                  StudentNote[]
+   288→   288→  discussions            Discussion[]
+   289→   289→  lessonProgress         LessonProgress[]
+   290→   290→  aiContextConversations AIConversation[]
+   291→   291→
+   292→   292→  createdAt        DateTime         @default(now())
+   293→   293→  updatedAt        DateTime         @updatedAt
+   294→   294→  courseProgresses CourseProgress[]
+   295→   295→
+   296→   296→  @@unique([chapterId, slug])
+   297→   297→  @@index([chapterId, orderIndex])
+   298→   298→  @@index([status])
+   299→   299→}
+   300→   300→
+   301→   301→model LessonSection {
+   302→   302→  id         String  @id @default(cuid())
+   303→   303→  lessonId   String
+   304→   304→  lesson     Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+   305→   305→  kind       String  @default("TEXT") // TEXT | CODE | CALLOUT | VISUAL | INTERACTIVE
+   306→   306→  title      String?
+   307→   307→  content    String  @default("") // markdown body
+   308→   308→  orderIndex Int     @default(0)
+   309→   309→
+   310→   310→  codeExamples CodeExample[]
+   311→   311→
+   312→   312→  createdAt DateTime @default(now())
+   313→   313→  updatedAt DateTime @updatedAt
+   314→   314→
+   315→   315→  @@index([lessonId, orderIndex])
+   316→   316→}
+   317→   317→
+   318→   318→model CodeExample {
+   319→   319→  id              String        @id @default(cuid())
+   320→   320→  lessonSectionId String
+   321→   321→  lessonSection   LessonSection @relation(fields: [lessonSectionId], references: [id], onDelete: Cascade)
+   322→   322→  filename        String?
+   323→   323→  language        String        @default("python") // python | sql | javascript | ...
+   324→   324→  code            String
+   325→   325→  explanation     String?
+   326→   326→  orderIndex      Int           @default(0)
+   327→   327→
+   328→   328→  createdAt DateTime @default(now())
+   329→   329→  updatedAt DateTime @updatedAt
+   330→   330→
+   331→   331→  @@index([lessonSectionId])
+   332→   332→}
+   333→   333→
+   334→   334→// ---------------------------------------------------------------------
+   335→   335→// Practice: exercises, test cases, quizzes, questions, answer options
+   336→   336→// ---------------------------------------------------------------------
+   337→   337→
+   338→   338→model Exercise {
+   339→   339→  id           String  @id @default(cuid())
+   340→   340→  lessonId     String
+   341→   341→  lesson       Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+   342→   342→  title        String
+   343→   343→  prompt       String
+   344→   344→  starterCode  String  @default("")
+   345→   345→  solutionCode String? // never exposed to students
+   346→   346→  language     String  @default("python") // graded runner supports python & javascript
+   347→   347→  difficulty   String  @default("EASY") // EASY | MEDIUM | HARD
+   348→   348→  points       Int     @default(10)
+   349→   349→  orderIndex   Int     @default(0)
+   350→   350→  status       String  @default("DRAFT") // DRAFT | PUBLISHED
+   351→   351→
+   352→   352→  testCases   TestCase[]
+   353→   353→  submissions Submission[]
+   354→   354→
+   355→   355→  createdAt DateTime @default(now())
+   356→   356→  updatedAt DateTime @updatedAt
+   357→   357→
+   358→   358→  @@index([lessonId])
+   359→   359→  @@index([difficulty])
+   360→   360→  @@index([status])
+   361→   361→}
+   362→   362→
+   363→   363→model TestCase {
+   364→   364→  id             String   @id @default(cuid())
+   365→   365→  exerciseId     String
+   366→   366→  exercise       Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+   367→   367→  name           String
+   368→   368→  input          String? // stdin for the run
+   369→   369→  expectedOutput String
+   370→   370→  hidden         Boolean  @default(false) // hidden cases are not sent to students
+   371→   371→  orderIndex     Int      @default(0)
+   372→   372→
+   373→   373→  createdAt DateTime @default(now())
+   374→   374→
+   375→   375→  @@index([exerciseId])
+   376→   376→}
+   377→   377→
+   378→   378→model Quiz {
+   379→   379→  id               String  @id @default(cuid())
+   380→   380→  lessonId         String
+   381→   381→  lesson           Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+   382→   382→  title            String
+   383→   383→  description      String?
+   384→   384→  kind             String  @default("CHECKPOINT") // CHECKPOINT | FINAL_EXAM | PLACEMENT
+   385→   385→  passingScore     Int     @default(80) // percent
+   386→   386→  maxAttempts      Int? // null = unlimited
+   387→   387→  shuffleQuestions Boolean @default(false)
+   388→   388→
+   389→   389→  questions QuizQuestion[]
+   390→   390→  attempts  AssessmentAttempt[]
+   391→   391→
+   392→   392→  createdAt DateTime @default(now())
+   393→   393→  updatedAt DateTime @updatedAt
+   394→   394→
+   395→   395→  @@index([lessonId])
+   396→   396→}
+   397→   397→
+   398→   398→model QuizQuestion {
+   399→   399→  id          String  @id @default(cuid())
+   400→   400→  quizId      String
+   401→   401→  quiz        Quiz    @relation(fields: [quizId], references: [id], onDelete: Cascade)
+   402→   402→  prompt      String
+   403→   403→  kind        String  @default("MCQ") // MCQ | MULTI_SELECT | TRUE_FALSE | SHORT_ANSWER
+   404→   404→  points      Int     @default(1)
+   405→   405→  explanation String?
+   406→   406→  orderIndex  Int     @default(0)
+   407→   407→
+   408→   408→  answerOptions AnswerOption[]
+   409→   409→
+   410→   410→  createdAt DateTime @default(now())
+   411→   411→  updatedAt DateTime @updatedAt
+   412→   412→
+   413→   413→  @@index([quizId, orderIndex])
+   414→   414→}
+   415→   415→
+   416→   416→model AnswerOption {
+   417→   417→  id         String       @id @default(cuid())
+   418→   418→  questionId String
+   419→   419→  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+   420→   420→  text       String
+   421→   421→  isCorrect  Boolean      @default(false)
+   422→   422→  feedback   String? // per-option teaching feedback from the content pipeline (lesson.yaml)
+   423→   423→  orderIndex Int          @default(0)
+   424→   424→
+   425→   425→  createdAt DateTime @default(now())
+   426→   426→
+   427→   427→  @@index([questionId])
+   428→   428→}
+   429→   429→
+   430→   430→// ---------------------------------------------------------------------
+   431→   431→// Assessment & code submission attempts
+   432→   432→// ---------------------------------------------------------------------
+   433→   433→
+   434→   434→model AssessmentAttempt {
+   435→   435→  id     String @id @default(cuid())
+   436→   436→  quizId String
+   437→   437→  quiz   Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+   438→   438→  userId String
+   439→   439→  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+   440→   440→
+   441→   441→  status      String    @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED | GRADED | ABANDONED
+   442→   442→  score       Float? // percent 0-100
+   443→   443→  passed      Boolean?
+   444→   444→  answers     Json? // [{ questionId, selectedOptionIds | text }]
+   445→   445→  startedAt   DateTime  @default(now())
+   446→   446→  submittedAt DateTime?
+   447→   447→  gradedAt    DateTime?
+   448→   448→
+   449→   449→  createdAt DateTime @default(now())
+   450→   450→
+   451→   451→  @@index([quizId, userId])
+   452→   452→  @@index([userId, status])
+   453→   453→}
+   454→   454→
+   455→   455→model Submission {
+   456→   456→  id         String   @id @default(cuid())
+   457→   457→  exerciseId String
+   458→   458→  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+   459→   459→  userId     String
+   460→   460→  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+   461→   461→
+   462→   462→  language  String @default("python")
+   463→   463→  code      String
+   464→   464→  status    String @default("PENDING") // PENDING | PASSED | FAILED | ERROR
+   465→   465→  score     Float? // percent of visible+hidden test cases passed
+   466→   466→  results   Json? // [{ testCaseId, name, passed, expected, received, hidden }]
+   467→   467→  runtimeMs Int?
+   468→   468→
+   469→   469→  createdAt DateTime @default(now())
+   470→   470→
+   471→   471→  @@index([exerciseId, userId])
+   472→   472→  @@index([userId, createdAt])
+   473→   473→}
+   474→   474→
+   475→   475→// ---------------------------------------------------------------------
+   476→   476→// Capstone projects & reviews
+   477→   477→// ---------------------------------------------------------------------
+   478→   478→
+   479→   479→model Project {
+   480→   480→  id             String  @id @default(cuid())
+   481→   481→  courseId       String
+   482→   482→  course         Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+   483→   483→  title          String
+   484→   484→  brief          String
+   485→   485→  requirements   Json // ["Clean & analyze the dataset", "Document decisions", ...]
+   486→   486→  starterRepoUrl String?
+   487→   487→  difficulty     String  @default("INTERMEDIATE")
+   488→   488→  points         Int     @default(100)
+   489→   489→  status         String  @default("DRAFT") // DRAFT | PUBLISHED
+   490→   490→
+   491→   491→  submissions ProjectSubmission[]
+   492→   492→
+   493→   493→  createdAt DateTime @default(now())
+   494→   494→  updatedAt DateTime @updatedAt
+   495→   495→
+   496→   496→  @@index([courseId])
+   497→   497→}
+   498→   498→
+   499→   499→model ProjectSubmission {
+   500→   500→  id        String  @id @default(cuid())
+   501→   501→  projectId String
+   502→   502→  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+   503→   503→  userId    String
+   504→   504→  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+   505→   505→
+   506→   506→  repoUrl      String?
+   507→   507→  artifactsUrl String?
+   508→   508→  notes        String?
+   509→   509→  status       String    @default("SUBMITTED") // SUBMITTED | UNDER_REVIEW | APPROVED | REJECTED | CHANGES_REQUESTED
+   510→   510→  score        Int?
+   511→   511→  feedback     String?
+   512→   512→  reviewedById String?
+   513→   513→  reviewedBy   User?     @relation("ProjectReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+   514→   514→  submittedAt  DateTime  @default(now())
+   515→   515→  reviewedAt   DateTime?
+   516→   516→
+   517→   517→  createdAt DateTime @default(now())
+   518→   518→  updatedAt DateTime @updatedAt
+   519→   519→
+   520→   520→  @@index([projectId, userId])
+   521→   521→  @@index([status])
+   522→   522→}
+   523→   523→
+   524→   524→// ---------------------------------------------------------------------
+   525→   525→// Enrollment & progress tracking
+   526→   526→// ---------------------------------------------------------------------
+   527→   527→
+   528→   528→model Enrollment {
+   529→   529→  id       String @id @default(cuid())
+   530→   530→  userId   String
+   531→   531→  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+   532→   532→  courseId String
+   533→   533→  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+   534→   534→
+   535→   535→  status      String    @default("ACTIVE") // ACTIVE | COMPLETED | DROPPED
+   536→   536→  enrolledAt  DateTime  @default(now())
+   537→   537→  completedAt DateTime?
+   538→   538→  source      String? // "self" | "admin" | "learning-path"
+   539→   539→
+   540→   540→  courseProgress CourseProgress?
+   541→   541→
+   542→   542→  createdAt DateTime @default(now())
+   543→   543→  updatedAt DateTime @updatedAt
+   544→   544→
+   545→   545→  @@unique([userId, courseId]) // a user can enroll in a course only once
+   546→   546→  @@index([courseId, status])
+   547→   547→  @@index([userId, status])
+   548→   548→}
+   549→   549→
+   550→   550→model LessonProgress {
+   551→   551→  id       String @id @default(cuid())
+   552→   552→  userId   String
+   553→   553→  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+   554→   554→  lessonId String
+   555→   555→  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+   556→   556→
+   557→   557→  status            String    @default("IN_PROGRESS") // IN_PROGRESS | COMPLETED
+   558→   558→  timeSpentMinutes  Int       @default(0)
+   559→   559→  lastSectionIndex  Int       @default(0)
+   560→   560→  quizBestScore     Float?
+   561→   561→  exerciseBestScore Float?
+   562→   562→  completedAt       DateTime?
+   563→   563→  lastAccessedAt    DateTime  @default(now())
+   564→   564→
+   565→   565→  createdAt DateTime @default(now())
+   566→   566→  updatedAt DateTime @updatedAt
+   567→   567→
+   568→   568→  @@unique([userId, lessonId])
+   569→   569→  @@index([userId, status])
+   570→   570→  @@index([lessonId])
+   571→   571→}
+   572→   572→
+   573→   573→model ModuleProgress {
+   574→   574→  id       String @id @default(cuid())
+   575→   575→  userId   String
+   576→   576→  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+   577→   577→  moduleId String
+   578→   578→  module   Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+   579→   579→
+   580→   580→  lessonsCompleted Int       @default(0)
+   581→   581→  lessonsTotal     Int       @default(0)
+   582→   582→  completedAt      DateTime?
+   583→   583→
+   584→   584→  createdAt DateTime @default(now())
+   585→   585→  updatedAt DateTime @updatedAt
+   586→   586→
+   587→   587→  @@unique([userId, moduleId])
+   588→   588→  @@index([userId])
+   589→   589→}
+   590→   590→
+   591→   591→model CourseProgress {
+   592→   592→  id           String      @id @default(cuid())
+   593→   593→  userId       String
+   594→   594→  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+   595→   595→  courseId     String
+   596→   596→  course       Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+   597→   597→  enrollmentId String?     @unique
+   598→   598→  enrollment   Enrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+   599→   599→
+   600→   600→  percentage             Float   @default(0)
+   601→   601→  lessonsCompleted       Int     @default(0)
+   602→   602→  lessonsTotal           Int     @default(0)
+   603→   603→  completedLessonsStreak Int     @default(0)
+   604→   604→  lastLessonId           String?
+   605→   605→  lastLesson             Lesson? @relation(fields: [lastLessonId], references: [id], onDelete: SetNull)
+   606→   606→
+   607→   607→  createdAt DateTime @default(now())
+   608→   608→  updatedAt DateTime @updatedAt
+   609→   609→
+   610→   610→  @@unique([userId, courseId])
+   611→   611→  @@index([userId])
+   612→   612→  @@index([courseId, percentage])
+   613→   613→}
+   614→   614→
+   615→   615→// ---------------------------------------------------------------------
+   616→   616→// Study aids: bookmarks, notes, glossary
+   617→   617→// ---------------------------------------------------------------------
+   618→   618→
+   619→   619→model Bookmark {
+   620→   620→  id        String   @id @default(cuid())
+   621→   621→  userId    String
+   622→   622→  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+   623→   623→  lessonId  String
+   624→   624→  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+   625→   625→  label     String?
+   626→   626→  createdAt DateTime @default(now())
+   627→   627→
+   628→   628→  @@unique([userId, lessonId])
+   629→   629→  @@index([userId])
+   630→   630→  @@index([lessonId])
+   631→   631→}
+   632→   632→
+   633→   633→model StudentNote {
+   634→   634→  id           String   @id @default(cuid())
+   635→   635→  userId       String
+   636→   636→  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+   637→   637→  lessonId     String
+   638→   638→  lesson       Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+   639→   639→  sectionIndex Int?
+   640→   640→  content      String
+   641→   641→  createdAt    DateTime @default(now())
+   642→   642→  updatedAt    DateTime @updatedAt
+   643→   643→
+   644→   644→  @@index([userId, lessonId])
+   645→   645→  @@index([userId, updatedAt])
+   646→   646→}
+   647→   647→
+   648→   648→model GlossaryTerm {
+   649→   649→  id             String   @id @default(cuid())
+   650→   650→  slug           String   @unique
+   651→   651→  term           String
+   652→   652→  definition     String
+   653→   653→  example        String?
+   654→   654→  subjectId      String?
+   655→   655→  subject        Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+   656→   656→  relatedTermIds Json? // ["glossary-slug", ...]
+   657→   657→  createdById    String?
+   658→   658→  createdBy      User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+   659→   659→
+   660→   660→  createdAt DateTime @default(now())
+   661→   661→  updatedAt DateTime @updatedAt
+   662→   662→
+   663→   663→  @@unique([term])
+   664→   664→  @@index([subjectId])
+   665→   665→}
+   666→   666→
+   667→   667→// ---------------------------------------------------------------------
+   668→   668→// Gamification: achievements & certificates
+   669→   669→// ---------------------------------------------------------------------
+   670→   670→
+   671→   671→model Achievement {
+   672→   672→  id          String @id @default(cuid())
+   673→   673→  code        String @unique // "first_lesson", "quiz_ace", ...
+   674→   674→  title       String
+   675→   675→  description String
+   676→   676→  icon        String @default("award") // lucide icon name
+   677→   677→  points      Int    @default(10)
+   678→   678→  criteria    Json? // { "type": "lessons_completed", "threshold": 10 }
+   679→   679→
+   680→   680→  unlocks AchievementUnlock[]
+   681→   681→
+   682→   682→  createdAt DateTime @default(now())
+   683→   683→  updatedAt DateTime @updatedAt
+   684→   684→}
+   685→   685→
+   686→   686→model AchievementUnlock {
+   687→   687→  id            String      @id @default(cuid())
+   688→   688→  userId        String
+   689→   689→  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+   690→   690→  achievementId String
+   691→   691→  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+   692→   692→  unlockedAt    DateTime    @default(now())
+   693→   693→
+   694→   694→  @@unique([userId, achievementId])
+   695→   695→  @@index([userId])
+   696→   696→}
+   697→   697→
+   698→   698→model Certificate {
+   699→   699→  id       String @id @default(cuid())
+   700→   700→  code     String @unique // public verification code, e.g. "DVA-2026-XXXXXX"
+   701→   701→  userId   String
+   702→   702→  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+   703→   703→  courseId String
+   704→   704→  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+   705→   705→
+   706→   706→  title    String // "DataVerse Academy — Python Foundations Certificate"
+   707→   707→  score    Float? // final course score if computed
+   708→   708→  grade    String? // PASS | DISTINCTION
+   709→   709→  issuedAt DateTime @default(now())
+   710→   710→  metadata Json? // { lessonsCompleted, lessonsTotal, achievements, ... }
+   711→   711→
+   712→   712→  createdAt DateTime @default(now())
+   713→   713→
+   714→   714→  @@unique([userId, courseId]) // one certificate per course per user
+   715→   715→  @@index([courseId])
+   716→   716→}
+   717→   717→
+   718→   718→// ---------------------------------------------------------------------
+   719→   719→// Community: discussions & comments
+   720→   720→// ---------------------------------------------------------------------
+   721→   721→
+   722→   722→model Discussion {
+   723→   723→  id       String  @id @default(cuid())
+   724→   724→  userId   String
+   725→   725→  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+   726→   726→  lessonId String?
+   727→   727→  lesson   Lesson? @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+   728→   728→  courseId String?
+   729→   729→  course   Course? @relation(fields: [courseId], references: [id], onDelete: Cascade)
+   730→   730→
+   731→   731→  title  String
+   732→   732→  body   String
+   733→   733→  status String  @default("OPEN") // OPEN | RESOLVED | ARCHIVED
+   734→   734→  pinned Boolean @default(false)
+   735→   735→  views  Int     @default(0)
+   736→   736→
+   737→   737→  comments Comment[]
+   738→   738→
+   739→   739→  createdAt DateTime @default(now())
+   740→   740→  updatedAt DateTime @updatedAt
+   741→   741→
+   742→   742→  @@index([lessonId])
+   743→   743→  @@index([courseId])
+   744→   744→  @@index([status, createdAt])
+   745→   745→}
+   746→   746→
+   747→   747→model Comment {
+   748→   748→  id           String     @id @default(cuid())
+   749→   749→  discussionId String
+   750→   750→  discussion   Discussion @relation(fields: [discussionId], references: [id], onDelete: Cascade)
+   751→   751→  userId       String
+   752→   752→  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+   753→   753→  parentId     String?
+   754→   754→  parent       Comment?   @relation("CommentThread", fields: [parentId], references: [id], onDelete: Cascade)
+   755→   755→  replies      Comment[]  @relation("CommentThread")
+   756→   756→
+   757→   757→  body      String
+   758→   758→  createdAt DateTime @default(now())
+   759→   759→  updatedAt DateTime @updatedAt
+   760→   760→
+   761→   761→  @@index([discussionId, createdAt])
+   762→   762→  @@index([userId])
+   763→   763→}
+   764→   764→
+   765→   765→// ---------------------------------------------------------------------
+   766→   766→// Notifications
+   767→   767→// ---------------------------------------------------------------------
+   768→   768→
+   769→   769→model Notification {
+   770→   770→  id     String @id @default(cuid())
+   771→   771→  userId String
+   772→   772→  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+   773→   773→
+   774→   774→  kind   String // SYSTEM | COURSE | ACHIEVEMENT | REMINDER | SOCIAL
+   775→   775→  title  String
+   776→   776→  body   String
+   777→   777→  link   String? // internal path, e.g. "/academy/lessons/abc"
+   778→   778→  readAt DateTime?
+   779→   779→
+   780→   780→  createdAt DateTime @default(now())
+   781→   781→
+   782→   782→  @@index([userId, readAt])
+   783→   783→  @@index([userId, createdAt])
+   784→   784→}
+   785→   785→
+   786→   786→// ---------------------------------------------------------------------
+   787→   787→// AI tutor ("Ada" — Socratic, never reveals answers)
+   788→   788→// ---------------------------------------------------------------------
+   789→   789→
+   790→   790→model AIConversation {
+   791→   791→  id     String @id @default(cuid())
+   792→   792→  userId String
+   793→   793→  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+   794→   794→
+   795→   795→  title           String?
+   796→   796→  contextLessonId String?
+   797→   797→  contextLesson   Lesson? @relation(fields: [contextLessonId], references: [id], onDelete: SetNull)
+   798→   798→  status          String  @default("ACTIVE") // ACTIVE | ARCHIVED
+   799→   799→
+   800→   800→  messages AIMessage[]
+   801→   801→
+   802→   802→  createdAt DateTime @default(now())
+   803→   803→  updatedAt DateTime @updatedAt
+   804→   804→
+   805→   805→  @@index([userId, updatedAt])
+   806→   806→}
+   807→   807→
+   808→   808→model AIMessage {
+   809→   809→  id             String         @id @default(cuid())
+   810→   810→  conversationId String
+   811→   811→  conversation   AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+   812→   812→
+   813→   813→  role    String // USER | ASSISTANT | SYSTEM
+   814→   814→  content String
+   815→   815→  tokens  Int?
+   816→   816→
+   817→   817→  createdAt DateTime @default(now())
+   818→   818→
+   819→   819→  @@index([conversationId, createdAt])
+   820→   820→}
+   821→   821→

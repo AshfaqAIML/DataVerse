@@ -53,8 +53,11 @@ export function SqlEditor({
   const changeRef = useRef(onChange);
   const sqlComp = useMemo(() => new Compartment(), []);
 
-  runRef.current = onRunShortcut;
-  changeRef.current = onChange;
+  useEffect(() => {
+    // keep the latest callbacks on refs after every render
+    runRef.current = onRunShortcut;
+    changeRef.current = onChange;
+  });
 
   const pxHeight = height.startsWith("h-")
     ? `${Number(height.slice(2)) * 4}px`
@@ -118,7 +121,6 @@ export function SqlEditor({
       view.destroy();
       viewRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* swap the language/autocomplete extension when the schema changes */
