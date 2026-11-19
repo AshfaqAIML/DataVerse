@@ -1,0 +1,504 @@
+     1→/**
+     2→ * PART A · MODULE 3 · "Local Search and Landscapes" — lesson a-09, "Hill Climbing".
+     3→ *
+     4→ * Module 3's opening move: local search works on the state ITSELF — whole-
+     5→ * state neighborhoods, no path, no frontier — with 8-queens as the classic
+     6→ * beneficiary (16.8M states made searchable) and victim (87 of 100 seeded
+     7→ * climbs strand; the canonical literature figure is ~86%).
+     8→ *
+     9→ * Every `output` / `expectedOutput` is the REAL stdout of running the code
+    10→ * with python3 (scripts/verify-one-lesson.ts machine-verifies it). The
+    11→ * pinned starts — random.seed(7), 100 successive 8-tuples — are reused by
+    12→ * lesson a-10's variants; do not change them.
+    13→ */
+    14→import type { ClassicalLesson } from "@/lib/classicalai/types";
+    15→
+    16→export const LESSON_A_09: ClassicalLesson = {
+    17→  slug: "a-09",
+    18→  title: "Hill Climbing",
+    19→  minutes: 25,
+    20→  summary:
+    21→    "Move to the best neighbor and stop when nothing improves — n-queens as the classic beneficiary and victim.",
+    22→  kind: "coding",
+    23→  objectives: [
+    24→    "Formulate 8-queens for local search: complete states, whole-state neighborhoods, an objective to minimize",
+    25→    "Count attacking pairs by hand with the row and diagonal tests, over every pair of columns",
+    26→    "Trace steepest-ascent hill climbing on a one-dimensional landscape and say exactly why it halts",
+    27→    "Implement steepest ascent in Python and measure stuck versus solved over 100 seeded starts",
+    28→  ],
+    29→  why: "Hill climbing is the first algorithm in this course that can find an eight-queens solution after looking at a few hundred states — and the first that will confidently halt at a board that still has an attacking pair on it. Both facts flow from one design choice: it works on the state itself, a complete candidate solution improved in place, with no frontier, no expanded set and no path to remember. That is exactly why it scales to spaces like the 16,777,216 complete 8-queens boards, where the tree searches of Modules 1–2 drown — and exactly why it strands on local optima. This lesson makes you measure both sides yourself: you will verify a 4-queens solution pair by pair, walk a one-dimensional landscape into its traps, and run one hundred seeded climbs that stick 87 times — then reason about why practitioners ship it anyway. Random restarts, simulated annealing and the other patches of Module 3 are all engineered against the failure you quantify today.",
+    30→  blocks: [
+    31→    // ------------------------------------------------------------ the opening
+    32→    {
+    33→      kind: "text",
+    34→      text: "Modules 1 and 2 were searches for a PATH: a sequence of actions from a start state to a goal, paid for with a frontier that grew and an expanded set that never shrank. Local search — the subject of this module — changes what is being searched. There is one *current state*, a complete candidate solution with all eight queens already on the board, and the algorithm improves it in place by moving to a better neighboring state; no frontier, no expanded set, no path, and the search's entire memory is the current state plus its score. The question shifts from \"which sequence of moves reaches a goal?\" to \"which single state is good enough — and can I walk there?\" Hill climbing is this family's simplest member, and 8-queens is simultaneously its classic showcase and its classic embarrassment: a climb that solves costs a few hundred state evaluations out of 16.8 million, and most climbs never arrive — they halt at a local optimum, attacking pairs still on the board.",
+    35→    },
+    36→    { kind: "heading", text: "The complete-state formulation" },
+    37→    {
+    38→      kind: "text",
+    39→      text: "The formulation keeps the rules of the puzzle but changes what a state *is*. A state is no longer a partially filled board — it is a **complete assignment**: one queen per column, written as the tuple of the eight rows, like `(5, 2, 6, 0, 1, 1, 5, 0)`. Because each column holds exactly one queen, no two queens can ever share a column — that attack is structurally impossible, and the space shrinks to 8^8 = 16,777,216 complete states, 92 of which are solutions. A move slides one queen to a different row *within its own column*: 8 columns × 7 alternative rows = 56 neighbors, every one of them a complete board — a **whole-state neighborhood**, not a successor-by-successor expansion. The objective — the number that defines \"better\" — is the count of attacking pairs of queens, to be minimized; `h = 0` means solved.",
+    40→    },
+    41→    {
+    42→      kind: "math",
+    43→      title: "State, attack test, objective, neighborhood",
+    44→      displays: [
+    45→        { expr: "s = (r_0, \\ldots, r_7), \\quad r_c \\in \\{0, \\ldots, 7\\}", label: "state" },
+    46→        { expr: "r_{c_1} = r_{c_2} \\text{ or } |r_{c_1} - r_{c_2}| = |c_1 - c_2|", label: "attack test" },
+    47→        { expr: "h(s) = \\text{number of attacking pairs}, \\quad 0 \\le h(s) \\le \\frac{8 \\times 7}{2} = 28", label: "objective" },
+    48→        { expr: "|N(s)| = 8 \\times 7 = 56 \\text{ moves}, \\quad |S| = 8^8 = 16\\,777\\,216 \\text{ states}", label: "neighborhood" },
+    49→      ],
+    50→      caption:
+    51→        "The attack test runs over every pair of columns c_1 < c_2 — C(8,2) = 28 checks per board, each involving exactly two queens. Equal rows attack; equal rise and run (|Δrow| = |Δcol|) is a shared diagonal and attacks; columns can never attack, because the state keeps exactly one queen per column.",
+    52→    },
+    53→    {
+    54→      kind: "definition",
+    55→      term: "Objective function",
+    56→      informal:
+    57→        "The single number that defines 'better'. For 8-queens it is the count of attacking pairs; the entire job of local search is to drive this number down — or, on a maximizing problem such as height or profit, up.",
+    58→      formal: "h : S -> R",
+    59→      why: "The objective is the ONLY thing a climb can see: two states are compared through their h values, never through their structure. Whatever h ignores — nearness to a solution in moves, elegance, anything else — the search cannot pursue.",
+    60→    },
+    61→    {
+    62→      kind: "example",
+    63→      title: "Checking a 4-queens solution, pair by pair",
+    64→      problem:
+    65→        "Is the 4-queens state s = (2, 0, 3, 1) a solution? With one queen per column there are C(4,2) = 6 pairs, and s is a solution exactly when h(s) = 0 — every pair must fail both the row test and the diagonal test.",
+    66→      steps: [
+    67→        { text: "Columns 0 and 1: rows 2 and 0.", detail: "|Δrow| = 2, |Δcol| = 1 — rows differ, and 2 ≠ 1 is not a diagonal. No attack." },
+    68→        { text: "Columns 0 and 2: rows 2 and 3.", detail: "|Δrow| = 1, |Δcol| = 2. No attack." },
+    69→        { text: "Columns 0 and 3: rows 2 and 1.", detail: "|Δrow| = 1, |Δcol| = 3. No attack." },
+    70→        { text: "Columns 1 and 2: rows 0 and 3.", detail: "|Δrow| = 3, |Δcol| = 1. No attack." },
+    71→        { text: "Columns 1 and 3: rows 0 and 1.", detail: "|Δrow| = 1, |Δcol| = 2. No attack." },
+    72→        { text: "Columns 2 and 3: rows 3 and 1.", detail: "|Δrow| = 2, |Δcol| = 1. No attack." },
+    73→      ],
+    74→      result:
+    75→        "h(s) = 0 — all six pairs fail both tests, so (2, 0, 3, 1) places four mutually safe queens: a solution. Hill climbing would halt here, because no neighbor can strictly improve on zero.",
+    76→    },
+    77→    // ------------------------------------------------------------ the landscape
+    78→    { kind: "heading", text: "The landscape and its three traps" },
+    79→    {
+    80→      kind: "table",
+    81→      title: "The landscape vocabulary",
+    82→      headers: ["Terrain", "The neighborhood at that spot", "What steepest ascent does"],
+    83→      rows: [
+    84→        [
+    85→          "Local optimum",
+    86→          "Every neighbor is equal or worse — the state is the peak of its own small basin",
+    87→          "Halts, contentedly, even when a far better state sits one valley away",
+    88→        ],
+    89→        [
+    90→          "Plateau",
+    91→          "A flat stretch: one or more neighbors merely tie the current value",
+    92→          "Halts under the strict-improvement rule; sideways-move variants can cross it, at the price of wandering",
+    93→        ],
+    94→        [
+    95→          "Ridge",
+    96→          "The improving direction runs diagonally, requiring several coordinates to change together",
+    97→          "Blind to it: each single-coordinate move looks flat or downhill, so the climb stalls or slides off",
+    98→        ],
+    99→      ],
+   100→      caption:
+   101→        "All three traps share one root cause: the next improvement is not inside the one-move neighborhood. The objective is fine; the moves are too small to express it. Pictured as terrain — objective value as height — the state space becomes a landscape, and the climb becomes a walk.",
+   102→    },
+   103→    {
+   104→      kind: "stateSpace",
+   105→      title: "A one-dimensional landscape: two peaks, one rule",
+   106→      graph: {
+   107→        nodes: [
+   108→          { id: "s0", label: "s0", sub: "h = 0", x: 6, y: 90, tone: "start" },
+   109→          { id: "s1", label: "s1", sub: "h = 2", x: 21, y: 72 },
+   110→          { id: "s2", label: "s2", sub: "h = 4", x: 36, y: 54, tone: "highlight" },
+   111→          { id: "s3", label: "s3", sub: "h = 3", x: 51, y: 63 },
+   112→          { id: "s4", label: "s4", sub: "h = 7", x: 66, y: 27, tone: "goal" },
+   113→          { id: "s5", label: "s5", sub: "h = 5", x: 81, y: 45 },
+   114→          { id: "s6", label: "s6", sub: "h = 1", x: 96, y: 81 },
+   115→        ],
+   116→        edges: [
+   117→          { from: "s0", to: "s1", label: "±1", directed: false },
+   118→          { from: "s1", to: "s2", label: "±1", directed: false },
+   119→          { from: "s2", to: "s3", label: "±1", directed: false },
+   120→          { from: "s3", to: "s4", label: "±1", directed: false },
+   121→          { from: "s4", to: "s5", label: "±1", directed: false },
+   122→          { from: "s5", to: "s6", label: "±1", directed: false },
+   123→        ],
+   124→        legend: [
+   125→          ["start", "a start state (s0)"],
+   126→          ["highlight", "local optimum (s2, h = 4)"],
+   127→          ["goal", "global optimum (s4, h = 7)"],
+   128→          ["edge", "a ±1 move — the whole neighborhood of an interior state"],
+   129→        ],
+   130→        caption:
+   131→          "Height is the objective, and this landscape maximizes (8-queens minimizes — same algorithm, sign flipped). Each edge is a ±1 move, so an interior state's ENTIRE neighborhood is two states. From s0 the climb is 0 → 2 → 4, then stuck: s3 (h = 3) is downhill from s2, and the peak at s4 is invisible. From s6 it is 1 → 5 → 7 — the same rule finds the global optimum when the start lies on its side of the valley.",
+   132→      },
+   133→      solutionNote:
+   134→        "A solution is the global optimum s4 (h = 7). Starts s3, s4, s5 and s6 lie in its basin and reach it by improving moves alone; starts s0, s1 and s2 strand on the local optimum s2 (h = 4) — no improving move crosses the valley at s3, whatever the start.",
+   135→    },
+   136→    {
+   137→      kind: "definition",
+   138→      term: "Local optimum",
+   139→      informal:
+   140→        "A state whose neighbors are all equal or worse — a peak of its own little basin. Steepest ascent halts here by definition, whether the state is excellent or terrible.",
+   141→      formal:
+   142→        "h(s) \\le h(s') \\text{ for every } s' \\in N(s) \\quad \\text{(minimize; flip the sign to maximize)}",
+   143→      why: "The definition is entirely LOCAL — it compares s only with its neighbors, so a local optimum can be perfect (h = 0) or hopeless (h = 17). Global optimality is a statement about every state in S, and nothing in the halt rule knows about it.",
+   144→    },
+   145→    // ------------------------------------------------------------ the algorithm, measured
+   146→    { kind: "heading", text: "Steepest ascent, measured honestly" },
+   147→    {
+   148→      kind: "algorithm",
+   149→      name: "Steepest-Ascent Hill Climbing",
+   150→      family: "Local search",
+   151→      problem:
+   152→        "Find a state with a good objective value in a space too large to search systematically, when only the final state — not the path to it — matters.",
+   153→      idea: "Keep one complete candidate state and repeatedly replace it with the best state in its neighborhood, halting when no neighbor is strictly better. No frontier, no bookkeeping, no path: the search's entire memory is the current state and its score.",
+   154→      strategy: [
+   155→        "Score the current state with the objective h.",
+   156→        "Generate the whole-state neighborhood — every state one move away (56 boards for 8-queens).",
+   157→        "Adopt the best neighbor if it is strictly better; first-found wins ties.",
+   158→        "Repeat from the new state; halt when no neighbor improves.",
+   159→        "Return the final state and its h — the path of moves is discarded.",
+   160→      ],
+   161→      guarantees: [
+   162→        "Terminates on any finite state space: with strict improvement, h strictly falls each move, so no state can repeat — at most 28 moves on 8-queens",
+   163→        "Not complete: it halts at local optima regardless of goals — 87 of our 100 seeded 8-queens starts halted unsolved",
+   164→        "Not optimal: the first state with no improving neighbor is returned, however it compares with the rest of S",
+   165→        "Produces a state, never a path — the wrong tool whenever the route itself is the deliverable",
+   166→      ],
+   167→      useWhen: [
+   168→        "The path is irrelevant and only the final state matters — layout, scheduling, timetabling",
+   169→        "The space is enormous but states are cheap to score (16,777,216 boards, 28 pair checks each)",
+   170→        "A good answer fast beats a perfect answer eventually",
+   171→        "You can afford restarts — the cure for local optima is more starts, not better steps (the next lesson's subject)",
+   172→      ],
+   173→      pitfalls: [
+   174→        "Local optima: halts while far from any solution — the measured 87%",
+   175→        "Plateaus: the strict-improvement rule stalls on flat neighborhoods",
+   176→        "Ridges: the uphill direction needs a coordinated multi-queen move that the 56-neighbor set cannot express",
+   177→      ],
+   178→    },
+   179→    {
+   180→      kind: "pythonImpl",
+   181→      title: "Steepest-ascent 8-queens: 100 seeded climbs, stuck vs solved",
+   182→      intent:
+   183→        "Runs the algorithm exactly as specified — pinned starts (random.seed(7)), the 56-neighbor move set, strict steepest ascent — and measures how often it solves versus strands, with one stranded board shown in full.",
+   184→      code: `import random
+   185→
+   186→random.seed(7)                                    # pinned: later lessons reuse these starts
+   187→STARTS = [tuple(random.randrange(8) for _ in range(8)) for _ in range(100)]
+   188→
+   189→def attacking_pairs(s):
+   190→    """Pairs of queens sharing a row or a diagonal. Columns never clash:
+   191→    the state holds exactly one queen per column."""
+   192→    pairs = 0
+   193→    for c1 in range(len(s)):
+   194→        for c2 in range(c1 + 1, len(s)):
+   195→            if s[c1] == s[c2] or abs(s[c1] - s[c2]) == c2 - c1:
+   196→                pairs += 1
+   197→    return pairs
+   198→
+   199→def neighbors(s):
+   200→    """All 8 x 7 = 56 complete boards one move away: slide one queen
+   201→    to a different row within its own column."""
+   202→    for c in range(len(s)):
+   203→        for r in range(8):
+   204→            if r != s[c]:
+   205→                board = list(s)
+   206→                board[c] = r
+   207→                yield tuple(board)
+   208→
+   209→def hill_climb(start):
+   210→    """Steepest ascent: evaluate every neighbor, move to the best one
+   211→    (first found wins ties), halt when nothing strictly improves."""
+   212→    current, value, evaluated = start, attacking_pairs(start), 1
+   213→    while True:
+   214→        best, best_value = None, value
+   215→        for board in neighbors(current):
+   216→            evaluated += 1
+   217→            v = attacking_pairs(board)
+   218→            if v < best_value:                    # strict improvement only
+   219→                best, best_value = board, v
+   220→        if best is None:                          # local optimum: halt
+   221→            return current, value, evaluated
+   222→        current, value = best, best_value
+   223→
+   224→solved = stuck = evaluated_total = 0
+   225→first_stuck = None
+   226→for start in STARTS:
+   227→    final, value, evaluated = hill_climb(start)
+   228→    evaluated_total += evaluated
+   229→    if value == 0:
+   230→        solved += 1
+   231→    else:
+   232→        stuck += 1
+   233→        if first_stuck is None:
+   234→            first_stuck = (start, final, value)
+   235→
+   236→print("steepest-ascent hill climbing, 100 seeded starts")
+   237→print("solved (h = 0):", solved)
+   238→print("stuck  (h > 0):", stuck)
+   239→print("neighbor evaluations:", evaluated_total,
+   240→      "of 8^8 =", 8**8, "complete states")
+   241→start, final, value = first_stuck
+   242→print()
+   243→print("a representative stuck run:")
+   244→print("  start", start, " h =", attacking_pairs(start))
+   245→print("  final", final, " h =", value)`,
+   246→      output: `steepest-ascent hill climbing, 100 seeded starts
+   247→solved (h = 0): 13
+   248→stuck  (h > 0): 87
+   249→neighbor evaluations: 24292 of 8^8 = 16777216 complete states
+   250→
+   251→a representative stuck run:
+   252→  start (5, 2, 6, 0, 1, 1, 5, 0)  h = 6
+   253→  final (4, 2, 6, 3, 1, 7, 5, 0)  h = 1`,
+   254→      walkthrough: [
+   255→        "`attacking_pairs` is the lesson's math block as code: 28 column pairs, each tested for equal rows or equal rise-and-run. Columns never attack — the state keeps exactly one queen per column.",
+   256→        "`neighbors` yields 56 complete boards: 8 columns × 7 alternative rows. There is no frontier because there is never more than one live state — the whole-state neighborhood replaces the successor expansion of Modules 1–2.",
+   257→        "The strict `<` does double duty: it defines the halt (no neighbor improves) and it guarantees termination — h strictly falls from a start value of at most 28, so a climb is bounded by 28 moves and in practice runs about four 56-neighbor sweeps, the last of which finds nothing.",
+   258→        "The measurement: 13 solved, 87 stuck. The canonical literature figure for steepest-ascent 8-queens is ≈ 86% stuck (AIMA); our seeded run measures 87/100 — one sample around that same underlying rate, reported exactly as measured.",
+   259→        "The representative stuck run is the lesson's thesis in miniature: the final board is ONE pair short — the queens in columns 0 and 2 (rows 4 and 6) attack along a diagonal — and all 56 neighbors were evaluated: none improves it, two merely tie. The fix needs two queens to move at once, and the neighborhood cannot express that.",
+   260→        "The economics: 24,292 evaluations across the whole experiment — 0.145% of the 16,777,216-state space — bought 13 solutions. Exercise a-09-e3 asks what that ratio is worth.",
+   261→      ],
+   262→      project:
+   263→        "The pinned starts (seed 7) and this objective/neighborhood pair are the exact harness the next lesson's restarts and annealing rerun — keep the file.",
+   264→    },
+   265→    // ------------------------------------------------------------ exercises
+   266→    {
+   267→      kind: "exercise",
+   268→      id: "a-09-e1",
+   269→      exerciseKind: "trace",
+   270→      prompt:
+   271→        "A one-dimensional landscape has heights h = [1, 3, 3, 5, 8, 6, 4, 0] for states s0 through s7 — maximize, moves are ±1, and only strict improvements are taken. Trace steepest-ascent hill climbing twice: from s0 and from s6. For each trace, list the states visited with their heights, and say where the climb halts and why — including what the rule does when a neighbor merely TIES the current value.",
+   272→      solution:
+   273→        "From s0: s0 (h = 1) → s1 (h = 3), because 3 > 1. At s1 the neighbors are s0 (1) and s2 (3): s2 only ties, and a tie is not a strict improvement, so the climb halts at s1 — stranded on the edge of a plateau two states wide, with the global optimum s4 (h = 8) three moves away. From s6: s6 (h = 4) → s5 (h = 6) → s4 (h = 8), halting at the global optimum: from s5 the neighbor s4 improves, and at s4 both s3 (5) and s5 (6) are worse. Same rule, same landscape, opposite fates — everything depends on where the climb starts.",
+   274→      explanation:
+   275→        "The halt at s1 is the strict-improvement rule biting on a plateau: a variant that allows sideways moves (usually capped — AIMA allows up to 100 consecutive) could step s1 → s2, then see s3 (5) improve on 3 and climb on to s4 — at the price of wandering on genuinely flat stretches.",
+   276→      concepts: ["hill climbing", "local optimum", "plateau"],
+   277→    },
+   278→    {
+   279→      kind: "exercise",
+   280→      id: "a-09-e2",
+   281→      exerciseKind: "predict-output",
+   282→      prompt:
+   283→        "Without running it, predict the exact stdout of this program — both lines, exactly as printed. Then say in one sentence each why the two climbs end at different kinds of halt.",
+   284→      starter: `HEIGHTS = [1, 4, 3, 6, 2]        # states s0..s4, maximize, moves are +-1
+   285→
+   286→def neighbors(i):
+   287→    out = []
+   288→    if i > 0:
+   289→        out.append(i - 1)
+   290→    if i < len(HEIGHTS) - 1:
+   291→        out.append(i + 1)
+   292→    return out
+   293→
+   294→def climb(start):
+   295→    path, i = [start], start
+   296→    while True:
+   297→        best = max(neighbors(i), key=lambda j: HEIGHTS[j])
+   298→        if HEIGHTS[best] <= HEIGHTS[i]:
+   299→            return path          # no strictly better neighbor: halt
+   300→        path.append(best)
+   301→        i = best
+   302→
+   303→for start in (0, 4):
+   304→    print("start s%d:" % start,
+   305→          " -> ".join("s%d(h=%d)" % (i, HEIGHTS[i]) for i in climb(start)))`,
+   306→      expectedOutput: `start s0: s0(h=1) -> s1(h=4)
+   307→start s4: s4(h=2) -> s3(h=6)`,
+   308→      solution: `start s0: s0(h=1) -> s1(h=4)
+   309→start s4: s4(h=2) -> s3(h=6)`,
+   310→      explanation:
+   311→        "The first climb halts at s1 (h = 4): its best neighbor is s2 with h = 3 — worse, not better — so this is a LOCAL optimum, and the global optimum s3 (h = 6) sits one valley away. The second halts at s3 because both neighbors (s2 with 3, s4 with 2) are worse — the same halt rule, but this time at the global optimum. Note the code's halt test is HEIGHTS[best] <= HEIGHTS[i]: 'not strictly better' covers both 'worse' and 'equal', and note that max() keeps the FIRST maximum it sees — the first-found tie-break, matching the lesson's specification.",
+   312→      concepts: ["hill climbing", "halt condition", "local vs global optimum"],
+   313→    },
+   314→    {
+   315→      kind: "exercise",
+   316→      id: "a-09-e3",
+   317→      exerciseKind: "concept-check",
+   318→      prompt:
+   319→        "Judgment call. Your measured run: steepest-ascent hill climbing solved 13 of 100 seeded 8-queens starts, stuck on 87, and touched 24,292 states in total. Brute force would examine up to 8^8 = 16,777,216 complete states but always finds a solution. In what honest sense does hill climbing still win?",
+   320→      options: [
+   321→        {
+   322→          text: "Cost per solution: at roughly a 13% success rate per independent start, the expected number of starts to a solution is about 1/0.13 ≈ 8, each climb a few hundred evaluations — thousands of state evaluations per solution, not millions",
+   323→          correct: true,
+   324→          feedback:
+   325→            "Correct — this is the random-restart argument. Each climb costs about 243 evaluations on average, so even a cautious fixed budget wins big: 30 restarts succeed with probability 1 − 0.87^30 ≈ 98% at roughly 7,300 evaluations, still three orders of magnitude under enumeration. Making restarts a first-class algorithm is the next lesson's job.",
+   326→        },
+   327→        {
+   328→          text: "It does not win — 87% stuck means brute force is the better engineering choice for 8-queens",
+   329→          correct: false,
+   330→          feedback:
+   331→            "Watch the units: '87% stuck' counts RUNS, '16.8 million' counts STATES. A stuck run still costs only ~243 evaluations; brute force pays millions on every single attempt. The comparison that matters is evaluations per solution.",
+   332→        },
+   333→        {
+   334→          text: "Hill climbing is guaranteed to find a solution if it is allowed to keep climbing long enough",
+   335→          correct: false,
+   336→          feedback:
+   337→            "No — a single climb halts structurally at a local optimum; more TIME does not help, only more STARTS (or bigger, wilder moves) do. That is exactly the fix the next lesson builds.",
+   338→        },
+   339→        {
+   340→          text: "The stuck runs end near-solutions, so they are 87% of the way there and cheap to finish",
+   341→          correct: false,
+   342→          feedback:
+   343→            "Our representative stuck run finished one pair short — but with NO improving move left: 'close in h' is not 'close in moves'. Plenty of stuck runs end several pairs short, and local optima are precisely where closeness stops helping.",
+   344→        },
+   345→      ],
+   346→      solution:
+   347→        "The honest defense is cost-per-solution under restarts. With success probability p ≈ 0.13 per independent random start, the expected number of starts to a solution is 1/p ≈ 8, each costing on the order of 243 state evaluations — a few thousand evaluations per solution, against 16,777,216 for systematic enumeration. A fixed budget is even more convincing: 30 restarts succeed with probability 1 − 0.87^30 ≈ 98%, at roughly 7,300 evaluations total. Random restarts turn an unreliable climber into a reliable solver; making that precise is the next lesson's job.",
+   348→      explanation:
+   349→        "Per-run unreliability and per-budget reliability are different currencies: convert both to evaluations per solution before deciding. That conversion — p per start, 1/p expected starts — is the bridge to random-restart hill climbing in lesson a-10.",
+   350→      concepts: ["hill climbing", "random restarts", "cost per solution"],
+   351→    },
+   352→  ],
+   353→  terms: [
+   354→    {
+   355→      term: "hill climbing",
+   356→      definition:
+   357→        "The simplest local search: repeatedly replace the current state with the best neighboring state (steepest ascent) and halt when no neighbor is strictly better. The answer is a final state, not a path.",
+   358→    },
+   359→    {
+   360→      term: "objective function",
+   361→      definition:
+   362→        "The number that defines 'better' for a local search — attacking pairs for n-queens. Everything the climb knows about a state, it knows through this value.",
+   363→    },
+   364→    {
+   365→      term: "neighborhood",
+   366→      definition:
+   367→        "The set N(s) of states one move away from s — for 8-queens, the 56 boards obtained by sliding a single queen within its column. The neighborhood defines everything the climb can see.",
+   368→    },
+   369→    {
+   370→      term: "local optimum",
+   371→      definition:
+   372→        "A state no neighbor improves on: the climb's guaranteed resting place, and the reason it is not a complete algorithm. Its opposite is the global optimum — the best state in the entire space.",
+   373→    },
+   374→    {
+   375→      term: "global optimum",
+   376→      definition:
+   377→        "The best state in the whole space by the objective — for 8-queens, any of the 92 zero-pair boards. Hill climbing finds it only when its basin happens to contain the start.",
+   378→    },
+   379→  ],
+   380→  mistakes: [
+   381→    {
+   382→      mistake: "Reporting 'success' when the algorithm halts.",
+   383→      why: "The halt condition is local — 'no neighbor improves' — and says nothing about the goal; 87 of our 100 seeded runs halted without solving.",
+   384→      fix: "Test h(s) against the goal (h = 0 for n-queens), not against the neighborhood. A halted climb is stuck, not solved.",
+   385→    },
+   386→    {
+   387→      mistake: "Writing the diagonal test without abs(): r1 - r2 == c1 - c2.",
+   388→      why: "The sign of the row difference flips with column order, so half the diagonals slip past the test — the climb then happily 'optimizes' toward boards that still hold attacks.",
+   389→      fix: "Compare absolute values: abs(r1 - r2) == abs(c1 - c2) — or iterate pairs with c1 < c2 and test abs(s[c1] - s[c2]) == c2 - c1, as the lesson's code does.",
+   390→    },
+   391→    {
+   392→      mistake: "Accepting equal-value moves (best_value <= value instead of <).",
+   393→      why: "On a plateau the walk can slide between equal-value states forever — strict improvement is the termination argument, since h strictly falls and no state can repeat.",
+   394→      fix: "Move only on strict improvement; if you must cross plateaus, allow sideways moves with an explicit cap — that is a named variant, not a bug fix.",
+   395→    },
+   396→  ],
+   397→  takeaways: [
+   398→    "Local search optimizes one complete state in place — no frontier, no path, no memory beyond the current state and its score.",
+   399→    "8-queens as a complete-state problem: 8^8 = 16,777,216 boards, 56 neighbors each, objective = attacking pairs, h = 0 solved.",
+   400→    "Steepest ascent halts at the first local optimum it meets — measured honestly, 87 stuck of 100 seeded starts, against the canonical ≈ 86%.",
+   401→    "Local optimum, plateau and ridge are three names for one fact: the next improvement is not inside the one-move neighborhood.",
+   402→    "Unreliable per run can be reliable per budget — expected restarts ≈ 1/p ≈ 8 at p ≈ 0.13 — which is the bridge to random restarts in the next lesson.",
+   403→  ],
+   404→  quiz: [
+   405→    {
+   406→      id: "a-09-q1",
+   407→      prompt: "Steepest-ascent hill climbing on 8-queens halts at a state s. The halt means precisely that —",
+   408→      options: [
+   409→        {
+   410→          text: "no neighbor of s has a strictly smaller attacking-pair count",
+   411→          correct: true,
+   412→          feedback:
+   413→            "Correct — the halt condition is LOCAL: it compares s only with the 56 states one move away, and is silent about everything else. That is why a halt is not a success: 87 of our 100 runs halted unsolved.",
+   414→        },
+   415→        {
+   416→          text: "no state anywhere in the 16.8-million-state space is better",
+   417→          correct: false,
+   418→          feedback:
+   419→            "That is the definition of the GLOBAL optimum — if halting meant this, hill climbing would be an optimal algorithm. It is not, and the 87 stuck runs are the proof.",
+   420→        },
+   421→        {
+   422→          text: "the attacking-pair count has reached zero",
+   423→          correct: false,
+   424→          feedback:
+   425→            "h = 0 does stop a climb — but only because zero cannot be improved on. The same halt rule also fires at h ≥ 1: 87 times in our run.",
+   426→        },
+   427→        {
+   428→          text: "the evaluation budget is exhausted",
+   429→          correct: false,
+   430→          feedback:
+   431→            "There is no budget. On a finite landscape with strict improvement the walk simply runs out of improving moves — the halt is structural, not fiscal.",
+   432→        },
+   433→      ],
+   434→      explanation:
+   435→        "The halt is a statement about the neighborhood N(s), not about the space S — and the gap between the two is the entire failure mode this lesson measures.",
+   436→    },
+   437→    {
+   438→      id: "a-09-q2",
+   439→      prompt: "In the 4-queens state (2, 0, 3, 1), consider the queens in columns 1 and 3. Do they attack?",
+   440→      options: [
+   441→        {
+   442→          text: "No — |Δrow| = 1 and |Δcol| = 2, so the rows differ and it is not a diagonal",
+   443→          correct: true,
+   444→          feedback:
+   445→            "Correct — rows 0 and 1 differ (no row attack), and 1 ≠ 2 (no shared diagonal). The pair is safe, like all six pairs of this state.",
+   446→        },
+   447→        {
+   448→          text: "Yes — their rows are adjacent, and adjacent rows always attack",
+   449→          correct: false,
+   450→          feedback:
+   451→            "Adjacency means nothing here: an attack requires the SAME row, or |Δrow| = |Δcol| (a shared diagonal). Adjacent rows two columns apart are safe.",
+   452→        },
+   453→        {
+   454→          text: "Yes — they share a diagonal",
+   455→          correct: false,
+   456→          feedback:
+   457→            "A shared diagonal needs equal rise and run: |Δrow| = |Δcol|. Here 1 ≠ 2, so the pair is safe.",
+   458→        },
+   459→        {
+   460→          text: "You cannot know without checking the other queens",
+   461→          correct: false,
+   462→          feedback:
+   463→            "You can — the attack test is strictly pairwise. Whether columns 1 and 3 attack depends only on their two rows, which is why h decomposes into 28 independent checks on 8-queens.",
+   464→        },
+   465→      ],
+   466→      explanation:
+   467→        "Pairwise decomposability is what makes the objective cheap — C(8,2) = 28 independent checks per board. It is also why the landscape misleads: each check involves two queens, while a fix may require moving several at once.",
+   468→    },
+   469→    {
+   470→      id: "a-09-q3",
+   471→      prompt:
+   472→        "Our run measured 87% stuck; the canonical literature reports ≈ 86% for steepest-ascent 8-queens. What is the honest reading of the difference?",
+   473→      options: [
+   474→        {
+   475→          text: "Sampling variation: both numbers estimate the same underlying success rate (≈ 14%); one seed's 100 runs land at 13 solved, another seed lands elsewhere",
+   476→          correct: true,
+   477→          feedback:
+   478→            "Correct — with 100 runs, the estimator's standard error is about √(0.14 × 0.86 / 100) ≈ 3.5 percentage points, so 87 versus 86 is noise. The discipline is to report your own measurement and name the canon alongside it.",
+   479→        },
+   480→        {
+   481→          text: "Our neighborhood must be smaller than the canonical 56-move one",
+   482→          correct: false,
+   483→          feedback:
+   484→            "It is exactly the standard formulation: move a single queen to another row in its column — 8 × 7 = 56 neighbors, 28 pair checks per board. The setup matches the literature.",
+   485→        },
+   486→        {
+   487→          text: "The canonical number includes sideways moves",
+   488→          correct: false,
+   489→          feedback:
+   490→            "Backwards — ALLOWING sideways moves is the variant that drops the stuck rate dramatically (AIMA measures ≈ 6% stuck for it). Plain steepest ascent is the ≈ 86% algorithm.",
+   491→        },
+   492→        {
+   493→          text: "Our first-found tie-break loses solutions the canonical tie-break finds",
+   494→          correct: false,
+   495→          feedback:
+   496→            "Ties never move the climb either way: only STRICT improvement is taken, so which equal neighbor might have been picked is irrelevant to where the climb halts.",
+   497→        },
+   498→      ],
+   499→      explanation:
+   500→        "One measurement is one sample. Report what your seed produced, say what the canon reports, and let both stand — 87/100 and ≈ 86% are the same story told twice.",
+   501→    },
+   502→  ],
+   503→};
+   504→
