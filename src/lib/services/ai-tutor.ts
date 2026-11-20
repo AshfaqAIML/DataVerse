@@ -143,6 +143,13 @@ export async function sendTutorMessage(userId: string, conversationId: string, c
  * sendTutorMessage, but the LLM call runs with stream: true and deltas are
  * yielded to the caller (the SSE route) as they arrive. The full reply is
  * persisted once the stream closes, so conversation history stays complete.
+ *
+ * Chunk-shape tolerance: depending on transport, the SDK may yield (a)
+ * standard completion chunks ({choices:[{delta:{content}}]}), (b) plain
+ * string deltas, or (c) the raw SSE body (as a string or a boxed String
+ * object — String(chunk) recovers it) whose "data: …" lines each carry a
+ * JSON chunk. The parser below handles all three, including SSE lines
+ * split across yields.
  */
 export async function* streamTutorMessage(
   userId: string,
@@ -162,21 +169,76 @@ export async function* streamTutorMessage(
       thinking: { type: "disabled" },
     });
 
-    if (response && typeof response[Symbol.asyncIterator] === "function") {
+    let sseBuffer = ""; // holds a possibly-partial trailing SSE line between yields
+
+    const yieldSseLine = function* (line: string): Generator<{ delta: string }> {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith("data:")) return;
+      const payload = trimmed.slice(5).trim();
+      if (!payload || payload === "[DONE]") return;
+      try {
+        const parsed = JSON.parse(payload) as {
+          choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }>;
+        };
+        const delta = parsed?.choices?.[0]?.delta?.content ?? parsed?.choices?.[0]?.message?.content ?? "";
+        if (delta) yield { delta };
+      } catch {
+        // not JSON — some transports stream plain text framed as data: lines
+        if (payload) yield { delta: payload };
+      }
+    };
+
+    if (response && typeof (response as { [Symbol.asyncIterator]?: unknown })[Symbol.asyncIterator] === "function") {
       for await (const chunk of response) {
-        const delta =
-          chunk?.choices?.[0]?.delta?.content ??
-          chunk?.delta ??
-          (typeof chunk === "string" ? chunk : undefined);
-        if (delta) {
-          replyText += delta;
-          yield { delta };
+        // (a) standard completion chunk
+        const std =
+          (chunk as { choices?: Array<{ delta?: { content?: string } }> } | null)?.choices?.[0]?.delta?.content ??
+          (chunk as { delta?: string } | null)?.delta;
+        if (typeof std === "string" && std) {
+          replyText += std;
+          yield { delta: std };
+          continue;
         }
+        // (b)/(c) text carrying the SSE body: string primitive, boxed String
+        // object, or — as the transport actually delivers — a Uint8Array of
+        // UTF-8 bytes (String() on that yields "100,97,…", so decode instead)
+        const text =
+          typeof chunk === "string"
+            ? chunk
+            : chunk instanceof Uint8Array
+              ? new TextDecoder().decode(chunk)
+              : Array.isArray(chunk)
+                ? new TextDecoder().decode(Uint8Array.from(chunk))
+                : chunk && typeof chunk === "object" && String(chunk) !== "[object Object]"
+                  ? String(chunk)
+                  : null;
+        if (!text) continue;
+        if (!text.includes("data:")) {
+          // plain text delta
+          replyText += text;
+          yield { delta: text };
+          continue;
+        }
+        // SSE body — parse line by line, keeping a partial trailing line buffered
+        sseBuffer += text;
+        const lines = sseBuffer.split("\n");
+        sseBuffer = lines.pop() ?? "";
+        for (const line of lines) {
+          for (const { delta } of yieldSseLine(line)) {
+            replyText += delta;
+            yield { delta };
+          }
+        }
+      }
+      // flush any buffered partial line
+      for (const { delta } of yieldSseLine(sseBuffer)) {
+        replyText += delta;
+        yield { delta };
       }
     } else {
       // provider returned a full response despite stream: true
       replyText =
-        response?.choices?.[0]?.message?.content ??
+        (response as { choices?: Array<{ message?: { content?: string } }> } | null)?.choices?.[0]?.message?.content ??
         (typeof response === "string" ? response : "");
       if (replyText) yield { delta: replyText };
     }

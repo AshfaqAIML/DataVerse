@@ -187,7 +187,7 @@ function FigureGallery({ images }: { images: string[] }) {
 
 function ExpectedVsActual({ expected, actual }: { expected: string; actual: string }) {
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <div>
         <p className="dv-kicker mb-1.5 text-editor-ok">Expected</p>
         <pre className="overflow-x-auto rounded-lg border border-editor-ok/25 bg-editor-ok/10 px-3 py-2 font-mono text-[12.5px] leading-relaxed text-editor-ink">
@@ -237,7 +237,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
   const [sqlBusy, setSqlBusy] = useState(false);
 
   const isSql = meta?.kind === "sql";
-  const exercise: LabExercise | undefined =
+  const exercise: LabExercise | SqlExercise | undefined =
     meta && mode === "exercises" ? (meta.sqlExercises ?? meta.exercises)[exerciseIndex] : undefined;
   const busy = isSql ? sqlBusy : running || loadingEngine;
   const outputRef = useRef<HTMLDivElement | null>(null);
@@ -349,7 +349,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
     } else {
       const r = await run(code, { packages: meta.packages });
       setRunResult(r);
-      if (!r.error) {
+      if (!r.error && "expectedOutput" in exercise) {
         const passed = normalizeOutput(r.stdout) === normalizeOutput(exercise.expectedOutput);
         setChecked({ passed });
         if (passed) markPassed(exercise.id);
@@ -433,7 +433,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
         </div>
       </header>
 
-      <div className={cn("grid gap-5", mode === "exercises" ? "lg:grid-cols-[240px_1fr]" : "")}>
+      <div className={cn("grid grid-cols-1 gap-5", mode === "exercises" ? "lg:grid-cols-[240px_1fr]" : "")}>
         {/* ------------------------------------ exercise rail */}
         {mode === "exercises" && (
           <aside className="space-y-1.5 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto">
@@ -619,7 +619,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
           {/* output: console · errors · figures · results · tests · explanation */}
           <div ref={outputRef} className="space-y-4">
             {isSql && sqlEngine.status.phase !== "ready" && sqlEngine.status.phase !== "idle" && (
-              <EngineStatusBanner status={sqlEngine.status} />
+              <EngineStatusBanner status={sqlEngine.status} error={sqlEngine.engineError} onReset={() => void sqlEngine.reset().then(() => window.location.reload())} />
             )}
 
             {isSql && sqlError && (
@@ -691,9 +691,12 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
                     )}
                   </p>
                 )}
-                {!checked.passed && !isSql && runResult && (
+                {!checked.passed && !isSql && runResult && exercise && (
                   <div className="mt-3">
-                    <ExpectedVsActual expected={exercise.expectedOutput} actual={runResult.stdout} />
+                    <ExpectedVsActual
+                      expected={"expectedOutput" in exercise ? exercise.expectedOutput : ""}
+                      actual={runResult.stdout}
+                    />
                   </div>
                 )}
                 {!checked.passed && !isSql && runResult?.error && (

@@ -224,7 +224,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
               )}
             </div>
 
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {course.assessments.map((a) => {
                 const attemptsLeft = a.maxAttempts === null ? null : a.maxAttempts - a.stats.attempts;
                 const locked = authed && enrolled && attemptsLeft !== null && attemptsLeft <= 0;
@@ -321,7 +321,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
             <p className="t-caption">Six graded investigations on real PostgreSQL — executed and compared in the SQL Laboratory</p>
           </div>
         </div>
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {SQL_CHALLENGES.map((c, i) => (
             <button
               key={c.id}

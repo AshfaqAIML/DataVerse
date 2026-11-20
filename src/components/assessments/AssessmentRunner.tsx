@@ -123,9 +123,10 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
         setError("This assessment could not be found.");
         return;
       }
-      const q = quizRes.data as Quiz & { questions?: Array<Question & { answerOptions?: Option[] }> };
+      const q = quizRes.data as Quiz;
       // the API ships answerOptions; the runner speaks options
-      q.questions = (q.questions ?? []).map((qq) => ({ ...qq, options: qq.answerOptions ?? qq.options ?? [] }));
+      const raw = (quizRes.data as { questions?: Array<Question & { answerOptions?: Option[] }> }).questions ?? [];
+      q.questions = raw.map((qq) => ({ ...qq, options: qq.answerOptions ?? qq.options ?? [] }));
       setQuiz(q);
       if (!sessionRes.data?.authenticated) {
         setPhase({ stage: "need-auth" });
@@ -631,7 +632,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
 
                 <div className="mt-3 space-y-1.5">
                   {q.kind === "SHORT_ANSWER" || q.kind === "NUMERICAL" ? (
-                    <div className="grid gap-2 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <p className="rounded-lg border border-border-subtle bg-surface-subtle/60 px-3 py-2 text-[13px]">
                         <span className="t-meta block">Your answer</span>
                         <span className="font-mono text-ink">{answer.text || "(blank)"}</span>

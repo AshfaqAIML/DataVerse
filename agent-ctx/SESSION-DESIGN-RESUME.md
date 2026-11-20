@@ -297,3 +297,90 @@ viz lesson completions do not yet feed registry subject progress (the
 bridge is discoverability-only, like the early classical bridge was);
 wire it the way useClassicalProgress does when a viz progress store is
 built. Interpretation drills in the playground cycle 12 items.
+
+---
+
+## Addendum — 2026-11-20 (final): dashboard + labs + assessments + tutor program verified, repaired and hardened
+
+**Incoming state**: the interrupted session had delivered the redesigned
+student surfaces (commit acef310 — StudentDashboard's 11 sections, the
+unified 7-lab interface, the Assessment Center/Runner/CodingChallenge, the
+Ada tutor chat) but left the repo RED: 37 TypeScript errors (contract drift
+between lab-data's SqlExercise type and the authored SQL expected grids; a
+LabWorkspace union-type regression; an EngineStatusBanner props mismatch; a
+stale answerOptions cast in AssessmentRunner; a SYSTEM-role filter mismatch
+in tutor) plus 4 lint errors from the audit scripts' CommonJS requires. The
+dev database was also empty (no seed), so nothing auth-gated could be
+verified.
+
+**This session**:
+
+1. **Contract repairs (37 tsc errors → 0)**
+   - `SqlExercise.expected.rows` widened to `(string | number | null)[][]`
+     (the captured PGlite grids legitimately contain numeric cells; the
+     workspace comparators already accepted numbers).
+   - `LabWorkspace.exercise` typed as the true `LabExercise | SqlExercise`
+     union with `"expectedOutput" in exercise` narrowing (scratch-mode safe).
+   - `EngineStatusBanner` now receives `error` + `onReset` (engine restart).
+   - `AssessmentRunner`'s answerOptions→options normalization rewritten
+     without the array-intersection cast (map parameter resolved to the
+     un-augmented Question type).
+   - `tutor.Message.role` widened to include SYSTEM (transcripts carry the
+     grounded-context row; the thread filter is intentional).
+   - `eslint.config.mjs` ignores `scripts/audit/**` (one-off docx/report
+     generators, same policy as examples/ and skills/). Lint: 0 errors.
+
+2. **Database re-seeded** (`bun run db:seed` — 7 users, 9 courses, 118
+   lessons, Priya's simulated mid-course history), unblocking verification
+   of every auth-gated surface.
+
+3. **Real AI-tutor streaming bug found and fixed** —
+   `streamTutorMessage` expected OpenAI-shaped chunks, but the transport
+   yields the raw SSE body as a **Uint8Array** (String() on it produces
+   "100,97,…", which is why every streamed reply degraded to the "could not
+   reach" fallback). Rewrote the parser to handle: standard object chunks,
+   plain string deltas, boxed strings, and Uint8Array/byte-array SSE bodies
+   — with a partial-line buffer across chunks. Verified live: token-by-token
+   deltas including `$z = \frac{x-\mu}{\sigma}$`, KaTeX rendering in the
+   thread, code blocks with copy buttons, graceful degradation on a
+   transient upstream 400.
+
+4. **Grid-blowout sweep (the interrupted session missed the homepage's
+   `grid-cols-1` rule)** — dashboard `lg:grid-cols-3` Reveals, the tutor
+   `lg:grid-cols-[260px_1fr]` shell, the lab expected/actual + exercise
+   grids, and the Assessment Center/Runner grids all gained explicit
+   `grid-cols-1` bases. Browser-verified at 320 / 390 / 1440 px:
+   dashboard was 534px wide at 390 before the fix, now 390 at both sizes;
+   tutor was 407px, now clean.
+
+5. **Full live verification on the real engines** (as Priya):
+   - Dashboard: all 11 required sections render from the live
+     /api/me + /api/analytics/dashboard payloads (stacked weekly chart with
+     Friday's 15 activities in three colors, goal ring at 100%, skills
+     meters, roadmap, revision, achievements, activity timeline); light +
+     dark both clean; honest empty/skeleton states.
+   - Python Lab: starter ran on real Pyodide; Check FAILED my lowercase
+     variant with the expected-vs-actual diff (the grader is a real
+     comparison — it caught a genuine case bug), then PASSED with the
+     explanation + next-exercise affordance.
+   - SQL Lab: PGlite boot + real aggregation query, result grid matches the
+     ShopSphere data.
+   - Assessment Runner: full flow on "Checkpoint: Variables & Types" —
+     brief → 3 questions (MCQ + TRUE_FALSE) → submit → server-graded 2/3
+     with per-question points, correct-answer marking, "your choice"
+     annotation and explanations.
+   - Coding Challenge: "Greet the learner" solved through the real
+     server grader — 1/1 tests passed, per-case results.
+   - LessonStudy (#/study): continue-learning reader with real progress
+     posting.
+   - VLM review of true-to-life (viewport) screenshots: dashboard
+     "near production-ready", tutor "professional"; the two flagged
+     "floating navbar" / "invisible bars" concerns were proven to be
+     full-page-screenshot artifacts (sticky-header compositing + Recharts
+     animation restarting on the full-page resize — pixel-count proof:
+     5,834 indigo + 1,813 teal bar pixels present in the viewport shot).
+
+**Gates at close**: `bunx tsc --noEmit` 0 · `bun run lint` 0 ·
+`bun run test` **213/213** · `bun run build` success · all in-browser flows
+green. Note: the dev server is reaped between tool calls in this sandbox —
+`bash scripts/audit/ensure-server.sh` restarts it (used throughout).

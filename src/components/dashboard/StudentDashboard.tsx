@@ -301,7 +301,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
             <div key={i} className="dv-skel h-28 rounded-2xl border border-border-subtle" />
           ))}
         </div>
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <div className="dv-skel h-64 rounded-2xl border border-border-subtle lg:col-span-2" />
           <div className="dv-skel h-64 rounded-2xl border border-border-subtle" />
         </div>
@@ -425,7 +425,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
         <StatTile icon={Medal} label="Achievements" value={String(overview?.achievementsUnlocked ?? 0)} sub={`${unlockedAch.reduce((s, a) => s + a.points, 0)} XP from achievements`} hue="var(--dv-violet-500)" />
       </Reveal>
 
-      <Reveal className="grid gap-5 lg:grid-cols-3">
+      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* ==================== 4 · weekly learning progress =================== */}
         <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
           <SectionHead
@@ -548,7 +548,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
         </section>
       </Reveal>
 
-      <Reveal className="grid gap-5 lg:grid-cols-3">
+      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* ========================= 6 · current courses ======================== */}
         <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
           <SectionHead
@@ -650,7 +650,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
         </section>
       </Reveal>
 
-      <Reveal className="grid gap-5 lg:grid-cols-3">
+      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* =========================== 8 · learning roadmap ===================== */}
         {roadmap && (
           <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
@@ -722,7 +722,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
         </section>
       </Reveal>
 
-      <Reveal className="grid gap-5 lg:grid-cols-3">
+      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* ============================ 10 · achievements ======================== */}
         <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-1">
           <SectionHead icon={Award} title="Achievements" action={<span className="tabular t-meta">{unlockedAch.length}/{achievements?.length ?? 0}</span>} />

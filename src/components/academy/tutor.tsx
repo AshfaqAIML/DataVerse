@@ -44,7 +44,9 @@ interface ConversationRow {
 
 interface Message {
   id: string;
-  role: "USER" | "ASSISTANT";
+  /** SYSTEM rows (the grounded lesson context) arrive in transcripts and
+   *  are filtered out of the visible thread. */
+  role: "USER" | "ASSISTANT" | "SYSTEM";
   content: string;
 }
 
@@ -369,7 +371,7 @@ export function TutorView() {
   }
 
   return (
-    <div className="grid min-w-0 gap-5 lg:grid-cols-[260px_1fr]">
+    <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[260px_1fr]">
       {/* ------------------------------- sidebar ------------------------------- */}
       <aside className="space-y-3">
         <Button

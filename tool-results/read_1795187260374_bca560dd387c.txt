@@ -1,0 +1,813 @@
+     1→"use client";
+     2→
+     3→/**
+     4→ * StudentDashboard — the personalized learning home.
+     5→ *
+     6→ * Every number on this page is fetched live from the platform's real
+     7→ * endpoints for the signed-in learner:
+     8→ *   GET /api/me                       — profile + overview (XP, minutes, scores)
+     9→ *   GET /api/analytics/dashboard      — weekly series, today, streak, skills,
+    10→ *                                       revision, continue-learning, activity
+    11→ *   GET /api/achievements?unlocked=mine — the achievement shelf
+    12→ *   GET /api/learning-paths           — the roadmap the enrollments map onto
+    13→ *   POST /api/enrollments             — enroll right from the course shelf
+    14→ * Nothing is mocked; an account with no history renders honest empty states.
+    15→ */
+    16→import { useCallback, useEffect, useMemo, useState } from "react";
+    17→import {
+    18→  Activity, ArrowRight, Award, BookOpen, Brain, CalendarCheck, CheckCircle2,
+    19→  ChevronRight, Clock, Flame, GraduationCap, LayoutDashboard, Loader2, Medal, Play,
+    20→  RefreshCw, Rocket, Sigma, Sparkles, Star, Target, TrendingUp, Trophy, Zap,
+    21→} from "lucide-react";
+    22→import { cn } from "@/lib/utils";
+    23→import { Button } from "@/components/ui/button";
+    24→import { Progress } from "@/components/ui/progress";
+    25→import { Reveal } from "@/components/academy/motion";
+    26→import { AuthDialog } from "@/components/academy/auth-dialogs";
+    27→import {
+    28→  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
+    29→} from "recharts";
+    30→
+    31→/* ------------------------------- payload types ------------------------------ */
+    32→
+    33→interface Overview {
+    34→  xp: number;
+    35→  lessonsCompleted: number;
+    36→  hoursLearned: number;
+    37→  learningMinutes: number;
+    38→  quizzesTaken: number;
+    39→  quizAvgScore: number | null;
+    40→  exercisesPassed: number;
+    41→  exercisesTotal: number;
+    42→  achievementsUnlocked: number;
+    43→  certificates: number;
+    44→  longestStreak: number;
+    45→  enrollments: Array<{
+    46→    courseId: string;
+    47→    courseSlug: string;
+    48→    courseTitle: string;
+    49→    level: string;
+    50→    subject: { title: string; color: string } | null;
+    51→    status: string;
+    52→    percentage: number;
+    53→    lessonsCompleted: number;
+    54→    lessonsTotal: number;
+    55→    enrolledAt: string;
+    56→  }>;
+    57→}
+    58→
+    59→interface DashboardData {
+    60→  weeklyActivity: Array<{ date: string; label: string; lessons: number; exercises: number; quizzes: number }>;
+    61→  today: { lessons: number; exercises: number; quizzes: number; total: number };
+    62→  dayStreak: number;
+    63→  skills: Array<{ subject: string; color: string; courseTitle: string; lessonPct: number; quizAvg: number | null; exerciseRate: number | null; score: number }>;
+    64→  revision: Array<{ lessonId: string; lessonTitle: string; courseId: string; courseTitle: string; reason: string; score: number | null }>;
+    65→  continueLearning: Array<{ courseId: string; courseTitle: string; subject: { title: string; color: string } | null; percentage: number; lessonId: string; lessonTitle: string; isResume: boolean; lastTouchedAt: string | null }>;
+    66→  activity: Array<{ id: string; kind: string; title: string; detail: string; at: string }>;
+    67→}
+    68→
+    69→interface AchievementRow {
+    70→  id: string;
+    71→  code: string;
+    72→  title: string;
+    73→  description: string;
+    74→  points: number;
+    75→  icon: string;
+    76→  unlocked?: boolean;
+    77→}
+    78→
+    79→interface LearningPath {
+    80→  id: string;
+    81→  slug: string;
+    82→  title: string;
+    83→  description: string;
+    84→  audience?: string | null;
+    85→  courses: Array<{
+    86→    orderIndex: number;
+    87→    stageIndex: number;
+    88→    stageTitle?: string | null;
+    89→    course: { id: string; slug: string; title: string; subject: { title: string; color: string } };
+    90→  }>;
+    91→}
+    92→
+    93→interface Me {
+    94→  user: { id: string; name: string; email: string; headline?: string | null; role: { key: string } };
+    95→  overview: Overview | null;
+    96→}
+    97→
+    98→/* --------------------------------- helpers -------------------------------- */
+    99→
+   100→const DAILY_GOAL_KEY = "dv-daily-goal-v1";
+   101→
+   102→function readDailyGoal(): number {
+   103→  if (typeof window === "undefined") return 2;
+   104→  const raw = window.localStorage.getItem(DAILY_GOAL_KEY);
+   105→  const n = raw ? Number(raw) : NaN;
+   106→  return Number.isFinite(n) && n >= 1 && n <= 12 ? Math.round(n) : 2;
+   107→}
+   108→
+   109→function greeting(d = new Date()): string {
+   110→  const h = d.getHours();
+   111→  if (h < 5) return "Burning the midnight oil";
+   112→  if (h < 12) return "Good morning";
+   113→  if (h < 18) return "Good afternoon";
+   114→  return "Good evening";
+   115→}
+   116→
+   117→function relTime(iso: string): string {
+   118→  const diff = Date.now() - new Date(iso).getTime();
+   119→  const mins = Math.round(diff / 60000);
+   120→  if (mins < 1) return "just now";
+   121→  if (mins < 60) return `${mins}m ago`;
+   122→  const hours = Math.round(mins / 60);
+   123→  if (hours < 24) return `${hours}h ago`;
+   124→  const days = Math.round(hours / 24);
+   125→  if (days < 30) return `${days}d ago`;
+   126→  return new Date(iso).toLocaleDateString();
+   127→}
+   128→
+   129→/** Defensive week padding — the API already returns all 7 days, but the chart
+   130→ *  must never render as a lone bar: merge by label and fill any missing day
+   131→ *  with zeros so every weekday keeps its slot on the axis. */
+   132→function padWeek(rows: Array<{ date: string; label: string; lessons: number; exercises: number; quizzes: number }>) {
+   133→  const order = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+   134→  const byLabel = new Map(rows.map((r) => [r.label, r]));
+   135→  return order.map((label, i) => {
+   136→    const found = byLabel.get(label);
+   137→    if (found) return found;
+   138→    const d = new Date();
+   139→    d.setDate(d.getDate() - (6 - i));
+   140→    return { date: d.toISOString().slice(0, 10), label, lessons: 0, exercises: 0, quizzes: 0 };
+   141→  });
+   142→}
+   143→
+   144→async function api<T>(path: string, init?: RequestInit): Promise<T | null> {
+   145→  try {
+   146→    const res = await fetch(path, { cache: "no-store", ...init });
+   147→    if (!res.ok) return null;
+   148→    const body = await res.json();
+   149→    return (body?.data ?? body) as T;
+   150→  } catch {
+   151→    return null;
+   152→  }
+   153→}
+   154→
+   155→/* ============================== sub-panels ================================ */
+   156→
+   157→function StatTile({ icon: Icon, label, value, sub, hue = "var(--dv-primary)" }: {
+   158→  icon: React.ElementType; label: string; value: string; sub?: string; hue?: string;
+   159→}) {
+   160→  return (
+   161→    <div className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-e1">
+   162→      <div className="flex items-center gap-2">
+   163→        <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: `color-mix(in srgb, ${hue} 13%, transparent)` }}>
+   164→          <Icon className="h-4 w-4" style={{ color: hue }} />
+   165→        </span>
+   166→        <p className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-3">{label}</p>
+   167→      </div>
+   168→      <p className="tabular mt-2.5 text-[26px] font-semibold leading-none tracking-tight text-ink">{value}</p>
+   169→      {sub && <p className="t-caption mt-1.5">{sub}</p>}
+   170→    </div>
+   171→  );
+   172→}
+   173→
+   174→function SectionHead({ icon: Icon, title, action }: { icon: React.ElementType; title: string; action?: React.ReactNode }) {
+   175→  return (
+   176→    <div className="mb-3 flex items-center justify-between gap-3">
+   177→      <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+   178→        <Icon className="h-4 w-4 text-ink-3" />
+   179→        {title}
+   180→      </h2>
+   181→      {action}
+   182→    </div>
+   183→  );
+   184→}
+   185→
+   186→function Ring({ value, size = 84, stroke = 8, hue = "var(--dv-primary)" }: { value: number; size?: number; stroke?: number; hue?: string }) {
+   187→  const r = (size - stroke) / 2;
+   188→  const c = 2 * Math.PI * r;
+   189→  const pct = Math.max(0, Math.min(100, value));
+   190→  return (
+   191→    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${Math.round(pct)} percent`}>
+   192→      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="color-mix(in srgb, var(--dv-ink) 8%, transparent)" strokeWidth={stroke} />
+   193→      <circle
+   194→        cx={size / 2} cy={size / 2} r={r} fill="none" stroke={hue} strokeWidth={stroke}
+   195→        strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`}
+   196→        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+   197→        className="dv-ring-arc"
+   198→      />
+   199→      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="tabular" fontSize={size / 4.4} fontWeight={700} fill="var(--dv-ink)">
+   200→        {Math.round(pct)}%
+   201→      </text>
+   202→    </svg>
+   203→  );
+   204→}
+   205→
+   206→/* ============================== the dashboard ============================== */
+   207→
+   208→export function StudentDashboard({ navigate }: { navigate: (hash: string) => void }) {
+   209→  const [authState, setAuthState] = useState<"checking" | "signed-out" | "signed-in">("checking");
+   210→  const [me, setMe] = useState<Me | null>(null);
+   211→  const [dash, setDash] = useState<DashboardData | null>(null);
+   212→  const [achievements, setAchievements] = useState<AchievementRow[] | null>(null);
+   213→  const [paths, setPaths] = useState<LearningPath[] | null>(null);
+   214→  const [loading, setLoading] = useState(false);
+   215→  const [authOpen, setAuthOpen] = useState(false);
+   216→  const [dailyGoal, setDailyGoal] = useState(2);
+   217→  const [enrollingCourse, setEnrollingCourse] = useState<string | null>(null);
+   218→  const [toast, setToast] = useState<string | null>(null);
+   219→
+   220→  const load = useCallback(async () => {
+   221→    setLoading(true);
+   222→    const session = await api<{ authenticated: boolean }>("/api/auth/session");
+   223→    if (!session?.authenticated) {
+   224→      setAuthState("signed-out");
+   225→      setLoading(false);
+   226→      return;
+   227→    }
+   228→    setAuthState("signed-in");
+   229→    const [meRes, dashRes, achRes, pathRes] = await Promise.all([
+   230→      api<Me>("/api/me"),
+   231→      api<DashboardData>("/api/analytics/dashboard"),
+   232→      // api() already unwraps the envelope; paginated lists arrive as bare arrays
+   233→      api<AchievementRow[] | { items?: AchievementRow[] }>("/api/achievements?unlocked=mine&pageSize=50"),
+   234→      api<LearningPath[] | { items?: LearningPath[] }>("/api/learning-paths?pageSize=20"),
+   235→    ]);
+   236→    setMe(meRes);
+   237→    setDash(dashRes);
+   238→    setAchievements(Array.isArray(achRes) ? achRes : (achRes as { items?: AchievementRow[] })?.items ?? null);
+   239→    setPaths(Array.isArray(pathRes) ? pathRes : (pathRes as { items?: LearningPath[] })?.items ?? null);
+   240→    setLoading(false);
+   241→  }, []);
+   242→
+   243→  useEffect(() => {
+   244→    // localStorage + fetch are external systems — sync them off the
+   245→    // synchronous effect path
+   246→    queueMicrotask(() => setDailyGoal(readDailyGoal()));
+   247→    const t = setTimeout(() => void load(), 0);
+   248→    return () => clearTimeout(t);
+   249→  }, [load]);
+   250→
+   251→  useEffect(() => {
+   252→    if (!toast) return;
+   253→    const t = setTimeout(() => setToast(null), 3200);
+   254→    return () => clearTimeout(t);
+   255→  }, [toast]);
+   256→
+   257→  const overview = me?.overview ?? null;
+   258→
+   259→  const enrolledCourseIds = useMemo(
+   260→    () => new Set((overview?.enrollments ?? []).map((e) => e.courseId)),
+   261→    [overview]
+   262→  );
+   263→
+   264→  const roadmap = useMemo(() => {
+   265→    if (!paths || !overview) return null;
+   266→    // pick the path that shares the most courses with the learner's enrollments
+   267→    let best: { path: LearningPath; shared: number } | null = null;
+   268→    for (const p of paths) {
+   269→      const shared = p.courses.filter((c) => enrolledCourseIds.has(c.course.id)).length;
+   270→      if (!best || shared > best.shared) best = { path: p, shared };
+   271→    }
+   272→    if (!best || best.shared === 0) return paths.length > 0 ? { path: paths[0], shared: 0 } : null;
+   273→    return best;
+   274→  }, [paths, overview, enrolledCourseIds]);
+   275→
+   276→  const enroll = useCallback(async (courseId: string) => {
+   277→    setEnrollingCourse(courseId);
+   278→    const res = await fetch("/api/enrollments", {
+   279→      method: "POST",
+   280→      headers: { "Content-Type": "application/json" },
+   281→      body: JSON.stringify({ courseId }),
+   282→    });
+   283→    const body = await res.json().catch(() => null);
+   284→    setEnrollingCourse(null);
+   285→    if (res.ok) {
+   286→      setToast(body?.meta?.message ?? "Enrolled — your first lesson is waiting");
+   287→      void load();
+   288→    } else {
+   289→      setToast(body?.error?.message ?? "Could not enroll right now");
+   290→    }
+   291→  }, [load]);
+   292→
+   293→  /* ------------------------------- states -------------------------------- */
+   294→
+   295→  if (authState === "checking" || (authState === "signed-in" && loading && !overview)) {
+   296→    return (
+   297→      <div className="mx-auto max-w-6xl space-y-6" aria-busy="true">
+   298→        <div className="dv-skel h-36 rounded-2xl border border-border-subtle" />
+   299→        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+   300→          {[0, 1, 2, 3].map((i) => (
+   301→            <div key={i} className="dv-skel h-28 rounded-2xl border border-border-subtle" />
+   302→          ))}
+   303→        </div>
+   304→        <div className="grid gap-5 lg:grid-cols-3">
+   305→          <div className="dv-skel h-64 rounded-2xl border border-border-subtle lg:col-span-2" />
+   306→          <div className="dv-skel h-64 rounded-2xl border border-border-subtle" />
+   307→        </div>
+   308→      </div>
+   309→    );
+   310→  }
+   311→
+   312→  if (authState === "signed-out") {
+   313→    return (
+   314→      <div className="mx-auto max-w-3xl">
+   315→        <section className="relative overflow-hidden rounded-3xl border border-border-subtle bg-surface p-8 text-center shadow-e2 sm:p-12">
+   316→          <div
+   317→            className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full opacity-60 blur-3xl"
+   318→            style={{ background: "radial-gradient(closest-side, color-mix(in srgb, var(--dv-primary) 22%, transparent), transparent)" }}
+   319→            aria-hidden="true"
+   320→          />
+   321→          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: "color-mix(in srgb, var(--dv-primary) 13%, transparent)" }}>
+   322→            <LayoutDashboard className="h-7 w-7 text-primary" />
+   323→          </span>
+   324→          <h1 className="t-display mt-5 text-ink">Your learning dashboard</h1>
+   325→          <p className="t-lede mx-auto mt-3 max-w-xl">
+   326→            One place for your progress, goals, streaks and skills — computed live from every lesson you finish,
+   327→            exercise you pass and quiz you take. It belongs to an account, so sign in or create one (it takes
+   328→            twenty seconds).
+   329→          </p>
+   330→          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+   331→            <Button size="lg" onClick={() => setAuthOpen(true)} className="h-11 px-6">
+   332→              <Sparkles className="mr-2 h-4 w-4" />
+   333→              Sign in / create account
+   334→            </Button>
+   335→            <Button size="lg" variant="outline" className="h-11 px-6" onClick={() => navigate("#/explore")}>
+   336→              Browse the catalog first <ArrowRight className="ml-1.5 h-4 w-4" />
+   337→            </Button>
+   338→          </div>
+   339→          <p className="t-caption mt-5">
+   340→            Guest progress from the interactive courses stays in this browser — nothing is lost.
+   341→          </p>
+   342→        </section>
+   343→        <AuthDialog open={authOpen} onClose={() => setAuthOpen(false)} onAuthed={() => window.location.reload()} reason="The dashboard is personalized — it needs your account." />
+   344→      </div>
+   345→    );
+   346→  }
+   347→
+   348→  const firstName = (me?.user.name ?? "learner").split(" ")[0];
+   349→  const goalPct = Math.min(100, (dash?.today.total ?? 0) / dailyGoal * 100);
+   350→  const unlockedAch = (achievements ?? []).filter((a) => a.unlocked);
+   351→  const nextAch = (achievements ?? []).filter((a) => !a.unlocked).slice(0, 3);
+   352→  const continueItem = dash?.continueLearning?.[0] ?? null;
+   353→  const otherCourses = (dash?.continueLearning ?? []).slice(1);
+   354→  const publishedCourses = roadmap?.path.courses.map((c) => c.course) ?? [];
+   355→
+   356→  return (
+   357→    <div className="mx-auto max-w-6xl space-y-8">
+   358→      {/* ============================ 1 · welcome ============================ */}
+   359→      <section className="relative overflow-hidden rounded-3xl border border-border-subtle bg-surface p-6 shadow-e2 sm:p-8">
+   360→        <div
+   361→          className="pointer-events-none absolute inset-x-0 -top-20 h-56 opacity-50 blur-2xl"
+   362→          style={{ background: "radial-gradient(60% 80% at 30% 0%, color-mix(in srgb, var(--dv-primary) 20%, transparent), transparent)" }}
+   363→          aria-hidden="true"
+   364→        />
+   365→        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+   366→          <div>
+   367→            <p className="eyebrow text-primary">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+   368→            <h1 className="t-display mt-2 text-ink">
+   369→              {greeting()}, <span className="dv-gradient-text">{firstName}</span>
+   370→            </h1>
+   371→            <p className="t-lede mt-2 max-w-xl">
+   372→              {me?.user.headline || "Every run, quiz and lesson — tracked honestly. Here is where you stand."}
+   373→            </p>
+   374→            <div className="mt-4 flex flex-wrap items-center gap-2">
+   375→              <span className="inline-flex items-center gap-1.5 rounded-full border border-warning-text/30 bg-warning-text/10 px-3 py-1 text-[12.5px] font-semibold text-warning-text">
+   376→                <Flame className="h-3.5 w-3.5" />
+   377→                {dash?.dayStreak ?? 0}-day streak
+   378→              </span>
+   379→              <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface-subtle px-3 py-1 text-[12.5px] font-semibold text-ink-2">
+   380→                <Zap className="h-3.5 w-3.5 text-primary" />
+   381→                {overview?.xp ?? 0} XP
+   382→              </span>
+   383→              {(overview?.certificates ?? 0) > 0 && (
+   384→                <span className="inline-flex items-center gap-1.5 rounded-full border border-success-text/30 bg-success-text/10 px-3 py-1 text-[12.5px] font-semibold text-success-text">
+   385→                  <GraduationCap className="h-3.5 w-3.5" />
+   386→                  {overview?.certificates} certificate{overview?.certificates === 1 ? "" : "s"}
+   387→                </span>
+   388→              )}
+   389→            </div>
+   390→          </div>
+   391→
+   392→          {/* ========================= 2 · continue learning ==================== */}
+   393→          {continueItem ? (
+   394→            <div className="w-full max-w-sm rounded-2xl border border-border-subtle bg-surface-subtle/60 p-5">
+   395→              <p className="dv-kicker mb-3 flex items-center gap-1.5">
+   396→                <Play className="h-3.5 w-3.5" /> Continue learning
+   397→              </p>
+   398→              <p className="text-[15px] font-semibold text-ink">{continueItem.lessonTitle}</p>
+   399→              <p className="t-caption mt-0.5">
+   400→                {continueItem.courseTitle} · {continueItem.isResume ? "picking up where you left off" : "up next"}
+   401→              </p>
+   402→              <div className="mt-3 flex items-center gap-3">
+   403→                <Progress value={continueItem.percentage} className="h-1.5 flex-1" />
+   404→                <span className="tabular text-[12px] font-semibold text-ink-2">{Math.round(continueItem.percentage)}%</span>
+   405→              </div>
+   406→              <Button className="mt-4 w-full" onClick={() => navigate(`#/study/${continueItem.lessonId}`)}>
+   407→                {continueItem.isResume ? "Resume lesson" : "Start lesson"}
+   408→                <ArrowRight className="ml-1.5 h-4 w-4" />
+   409→              </Button>
+   410→            </div>
+   411→          ) : (
+   412→            <div className="w-full max-w-sm rounded-2xl border border-dashed border-border-strong bg-surface-subtle/40 p-5">
+   413→              <p className="dv-kicker mb-2">Continue learning</p>
+   414→              <p className="t-body">You are not enrolled in a course yet — pick one below and this panel comes alive.</p>
+   415→            </div>
+   416→          )}
+   417→        </div>
+   418→      </section>
+   419→
+   420→      {/* ====================== 3 · study activity tiles ====================== */}
+   421→      <Reveal as="section" className="grid grid-cols-2 gap-4 md:grid-cols-4">
+   422→        <StatTile icon={BookOpen} label="Lessons completed" value={String(overview?.lessonsCompleted ?? 0)} sub={`${overview?.hoursLearned ?? 0}h of study recorded`} />
+   423→        <StatTile icon={Trophy} label="Quiz average" value={overview?.quizAvgScore != null ? `${overview.quizAvgScore}%` : "—"} sub={`${overview?.quizzesTaken ?? 0} graded attempts`} hue="var(--dv-viz-2)" />
+   424→        <StatTile icon={Brain} label="Exercises passed" value={String(overview?.exercisesPassed ?? 0)} sub={`${overview?.exercisesTotal ?? 0} submissions in total`} hue="var(--dv-viz-5)" />
+   425→        <StatTile icon={Medal} label="Achievements" value={String(overview?.achievementsUnlocked ?? 0)} sub={`${unlockedAch.reduce((s, a) => s + a.points, 0)} XP from achievements`} hue="var(--dv-violet-500)" />
+   426→      </Reveal>
+   427→
+   428→      <Reveal className="grid gap-5 lg:grid-cols-3">
+   429→        {/* ==================== 4 · weekly learning progress =================== */}
+   430→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
+   431→          <SectionHead
+   432→            icon={TrendingUp}
+   433→            title="This week's learning"
+   434→            action={<span className="t-meta tabular">{(dash?.weeklyActivity ?? []).reduce((s, d) => s + d.lessons + d.exercises + d.quizzes, 0)} activities</span>}
+   435→          />
+   436→          <div className="h-52">
+   437→            <ResponsiveContainer width="100%" height="100%">
+   438→              {/* Pad to the full week so the chart never renders as a lone bar —
+   439→                  days with zero activity still show a baseline tick. */}
+   440→              <BarChart data={padWeek(dash?.weeklyActivity ?? [])} margin={{ top: 8, right: 4, bottom: 0, left: -22 }} barCategoryGap="28%">
+   441→                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="color-mix(in srgb, var(--dv-ink) 8%, transparent)" />
+   442→                <XAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--dv-ink-3)" }} axisLine={false} tickLine={false} />
+   443→                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "var(--dv-ink-3)" }} axisLine={false} tickLine={false} />
+   444→                <Tooltip
+   445→                  cursor={{ fill: "color-mix(in srgb, var(--dv-ink) 5%, transparent)" }}
+   446→                  contentStyle={{
+   447→                    borderRadius: 12, border: "1px solid var(--dv-border-subtle)", background: "var(--dv-surface)",
+   448→                    fontSize: 12.5, boxShadow: "var(--dv-e2)",
+   449→                  }}
+   450→                  formatter={(value: number | string, name: string) => {
+   451→                    if (name === "baseline") return null as unknown as [string, string];
+   452→                    return [value, name === "lessons" ? "Lessons" : name === "exercises" ? "Exercises" : "Quizzes"];
+   453→                  }}
+   454→                />
+   455→                {/* Baseline slot inside the same stack — empty days keep a
+   456→                    faint rounded tick; active days render it at 0 height. */}
+   457→                <Bar
+   458→                  dataKey={(d) => { const r = d as { lessons: number; exercises: number; quizzes: number }; return r.lessons + r.exercises + r.quizzes > 0 ? 0 : 0.9; }}
+   459→                  stackId="a"
+   460→                  fill="color-mix(in srgb, var(--dv-ink) 6%, transparent)"
+   461→                  isAnimationActive={false}
+   462→                  radius={[4, 4, 0, 0]}
+   463→                  name="baseline"
+   464→                />
+   465→                <Bar dataKey="lessons" stackId="a" fill="var(--dv-primary)" radius={[0, 0, 0, 0]} />
+   466→                <Bar dataKey="exercises" stackId="a" fill="var(--dv-viz-5)" radius={[0, 0, 0, 0]} />
+   467→                <Bar dataKey="quizzes" stackId="a" fill="var(--dv-viz-2)" radius={[4, 4, 0, 0]} />
+   468→              </BarChart>
+   469→            </ResponsiveContainer>
+   470→          </div>
+   471→          <div className="mt-2 flex flex-wrap items-center gap-4">
+   472→            {[
+   473→              ["Lessons", "var(--dv-primary)"],
+   474→              ["Exercises", "var(--dv-viz-5)"],
+   475→              ["Quizzes", "var(--dv-viz-2)"],
+   476→            ].map(([label, color]) => (
+   477→              <span key={label} className="flex items-center gap-1.5 text-[12px] text-ink-3">
+   478→                <span className="h-2.5 w-2.5 rounded-sm" style={{ background: color }} />
+   479→                {label}
+   480→              </span>
+   481→            ))}
+   482→          </div>
+   483→        </section>
+   484→
+   485→        {/* ============================ 5 · daily goal =========================== */}
+   486→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
+   487→          <SectionHead icon={Target} title="Today's goal" />
+   488→          <div className="flex items-center gap-5">
+   489→            <Ring value={goalPct} hue={goalPct >= 100 ? "#10b981" : "var(--dv-primary)"} />
+   490→            <div className="min-w-0">
+   491→              <p className="tabular text-[15px] font-semibold text-ink">
+   492→                {goalPct >= 100 ? (
+   493→                  <>
+   494→                    Goal reached
+   495→                    <span className="ml-1.5 font-normal text-ink-3">
+   496→                      · {dash?.today.total ?? 0} activities today
+   497→                    </span>
+   498→                  </>
+   499→                ) : (
+   500→                  <>
+   501→                    {dash?.today.total ?? 0} <span className="font-normal text-ink-3">of {dailyGoal}</span>
+   502→                  </>
+   503→                )}
+   504→              </p>
+   505→              <p className="t-caption mt-0.5">learning activities today</p>
+   506→              <div className="mt-2 flex items-center gap-1.5 text-[12px] text-ink-3">
+   507→                <CalendarCheck className="h-3.5 w-3.5" />
+   508→                <span>
+   509→                  {dash?.today.lessons ?? 0} lessons · {dash?.today.exercises ?? 0} exercises · {dash?.today.quizzes ?? 0} quizzes
+   510→                </span>
+   511→              </div>
+   512→            </div>
+   513→          </div>
+   514→          <div className="mt-4 flex items-center gap-2 border-t border-border-subtle pt-3">
+   515→            <span className="t-meta">Daily target</span>
+   516→            <div className="ml-auto flex items-center gap-1">
+   517→              <Button
+   518→                variant="outline" size="sm" className="h-7 w-7 p-0"
+   519→                onClick={() => {
+   520→                  const next = Math.max(1, dailyGoal - 1);
+   521→                  setDailyGoal(next);
+   522→                  localStorage.setItem(DAILY_GOAL_KEY, String(next));
+   523→                }}
+   524→                aria-label="Decrease daily goal"
+   525→              >
+   526→                −
+   527→              </Button>
+   528→              <span className="tabular w-8 text-center text-[13px] font-semibold text-ink">{dailyGoal}</span>
+   529→              <Button
+   530→                variant="outline" size="sm" className="h-7 w-7 p-0"
+   531→                onClick={() => {
+   532→                  const next = Math.min(12, dailyGoal + 1);
+   533→                  setDailyGoal(next);
+   534→                  localStorage.setItem(DAILY_GOAL_KEY, String(next));
+   535→                }}
+   536→                aria-label="Increase daily goal"
+   537→              >
+   538→                +
+   539→              </Button>
+   540→            </div>
+   541→          </div>
+   542→          {goalPct >= 100 && (
+   543→            <p className="mt-3 rounded-lg bg-success-text/10 px-3 py-2 text-[12.5px] font-medium text-success-text">
+   544→              <CheckCircle2 className="mr-1.5 inline h-3.5 w-3.5" />
+   545→              Goal reached today — every extra activity is a bonus.
+   546→            </p>
+   547→          )}
+   548→        </section>
+   549→      </Reveal>
+   550→
+   551→      <Reveal className="grid gap-5 lg:grid-cols-3">
+   552→        {/* ========================= 6 · current courses ======================== */}
+   553→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
+   554→          <SectionHead
+   555→            icon={BookOpen}
+   556→            title="Current courses"
+   557→            action={
+   558→              <button type="button" onClick={() => navigate("#/assessments")} className="flex items-center gap-1 text-[12.5px] font-semibold text-primary hover:underline">
+   559→                Assessments <ChevronRight className="h-3.5 w-3.5" />
+   560→              </button>
+   561→            }
+   562→          />
+   563→          {(overview?.enrollments ?? []).length === 0 ? (
+   564→            <div className="rounded-xl border border-dashed border-border-strong bg-surface-subtle/40 p-6 text-center">
+   565→              <p className="t-body">No enrollments yet. The Data Analyst path starts here:</p>
+   566→              <div className="mt-4 flex flex-wrap justify-center gap-2">
+   567→                {(publishedCourses ?? []).slice(0, 4).map((c) => (
+   568→                  <Button key={c.id} size="sm" variant="outline" disabled={enrollingCourse === c.id} onClick={() => void enroll(c.id)}>
+   569→                    {enrollingCourse === c.id ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Rocket className="mr-1.5 h-3.5 w-3.5" />}
+   570→                    {c.title}
+   571→                  </Button>
+   572→                ))}
+   573→              </div>
+   574→            </div>
+   575→          ) : (
+   576→            <div className="space-y-2.5">
+   577→              {overview!.enrollments.map((e) => {
+   578→                const resume = (dash?.continueLearning ?? []).find((c) => c.courseId === e.courseId);
+   579→                return (
+   580→                  <div key={e.courseId} className="group flex items-center gap-4 rounded-xl border border-border-subtle bg-surface-subtle/40 px-4 py-3 transition-colors hover:border-border-strong">
+   581→                    <span
+   582→                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[13px] font-bold"
+   583→                      style={{
+   584→                        backgroundColor: `color-mix(in srgb, ${e.subject?.color ?? "var(--dv-primary)"} 14%, transparent)`,
+   585→                        color: e.subject?.color ?? "var(--dv-primary)",
+   586→                      }}
+   587→                    >
+   588→                      {e.courseTitle.slice(0, 1)}
+   589→                    </span>
+   590→                    <div className="min-w-0 flex-1">
+   591→                      <div className="flex items-baseline justify-between gap-3">
+   592→                        <p className="truncate text-[14px] font-semibold text-ink">{e.courseTitle}</p>
+   593→                        <span className="tabular shrink-0 text-[12px] font-semibold text-ink-2">
+   594→                          {e.lessonsCompleted}/{e.lessonsTotal}
+   595→                        </span>
+   596→                      </div>
+   597→                      <div className="mt-1.5 flex items-center gap-3">
+   598→                        <Progress value={e.percentage} className="h-1.5" />
+   599→                        <span className="tabular w-10 text-right text-[11.5px] text-ink-3">{Math.round(e.percentage)}%</span>
+   600→                      </div>
+   601→                    </div>
+   602→                    <Button
+   603→                      size="sm" variant="outline" className="h-8 shrink-0"
+   604→                      onClick={() => resume && navigate(`#/study/${resume.lessonId}`)}
+   605→                    >
+   606→                      {e.percentage >= 100 ? "Review" : "Open"}
+   607→                      <ArrowRight className="ml-1 h-3.5 w-3.5" />
+   608→                    </Button>
+   609→                  </div>
+   610→                );
+   611→              })}
+   612→              {otherCourses.length > 0 && (
+   613→                <p className="t-meta pt-1">+ {otherCourses.length} more in progress · {overview!.enrollments.filter((e) => e.percentage >= 100).length} completed</p>
+   614→              )}
+   615→            </div>
+   616→          )}
+   617→        </section>
+   618→
+   619→        {/* ========================= 7 · skill development ======================= */}
+   620→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
+   621→          <SectionHead icon={Sigma} title="Skill development" />
+   622→          {(dash?.skills ?? []).length === 0 ? (
+   623→            <p className="t-body">Skills crystallize from your quiz scores, exercise pass rates and course coverage — take a checkpoint and watch them appear.</p>
+   624→          ) : (
+   625→            <div className="space-y-4">
+   626→              {dash!.skills.slice(0, 5).map((s) => (
+   627→                <div key={s.courseTitle}>
+   628→                  <div className="mb-1 flex items-baseline justify-between gap-2">
+   629→                    <p className="truncate text-[13px] font-semibold text-ink">{s.subject}</p>
+   630→                    <span className="tabular text-[12px] font-semibold text-ink-2">{s.score}</span>
+   631→                  </div>
+   632→                  <div className="h-2 overflow-hidden rounded-full bg-surface-inset">
+   633→                    <div
+   634→                      className="dv-meter h-full rounded-full"
+   635→                      style={{ width: `${s.score}%`, background: s.color }}
+   636→                      role="progressbar"
+   637→                      aria-valuenow={s.score}
+   638→                      aria-valuemin={0}
+   639→                      aria-valuemax={100}
+   640→                      aria-label={`${s.subject} skill`}
+   641→                    />
+   642→                  </div>
+   643→                  <p className="t-meta mt-1">
+   644→                    coverage {s.lessonPct}%{s.quizAvg != null ? ` · quizzes ${Math.round(s.quizAvg)}%` : ""}{s.exerciseRate != null ? ` · exercises ${s.exerciseRate}%` : ""}
+   645→                  </p>
+   646→                </div>
+   647→              ))}
+   648→            </div>
+   649→          )}
+   650→        </section>
+   651→      </Reveal>
+   652→
+   653→      <Reveal className="grid gap-5 lg:grid-cols-3">
+   654→        {/* =========================== 8 · learning roadmap ===================== */}
+   655→        {roadmap && (
+   656→          <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
+   657→            <SectionHead
+   658→              icon={Star}
+   659→              title="Learning roadmap"
+   660→              action={<span className="t-meta">{roadmap.path.title}</span>}
+   661→            />
+   662→            <div className="space-y-2">
+   663→              {roadmap.path.courses.map((slot, i) => {
+   664→                const enrolled = enrolledCourseIds.has(slot.course.id);
+   665→                const pct = overview?.enrollments.find((e) => e.courseId === slot.course.id)?.percentage ?? 0;
+   666→                return (
+   667→                  <div key={slot.course.id} className="flex items-center gap-3.5 rounded-xl border border-border-subtle bg-surface-subtle/40 px-4 py-3">
+   668→                    <span
+   669→                      className={cn(
+   670→                        "tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
+   671→                        pct >= 100
+   672→                          ? "bg-success-text text-white"
+   673→                          : enrolled
+   674→                            ? "bg-primary text-primary-foreground"
+   675→                            : "border border-border-strong bg-surface text-ink-3"
+   676→                      )}
+   677→                    >
+   678→                      {pct >= 100 ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
+   679→                    </span>
+   680→                    <div className="min-w-0 flex-1">
+   681→                      <p className="truncate text-[13.5px] font-semibold text-ink">{slot.course.title}</p>
+   682→                      <p className="t-meta truncate">{slot.course.subject.title}{enrolled ? ` · ${Math.round(pct)}% complete` : " · not enrolled yet"}</p>
+   683→                    </div>
+   684→                    {pct >= 100 ? (
+   685→                      <Trophy className="h-4 w-4 shrink-0 text-success-text" aria-label="Completed" />
+   686→                    ) : enrolled ? (
+   687→                      <span className="tabular shrink-0 text-[12px] font-semibold text-ink-2">{Math.round(pct)}%</span>
+   688→                    ) : (
+   689→                      <Button size="sm" variant="ghost" className="h-7 shrink-0 text-[12px]" disabled={enrollingCourse === slot.course.id} onClick={() => void enroll(slot.course.id)}>
+   690→                        {enrollingCourse === slot.course.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Enroll"}
+   691→                      </Button>
+   692→                    )}
+   693→                  </div>
+   694→                );
+   695→              })}
+   696→            </div>
+   697→          </section>
+   698→        )}
+   699→
+   700→        {/* ======================= 9 · recommended revision ====================== */}
+   701→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
+   702→          <SectionHead icon={Activity} title="Recommended revision" />
+   703→          {(dash?.revision ?? []).length === 0 ? (
+   704→            <p className="t-body">
+   705→              Nothing flagged for revision — weak quiz scores and failed exercises land here automatically.
+   706→            </p>
+   707→          ) : (
+   708→            <div className="space-y-2">
+   709→              {dash!.revision.map((r) => (
+   710→                <button
+   711→                  key={r.lessonId}
+   712→                  type="button"
+   713→                  onClick={() => navigate(`#/study/${r.lessonId}`)}
+   714→                  className="dv-card-hover w-full rounded-xl border border-warning-text/25 bg-warning-text/5 px-3.5 py-2.5 text-left hover:border-warning-text/50"
+   715→                >
+   716→                  <p className="truncate text-[13px] font-semibold text-ink">{r.lessonTitle}</p>
+   717→                  <p className="t-caption mt-0.5">{r.reason}</p>
+   718→                </button>
+   719→              ))}
+   720→            </div>
+   721→          )}
+   722→        </section>
+   723→      </Reveal>
+   724→
+   725→      <Reveal className="grid gap-5 lg:grid-cols-3">
+   726→        {/* ============================ 10 · achievements ======================== */}
+   727→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-1">
+   728→          <SectionHead icon={Award} title="Achievements" action={<span className="tabular t-meta">{unlockedAch.length}/{achievements?.length ?? 0}</span>} />
+   729→          <div className="flex flex-wrap gap-2">
+   730→            {(unlockedAch.length > 0 ? unlockedAch.slice(-8) : []).map((a) => (
+   731→              <span
+   732→                key={a.id}
+   733→                title={`${a.title} — ${a.description} (+${a.points} XP)`}
+   734→                className="flex h-10 w-10 items-center justify-center rounded-xl border border-warning-text/30 bg-warning-text/10"
+   735→              >
+   736→                <Star className="h-4.5 w-4.5 text-warning-text" />
+   737→              </span>
+   738→            ))}
+   739→            {unlockedAch.length === 0 && (
+   740→              <p className="t-body">Your first achievement (“First Steps”) unlocks with your first completed lesson.</p>
+   741→            )}
+   742→          </div>
+   743→          {nextAch.length > 0 && (
+   744→            <div className="mt-3 space-y-1.5 border-t border-border-subtle pt-3">
+   745→              <p className="t-meta">Next up</p>
+   746→              {nextAch.map((a) => (
+   747→                <p key={a.id} className="flex items-center gap-2 text-[12.5px] text-ink-2">
+   748→                  <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-border-subtle bg-surface-subtle">
+   749→                    <Star className="h-3 w-3 text-ink-3" />
+   750→                  </span>
+   751→                  <span className="truncate">{a.title}</span>
+   752→                  <span className="t-meta ml-auto shrink-0">+{a.points}</span>
+   753→                </p>
+   754→              ))}
+   755→            </div>
+   756→          )}
+   757→        </section>
+   758→
+   759→        {/* =========================== 11 · recent activity ====================== */}
+   760→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
+   761→          <SectionHead
+   762→            icon={Clock}
+   763→            title="Recent activity"
+   764→            action={
+   765→              <button type="button" onClick={() => void load()} className="flex items-center gap-1 text-[12px] font-medium text-ink-3 transition-colors hover:text-ink">
+   766→                <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
+   767→                Refresh
+   768→              </button>
+   769→            }
+   770→          />
+   771→          {(dash?.activity ?? []).length === 0 ? (
+   772→            <p className="t-body">Nothing yet — complete a lesson, pass an exercise or take a quiz and it appears here within seconds.</p>
+   773→          ) : (
+   774→            <ol className="relative space-y-0">
+   775→              {dash!.activity.slice(0, 10).map((a, i) => (
+   776→                <li key={a.id} className="relative flex gap-3.5 pb-4">
+   777→                  {i < 9 && <span className="absolute left-[15px] top-8 h-[calc(100%-1rem)] w-px bg-border-subtle" aria-hidden="true" />}
+   778→                  <span
+   779→                    className={cn(
+   780→                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+   781→                      a.kind === "lesson" && "bg-success-text/12 text-success-text",
+   782→                      a.kind === "exercise" && "bg-indigo-400/12 text-indigo-600 dark:text-indigo-300",
+   783→                      a.kind === "quiz" && "bg-violet-400/12 text-violet-600 dark:text-violet-300",
+   784→                      a.kind === "achievement" && "bg-warning-text/12 text-warning-text"
+   785→                    )}
+   786→                  >
+   787→                    {a.kind === "lesson" && <BookOpen className="h-4 w-4" />}
+   788→                    {a.kind === "exercise" && <Brain className="h-4 w-4" />}
+   789→                    {a.kind === "quiz" && <Trophy className="h-4 w-4" />}
+   790→                    {a.kind === "achievement" && <Star className="h-4 w-4" />}
+   791→                  </span>
+   792→                  <div className="min-w-0 pt-0.5">
+   793→                    <p className="text-[13.5px] font-medium text-ink">{a.title}</p>
+   794→                    <p className="t-caption truncate">{a.detail}</p>
+   795→                  </div>
+   796→                  <span className="t-meta ml-auto shrink-0 pt-1">{relTime(a.at)}</span>
+   797→                </li>
+   798→              ))}
+   799→            </ol>
+   800→          )}
+   801→        </section>
+   802→      </Reveal>
+   803→
+   804→      {/* toast */}
+   805→      {toast && (
+   806→        <div className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
+   807→          {toast}
+   808→        </div>
+   809→      )}
+   810→    </div>
+   811→  );
+   812→}
+   813→

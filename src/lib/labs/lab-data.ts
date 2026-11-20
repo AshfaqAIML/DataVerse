@@ -29,7 +29,7 @@ export interface LabExercise {
 }
 
 export interface SqlExercise extends Omit<LabExercise, "expectedOutput"> {
-  expected: { columns: string[]; rows: (string | null)[][]; rowCount: number };
+  expected: { columns: string[]; rows: (string | number | null)[][]; rowCount: number };
 }
 
 export interface LabDisciplineMeta {
