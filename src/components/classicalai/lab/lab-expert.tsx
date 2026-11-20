@@ -415,7 +415,7 @@ export function ExpertLab() {
                   <li
                     key={i}
                     className={cn(
-                      "flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-3 py-2 transition-all duration-150",
+                      "flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-3 py-2 dv-lift",
                       active ? "border-viz-3 bg-[color-mix(in_srgb,var(--dv-viz-3)_10%,transparent)] shadow-e1" : "border-border-subtle bg-surface-subtle"
                     )}
                   >
@@ -482,7 +482,7 @@ export function ExpertLab() {
                 <li
                   key={i}
                   className={cn(
-                    "flex items-start gap-2.5 rounded-lg border px-3 py-2 transition-all duration-150",
+                    "flex items-start gap-2.5 rounded-lg border px-3 py-2 dv-lift",
                     s.status === "proved" && "border-success-border bg-success-bg/30",
                     s.status === "failed" && "border-danger-border bg-danger-bg/30",
                     (!s.status || s.status === "asked") && "border-border-subtle bg-surface-subtle"

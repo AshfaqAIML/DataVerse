@@ -148,7 +148,7 @@ export function DiagnosticView({ course, navigate }: { course: MathCourse; navig
   const r = result ?? computeDiagnosticResult(course, { picks });
   const placedLesson = course.parts.flatMap((p) => p.lessons).find((l) => l.slug === r.placement.lessonId);
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="dv-fade-up mx-auto max-w-2xl space-y-6">
       <div className="rounded-2xl border border-violet-300/70 bg-gradient-to-br from-violet-50 to-white p-6 dark:border-violet-900/50 dark:from-violet-950/30 dark:to-card sm:p-8">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700 dark:text-violet-300">Your starting point</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -190,7 +190,7 @@ export function DiagnosticView({ course, navigate }: { course: MathCourse; navig
                 <span className="w-28 shrink-0 text-sm font-medium text-foreground">Part {p.letter} · {p.title}</span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                   <div
-                    className={cn("h-full transition-all", pct !== null && pct >= 80 ? "bg-success-text" : "bg-warning-text")}
+                    className={cn("dv-meter h-full", pct !== null && pct >= 80 ? "bg-success-text" : "bg-warning-text")}
                     style={{ width: `${pct ?? 0}%` }}
                   />
                 </div>

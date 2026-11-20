@@ -110,7 +110,7 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
             {showSolution ? "Hide the worked solution" : "Show the worked solution (try it yourself first)"}
           </button>
           {showSolution && (
-            <div className="mt-2 overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
+            <div className="dv-fade-up mt-2 overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
               <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
                 {exercise.solution.trimEnd()}
               </pre>
@@ -329,7 +329,7 @@ export function NumpyPartView({
       </div>
 
       {tab === "lessons" && (
-        <ol className="space-y-2.5">
+        <ol className="dv-fade-up space-y-2.5">
           {part.lessons.map((lesson, i) => {
             const isDone = !!lessonsDone[lesson.slug];
             const nViz = lesson.blocks.filter((b) => b.kind === "arrayViz").length;
@@ -339,7 +339,7 @@ export function NumpyPartView({
                 <button
                   type="button"
                   onClick={() => navigate(`#/numpy/lesson/${lesson.slug}`)}
-                  className="group flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left transition-colors hover:border-cyan-400 hover:bg-muted/30 sm:p-5"
+                  className="group flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left dv-lift hover:-translate-y-0.5 hover:border-cyan-400 hover:bg-muted/30 sm:p-5"
                 >
                   <span
                     className={cn(
@@ -395,7 +395,7 @@ export function NumpyPartView({
       )}
 
       {tab === "exercises" && (
-        <div className="space-y-5">
+        <div className="dv-fade-up space-y-5">
           <p className="rounded-lg bg-muted/50 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
             <span className="font-semibold text-foreground">How to practice: </span>
             each exercise opens in the NumPy-enabled browser playground (NumPy is imported for you as{" "}
@@ -423,9 +423,17 @@ export function NumpyPartView({
         </div>
       )}
 
-      {tab === "assessment" && <NumpyAssessmentPanel partLetter={part.letter} questions={part.assessment} />}
+      {tab === "assessment" && (
+        <div className="dv-fade-up">
+          <NumpyAssessmentPanel partLetter={part.letter} questions={part.assessment} />
+        </div>
+      )}
 
-      {tab === "project" && <ProjectPanel part={part} />}
+      {tab === "project" && (
+        <div className="dv-fade-up">
+          <ProjectPanel part={part} />
+        </div>
+      )}
     </div>
   );
 }

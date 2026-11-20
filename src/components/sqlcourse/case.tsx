@@ -25,6 +25,7 @@ import { useSqlEngine, type ValidationVerdict } from "@/lib/sql-lab/useSqlEngine
 import { SqlEditor } from "@/components/sql-lab/SqlEditor";
 import { ResultGrid, ErrorPanel, EngineStatusBanner } from "@/components/sql-lab/panels";
 import { InlineText } from "./blocks";
+import { Reveal } from "@/components/academy/motion";
 
 function CaseQuestionCard({
   question,
@@ -87,7 +88,7 @@ function CaseQuestionCard({
           type="button"
           onClick={() => void check()}
           disabled={checking}
-          className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-2 text-sm font-semibold text-white dv-lift hover:-translate-y-0.5 hover:bg-violet-700 disabled:opacity-60"
         >
           <Play className="h-4 w-4" />
           {checking ? "Checking on fresh data..." : "Check my answer"}
@@ -111,7 +112,7 @@ function CaseQuestionCard({
       {verdict && (
         <div
           className={cn(
-            "mt-4 rounded-lg border p-4",
+            "dv-fade-up mt-4 rounded-lg border p-4",
             verdict.pass
               ? "border-success-border bg-success-bg/70"
               : "border-warning-border bg-warning-bg/70"
@@ -166,7 +167,7 @@ function CaseQuestionCard({
           {showSolution ? "Hide the professional's solution" : "Show how a professional would do it"}
         </button>
         {showSolution && (
-          <div className="mt-2 space-y-2">
+          <div className="dv-fade-up mt-2 space-y-2">
             <div className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
               <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
                 {question.solution.trimEnd()}
@@ -256,7 +257,7 @@ export function SqlCaseView({
         </p>
       </header>
 
-      <div className="space-y-6">
+      <Reveal className="space-y-6">
         {study.questions.map((q, i) => (
           <CaseQuestionCard
             key={q.id}
@@ -266,10 +267,10 @@ export function SqlCaseView({
             total={study.questions.length}
           />
         ))}
-      </div>
+      </Reveal>
 
       {study.takeaways.length > 0 && (
-        <section className="rounded-xl border border-violet-200 bg-violet-50/50 p-5 dark:border-violet-900/60 dark:bg-violet-950/20 sm:p-6">
+        <Reveal as="section" className="rounded-xl border border-violet-200 bg-violet-50/50 p-5 dark:border-violet-900/60 dark:bg-violet-950/20 sm:p-6">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-violet-800 dark:text-violet-300">
             <Sparkles className="h-4 w-4" />
             What this case taught you
@@ -282,7 +283,7 @@ export function SqlCaseView({
               </li>
             ))}
           </ul>
-        </section>
+        </Reveal>
       )}
 
       <footer className="flex justify-between border-t pt-6">
@@ -296,7 +297,7 @@ export function SqlCaseView({
         <button
           type="button"
           onClick={() => navigate("#/sql/lab")}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white dv-lift hover:-translate-y-0.5 hover:bg-blue-700"
         >
           Explore freely in the Lab
           <ArrowRight className="h-4 w-4" />
@@ -337,7 +338,7 @@ export function SqlCaseStudiesHub({
           with a professional&apos;s reasoning.
         </p>
       </header>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <Reveal className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {cases.map((c) => {
           const solved = c.questions.filter((q) => caseDone[q.id]).length;
           return (
@@ -345,7 +346,7 @@ export function SqlCaseStudiesHub({
               key={c.id}
               type="button"
               onClick={() => navigate(`#/sql/case/${c.id}`)}
-              className="group rounded-xl border bg-card p-4 text-left transition-colors hover:border-violet-400 hover:bg-muted/30"
+              className="group rounded-xl border bg-card p-4 text-left dv-lift hover:-translate-y-0.5 hover:border-violet-400 hover:bg-muted/30"
             >
               <div className="mb-1 flex items-center gap-2">
                 <Beaker className="h-4 w-4 text-violet-600 dark:text-violet-400" />
@@ -365,7 +366,7 @@ export function SqlCaseStudiesHub({
             </button>
           );
         })}
-      </div>
+      </Reveal>
     </div>
   );
 }

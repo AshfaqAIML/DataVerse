@@ -505,16 +505,16 @@ export function VizPlayground() {
           {/* right: charts */}
           <div>
             {mode === "build" ? (
-              <div className="rounded-xl border border-border-subtle bg-surface p-5 shadow-e1">
+              <div className="dv-fade-up rounded-xl border border-border-subtle bg-surface p-5 shadow-e1">
                 <ChartRenderer spec={specA} />
               </div>
             ) : (
               <div className="grid gap-5 xl:grid-cols-2">
-                <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
+                <div className="dv-fade-up rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
                   <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-viz-10">Chart A — configure on the left</p>
                   <ChartRenderer spec={specA} />
                 </div>
-                <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
+                <div className="dv-fade-up rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
                   <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-gold-600">Chart B — configure on the left</p>
                   <ChartRenderer spec={specB} />
                 </div>
@@ -563,7 +563,7 @@ function InterpretMode() {
           {score.right}/{score.total} correct
         </p>
       </div>
-      <div className="rounded-xl border border-border-subtle bg-surface p-5 shadow-e1">
+      <div className="dv-fade-up rounded-xl border border-border-subtle bg-surface p-5 shadow-e1">
         <p className="mb-4 text-center text-sm font-semibold text-ink">{drill.prompt}</p>
         <ChartRenderer spec={drill.chart} />
         <div className="mt-5 space-y-2">

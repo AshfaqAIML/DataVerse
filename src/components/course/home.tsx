@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import type { Course } from "@/lib/course/types";
 import { allLessons, countAssessmentQuestions, countExercises, countQuizzes, totalMinutes } from "@/lib/course/types";
 import { useCourseProgress } from "@/lib/course/progress";
+import { Reveal } from "@/components/academy/motion";
 
 export function HomeView({ course, navigate }: { course: Course; navigate: (hash: string) => void }) {
   const lessonsDone = useCourseProgress((s) => s.lessonsDone);
@@ -60,7 +61,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
         </div>
 
         <h1 className="max-w-3xl text-4xl font-black leading-tight tracking-tight text-foreground sm:text-5xl">
-          The Complete Python Programming Course
+          The Complete <span className="dv-gradient-text">Python Programming</span> Course
         </h1>
         <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
           For someone who has <span className="font-semibold text-foreground">never written a line of code</span>.
@@ -73,7 +74,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
           <button
             type="button"
             onClick={() => navigate(nextLesson ? `#/lesson/${nextLesson.lesson.slug}` : "#/lesson/a-01")}
-            className="inline-flex items-center gap-2 rounded-lg bg-success-text px-6 py-3 text-sm font-semibold text-white hover:bg-success-text"
+            className="inline-flex items-center gap-2 rounded-lg bg-success-text px-6 py-3 text-sm font-semibold text-white hover:bg-success-text dv-lift hover:-translate-y-0.5"
           >
             {doneCount === 0 ? (
               <>
@@ -107,7 +108,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-success-text transition-all"
+              className="h-full rounded-full bg-success-text transition-all dv-meter"
               style={{ width: `${Math.max(overall, 2)}%` }}
             />
           </div>
@@ -124,7 +125,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
       </section>
 
       {/* curriculum map */}
-      <section className="space-y-5">
+      <Reveal as="section" className="space-y-5">
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-foreground">The curriculum — ten parts, A to J</h2>
@@ -146,7 +147,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
                 key={part.letter}
                 type="button"
                 onClick={() => navigate(`#/part/${part.letter}`)}
-                className="group relative overflow-hidden rounded-xl border bg-card p-5 text-left transition-all hover:border-success-text hover:shadow-e2"
+                className="group relative overflow-hidden rounded-xl border bg-card p-5 text-left dv-lift hover:-translate-y-0.5 hover:border-success-text hover:shadow-e2"
               >
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -192,7 +193,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
 
                 <div className="flex items-center gap-3">
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-success-text" style={{ width: `${Math.max(pct, 2)}%` }} />
+                    <div className="h-full rounded-full bg-success-text dv-meter" style={{ width: `${Math.max(pct, 2)}%` }} />
                   </div>
                   <span className="text-xs font-semibold text-muted-foreground">
                     {partNext ? (partDone === 0 ? "Start" : `${partDone}/${part.lessons.length}`) : "Complete"}
@@ -202,10 +203,10 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
             );
           })}
         </div>
-      </section>
+      </Reveal>
 
       {/* how it works */}
-      <section className="space-y-5">
+      <Reveal as="section" className="space-y-5">
         <h2 className="text-2xl font-bold tracking-tight text-foreground">How this course teaches</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
@@ -237,7 +238,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
             </div>
           ))}
         </div>
-      </section>
+      </Reveal>
 
       {/* reset */}
       {doneCount > 0 && (

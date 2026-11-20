@@ -121,7 +121,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
 
       {/* ---------------------------------------------------- lessons tab */}
       {tab === "lessons" && (
-        <ol className="space-y-3">
+        <ol className="dv-fade-up space-y-3">
           {part.lessons.map((lesson, i) => {
             const isDone = !!lessonsDone[lesson.slug];
             const readiness = lessonReady(course, lesson, { lessonsDone, quizAnswers }, cleared);
@@ -132,7 +132,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
                   type="button"
                   onClick={() => navigate(`#/math/lesson/${lesson.slug}`)}
                   className={cn(
-                    "flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-e1 sm:p-5",
+                    "dv-lift flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-e1 sm:p-5",
                     isDone && "border-success-border/80"
                   )}
                 >
@@ -170,7 +170,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
 
       {/* ---------------------------------------------------- assessment tab */}
       {tab === "assessment" && (
-        <div className="space-y-4">
+        <div className="dv-fade-up space-y-4">
           <div className="rounded-xl border border-violet-200 bg-violet-50/40 p-5 dark:border-violet-900/50 dark:bg-violet-950/15">
             <h2 className="text-base font-bold text-foreground">Part {part.letter} checkpoint</h2>
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
@@ -184,7 +184,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
 
       {/* ---------------------------------------------------- workshop tab */}
       {tab === "workshop" && (
-        <div className="space-y-5">
+        <div className="dv-fade-up space-y-5">
           <div className="rounded-xl border bg-card p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
               <Hammer className="h-5 w-5 text-violet-600 dark:text-violet-400" /> {part.workshop.title}
@@ -249,7 +249,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
 
       {/* ---------------------------------------------------- revision tab */}
       {tab === "revision" && (
-        <div className="space-y-4">
+        <div className="dv-fade-up space-y-4">
           {radar.length === 0 ? (
             <div className="rounded-xl border bg-card p-6 text-center">
               <CheckCircle2 className="mx-auto h-8 w-8 text-success-text" />

@@ -9,6 +9,7 @@ import { ArrowUpRight, FolderGit2, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { curriculum } from "@/lib/curriculum/data";
 import type { ProjectDef, SubjectDef } from "@/lib/curriculum/types";
+import { Reveal } from "./motion";
 
 const TIER_STYLE: Record<string, string> = {
   guided: "bg-success-bg text-success-text border-success-border",
@@ -35,7 +36,9 @@ export function ProjectsView({ navigate }: { navigate: (hash: string) => void })
     <div className="min-w-0 space-y-7">
       <header className="max-w-2xl">
         <p className="eyebrow">Learn by building</p>
-        <h1 className="t-page mt-2 text-ink">The project record</h1>
+        <h1 className="t-page mt-2 text-ink">
+          The <span className="dv-gradient-text">project record</span>
+        </h1>
         <p className="t-body mt-3">
           {curriculum.registry.manifest.projects} projects across the academy&apos;s subjects — briefs, tiers,
           deliverables and rubric criteria exactly as the registry defines them. One project closes every subject.
@@ -45,7 +48,7 @@ export function ProjectsView({ navigate }: { navigate: (hash: string) => void })
       <button
         type="button"
         onClick={() => navigate("#/dap")}
-        className="group flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-dashed border-viz-10/60 bg-viz-10/10 p-5 text-left transition-all hover:border-viz-10 hover:bg-viz-10/15"
+        className="group flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-dashed border-viz-10/60 bg-viz-10/10 p-5 text-left dv-lift hover:border-viz-10 hover:bg-viz-10/15"
       >
         <span className="min-w-0">
           <span className="eyebrow text-viz-10">New · full engagements</span>
@@ -79,13 +82,13 @@ export function ProjectsView({ navigate }: { navigate: (hash: string) => void })
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <Reveal className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {projects.map(({ project, subject }) => {
           const school = curriculum.registry.schools.find((s) => s.code === subject.school)!;
           return (
             <div
               key={`${subject.slug}-${project.title}`}
-              className="group flex flex-col rounded-xl border border-border-subtle bg-surface p-5 shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2"
+              className="group flex flex-col rounded-xl border border-border-subtle bg-surface p-5 shadow-e1 dv-card-hover"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className={cn("rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize", TIER_STYLE[project.tier])}>
@@ -113,7 +116,7 @@ export function ProjectsView({ navigate }: { navigate: (hash: string) => void })
             </div>
           );
         })}
-      </div>
+      </Reveal>
 
       {projects.length === 0 && (
         <div className="rounded-xl border border-dashed border-border-strong bg-surface-subtle/50 p-8 text-center">

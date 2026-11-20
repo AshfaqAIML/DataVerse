@@ -22,9 +22,11 @@ const ICONS: Record<string, React.ElementType> = {
 export function LabsHub({ navigate }: { navigate: (hash: string) => void }) {
   return (
     <div className="min-w-0 space-y-7">
-      <header className="max-w-2xl">
+      <header className="dv-aurora max-w-2xl">
         <p className="eyebrow">Practice, honestly</p>
-        <h1 className="t-page mt-2 text-ink">The Learning Laboratories</h1>
+        <h1 className="t-page mt-2 text-ink">
+          The Learning <span className="dv-gradient-text">Laboratories</span>
+        </h1>
         <p className="t-body mt-3">
           Seven disciplines, one lab interface — instructions, editor, run controls, console, test results and
           explanations side by side. Every run executes on a real engine in your browser: no sandboxes pretending, no

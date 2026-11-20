@@ -23,6 +23,7 @@ import { useStudentState } from "@/lib/academy/student";
 import { useAcademy } from "@/lib/academy/state";
 import { PLACEMENT_ACCELERATED_SCORE, PLACEMENT_MASTERY_SCORE, type PlacementQuestion } from "@/lib/curriculum/types";
 import { formatHours } from "./shared";
+import { Reveal } from "./motion";
 
 // ---------------------------------------------------------------------- hub
 
@@ -83,7 +84,7 @@ export function PlacementHub({ navigate, initialGoal }: { navigate: (hash: strin
       </section>
 
       {/* goal picker */}
-      <section className="space-y-3">
+      <Reveal as="section" className="space-y-3">
         <h2 className="text-lg font-semibold tracking-tight">Choose a goal subject</h2>
         <Input
           value={query}
@@ -112,11 +113,11 @@ export function PlacementHub({ navigate, initialGoal }: { navigate: (hash: strin
               </button>
             ))}
         </div>
-      </section>
+      </Reveal>
 
       {/* plan */}
       {plan && goal && (
-        <section className="space-y-3">
+        <Reveal as="section" className="space-y-3">
           <h2 className="text-lg font-semibold tracking-tight">
             Placement plan for {curriculum.subject(goal).title}
           </h2>
@@ -164,12 +165,12 @@ export function PlacementHub({ navigate, initialGoal }: { navigate: (hash: strin
               </Button>
             </CardContent>
           </Card>
-        </section>
+        </Reveal>
       )}
 
       {/* record */}
       {taken.length > 0 && (
-        <section className="space-y-2">
+        <Reveal as="section" className="space-y-2">
           <h2 className="text-lg font-semibold tracking-tight">Your placement record</h2>
           <div className="divide-y rounded-xl border bg-card">
             {taken
@@ -204,7 +205,7 @@ export function PlacementHub({ navigate, initialGoal }: { navigate: (hash: strin
                 );
               })}
           </div>
-        </section>
+        </Reveal>
       )}
     </div>
   );
@@ -263,7 +264,7 @@ export function PlacementTest({ slug, navigate }: { slug: string; navigate: (has
 
       {submitted && (
         <Card
-          className={`py-5 ${
+          className={`dv-toast py-5 ${
             outcome === "mastered"
               ? "border-success-border bg-success-bg/50"
               : outcome === "accelerated"

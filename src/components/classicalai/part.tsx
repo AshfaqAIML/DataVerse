@@ -14,6 +14,7 @@ import { useClassicalProgress } from "@/lib/classicalai/progress";
 import { InlineText } from "@/components/course/blocks";
 import { ClassicalQuiz } from "./quiz";
 import { ExerciseBattery } from "./exercises";
+import { Reveal } from "@/components/academy/motion";
 
 export function ClassicalPartView({
   course,
@@ -62,7 +63,7 @@ export function ClassicalPartView({
       </header>
 
       {/* modules & lessons */}
-      <section className="space-y-4">
+      <Reveal as="section" className="space-y-4">
         <h2 className="t-section text-ink">The modules</h2>
         {part.modules.map((m, mi) => (
           <div key={m.title} className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-e1">
@@ -89,7 +90,7 @@ export function ClassicalPartView({
                           key={l.slug}
                           type="button"
                           onClick={() => navigate(`#/classical/lesson/${l.slug}`)}
-                          className="group flex w-full items-center gap-3 rounded-xl border border-border-subtle/70 bg-surface px-3.5 py-2.5 text-left transition-all duration-150 hover:border-viz-3/40 hover:shadow-e1"
+                          className="group flex w-full items-center gap-3 rounded-xl border border-border-subtle/70 bg-surface px-3.5 py-2.5 text-left dv-lift hover:-translate-y-0.5 hover:border-viz-3/40 hover:shadow-e1"
                         >
                           {isDone ? (
                             <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-success-text" />
@@ -115,29 +116,29 @@ export function ClassicalPartView({
             </div>
           </div>
         ))}
-      </section>
+      </Reveal>
 
       {/* exercises */}
-      <section className="space-y-4">
+      <Reveal as="section" className="space-y-4">
         <div className="flex items-end justify-between gap-3">
           <h2 className="t-section text-ink">Practice battery</h2>
           <span className="tabular font-mono text-[11px] text-ink-3">{part.exercises.length} tiered exercises</span>
         </div>
         <ExerciseBattery exercises={part.exercises} />
-      </section>
+      </Reveal>
 
       {/* checkpoint */}
-      <section className="space-y-4">
+      <Reveal as="section" className="space-y-4">
         <h2 className="t-section text-ink">Part checkpoint</h2>
         <p className="max-w-2xl text-[13.5px] leading-relaxed text-ink-3">
           The part checkpoint covers every module — the same register as the module checkpoints and final
           exam described in the registry. Answers are checked immediately and explained.
         </p>
         <ClassicalQuiz questions={part.assessment} storagePrefix={`part-${part.letter}`} title={`Part ${part.letter} checkpoint`} />
-      </section>
+      </Reveal>
 
       {/* project */}
-      <section className="space-y-4">
+      <Reveal as="section" className="space-y-4">
         <h2 className="t-section text-ink">The part project</h2>
         <div className="overflow-hidden rounded-2xl border border-viz-3/30 bg-surface shadow-e1">
           <div className="flex flex-wrap items-center gap-2.5 border-b border-viz-3/20 bg-[color-mix(in_srgb,var(--dv-viz-3)_7%,var(--dv-surface))] px-5 py-3.5">
@@ -194,7 +195,7 @@ export function ClassicalPartView({
             </div>
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* footer nav */}
       <footer className="flex items-center justify-between border-t border-border-subtle pt-5">

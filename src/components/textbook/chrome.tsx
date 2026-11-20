@@ -150,7 +150,7 @@ export function WidthControl() {
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-30 w-48 overflow-hidden rounded-lg border border-border bg-surface p-1 shadow-e3">
+          <div className="dv-menu absolute right-0 top-10 z-30 w-48 overflow-hidden rounded-lg border border-border bg-surface p-1 shadow-e3">
             {(Object.keys(READER_WIDTHS) as ContentWidth[]).map((w) => (
               <button
                 key={w}

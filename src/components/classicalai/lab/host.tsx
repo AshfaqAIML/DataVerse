@@ -23,6 +23,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Reveal } from "@/components/academy/motion";
 import { SearchLab } from "./lab-search";
 import { HeuristicLab } from "./lab-heuristic";
 import { GameTreeLab } from "./lab-gametree";
@@ -177,7 +178,7 @@ export function ClassicalAILab({ labId, navigate }: { labId?: string; navigate: 
           </nav>
 
           {/* the lab (or the overview grid) */}
-          <div className="min-w-0">
+          <div key={active ?? "overview"} className={cn("min-w-0", active && "dv-fade-up")}>
             {active === "search" && <SearchLab />}
             {active === "heuristic" && <HeuristicLab />}
             {active === "gametree" && <GameTreeLab />}
@@ -197,7 +198,7 @@ export function ClassicalAILab({ labId, navigate }: { labId?: string; navigate: 
 
 function LabOverview({ navigate }: { navigate: (hash: string) => void }) {
   return (
-    <div className="space-y-6">
+    <Reveal className="space-y-6">
       <p className="t-body max-w-3xl">
         A research environment simple enough for a first course: pick a bench, adjust the parameters, and step through
         the real execution — pause, rewind, run at speed, reset. Nothing here is a canned animation; every visualization
@@ -214,13 +215,13 @@ function LabOverview({ navigate }: { navigate: (hash: string) => void }) {
                   key={l.id}
                   type="button"
                   onClick={() => navigate(`#/classical/lab/${l.id}`)}
-                  className="group flex flex-col rounded-2xl border border-border-subtle bg-surface p-5 text-left shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2"
+                  className="group flex flex-col rounded-2xl border border-border-subtle bg-surface p-5 text-left shadow-e1 dv-lift hover:-translate-y-0.5 hover:shadow-e2"
                 >
                   <div className="flex items-center justify-between">
                     <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--dv-viz-3)_12%,transparent)]">
                       <Icon className="h-5 w-5 text-viz-3" />
                     </span>
-                    <ArrowRight className="h-4 w-4 text-ink-3 opacity-0 transition-all duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                    <ArrowRight className="h-4 w-4 text-ink-3 opacity-0 dv-lift group-hover:translate-x-0.5 group-hover:opacity-100" />
                   </div>
                   <p className="t-item mt-4 text-ink group-hover:text-viz-3">{l.name}</p>
                   <p className="t-caption mt-1.5 flex-1">{l.desc}</p>
@@ -234,6 +235,6 @@ function LabOverview({ navigate }: { navigate: (hash: string) => void }) {
           </div>
         </section>
       ))}
-    </div>
+    </Reveal>
   );
 }

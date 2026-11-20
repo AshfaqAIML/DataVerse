@@ -259,11 +259,11 @@ function Drawer({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="dv-fade absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
       <div
         className={cn(
           "absolute inset-y-0 w-[320px] max-w-[88vw] border-border-subtle bg-surface shadow-e3",
-          side === "left" ? "left-0 border-r" : "right-0 border-l"
+          side === "left" ? "dv-drawer-left left-0 border-r" : "dv-drawer-right right-0 border-l"
         )}
       >
         <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">

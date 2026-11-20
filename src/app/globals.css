@@ -1247,6 +1247,14 @@
 @keyframes dv-sheet-out {
   to { opacity: 0; transform: translateY(10px); }
 }
+@keyframes dv-drawer-left-in {
+  from { opacity: 0.6; transform: translateX(-18px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes dv-drawer-right-in {
+  from { opacity: 0.6; transform: translateX(18px); }
+  to   { opacity: 1; transform: none; }
+}
 @keyframes dv-dialog-in {
   from { opacity: 0; transform: translateY(10px) scale(0.97); }
 }
@@ -1325,6 +1333,12 @@
   /* Mobile navigation sheet */
   .dv-sheet { animation: dv-sheet-in 280ms var(--ease-out-dv) both; }
   .dv-sheet[data-closing="true"] { animation: dv-sheet-out var(--dv-dur-2) ease-in both; }
+
+  /* Side drawers (textbook Contents / Tools) — slide from their edge.
+     Explicit `to` keeps fill-forward from pinning a transform (containing-block
+     hazard for fixed descendants). */
+  .dv-drawer-left  { animation: dv-drawer-left-in 260ms var(--ease-out-dv) both; }
+  .dv-drawer-right { animation: dv-drawer-right-in 260ms var(--ease-out-dv) both; }
 
   /* Loading skeleton — a slow light sweep instead of an opacity blink */
   .dv-skel {
@@ -1464,6 +1478,10 @@
   /* Chat message entrance (tutor) */
   .dv-msg { animation: dv-msg-in var(--dv-dur-3) var(--ease-out-dv) both; }
 
+  /* Content-panel entrance — question cards stepping in an exam, switched
+     panels. Re-runs on key change; neutralised instantly under reduced motion. */
+  .dv-fade-up { animation: dv-tab-in var(--dv-dur-3) var(--ease-out-dv) both; }
+
   /* Collapsible group entrance (mobile nav sections, inline expanders) */
   .dv-expand { animation: dv-accordion-inner var(--dv-dur-3) var(--ease-out-dv) both; }
 
@@ -1600,8 +1618,11 @@
   .dv-page,
   .dv-menu,
   .dv-sheet,
+  .dv-drawer-left,
+  .dv-drawer-right,
   .dv-toast,
   .dv-msg,
+  .dv-fade-up,
   .dv-dialog-overlay[data-state="open"],
   .dv-dialog-overlay[data-state="closed"],
   .dv-dialog-content[data-state="open"],

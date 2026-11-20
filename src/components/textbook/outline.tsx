@@ -189,7 +189,7 @@ function CollapsibleGroup({
         {complete && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success-text" />}
       </button>
       {open && (
-        <div className="ml-[13px] border-l border-border-subtle pl-2">
+        <div className="dv-expand ml-[13px] border-l border-border-subtle pl-2">
           {node.children.map((child) => (
             <Group
               key={child.kind === "group" ? child.id : child.slug}
@@ -263,7 +263,7 @@ function BookmarkStrip({
         <ChevronRight className={cn("h-3 w-3 text-ink-3 transition-transform", show && "rotate-90")} />
       </button>
       {show && (
-        <div className="mt-1 space-y-0.5 border-l border-border-subtle pl-2">
+        <div className="dv-expand mt-1 space-y-0.5 border-l border-border-subtle pl-2">
           {items.map((b) => (
             <button
               key={b.slug}

@@ -123,7 +123,7 @@ export function DapWorkspace({ projectId, navigate }: { projectId: string; navig
         })}
       </div>
 
-      <div className="mt-6" role="tabpanel">
+      <div key={tab} className="dv-fade-up mt-6" role="tabpanel">
         {tab === "brief" && <DapBrief project={project} />}
         {tab === "dataset" && <DatasetPanel project={project} />}
         {tab === "guided" && <GuidedView project={project} />}
@@ -152,7 +152,7 @@ function ModeCard({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "rounded-xl border p-4 text-left transition-all",
+        "rounded-xl border p-4 text-left dv-lift",
         active
           ? "border-viz-10 bg-viz-10/10 shadow-e1"
           : "border-border-subtle bg-card hover:border-viz-10/50"

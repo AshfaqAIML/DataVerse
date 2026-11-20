@@ -104,7 +104,7 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
             {showSolution ? "Hide the worked solution" : "Show the worked solution (try it yourself first)"}
           </button>
           {showSolution && (
-            <div className="mt-2 overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
+            <div className="mt-2 overflow-hidden rounded-lg border border-editor-border bg-editor-bg dv-fade-up">
               <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
                 {exercise.solution.trimEnd()}
               </pre>
@@ -122,7 +122,7 @@ function ProjectPanel({ part }: { part: Part }) {
   const markProject = useCourseProgress((s) => s.markProject);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 dv-fade-up">
       <div className="rounded-xl border border-success-border bg-success-bg/50 p-5 sm:p-6">
         <div className="mb-2 flex items-center gap-2">
           <Rocket className="h-5 w-5 text-success-text" />
@@ -189,7 +189,7 @@ function ProjectPanel({ part }: { part: Part }) {
           type="button"
           onClick={() => markProject(part.letter, !done)}
           className={cn(
-            "ml-auto inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors",
+            "ml-auto inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold dv-lift hover:-translate-y-0.5",
             done
               ? "border border-success-border bg-success-bg text-success-text"
               : "bg-success-text text-white hover:bg-success-text"
@@ -293,7 +293,7 @@ export function PartView({
           <button
             type="button"
             onClick={() => navigate(`#/lesson/${firstUndone.slug}`)}
-            className="inline-flex items-center gap-2 rounded-lg bg-success-text px-5 py-2.5 text-sm font-semibold text-white hover:bg-success-text"
+            className="inline-flex items-center gap-2 rounded-lg bg-success-text px-5 py-2.5 text-sm font-semibold text-white hover:bg-success-text dv-lift hover:-translate-y-0.5"
           >
             {doneCount === 0 ? "Start Part " + part.letter : "Continue"}
             <ArrowRight className="h-4 w-4" />
@@ -324,7 +324,7 @@ export function PartView({
       </div>
 
       {tab === "lessons" && (
-        <ol className="space-y-2.5">
+        <ol className="space-y-2.5 dv-fade-up">
           {part.lessons.map((lesson, i) => {
             const isDone = !!lessonsDone[lesson.slug];
             return (
@@ -332,7 +332,7 @@ export function PartView({
                 <button
                   type="button"
                   onClick={() => navigate(`#/lesson/${lesson.slug}`)}
-                  className="group flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left transition-colors hover:border-success-text hover:bg-muted/30 sm:p-5"
+                  className="group flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left dv-lift hover:-translate-y-0.5 hover:border-success-text hover:bg-muted/30 sm:p-5"
                 >
                   <span
                     className={cn(
@@ -378,7 +378,7 @@ export function PartView({
       )}
 
       {tab === "exercises" && (
-        <div className="space-y-5">
+        <div className="space-y-5 dv-fade-up">
           <p className="rounded-lg bg-muted/50 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
             <span className="font-semibold text-foreground">How to practice: </span>
             each exercise opens in the browser playground. Press <span className="font-mono">Check</span> to run your

@@ -54,9 +54,12 @@ export function Reveal({
           }
         }
       },
-      // Reveal slightly before the element is fully on screen; ignore the
-      // bottom 8% so elements never finish animating off-viewport.
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
+      // Threshold 0 (any pixel) — a ratio threshold breaks for sections
+      // taller than the viewport (an 85-card catalogue grid never reaches 8%
+      // visibility, so isIntersecting stays false and it would never reveal).
+      // The bottom -8% root margin still holds the reveal until the element
+      // is meaningfully on screen, and never finishes it off-viewport.
+      { rootMargin: "0px 0px -8% 0px", threshold: 0 }
     );
     io.observe(node);
     return () => io.disconnect();

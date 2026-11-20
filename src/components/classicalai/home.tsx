@@ -13,6 +13,7 @@ import { allClassicalLessons } from "@/lib/classicalai/types";
 import { curriculum } from "@/lib/curriculum/data";
 import { useClassicalProgress } from "@/lib/classicalai/progress";
 import { formatHours } from "@/components/academy/shared";
+import { Reveal } from "@/components/academy/motion";
 
 export function ClassicalCourseHome({
   course,
@@ -34,7 +35,9 @@ export function ClassicalCourseHome({
       {/* header */}
       <header className="dv-band rounded-2xl border border-border-subtle px-6 py-8 sm:px-9 sm:py-10">
         <p className="eyebrow text-viz-3">School J · the interactive course</p>
-        <h1 className="t-display mt-2 text-ink">{course.title}</h1>
+        <h1 className="t-display mt-2 text-ink">
+          <span className="dv-gradient-text">{course.title}</span>
+        </h1>
         <p className="t-lede mt-4 max-w-3xl">{course.description}</p>
         <div className="tabular mt-6 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[12px] text-ink-3">
           <span className="flex items-center gap-1.5"><Layers className="h-3.5 w-3.5" /> {course.parts.length} parts</span>
@@ -47,7 +50,7 @@ export function ClassicalCourseHome({
           <button
             type="button"
             onClick={() => navigate(`#/classical/lesson/${(resume ?? flat[0]).lesson.slug}`)}
-            className="flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-e2 transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary-hover"
+            className="flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-e2 dv-lift hover:-translate-y-0.5 hover:bg-primary-hover"
           >
             <ArrowRight className="h-4 w-4" />
             {resume ? `Resume: ${resume.lesson.title}` : doneCount > 0 ? "Continue the course" : "Start the course"}
@@ -62,7 +65,7 @@ export function ClassicalCourseHome({
           <button
             type="button"
             onClick={() => navigate("#/classical/lab")}
-            className="flex h-11 items-center gap-2 rounded-lg border border-viz-3/50 bg-[color-mix(in_srgb,var(--dv-viz-3)_10%,transparent)] px-5 text-sm font-medium text-viz-3 shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2"
+            className="flex h-11 items-center gap-2 rounded-lg border border-viz-3/50 bg-[color-mix(in_srgb,var(--dv-viz-3)_10%,transparent)] px-5 text-sm font-medium text-viz-3 shadow-e1 dv-lift hover:-translate-y-0.5 hover:shadow-e2"
           >
             <FlaskConical className="h-4 w-4" />
             The Classical AI Laboratory
@@ -75,14 +78,14 @@ export function ClassicalCourseHome({
               <span className="tabular">{Math.round((doneCount / flat.length) * 100)}%</span>
             </div>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-inset">
-              <div className="h-full rounded-full bg-viz-3 transition-all duration-500" style={{ width: `${(doneCount / flat.length) * 100}%` }} />
+              <div className="dv-meter h-full rounded-full bg-viz-3 transition-all duration-500" style={{ width: `${(doneCount / flat.length) * 100}%` }} />
             </div>
           </div>
         )}
       </header>
 
       {/* the parts */}
-      <div className="space-y-5">
+      <Reveal className="space-y-5">
         {course.parts.map((part) => {
           const partFlat = part.modules.flatMap((m) => m.chapters.flatMap((c) => c.lessons));
           const partDone = partFlat.filter((l) => done[l.slug]).length;
@@ -155,7 +158,7 @@ export function ClassicalCourseHome({
             </section>
           );
         })}
-      </div>
+      </Reveal>
     </div>
   );
 }

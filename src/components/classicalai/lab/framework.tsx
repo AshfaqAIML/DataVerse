@@ -143,7 +143,7 @@ export function ExecutionControls({ stepper, countLabel }: { stepper: Stepper<La
           type="button"
           onClick={toggle}
           className={cn(
-            "flex h-9 items-center gap-2 rounded-lg px-4 text-[13px] font-semibold shadow-e1 transition-all duration-150",
+            "flex h-9 items-center gap-2 rounded-lg px-4 text-[13px] font-semibold shadow-e1 dv-lift",
             playing
               ? "bg-surface-inset text-ink hover:bg-surface-subtle"
               : "bg-primary text-primary-foreground hover:bg-primary-hover"
@@ -284,7 +284,7 @@ export function Chip({
       type="button"
       onClick={onClick}
       className={cn(
-        "rounded-lg border px-2.5 py-1 text-[12px] font-medium transition-all duration-150",
+        "rounded-lg border px-2.5 py-1 text-[12px] font-medium dv-lift",
         active
           ? "border-transparent text-white shadow-e1"
           : "border-border-subtle bg-surface text-ink-2 hover:border-border-strong hover:text-ink"

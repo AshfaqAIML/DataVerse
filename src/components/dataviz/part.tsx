@@ -73,7 +73,7 @@ export function DataVizPartView({
       </div>
 
       {tab === "syllabus" ? (
-        <div className="space-y-6">
+        <div className="dv-fade-up space-y-6">
           {part.modules.map((mod) => (
             <section key={mod.title}>
               <h2 className="font-serif text-lg font-semibold text-ink">{mod.title}</h2>
@@ -113,7 +113,7 @@ export function DataVizPartView({
       ) : null}
 
       {tab === "exercises" ? (
-        <div className="space-y-3">
+        <div className="dv-fade-up space-y-3">
           {part.exercises.map((ex) => (
             <div key={ex.id} className="rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
               <p className="text-[11px] font-bold uppercase tracking-wider text-ink-3">
@@ -132,7 +132,7 @@ export function DataVizPartView({
       ) : null}
 
       {tab === "assessment" ? (
-        <div className="space-y-3">
+        <div className="dv-fade-up space-y-3">
           {part.assessment.map((q, qi) => (
             <details key={q.id} className="rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
               <summary className="cursor-pointer text-sm font-semibold text-ink">
@@ -162,7 +162,7 @@ export function DataVizPartView({
       ) : null}
 
       {tab === "project" ? (
-        <div className="rounded-xl border border-border-subtle bg-surface p-5 shadow-e1">
+        <div className="dv-fade-up rounded-xl border border-border-subtle bg-surface p-5 shadow-e1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-gold-600">Part project</p>
           <h3 className="mt-1 font-serif text-xl font-semibold text-ink">{part.project.title}</h3>
           <p className="mt-2 text-sm leading-relaxed text-ink-2">{part.project.brief}</p>

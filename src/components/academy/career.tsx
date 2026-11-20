@@ -9,6 +9,7 @@ import { ArrowRight, ArrowUpRight, Briefcase, GraduationCap, Map } from "lucide-
 import { curriculum } from "@/lib/curriculum/data";
 import { useStudentState } from "@/lib/academy/student";
 import { DifficultyBadge, StatusBadge, subjectStatus } from "./shared";
+import { Reveal } from "./motion";
 
 export function CareerView({ navigate }: { navigate: (hash: string) => void }) {
   const state = useStudentState();
@@ -22,7 +23,9 @@ export function CareerView({ navigate }: { navigate: (hash: string) => void }) {
         <p className="eyebrow" style={{ color: schoolI.color }}>
           School I · {schoolI.name}
         </p>
-        <h1 className="t-page mt-2 text-ink">The Career Centre</h1>
+        <h1 className="t-page mt-2 text-ink">
+          The <span className="dv-gradient-text">Career Centre</span>
+        </h1>
         <p className="t-body mt-3">
           Turn skills into offers: portfolio projects that prove you can do the work, GitHub presence, interview and
           resume preparation, and a graduation capstone. The sequence below is the registry&apos;s own — every gate
@@ -31,7 +34,7 @@ export function CareerView({ navigate }: { navigate: (hash: string) => void }) {
       </header>
 
       {/* the school I subjects, in registry order */}
-      <section className="space-y-3">
+      <Reveal as="section" className="space-y-3">
         <h2 className="t-section text-ink">The career subjects</h2>
         {subjects.map((s) => {
           const status = subjectStatus(curriculum, state, s.slug);
@@ -40,7 +43,7 @@ export function CareerView({ navigate }: { navigate: (hash: string) => void }) {
               key={s.slug}
               type="button"
               onClick={() => navigate(`#/subject/${s.slug}`)}
-              className="group flex w-full flex-col rounded-xl border border-border-subtle bg-surface p-4 text-left shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2 sm:flex-row sm:items-center sm:gap-4"
+              className="group flex w-full flex-col rounded-xl border border-border-subtle bg-surface p-4 text-left shadow-e1 dv-card-hover sm:flex-row sm:items-center sm:gap-4"
             >
               <span
                 className="flex h-10 w-12 shrink-0 items-center justify-center rounded-lg font-mono text-[13px] font-bold"
@@ -64,11 +67,11 @@ export function CareerView({ navigate }: { navigate: (hash: string) => void }) {
             </button>
           );
         })}
-      </section>
+      </Reveal>
 
       {/* the career-bound roadmap */}
       {roadmap && (
-        <section className="space-y-4">
+        <Reveal as="section" className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="t-section text-ink">{roadmap.title}</h2>
@@ -97,11 +100,11 @@ export function CareerView({ navigate }: { navigate: (hash: string) => void }) {
               </li>
             ))}
           </ol>
-        </section>
+        </Reveal>
       )}
 
       {/* the honest note */}
-      <section className="rounded-2xl border border-border-subtle bg-surface px-6 py-5 shadow-e1">
+      <Reveal as="section" className="rounded-2xl border border-border-subtle bg-surface px-6 py-5 shadow-e1">
         <p className="flex items-center gap-2 text-[14px] font-semibold text-ink">
           <Briefcase className="h-4.5 w-4.5" style={{ color: schoolI.color }} />
           What the Career Centre does not promise
@@ -118,7 +121,7 @@ export function CareerView({ navigate }: { navigate: (hash: string) => void }) {
         >
           <GraduationCap className="h-4 w-4" /> Browse the full catalogue <ArrowRight className="h-3.5 w-3.5" />
         </button>
-      </section>
+      </Reveal>
     </div>
   );
 }

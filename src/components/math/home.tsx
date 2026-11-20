@@ -26,6 +26,7 @@ import { revisionRadar } from "@/lib/mathcourse/diagnostic";
 import { useMathProgress } from "@/lib/mathcourse/progress";
 import { groupDigits } from "@/lib/mathcourse/numeric";
 import { InlineText } from "@/components/course/blocks";
+import { Reveal } from "@/components/academy/motion";
 
 const METHOD_STEPS: Array<[string, string]> = [
   ["An everyday scene", "every lesson opens with something you already understand — no symbols in sight"],
@@ -96,7 +97,7 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
       </section>
 
       {/* ------------------------------------------------ diagnostic / placement status */}
-      <section className="grid gap-5 lg:grid-cols-2">
+      <Reveal as="section" className="grid gap-5 lg:grid-cols-2">
         <div className={cn(
           "rounded-xl border p-5 sm:p-6",
           placed ? "border-success-border/70 bg-success-bg/40" : "border-violet-300/70 bg-violet-50/40 dark:border-violet-900/50 dark:bg-violet-950/15"
@@ -180,10 +181,10 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
             </div>
           )}
         </div>
-      </section>
+      </Reveal>
 
       {/* ------------------------------------------------ method */}
-      <section className="rounded-xl border bg-card p-5 sm:p-7">
+      <Reveal as="section" className="rounded-xl border bg-card p-5 sm:p-7">
         <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
           <Lightbulb className="h-5 w-5 text-violet-600 dark:text-violet-400" />
           How every single lesson is taught
@@ -205,10 +206,10 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
             </li>
           ))}
         </ol>
-      </section>
+      </Reveal>
 
       {/* ------------------------------------------------ parts */}
-      <section className="space-y-4">
+      <Reveal as="section" className="space-y-4">
         <div className="flex items-baseline justify-between">
           <h2 className="text-base font-bold text-foreground">The five parts</h2>
           <p className="text-xs text-muted-foreground">Each part ends with an assessment and a Python workshop</p>
@@ -227,7 +228,7 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
                 type="button"
                 onClick={() => navigate(`#/math/part/${part.letter}`)}
                 className={cn(
-                  "group rounded-xl border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-e2",
+                  "group dv-lift rounded-xl border bg-card p-5 text-left hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-e2",
                   done === part.lessons.length && "border-success-border"
                 )}
               >
@@ -269,7 +270,7 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
             </button>
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ------------------------------------------------ honesty footer */}
       <section className="rounded-xl border border-border bg-muted/30 p-5 text-xs leading-relaxed text-muted-foreground">

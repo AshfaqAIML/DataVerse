@@ -37,6 +37,7 @@ import { useCourseProgress } from "@/lib/course/progress";
 import { PYTHON_COURSE } from "@/content/python";
 import { countLessons } from "@/lib/course/types";
 import { StatusBadge, subjectStatus, formatHours, DifficultyBadge } from "./shared";
+import { Reveal } from "./motion";
 
 export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash: string) => void }) {
   const state = useStudentState();
@@ -289,7 +290,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
       )}
 
       {/* --------------------------------------------------- objectives/outcomes */}
-      <section className="grid gap-4 lg:grid-cols-2">
+      <Reveal as="section" className="grid gap-4 lg:grid-cols-2">
         <Card className="py-5">
           <CardHeader className="px-4">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -318,7 +319,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
             </ul>
           </CardContent>
         </Card>
-      </section>
+      </Reveal>
 
       {/* -------------------------------------------------------- curriculum */}
       <section id="curriculum" className="scroll-mt-24 space-y-3">
@@ -399,7 +400,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
       </section>
 
       {/* --------------------------------------------- assessments + projects */}
-      <section className="grid gap-4 lg:grid-cols-2">
+      <Reveal as="section" className="grid gap-4 lg:grid-cols-2">
         <Card className="py-5">
           <CardHeader className="px-4">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -468,7 +469,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
             ))}
           </CardContent>
         </Card>
-      </section>
+      </Reveal>
 
       <p className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
         {subject.keywords.map((k, i) => (

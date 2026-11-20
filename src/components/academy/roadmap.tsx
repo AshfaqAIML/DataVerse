@@ -13,6 +13,7 @@ import { Progress } from "@/components/ui/progress";
 import { curriculum } from "@/lib/curriculum/data";
 import { useStudentState } from "@/lib/academy/student";
 import { StatusBadge, subjectStatus, formatHours } from "./shared";
+import { Reveal } from "./motion";
 
 const PACES = [4, 6, 8, 10, 12, 16, 20];
 
@@ -104,7 +105,7 @@ export function RoadmapView({ navigate, initialRoadmap }: { navigate: (hash: str
       </section>
 
       {/* stages */}
-      <section className="space-y-4">
+      <Reveal as="section" className="space-y-4">
         {plan.stages.map((stage) => {
           const stageMastered = stage.subjects.every((s) => s.status === "mastered");
           return (
@@ -147,16 +148,16 @@ export function RoadmapView({ navigate, initialRoadmap }: { navigate: (hash: str
             </Card>
           );
         })}
-      </section>
+      </Reveal>
 
-      <section className="space-y-2">
+      <Reveal as="section" className="space-y-2">
         <h2 className="text-sm font-semibold tracking-tight">What this roadmap gives you</h2>
         <ul className="ml-4 list-disc space-y-1 text-sm text-muted-foreground">
           {plan.outcomes.map((o, i) => (
             <li key={i}>{o}</li>
           ))}
         </ul>
-      </section>
+      </Reveal>
     </div>
   );
 }

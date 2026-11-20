@@ -472,7 +472,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
         <div className="min-w-0 space-y-4">
           {/* instructions */}
           {mode === "exercises" && exercise && (
-            <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
+            <section key={exercise.id} className="dv-fade-up rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="dv-kicker" style={{ color: meta.hue }}>
                   {meta.name.replace(" Laboratory", "")} exercise
@@ -509,14 +509,14 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
               </div>
 
               {hintOpen && (
-                <p className="mt-3 rounded-xl border border-warning-border bg-warning-bg/60 px-4 py-3 text-[13.5px] leading-relaxed text-ink-2">
+                <p className="dv-expand mt-3 rounded-xl border border-warning-border bg-warning-bg/60 px-4 py-3 text-[13.5px] leading-relaxed text-ink-2">
                   <Lightbulb className="mr-1.5 inline h-4 w-4 align-[-3px] text-warning-text" />
                   {exercise.hint}
                 </p>
               )}
 
               {(progress[exercise.id]?.passed || showSolution) && showSolution && (
-                <div className="mt-3">
+                <div className="dv-expand mt-3">
                   <p className="dv-kicker mb-1.5">Reference solution</p>
                   <pre className="overflow-x-auto rounded-xl border border-editor-border bg-editor-bg px-4 py-3 font-mono text-[12.5px] leading-relaxed text-editor-ink">
                     {exercise.solution}
@@ -623,21 +623,21 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
             )}
 
             {isSql && sqlError && (
-              <section className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-e1">
+              <section className="dv-fade-up rounded-2xl border border-border-subtle bg-surface p-4 shadow-e1">
                 <p className="dv-kicker mb-2 text-danger-text">PostgreSQL error</p>
                 <ErrorPanel error={sqlError} sql={code} />
               </section>
             )}
 
             {isSql && sqlResult && (
-              <section className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-e1">
+              <section className="dv-fade-up rounded-2xl border border-border-subtle bg-surface p-4 shadow-e1">
                 <p className="dv-kicker mb-2">Result</p>
                 <ResultGrid result={sqlResult} elapsedMs={sqlElapsed} />
               </section>
             )}
 
             {!isSql && (runResult || engineError) && (
-              <section className="rounded-2xl border border-editor-border bg-editor-bg p-4 shadow-e1">
+              <section className="dv-fade-up rounded-2xl border border-editor-border bg-editor-bg p-4 shadow-e1">
                 <p className="dv-kicker mb-3 text-editor-ink/70">Console</p>
                 {engineError && (
                   <p className="rounded-lg border border-editor-warn/40 bg-editor-warn/10 px-3 py-2 text-[13px] text-editor-warn">
@@ -663,7 +663,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
             {mode === "exercises" && checked && exercise && (
               <section
                 className={cn(
-                  "rounded-2xl border p-4 shadow-e1",
+                  "dv-fade-up rounded-2xl border p-4 shadow-e1",
                   checked.passed
                     ? "border-success-text/40 bg-success-text/10"
                     : "border-warning-text/40 bg-warning-text/10"

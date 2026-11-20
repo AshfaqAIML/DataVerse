@@ -35,6 +35,7 @@ import {
   totalNumpyMinutes,
 } from "@/lib/numpycourse/types";
 import { useNumpyProgress } from "@/lib/numpycourse/progress";
+import { Reveal } from "@/components/academy/motion";
 
 export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navigate: (hash: string) => void }) {
   const lessonsDone = useNumpyProgress((s) => s.lessonsDone);
@@ -72,7 +73,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
         </div>
 
         <h1 className="max-w-3xl text-4xl font-black leading-tight tracking-tight text-foreground sm:text-5xl">
-          NumPy: The Complete Course
+          NumPy: The <span className="dv-gradient-text">Complete Course</span>
         </h1>
         <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
           NumPy taught as a <span className="font-semibold text-foreground">complete subject</span>, not a cheat
@@ -119,7 +120,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-cyan-500 transition-all"
+              className="dv-meter h-full rounded-full bg-cyan-500"
               style={{ width: `${Math.max(overall, 2)}%` }}
             />
           </div>
@@ -136,7 +137,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
       </section>
 
       {/* curriculum map */}
-      <section className="space-y-5">
+      <Reveal as="section" className="space-y-5">
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-foreground">The curriculum — ten parts, A to J</h2>
@@ -166,7 +167,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
                 key={part.letter}
                 type="button"
                 onClick={() => navigate(`#/numpy/part/${part.letter}`)}
-                className="group relative overflow-hidden rounded-xl border bg-card p-5 text-left transition-all hover:border-cyan-400 hover:shadow-e2"
+                className="group relative overflow-hidden rounded-xl border bg-card p-5 text-left dv-lift hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-e2"
               >
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -224,7 +225,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
 
                 <div className="flex items-center gap-3">
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-cyan-500" style={{ width: `${Math.max(pct, 2)}%` }} />
+                    <div className="dv-meter h-full rounded-full bg-cyan-500" style={{ width: `${Math.max(pct, 2)}%` }} />
                   </div>
                   <span className="text-xs font-semibold text-muted-foreground">
                     {partNext ? (partDone === 0 ? "Start" : `${partDone}/${part.lessons.length}`) : "Complete"}
@@ -234,10 +235,10 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
             );
           })}
         </div>
-      </section>
+      </Reveal>
 
       {/* how it works */}
-      <section className="space-y-5">
+      <Reveal as="section" className="space-y-5">
         <h2 className="text-2xl font-bold tracking-tight text-foreground">How this course teaches</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
@@ -269,11 +270,11 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
             </div>
           ))}
         </div>
-      </section>
+      </Reveal>
 
       {/* reset */}
       {doneCount > 0 && (
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-dashed bg-muted/20 p-4">
+        <Reveal className="flex items-center justify-between gap-4 rounded-xl border border-dashed bg-muted/20 p-4">
           <p className="text-sm text-muted-foreground">
             {exercisesPassed ? Object.keys(exercisesPassed).length : 0} exercises solved · progress is saved in this
             browser (localStorage) — nothing leaves your machine.
@@ -288,7 +289,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
             <RotateCcw className="h-3.5 w-3.5" />
             Reset progress
           </button>
-        </div>
+        </Reveal>
       )}
     </div>
   );

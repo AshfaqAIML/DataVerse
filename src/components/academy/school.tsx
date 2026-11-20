@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { curriculum } from "@/lib/curriculum/data";
 import { useStudentState } from "@/lib/academy/student";
 import { SchoolIcon, StatusBadge, subjectStatus, formatHours, DifficultyBadge } from "./shared";
+import { Reveal } from "./motion";
 
 export function SchoolView({ slug, navigate }: { slug: string; navigate: (hash: string) => void }) {
   const state = useStudentState();
@@ -57,13 +58,13 @@ export function SchoolView({ slug, navigate }: { slug: string; navigate: (hash: 
         </p>
       </section>
 
-      <section className="space-y-3">
+      <Reveal as="section" className="space-y-3">
         {subjects.map((s) => {
           const status = subjectStatus(curriculum, state, s.slug);
           const unmet = curriculum.unmetPrerequisites(state, s.slug);
           const masteredHere = curriculum.isMastered(state, s.slug);
           return (
-            <Card key={s.slug} className="overflow-hidden py-0 transition-colors hover:bg-muted/30">
+            <Card key={s.slug} className="overflow-hidden py-0 dv-card-hover hover:bg-muted/30">
               <button onClick={() => navigate(`#/subject/${s.slug}`)} className="block w-full text-left">
                 <CardContent className="p-4">
                   <div className="flex flex-wrap items-center gap-2">
@@ -98,7 +99,7 @@ export function SchoolView({ slug, navigate }: { slug: string; navigate: (hash: 
             </Card>
           );
         })}
-      </section>
+      </Reveal>
     </div>
   );
 }

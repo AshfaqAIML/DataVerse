@@ -81,7 +81,7 @@ function SampleTablesChip({ tables, dataset }: { tables: string[]; dataset: stri
         <span className="ml-auto">{open ? "hide" : "show 5 rows"}</span>
       </button>
       {open && schema && (
-        <div className="space-y-4 border-t px-3.5 py-3">
+        <div className="dv-fade-up space-y-4 border-t px-3.5 py-3">
           {schema.map((t) => {
             const doc = (
               <span key={t.name} className="text-muted-foreground" />
@@ -174,7 +174,7 @@ function SqlExerciseCard({ exercise }: { exercise: SqlExercise }) {
           type="button"
           onClick={() => void check()}
           disabled={checking}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white dv-lift hover:-translate-y-0.5 hover:bg-blue-700 disabled:opacity-60"
         >
           <Play className="h-4 w-4" />
           {checking ? "Checking on fresh data..." : "Check my answer"}
@@ -197,7 +197,7 @@ function SqlExerciseCard({ exercise }: { exercise: SqlExercise }) {
       {verdict && (
         <div
           className={cn(
-            "mt-4 rounded-lg border p-4",
+            "dv-fade-up mt-4 rounded-lg border p-4",
             verdict.pass
               ? "border-success-border bg-success-bg/70"
               : "border-warning-border bg-warning-bg/70"
@@ -256,7 +256,7 @@ function SqlExerciseCard({ exercise }: { exercise: SqlExercise }) {
           {showSolution ? "Hide the worked solution" : "Show the worked solution (try it yourself first)"}
         </button>
         {showSolution && (
-          <div className="mt-2 space-y-2">
+          <div className="dv-fade-up mt-2 space-y-2">
             <div className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
               <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
                 {exercise.solution?.trimEnd()}
@@ -344,7 +344,7 @@ function ConceptExerciseCard({ exercise }: { exercise: SqlExercise }) {
       {answered && (
         <p
           className={cn(
-            "mt-3 rounded-lg px-3.5 py-2.5 text-sm leading-relaxed",
+            "dv-fade-up mt-3 rounded-lg px-3.5 py-2.5 text-sm leading-relaxed",
             isCorrect ? "bg-success-bg text-success-text" : "bg-muted/60 text-foreground/85"
           )}
         >
@@ -364,7 +364,7 @@ function SqlProjectPanel({ part }: { part: Part }) {
   const markProject = useSqlProgress((s) => s.markProject);
 
   return (
-    <div className="space-y-6">
+    <div className="dv-fade-up space-y-6">
       <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-5 dark:border-blue-900/60 dark:bg-blue-950/20 sm:p-6">
         <div className="mb-2 flex items-center gap-2">
           <Rocket className="h-5 w-5 text-blue-600 dark:text-blue-400" />
@@ -581,7 +581,7 @@ export function SqlPartView({
           <button
             type="button"
             onClick={() => navigate(`#/sql/lesson/${firstUndone.slug}`)}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white dv-lift hover:-translate-y-0.5 hover:bg-blue-700"
           >
             {doneCount === 0 ? `Start Part ${part.letter}` : "Continue"}
             <ArrowRight className="h-4 w-4" />
@@ -610,7 +610,7 @@ export function SqlPartView({
       </div>
 
       {tab === "lessons" && (
-        <ol className="space-y-2.5">
+        <ol className="dv-fade-up space-y-2.5">
           {part.lessons.map((lesson, i) => {
             const isDone = !!lessonsDone[lesson.slug];
             return (
@@ -618,7 +618,7 @@ export function SqlPartView({
                 <button
                   type="button"
                   onClick={() => navigate(`#/sql/lesson/${lesson.slug}`)}
-                  className="group flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left transition-colors hover:border-blue-400 hover:bg-muted/30 sm:p-5"
+                  className="group flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left dv-lift hover:-translate-y-0.5 hover:border-blue-400 hover:bg-muted/30 sm:p-5"
                 >
                   <span
                     className={cn(
@@ -664,7 +664,7 @@ export function SqlPartView({
       )}
 
       {tab === "exercises" && (
-        <div className="space-y-5">
+        <div className="dv-fade-up space-y-5">
           <p className="rounded-lg bg-muted/50 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
             <span className="font-semibold text-foreground">How to practice: </span>
             each exercise shows its sample tables and runs on real PostgreSQL in your browser. Press{" "}
@@ -697,7 +697,9 @@ export function SqlPartView({
       )}
 
       {tab === "assessment" && (
-        <SqlAssessmentPanel partLetter={part.letter} questions={part.assessment} />
+        <div className="dv-fade-up">
+          <SqlAssessmentPanel partLetter={part.letter} questions={part.assessment} />
+        </div>
       )}
 
       {tab === "project" && <SqlProjectPanel part={part} />}

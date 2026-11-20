@@ -170,8 +170,8 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
   if (!exercise) {
     return (
       <div className="space-y-4" aria-busy="true">
-        <div className="h-24 animate-pulse rounded-2xl border border-border-subtle bg-surface-subtle/50" />
-        <div className="h-80 animate-pulse rounded-2xl border border-border-subtle bg-surface-subtle/40" />
+        <div className="dv-skel h-24 rounded-2xl border border-border-subtle" />
+        <div className="dv-skel h-80 rounded-2xl border border-border-subtle" />
       </div>
     );
   }
@@ -207,7 +207,7 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
       {submission && (
         <section
           className={cn(
-            "rounded-2xl border p-5 shadow-e1",
+            "dv-pop rounded-2xl border p-5 shadow-e1",
             submission.status === "PASSED" ? "border-success-text/40 bg-success-text/10" : submission.status === "ERROR" ? "border-danger-text/40 bg-danger-text/10" : "border-warning-text/40 bg-warning-text/10"
           )}
         >
@@ -324,7 +324,7 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
 
       {/* console */}
       {runOut && (
-        <section className="rounded-2xl border border-editor-border bg-editor-bg p-4 shadow-e1">
+        <section className="dv-fade-up rounded-2xl border border-editor-border bg-editor-bg p-4 shadow-e1">
           <p className="dv-kicker mb-2.5 text-editor-ink/70">Console (browser run)</p>
           {runOut.stdout && (
             <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-editor-ink">
@@ -341,7 +341,7 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
       )}
 
       {error && (
-        <p className="rounded-xl border border-warning-border bg-warning-bg px-4 py-2.5 text-[13px] text-warning-text">
+        <p className="dv-toast rounded-xl border border-warning-border bg-warning-bg px-4 py-2.5 text-[13px] text-warning-text">
           {error}
         </p>
       )}

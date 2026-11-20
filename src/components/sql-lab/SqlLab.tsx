@@ -190,7 +190,7 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
             type="button"
             onClick={() => void run()}
             disabled={running}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white dv-lift hover:-translate-y-0.5 hover:bg-blue-700 disabled:opacity-60"
           >
             <Play className="h-4 w-4" />
             {running ? "Running..." : "Run"}
@@ -264,7 +264,7 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
 
           {/* results / error / empty */}
           {outcome && (
-            <div className="rounded-xl border bg-card p-4">
+            <div className="dv-fade-up rounded-xl border bg-card p-4">
               {outcome.result ? (
                 <ResultGrid result={outcome.result} elapsedMs={outcome.elapsedMs} compact />
               ) : outcome.error ? (
@@ -285,7 +285,7 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
 
           {/* table viewer */}
           {previewTable && (
-            <div className="rounded-xl border bg-card p-4">
+            <div className="dv-fade-up rounded-xl border bg-card p-4">
               <div className="mb-3 flex items-center gap-2">
                 <Eye className="h-4 w-4 text-muted-foreground" />
                 <p className="font-mono text-sm font-semibold text-foreground">
@@ -312,7 +312,7 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
 
           {/* history */}
           {showHistory && (
-            <div className="rounded-xl border bg-card">
+            <div className="dv-fade-up rounded-xl border bg-card">
               <div className="flex items-center gap-2 border-b px-4 py-2.5">
                 <History className="h-4 w-4 text-muted-foreground" />
                 <p className="text-sm font-semibold text-foreground">Query history</p>

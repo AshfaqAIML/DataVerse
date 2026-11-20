@@ -22,6 +22,7 @@ import type { SqlCourse, CaseStudy } from "@/lib/sqlcourse/types";
 import { countCaseQuestions } from "@/lib/sqlcourse/types";
 import { useSqlProgress } from "@/lib/sqlcourse/progress";
 import { DATASETS } from "@/content/sql/datasets";
+import { Reveal } from "@/components/academy/motion";
 
 const PART_ICONS: Record<string, string> = {
   A: "🧭", B: "🚀", C: "🔍", D: "✏️", E: "📊", F: "🔗", G: "🧩", H: "🧰", I: "🪟", J: "🎓",
@@ -69,7 +70,7 @@ export function SqlHomeView({
               {course.level}
             </p>
             <h1 className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
-              {course.title}
+              The Complete <span className="dv-gradient-text">SQL &amp; PostgreSQL</span> Course
             </h1>
             <p className="mt-2 text-lg text-muted-foreground">{course.subtitle}</p>
             <p className="mt-4 max-w-3xl text-[15px] leading-7 text-foreground/85">
@@ -80,7 +81,7 @@ export function SqlHomeView({
                 <button
                   type="button"
                   onClick={() => navigate(`#/sql/lesson/${nextLesson.slug}`)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700"
+                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white dv-lift hover:-translate-y-0.5 hover:bg-blue-700"
                 >
                   {doneLessons > 0 ? "Continue learning" : "Start the course"}
                   <ArrowRight className="h-4 w-4" />
@@ -95,7 +96,7 @@ export function SqlHomeView({
               <button
                 type="button"
                 onClick={() => navigate("#/sql/lab")}
-                className="inline-flex items-center gap-2 rounded-lg border border-blue-300 bg-background px-5 py-3 text-sm font-semibold text-blue-800 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950/40"
+                className="inline-flex items-center gap-2 rounded-lg border border-blue-300 bg-background px-5 py-3 text-sm font-semibold text-blue-800 dv-lift hover:-translate-y-0.5 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950/40"
               >
                 <Play className="h-4 w-4" />
                 Open the SQL Lab
@@ -109,7 +110,7 @@ export function SqlHomeView({
               </p>
               <p className="mt-1 text-3xl font-black text-foreground">{pct}%</p>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${pct}%` }} />
+                <div className="dv-meter h-full rounded-full bg-blue-600 transition-all" style={{ width: `${pct}%` }} />
               </div>
               <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
                 <li className="flex items-center gap-2">
@@ -133,7 +134,7 @@ export function SqlHomeView({
       </section>
 
       {/* syllabus */}
-      <section className="space-y-4">
+      <Reveal as="section" className="space-y-4">
         <div className="flex items-end justify-between">
           <h2 className="text-xl font-bold tracking-tight text-foreground">The programme</h2>
           <p className="text-sm text-muted-foreground">
@@ -152,10 +153,10 @@ export function SqlHomeView({
                 type="button"
                 onClick={() => navigate(`#/sql/part/${part.letter}`)}
                 className={cn(
-                  "group flex items-start gap-4 rounded-xl border bg-card p-4 text-left transition-colors sm:p-5",
+                  "group flex items-start gap-4 rounded-xl border bg-card p-4 text-left dv-lift sm:p-5",
                   isStub
                     ? "border-dashed opacity-75"
-                    : "hover:border-blue-400 hover:bg-muted/30"
+                    : "hover:-translate-y-0.5 hover:border-blue-400 hover:bg-muted/30"
                 )}
               >
                 <span
@@ -206,10 +207,10 @@ export function SqlHomeView({
             );
           })}
         </div>
-      </section>
+      </Reveal>
 
       {/* sample databases */}
-      <section className="space-y-4">
+      <Reveal as="section" className="space-y-4">
         <h2 className="text-xl font-bold tracking-tight text-foreground">
           Six realistic databases, yours to break
         </h2>
@@ -219,7 +220,7 @@ export function SqlHomeView({
               key={d.id}
               type="button"
               onClick={() => navigate(`#/sql/lab?db=${d.id}`)}
-              className="group rounded-xl border bg-card p-4 text-left transition-colors hover:border-blue-400 hover:bg-muted/30"
+              className="group rounded-xl border bg-card p-4 text-left dv-lift hover:-translate-y-0.5 hover:border-blue-400 hover:bg-muted/30"
             >
               <div className="mb-1.5 flex items-center gap-2">
                 <Database className="h-4 w-4 text-blue-600 dark:text-blue-400" />
@@ -240,11 +241,11 @@ export function SqlHomeView({
           (real PostgreSQL compiled to WebAssembly). Resetting is one click; nothing you do can ever
           reach a production system — there is none connected.
         </p>
-      </section>
+      </Reveal>
 
       {/* case studies */}
       {cases.length > 0 && (
-        <section className="space-y-4">
+        <Reveal as="section" className="space-y-4">
           <div className="flex items-end justify-between">
             <h2 className="text-xl font-bold tracking-tight text-foreground">Real-world case studies</h2>
             <p className="text-sm text-muted-foreground">
@@ -259,7 +260,7 @@ export function SqlHomeView({
                   key={c.id}
                   type="button"
                   onClick={() => navigate(`#/sql/case/${c.id}`)}
-                  className="group rounded-xl border bg-card p-4 text-left transition-colors hover:border-blue-400 hover:bg-muted/30"
+                  className="group rounded-xl border bg-card p-4 text-left dv-lift hover:-translate-y-0.5 hover:border-blue-400 hover:bg-muted/30"
                 >
                   <div className="mb-1 flex items-center gap-2">
                     <Beaker className="h-4 w-4 text-violet-600 dark:text-violet-400" />
@@ -278,7 +279,7 @@ export function SqlHomeView({
               );
             })}
           </div>
-        </section>
+        </Reveal>
       )}
 
       {/* audience */}

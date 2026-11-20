@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { AuthDialog } from "@/components/academy/auth-dialogs";
+import { Reveal } from "@/components/academy/motion";
 
 /* --------------------------------- types --------------------------------- */
 
@@ -254,8 +255,8 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
   if (phase.stage === "loading") {
     return (
       <div className="mx-auto max-w-3xl space-y-4" aria-busy="true">
-        <div className="h-28 animate-pulse rounded-2xl border border-border-subtle bg-surface-subtle/50" />
-        <div className="h-64 animate-pulse rounded-2xl border border-border-subtle bg-surface-subtle/40" />
+        <div className="dv-skel h-28 rounded-2xl border border-border-subtle" />
+        <div className="dv-skel h-64 rounded-2xl border border-border-subtle" />
       </div>
     );
   }
@@ -314,7 +315,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
             <Button variant="outline" onClick={() => navigate("#/assessments")}>Back</Button>
           </div>
         </div>
-        {toast && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">{toast}</div>}
+        {toast && <div className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">{toast}</div>}
       </div>
     );
   }
@@ -457,8 +458,8 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
           </div>
         </div>
 
-        {/* the question */}
-        <section className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-e1">
+        {/* the question — re-keyed so each step fades up as you move through the paper */}
+        <section key={q.id + qIndex} className="dv-fade-up rounded-2xl border border-border-subtle bg-surface p-6 shadow-e1">
           <div className="flex items-center justify-between gap-3">
             <p className="dv-kicker">Question {qIndex + 1} of {questions.length}</p>
             <span className="t-meta">{q.points} point{q.points === 1 ? "" : "s"} · {q.kind.replace("_", " ").toLowerCase()}</span>
@@ -496,7 +497,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
                     type="button"
                     onClick={() => (isRadio ? setAnswer({ selectedOptionIds: [opt.id] }) : toggleOption(opt.id))}
                     className={cn(
-                      "flex w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-all",
+                      "dv-lift flex w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left",
                       selected
                         ? "border-primary bg-primary/8 shadow-e1"
                         : "border-border-subtle bg-surface hover:border-border-strong"
@@ -560,7 +561,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
 
         <section
           className={cn(
-            "overflow-hidden rounded-2xl border shadow-e2",
+            "dv-pop overflow-hidden rounded-2xl border shadow-e2",
             g.passed ? "border-success-text/40" : "border-warning-text/40"
           )}
         >
@@ -604,7 +605,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
         </section>
 
         {/* per-question review */}
-        <section className="space-y-4">
+        <Reveal as="section" className="space-y-4">
           <h2 className="t-sub text-ink">Answer review</h2>
           {questions.map((q, i) => {
             const graded = byQ.get(q.id);
@@ -689,8 +690,8 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
               </article>
             );
           })}
-        </section>
-        {toast && <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">{toast}</div>}
+        </Reveal>
+        {toast && <div className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">{toast}</div>}
       </div>
     );
   }

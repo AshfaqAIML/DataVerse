@@ -5,6 +5,7 @@
  */
 import { Lightbulb, Terminal } from "lucide-react";
 import { PythonPlayground } from "@/components/playground/PythonPlayground";
+import { Reveal } from "@/components/academy/motion";
 
 const SAMPLE = `# Welcome to the Python playground — real Python, running in your browser.
 # Press Run (or Ctrl/Cmd + Enter). Change anything you like.
@@ -34,7 +35,7 @@ export function PlaygroundView() {
 
       <PythonPlayground initialCode={SAMPLE} editorHeight="h-[420px]" />
 
-      <section className="rounded-xl border bg-card p-5">
+      <Reveal as="section" className="rounded-xl border bg-card p-5">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
           <Lightbulb className="h-4 w-4" />
           Playground notes
@@ -48,7 +49,7 @@ export function PlaygroundView() {
           </li>
           <li>A program that runs longer than 20 seconds is stopped automatically (infinite-loop protection).</li>
         </ul>
-      </section>
+      </Reveal>
     </div>
   );
 }

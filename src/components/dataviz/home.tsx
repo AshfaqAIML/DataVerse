@@ -6,6 +6,7 @@
  * (Chart Playground + interpretation drills).
  */
 import { BookOpen, ChartPie, FlaskConical, Hammer } from "lucide-react";
+import { Reveal } from "@/components/academy/motion";
 import type { DataVizCourse } from "@/lib/dataviz/types";
 import { allDataVizLessons } from "@/lib/dataviz/types";
 import { cn } from "@/lib/utils";
@@ -34,7 +35,7 @@ export function DataVizHome({
           School H · Data Visualization & BI
         </p>
         <h1 className="mt-2 font-serif text-4xl font-semibold leading-tight text-ink">
-          The Data Visualization Academy
+          The <span className="dv-gradient-text">Data Visualization</span> Academy
         </h1>
         <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
           {course.description}
@@ -42,14 +43,14 @@ export function DataVizHome({
         <div className="mt-6 flex flex-wrap gap-3">
           <button
             onClick={() => navigate("#/viz")}
-            className="inline-flex items-center gap-2 rounded-full bg-viz-10 px-5 py-2.5 text-sm font-semibold text-ink-inverse shadow-e1 transition-colors hover:bg-viz-10/85"
+            className="inline-flex items-center gap-2 rounded-full bg-viz-10 px-5 py-2.5 text-sm font-semibold text-ink-inverse shadow-e1 dv-lift hover:-translate-y-0.5 hover:bg-viz-10/85"
           >
             <BookOpen className="h-4 w-4" />
             Start Part A
           </button>
           <button
             onClick={() => navigate("#/viz/playground")}
-            className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink-2 transition-colors hover:border-viz-10 hover:text-viz-10"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink-2 dv-lift hover:-translate-y-0.5 hover:border-viz-10 hover:text-viz-10"
           >
             <FlaskConical className="h-4 w-4" />
             Open the Chart Playground
@@ -60,7 +61,7 @@ export function DataVizHome({
         </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <Reveal className="grid gap-4 sm:grid-cols-2">
         {course.parts.map((part) => {
           const n = part.modules.reduce(
             (a, m) => a + m.chapters.reduce((x, c) => x + c.lessons.length, 0),
@@ -70,7 +71,7 @@ export function DataVizHome({
             <button
               key={part.letter}
               onClick={() => navigate(`#/viz/part/${part.letter}`)}
-              className="group rounded-xl border border-border-subtle bg-surface p-5 text-left shadow-e1 transition-all hover:-translate-y-0.5 hover:border-viz-10/60 hover:shadow-e2"
+              className="group rounded-xl border border-border-subtle bg-surface p-5 text-left shadow-e1 dv-lift hover:-translate-y-0.5 hover:border-viz-10/60 hover:shadow-e2"
             >
               <div className="flex items-start justify-between">
                 <span
@@ -95,9 +96,9 @@ export function DataVizHome({
             </button>
           );
         })}
-      </div>
+      </Reveal>
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2">
+      <Reveal className="mt-10 grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-viz-10/40 bg-viz-10/10 p-5">
           <ChartPie className="h-5 w-5 text-viz-10" />
           <h3 className="mt-2 font-serif text-lg font-semibold text-ink">Interpretation exercises</h3>
@@ -114,7 +115,7 @@ export function DataVizHome({
             the chart it teaches with the exact code that draws it.
           </p>
         </div>
-      </div>
+      </Reveal>
     </div>
   );
 }

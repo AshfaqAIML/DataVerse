@@ -20,6 +20,7 @@ import "katex/dist/katex.min.css";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { AuthDialog } from "@/components/academy/auth-dialogs";
+import { Reveal } from "@/components/academy/motion";
 
 /* --------------------------------- types --------------------------------- */
 
@@ -135,9 +136,9 @@ export function LessonStudy({ lessonId, navigate }: { lessonId: string; navigate
   if (!payload) {
     return (
       <div className="mx-auto max-w-3xl space-y-4" aria-busy="true">
-        <div className="h-16 animate-pulse rounded-2xl bg-surface-subtle/50" />
-        <div className="h-40 animate-pulse rounded-2xl bg-surface-subtle/40" />
-        <div className="h-64 animate-pulse rounded-2xl bg-surface-subtle/40" />
+        <div className="dv-skel h-16 rounded-2xl border border-border-subtle" />
+        <div className="dv-skel h-40 rounded-2xl border border-border-subtle" />
+        <div className="dv-skel h-64 rounded-2xl border border-border-subtle" />
       </div>
     );
   }
@@ -170,8 +171,8 @@ export function LessonStudy({ lessonId, navigate }: { lessonId: string; navigate
       </header>
 
       {/* ---------------------------------- sections */}
-      {lesson.sections.map((s, i) => (
-        <section key={s.id} className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 sm:p-6">
+      {lesson.sections.map((s) => (
+        <Reveal as="section" key={s.id} className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 sm:p-6">
           {s.title && <h2 className="dv-lesson-h3 text-ink">{s.title}</h2>}
           <div className={cn(s.title && "mt-3")}>
             <div className="ada-prose">
@@ -191,12 +192,12 @@ export function LessonStudy({ lessonId, navigate }: { lessonId: string; navigate
               {c.explanation && <p className="border-t border-editor-border bg-editor-chrome/60 px-3.5 py-2 text-[12.5px] leading-relaxed text-editor-ink/80">{c.explanation}</p>}
             </div>
           ))}
-        </section>
+        </Reveal>
       ))}
 
       {/* ------------------------------- assessments attached */}
       {(lesson.quizzes.length > 0 || lesson.exercises.length > 0) && (
-        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
+        <Reveal as="section" className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
           <p className="dv-kicker mb-3">Prove it</p>
           <div className="space-y-2">
             {lesson.quizzes.map((q) => (
@@ -237,7 +238,7 @@ export function LessonStudy({ lessonId, navigate }: { lessonId: string; navigate
               </button>
             ))}
           </div>
-        </section>
+        </Reveal>
       )}
 
       {/* ---------------------------------- complete + nav */}
@@ -269,7 +270,7 @@ export function LessonStudy({ lessonId, navigate }: { lessonId: string; navigate
       </div>
 
       {toast && (
-        <div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
+        <div className="dv-toast fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
           {toast}
         </div>
       )}

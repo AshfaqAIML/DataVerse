@@ -12,6 +12,7 @@ import type { SchoolCode } from "@/lib/curriculum/types";
 import { useStudentState, AUTHORED_COURSES } from "@/lib/academy/student";
 import { DifficultyBadge, StatusBadge, formatHours, subjectStatus } from "./shared";
 import { SchoolIcon } from "./shared";
+import { Reveal } from "./motion";
 
 export function ExploreView({ navigate }: { navigate: (hash: string) => void }) {
   const state = useStudentState();
@@ -37,7 +38,9 @@ export function ExploreView({ navigate }: { navigate: (hash: string) => void }) 
     <div className="min-w-0 space-y-7">
       <header className="max-w-2xl">
         <p className="eyebrow">The catalogue</p>
-        <h1 className="t-page mt-2 text-ink">Explore the curriculum</h1>
+        <h1 className="t-page mt-2 text-ink">
+          Explore the <span className="dv-gradient-text">curriculum</span>
+        </h1>
         <p className="t-body mt-3">
           Every subject across the academy&apos;s ten schools — {curriculum.registry.manifest.subjects} subjects,{" "}
           {curriculum.registry.manifest.lessons.toLocaleString()} lessons, every prerequisite enforced. Numbers and
@@ -89,7 +92,7 @@ export function ExploreView({ navigate }: { navigate: (hash: string) => void }) 
         {subjects.length} subject{subjects.length === 1 ? "" : "s"}
         {school !== "all" && ` · school ${school}`}
       </p>
-      <div className="grid grid-cols-1 gap-3">
+      <Reveal className="grid grid-cols-1 gap-3">
         {subjects.map((s) => {
           const status = subjectStatus(curriculum, state, s.slug);
           const authored = AUTHORED_COURSES[s.slug];
@@ -101,7 +104,7 @@ export function ExploreView({ navigate }: { navigate: (hash: string) => void }) 
               onClick={() =>
                 s.school === "J" ? navigate("#/school/classical-ai") : navigate(`#/subject/${s.slug}`)
               }
-              className="group flex min-w-0 flex-col rounded-xl border border-border-subtle bg-surface p-4 text-left shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2 sm:flex-row sm:items-center sm:gap-4"
+              className="group flex min-w-0 flex-col rounded-xl border border-border-subtle bg-surface p-4 text-left shadow-e1 dv-card-hover sm:flex-row sm:items-center sm:gap-4"
             >
               <span
                 className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg font-mono text-[13px] font-bold"
@@ -132,7 +135,7 @@ export function ExploreView({ navigate }: { navigate: (hash: string) => void }) 
             </button>
           );
         })}
-      </div>
+      </Reveal>
 
       {subjects.length === 0 && (
         <div className="rounded-xl border border-dashed border-border-strong bg-surface-subtle/50 p-8 text-center">
