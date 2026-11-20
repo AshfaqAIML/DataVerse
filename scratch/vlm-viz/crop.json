@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "In the left margin, I can see a rotated (90° counterclockwise) y-axis label. Reading it from bottom to top (as it would read unrotated), the glyphs are:\n\n- **θ** — the Greek letter theta\n- **₂** — a subscript \"2\"\n\nSo the label reads **θ₂** (\"theta sub two\"). It appears in bold dark gray/black text.\n\n**Complete or cut off?** It appears complete — both glyphs are fully visible, nothing is truncated at the image edges.\n\n**Tofu boxes?** No. There are no missing-glyph rectangles. The theta renders correctly as an actual Greek glyph, not as a box outline, and the subscript 2 also renders properly.\n\nOther text visible nearby: the tick label **-3** in light gray to the right of the axis label, next to the horizontal axis line.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795186884,
+  "id": "202611202301191f25df8fc56d4875",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611202301191f25df8fc56d4875",
+  "usage": {
+    "completion_tokens": 182,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 508,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 690
+  }
+}

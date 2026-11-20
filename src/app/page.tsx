@@ -90,6 +90,7 @@ import { DataVizHome } from "@/components/dataviz/home";
 import { DataVizPartView } from "@/components/dataviz/part";
 import { DataVizLessonView } from "@/components/dataviz/lesson";
 import { VizPlayground } from "@/components/dataviz/Playground";
+import { VisualLibrary, VisualFocus } from "@/components/viz/library";
 import { DapHome } from "@/components/dap/home";
 import { DapWorkspace } from "@/components/dap/workspace";
 
@@ -137,6 +138,8 @@ type Route =
   | { view: "viz-part"; letter: string }
   | { view: "viz-lesson"; slug: string }
   | { view: "viz-playground" }
+  | { view: "visuals" }
+  | { view: "visual"; id: string }
   | { view: "dap-home" }
   | { view: "dap-project"; id: string }
   | { view: "docs" }
@@ -278,6 +281,10 @@ function parseHash(hash: string): Route {
       return { view: "roadmap", roadmap: params.get("roadmap") ?? undefined };
     case "labs":
       return { view: "labs" };
+    case "visuals":
+    case "visual":
+    case "demos":
+      return arg ? { view: "visual", id: arg } : { view: "visuals" };
     case "placement":
       return arg
         ? { view: "placement-test", slug: decodeURIComponent(arg) }
@@ -367,6 +374,7 @@ export default function Page() {
       : route.view === "assessments" || route.view === "assessment" || route.view === "challenge" ? "assessments"
       : route.view === "study" ? "lesson"
       : route.view === "lab" ? "playground"
+      : route.view === "visuals" || route.view === "visual" ? "visuals"
       : route.view === "explore" ? "explore"
       : route.view === "projects" ? "projects"
       : route.view === "career" ? "career"
@@ -456,7 +464,7 @@ export default function Page() {
       ) : (
         <main
           className={
-            route.view === "dashboard" || route.view === "lab" || route.view === "assessments" || route.view === "assessment" || route.view === "challenge" || route.view === "study"
+            route.view === "dashboard" || route.view === "lab" || route.view === "assessments" || route.view === "assessment" || route.view === "challenge" || route.view === "study" || route.view === "visuals" || route.view === "visual"
               ? "mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
               : "mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
           }
@@ -499,6 +507,10 @@ export default function Page() {
           {route.view === "roadmap" && <RoadmapView navigate={navigate} initialRoadmap={route.roadmap} />}
 
           {route.view === "labs" && <LabsHub navigate={navigate} />}
+
+          {route.view === "visuals" && <VisualLibrary navigate={navigate} />}
+
+          {route.view === "visual" && <VisualFocus id={route.id} navigate={navigate} />}
 
           {route.view === "placement-hub" && <PlacementHub navigate={navigate} initialGoal={route.goal} />}
 

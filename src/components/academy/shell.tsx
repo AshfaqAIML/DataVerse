@@ -33,6 +33,7 @@ import { createPortal } from "react-dom";import {
   MessagesSquare,
   Moon,
   Search,
+  Shapes,
   Sigma,
   Sun,
   Terminal,
@@ -155,6 +156,7 @@ const RESOURCES_GROUPS = [
     label: "Practice",
     items: [
       { hash: "#/labs", title: "Learning Laboratories", desc: "Seven disciplines, one lab interface", icon: FlaskConical, hue: "var(--dv-viz-1)" },
+      { hash: "#/visuals", title: "The Visual Library", desc: "31 interactive math & data demonstrations", icon: Shapes, hue: "var(--dv-viz-4)" },
       { hash: "#/playground", title: "Python Playground", desc: "Real CPython, in your browser", icon: Terminal, hue: "var(--dv-viz-1)" },
       { hash: "#/sql/lab", title: "SQL Lab", desc: "Query six PostgreSQL databases", icon: Database, hue: "var(--dv-viz-7)" },
       { hash: "#/numpy/playground", title: "NumPy Playground", desc: "The array sandbox, zero setup", icon: Grid3x3, hue: "var(--dv-viz-5)" },
@@ -324,7 +326,7 @@ export type ShellRoute =
   | "explore" | "projects" | "career" | "tutor" | "assessments"
   | "course" | "part" | "lesson" | "playground"
   | "sql" | "sql-lab" | "math" | "numpy" | "pandas" | "stats"
-  | "dashboard" | "labs" | "dap" | "platform";
+  | "dashboard" | "labs" | "visuals" | "dap" | "platform";
 
 interface HeaderProps {
   route: ShellRoute;
@@ -418,6 +420,7 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
       route === "sql" ||
       route === "placement" ||
       route === "labs" ||
+      route === "visuals" ||
       route === "math" ||
       route === "numpy" ||
       route === "stats" ||
@@ -923,6 +926,7 @@ export function SiteFooter({ navigate }: { navigate: (hash: string) => void }) {
           <p className="eyebrow">Practice</p>
           <div className={cn(col, "mt-3")}>
             <button type="button" onClick={() => navigate("#/labs")} className={link}>Learning Laboratories</button>
+            <button type="button" onClick={() => navigate("#/visuals")} className={link}>The Visual Library</button>
             <button type="button" onClick={() => navigate("#/playground")} className={link}>Python Playground</button>
             <button type="button" onClick={() => navigate("#/sql/lab")} className={link}>SQL Lab</button>
             <button type="button" onClick={() => navigate("#/numpy/playground")} className={link}>NumPy Playground</button>

@@ -1,0 +1,22 @@
+import { chromium } from "playwright";
+import { appendFileSync } from "fs";
+const log = (m) => { console.log(m); appendFileSync("scratch/viz-final.log", m + "\n"); };
+const BASE = "http://localhost:3000";
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+page.setDefaultTimeout(40000);
+const shoot = async (hash, name, dark = false) => {
+  await page.goto(`${BASE}/#${hash}`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.evaluate((d) => localStorage.setItem("theme", d ? "dark" : "light"), dark);
+  if (dark) await page.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForTimeout(4500);
+  await page.screenshot({ path: `scratch/${name}.png`, fullPage: true });
+  log("shot " + name);
+};
+await shoot("visuals/matrix-multiply", "vlf-mmul");
+await shoot("visuals/optimization", "vlf-opt");
+await shoot("visuals/decision-boundaries", "vlf-knn");
+await shoot("visuals/algorithms", "vlf-algo");
+await shoot("visuals/histogram", "vlf-hist");
+log("DONE");
+await browser.close();

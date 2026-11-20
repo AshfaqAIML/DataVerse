@@ -1,0 +1,29 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "# Audit Report — DataVerse Academy\n\n**Note:** Both screenshots appear to be cropped mid-viewport — the lower portion of each chart (x-axis, x tick labels, controls, readout chips) is not visible. I audit what's shown and flag what cannot be verified.\n\n---\n\n## Image 1 — Histograms (dark mode)\n\n**PASS**\n- Header/nav: breadcrumb \"Visual Library > Statistics > Histograms\", counter \"14 / 31\" legible; nav underline on \"Resources\" correct.\n- Title/subtitle, tag chips (histogram, bins, distribution shape…) legible, no overflow.\n- Card header: \"STATISTICS\" badge + title + description aligned well.\n- Histogram geometry fully rendered: bars, gridlines, y-axis ticks 3–11, rotated \"count\" label all legible.\n- Mean/median annotations: solid pink \"mean 71\" line and dashed teal \"median 74.5\" line with labels — high contrast, no overlap; annotation labels sit clear of the bars.\n\n**FAIL**\n1. **Chart clipped / bottom region cut off** — the x-axis, x tick labels, and the chart's bottom edge are missing. Bars at height \"3\" terminate at the viewport cut (~y=1000) with no baseline visible. If this is how the live page renders above the fold, the x-axis is entirely off-screen; either way it cannot be verified.\n2. **No interactive controls visible** — the card description promises \"Bin the data, choose count or density…\" but no sliders, segmented control (count/density), or dataset selector is visible anywhere in the frame. If they exist they're below the cut; otherwise this is a missing-controls FAIL.\n3. **Empty left plot region** — bins from the left edge to ~x=455 are at count ≤3, leaving a large flat area; acceptable statistically, but the first two bars (count 3) sit flush against the plot's left padding with no leftmost gridline contrast — minor.\n4. **Mean/median labels lack leader alignment polish** — \"median 74.5\" label ends ~60px left of its dashed line (text right edge ≈ x=858, line at x=868); slightly loose but legible. Minor.\n\n**Polish: 7/10** (clean rendering, but unverifiable controls + clipped axis).\n\n---\n\n## Image 2 — Regression lines (light mode)\n\n**PASS**\n- Breadcrumb \"22 / 31\", title \"Regression lines\", subtitle, tag chips all legible; good light-mode contrast on text.\n- Card header and description render cleanly.\n- Scatter geometry correct: 8 purple points, dark teal selected point with dashed teal residual drop line, indigo regression line drawn edge-to-edge — no blank plot, no missing geometry.\n- Y-axis ticks 5–10, rotated \"y\" label legible; gridlines subtle but visible.\n\n**FAIL**\n1. **Chart clipped at bottom** — bottom edge cuts through two data points (~y=5 and below) and the regression line exits mid-frame; x-axis, x tick labels, and axis title absent from view. Same verification problem as Image 1.\n2. **Y-axis label is a single letter \"y\"** — no unit/description; inconsistent with the descriptive labeling standard seen elsewhere. Minor.\n3. **Tick label \"10\" partially collides with plot border** — \"10\" at top-left touches the y-axis line (the \"0\" nearly abuts the spine at x≈205). Cosmetic but visible. Minor.\n4. **No interactive controls or readout chips visible** — description promises \"drag, add or remove points… toggle the residuals… literal squares,\" yet no toggle, no r²/slope/intercept chips appear in frame. Cannot verify; flagged.\n5. **Point at (≈6.1, 6.4) sits close to the regression line label-free zone** — fine, but the teal selected point's residual drop line runs off the bottom cut; incomplete.\n\n**Polish: 7/10**.\n\n---\n\n## Cross-cutting recommendations\n- Both pages: ensure y-axis has ~16–24px padding from tick \"10\"/\"11\" and that the fold shows at least the x-axis; consider moving controls/readout chips above or beside the chart so they're visible without scrolling.\n- Image 1 mean/median labels: add slight horizontal offset consistency (mean label left-aligned to its line, median right-aligned — currently asymmetric).\n\n**Overall: both technically PASS on core rendering/legibility, but FAIL on verified interactivity and axis completeness due to bottom clipping — 7/10 each.**",
+        "reasoning_content": "Both images are cropped screenshots; charts cut off at bottom. Report defects.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795186368,
+  "id": "2026112022523563d22fd215dd4b50",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "2026112022523563d22fd215dd4b50",
+  "usage": {
+    "completion_tokens": 989,
+    "completion_tokens_details": {
+      "reasoning_tokens": 15
+    },
+    "prompt_tokens": 3925,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 4914
+  }
+}
