@@ -33,6 +33,7 @@ import { BlockView, InlineText } from "@/components/course/blocks";
 import { ArrayViz } from "./ArrayViz";
 import { PythonPlayground } from "@/components/playground/PythonPlayground";
 import { useNumpyProgress } from "@/lib/numpycourse/progress";
+import { CopyButton } from "@/components/textbook/chrome";
 
 const NUMPY_PLAYGROUND_PROPS = {
   packages: ["numpy"] as string[],
@@ -130,7 +131,10 @@ function FunctionDocCard({ block: doc }: { block: FunctionDocBlock }) {
             <Terminal className="h-3.5 w-3.5" /> Syntax
           </p>
           <div className="overflow-x-auto rounded-lg border border-editor-border bg-editor-bg px-4 py-3">
-            <pre className="font-mono text-[13px] leading-relaxed text-editor-ink">{doc.signature}</pre>
+            <div className="flex items-start gap-2">
+              <pre className="min-w-0 flex-1 font-mono text-[13px] leading-relaxed text-editor-ink">{doc.signature}</pre>
+              <CopyButton text={doc.signature} className="shrink-0 text-editor-ink/60 hover:bg-editor-chrome hover:text-editor-ink" />
+            </div>
           </div>
         </div>
 
@@ -209,6 +213,10 @@ function FunctionDocCard({ block: doc }: { block: FunctionDocBlock }) {
           </p>
           <div className="space-y-2.5">
             <div className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
+              <div className="flex items-center justify-between border-b border-editor-border bg-editor-chrome px-3 py-1">
+                <span className="font-mono text-[11px] uppercase tracking-wide text-editor-ink/60">Example</span>
+                <CopyButton text={doc.example} className="text-editor-ink/60 hover:bg-editor-chrome hover:text-editor-ink" />
+              </div>
               <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">{doc.example.trimEnd()}</pre>
             </div>
             {doc.exampleOutput !== undefined && <VerifiedOutput output={doc.exampleOutput} />}
@@ -306,7 +314,7 @@ function FunctionDocCard({ block: doc }: { block: FunctionDocBlock }) {
 // dispatcher
 // ---------------------------------------------------------------------------
 
-export function NumpyBlockView({ block }: { block: NumpyBlock }) {
+export function NumpyBlockView({ block, anchorId }: { block: NumpyBlock; anchorId?: string }) {
   switch (block.kind) {
     case "functionDoc":
       return <FunctionDocCard block={block} />;
@@ -315,7 +323,7 @@ export function NumpyBlockView({ block }: { block: NumpyBlock }) {
     case "tryIt":
       return <NumpyTryItBlock block={block} />;
     default:
-      return <BlockView block={block} playgroundProps={NUMPY_PLAYGROUND_PROPS} />;
+      return <BlockView block={block} anchorId={anchorId} playgroundProps={NUMPY_PLAYGROUND_PROPS} />;
   }
 }
 
@@ -323,7 +331,7 @@ export function NumpyBlocksList({ blocks }: { blocks: NumpyBlock[] }) {
   return (
     <div className="space-y-6">
       {blocks.map((block, i) => (
-        <NumpyBlockView key={i} block={block} />
+        <NumpyBlockView key={i} block={block} anchorId={block.kind === "heading" ? `blk-${i}` : undefined} />
       ))}
     </div>
   );

@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Image 1 — Top:**\n- ✅ Header, toolbar (Contents/Tools), breadcrumb, title, objectives all present\n- ⚠️ \"0%\" progress label sits at far right edge — cramped, no right margin visible\n- ✅ No horizontal overflow; text wraps cleanly\n- ✅ Objectives card fully in-frame; \"Why this topic matters\" clipped only by scroll, expected\n\n**Image 2 — Scrolled:**\n- ✅ Header sticks/persists, content readable, generous line-height\n- ⚠️ Top of viewport cuts mid-line (\"the machine is doing…\") with the left border bar visible — normal scroll position, not a defect\n- ✅ No overflow; italics/bold wrap correctly\n\n**Image 3 — Drawer:**\n- ✅ Full-height panel, ~85% width, scrim visible behind\n- ✅ Close button (×) top-right, outline tree fully rendered (parts A–E, lesson rows with codes/durations)\n- ✅ \"Reading now\" card and current-lesson highlight legible\n- ⚠️ Underlying page text peeks through the scrim (e.g., \"computer\", bold fragments) — scrim contrast is light; consider darkening\n\n**Cross-checks:**\n- ✅ Toolbar present in both content views; drawer opens over it correctly\n- ✅ No math/equations visible; no cut-offs\n- ⚠️ Minor: toolbar \"0%\" alignment; otherwise usable at 390px",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795177662,
+  "id": "20261120202734d9059c26d55649fe",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261120202734d9059c26d55649fe",
+  "usage": {
+    "completion_tokens": 315,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1446,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1761
+  }
+}

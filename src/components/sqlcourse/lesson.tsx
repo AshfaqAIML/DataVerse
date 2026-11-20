@@ -1,32 +1,41 @@
 "use client";
 
 /**
- * SqlLessonView — the lesson reader for the SQL course.
+ * SqlLessonView — the SQL course's digital-textbook reader.
  *
- * Layout mirrors the Python course: objectives banner, motivation,
- * blocks (progressive disclosure), terminology, common mistakes,
- * takeaways, knowledge check, and prev/next navigation with completion.
+ * Authored content (objectives, motivation, blocks, terminology,
+ * mistakes, takeaways, knowledge check) renders unchanged inside the
+ * shared textbook shell, with the course's database-explorer link kept
+ * as a first-class chip in the meta row.
  */
-import { useEffect } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  Clock,
-  Lightbulb,
-  ListChecks,
-  Sparkles,
-  Target,
-  TriangleAlert,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { CheckCircle2, Database, ListChecks } from "lucide-react";
 import type { SqlCourse, LessonRef } from "@/lib/sqlcourse/types";
-import { neighborLesson } from "@/lib/sqlcourse/types";
+import { allLessons, findLesson, neighborLesson } from "@/lib/sqlcourse/types";
 import { useSqlProgress } from "@/lib/sqlcourse/progress";
 import { datasetName } from "@/content/sql/datasets";
+import { noteKey, useReaderPrefs } from "@/components/textbook/prefs";
+import { TextbookShell } from "@/components/textbook/shell";
+import { OutlineTree, type OutlineNode } from "@/components/textbook/outline";
+import { ReaderRail, type RailRelated, type RailTocItem } from "@/components/textbook/rail";
+import {
+  Breadcrumbs,
+  LessonFooterNav,
+  MetaChip,
+  MetaRow,
+  MinutesChip,
+  MistakesSection,
+  ObjectivesCard,
+  SectionHeading,
+  TakeawaysSection,
+  TermsSection,
+  TitleBlock,
+  WhyPanel,
+} from "@/components/textbook/chrome";
 import { BlocksList, InlineText } from "./blocks";
 import { SqlQuizCard } from "./quiz";
+
+const COURSE_KEY = "sql";
+const ACCENT = "var(--dv-viz-7)";
 
 export function SqlLessonView({
   course,
@@ -39,238 +48,228 @@ export function SqlLessonView({
 }) {
   const done = useSqlProgress((s) => !!s.lessonsDone[slug]);
   const markLesson = useSqlProgress((s) => s.markLesson);
+  const lessonsDone = useSqlProgress((s) => s.lessonsDone);
+  const bookmarks = useReaderPrefs((s) => s.bookmarks);
 
-  let ref: LessonRef | null = null;
-  for (const part of course.parts) {
-    const index = part.lessons.findIndex((l) => l.slug === slug);
-    if (index !== -1) {
-      ref = { part, lesson: part.lessons[index], index };
-      break;
-    }
-  }
-
-  useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [slug]);
+  let ref: LessonRef | null = findLesson(course, slug);
 
   if (!ref) {
     return (
-      <div className="rounded-xl border bg-card p-8 text-center">
-        <p className="text-sm text-muted-foreground">Lesson not found: {slug}</p>
+      <div className="mx-auto max-w-2xl rounded-2xl border border-border-subtle bg-surface p-8 text-center">
+        <p className="text-lg font-semibold text-ink">Lesson not found</p>
         <button
-          type="button"
           onClick={() => navigate("#/sql")}
-          className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white"
+          className="mt-3 text-sm font-medium text-primary hover:underline"
         >
-          Back to the course
+          Back to the SQL course
         </button>
       </div>
     );
   }
 
-  const { lesson, part, index } = ref;
+  const { lesson, part } = ref;
+  const flat = allLessons(course);
   const prev = neighborLesson(course, slug, -1);
   const next = neighborLesson(course, slug, 1);
+  const lessonNumber = flat.findIndex((l) => l.lesson.slug === slug) + 1;
+  const total = flat.length;
+  const doneCount = flat.filter((l) => lessonsDone[l.lesson.slug]).length;
+
+  // ---- left rail
+  const nodes: OutlineNode[] = course.parts.map((p) => ({
+    kind: "group",
+    id: p.letter,
+    label: p.letter,
+    title: p.title,
+    children: p.lessons.map((l) => ({
+      kind: "lesson" as const,
+      slug: l.slug,
+      title: l.title,
+      minutes: l.minutes,
+      href: `#/sql/lesson/${l.slug}`,
+      done: !!lessonsDone[l.slug],
+      current: l.slug === slug,
+      bookmarked: !!bookmarks[noteKey(COURSE_KEY, l.slug)],
+    })),
+  }));
+
+  const bookmarkedLessons = flat
+    .filter((l) => bookmarks[noteKey(COURSE_KEY, l.lesson.slug)])
+    .map((l) => ({ slug: l.lesson.slug, title: l.lesson.title, href: `#/sql/lesson/${l.lesson.slug}` }));
+
+  // ---- right rail
+  const toc: RailTocItem[] = [
+    { id: "sec-objectives", title: "By the end you can" },
+    { id: "sec-why", title: "Why this matters" },
+    ...lesson.blocks
+      .map((b, i): RailTocItem | null => (b.kind === "heading" ? { id: `blk-${i}`, title: b.text } : null))
+      .filter((t): t is RailTocItem => t !== null),
+    { id: "sec-terms", title: "Terms introduced here" },
+    { id: "sec-mistakes", title: "Common beginner mistakes" },
+    { id: "sec-takeaways", title: "Takeaways" },
+    { id: "sec-quiz", title: "Knowledge check" },
+  ];
+
+  const termSet = new Set(lesson.terms.map((t) => t.term.toLowerCase()));
+  const related: RailRelated[] = flat
+    .filter((l) => l.lesson.slug !== slug)
+    .map((l) => ({
+      l,
+      score:
+        (l.part.letter === part.letter ? 10 : 0) +
+        l.lesson.terms.filter((t) => termSet.has(t.term.toLowerCase())).length,
+    }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map(({ l }) => ({
+      title: l.lesson.title,
+      sub: `Part ${l.part.letter} · ${l.lesson.slug}`,
+      href: `#/sql/lesson/${l.lesson.slug}`,
+    }));
+
+  const goPrev = prev ? () => navigate(`#/sql/lesson/${prev.lesson.slug}`) : undefined;
+  const goNext = next
+    ? () => {
+        markLesson(slug, true);
+        navigate(`#/sql/lesson/${next.lesson.slug}`);
+      }
+    : undefined;
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-4">
-        <nav className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <button onClick={() => navigate("#/sql")} className="hover:text-foreground hover:underline">
-            SQL Course
-          </button>
-          <span>/</span>
+    <TextbookShell
+      courseKey={COURSE_KEY}
+      slug={slug}
+      accent={ACCENT}
+      onPrev={goPrev}
+      onNext={goNext}
+      left={
+        <OutlineTree
+          key={slug}
+          schoolLabel="School A · Programming"
+          schoolSub={course.title}
+          readingLabel={`Part ${part.letter} — ${part.title}`}
+          doneCount={doneCount}
+          total={total}
+          nodes={nodes}
+          navigate={navigate}
+          bookmarks={bookmarkedLessons}
+          onSchool={() => navigate("#/school/programming")}
+        />
+      }
+      right={
+        <ReaderRail
+          key={slug}
+          toc={toc}
+          concepts={lesson.objectives}
+          terms={lesson.terms}
+          related={related}
+          tutorPrompts={[
+            `Explain the key idea of "${lesson.title}" in simpler terms`,
+            lesson.terms.length > 0
+              ? `Quiz me on: ${lesson.terms.slice(0, 2).map((t) => t.term).join(", ")}`
+              : `Quiz me on "${lesson.title}"`,
+            "Help me write this lesson's query, step by step",
+          ]}
+          onOpenTutor={() => navigate("#/tutor")}
+        />
+      }
+    >
+      <Breadcrumbs
+        items={[
+          { label: "School A · Programming", onClick: () => navigate("#/school/programming") },
+          { label: course.title, onClick: () => navigate("#/sql") },
+          { label: `Part ${part.letter} — ${part.title}`, onClick: () => navigate(`#/sql/part/${part.letter}`) },
+          { label: lesson.title },
+        ]}
+      />
+
+      <MetaRow>
+        <MetaChip tone="accent">{lesson.slug.toUpperCase()}</MetaChip>
+        <MinutesChip minutes={lesson.minutes} />
+        <MetaChip>
+          Lesson {lessonNumber} of {total}
+        </MetaChip>
+        {lesson.dataset && (
           <button
-            onClick={() => navigate(`#/sql/part/${part.letter}`)}
-            className="hover:text-foreground hover:underline"
+            type="button"
+            onClick={() => navigate(`#/sql/lab?db=${lesson.dataset}`)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle px-2.5 py-0.5 text-[11px] font-medium text-ink-3 transition-colors hover:text-ink"
           >
-            Part {part.letter}
+            <Database className="h-3 w-3" />
+            explore the {datasetName(lesson.dataset)} database
           </button>
-          <span>/</span>
-          <span className="text-foreground">{lesson.slug}</span>
-        </nav>
+        )}
+        {done && (
+          <MetaChip tone="success" icon={CheckCircle2}>
+            completed
+          </MetaChip>
+        )}
+      </MetaRow>
 
-        <div>
-          <div className="mb-2 flex flex-wrap items-center gap-2.5">
-            <span className="rounded-md bg-blue-100 px-2 py-0.5 font-mono text-xs font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
-              {lesson.slug}
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Clock className="h-3.5 w-3.5" />
-              {lesson.minutes} min
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <BookOpen className="h-3.5 w-3.5" />
-              Lesson {index + 1} of {part.lessons.length}
-            </span>
-            {lesson.dataset && (
-              <button
-                type="button"
-                onClick={() => navigate(`#/sql/lab?db=${lesson.dataset}`)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-              >
-                explore the {datasetName(lesson.dataset)} database
-              </button>
-            )}
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{lesson.title}</h1>
-          <p className="mt-1 text-[15px] text-muted-foreground">{lesson.summary}</p>
-        </div>
+      <TitleBlock title={lesson.title} summaryNode={<InlineText text={lesson.summary} />} />
 
-        {/* objectives + motivation */}
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-900/60 dark:bg-blue-950/20">
-            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-blue-800 dark:text-blue-300">
-              <Target className="h-4 w-4" />
-              By the end you can
-            </p>
-            <ul className="space-y-1.5">
-              {lesson.objectives.map((o, i) => (
-                <li key={i} className="flex gap-2 text-sm leading-relaxed text-foreground/90">
-                  <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
-                  <InlineText text={o} />
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="rounded-xl border bg-muted/40 p-4">
-            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              <Lightbulb className="h-4 w-4" />
-              Why this matters
-            </p>
-            <p className="text-sm leading-relaxed text-foreground/85">
-              <InlineText text={lesson.why} />
-            </p>
-          </div>
-        </div>
-      </header>
+      <ObjectivesCard
+        id="sec-objectives"
+        objectives={lesson.objectives}
+        label="By the end you can"
+        render={(t) => <InlineText text={t} />}
+      />
+
+      <WhyPanel id="sec-why">
+        <InlineText text={lesson.why} />
+      </WhyPanel>
 
       {/* teaching blocks */}
-      <BlocksList blocks={lesson.blocks} />
+      <div className="mt-9">
+        <BlocksList blocks={lesson.blocks} />
+      </div>
 
-      {/* terminology */}
-      <section className="rounded-xl border bg-card p-5 sm:p-6">
-        <h2 className="mb-4 text-sm font-bold uppercase tracking-wide text-muted-foreground">
-          Terms introduced here
-        </h2>
-        <dl className="grid gap-4 sm:grid-cols-2">
-          {lesson.terms.map((t) => (
-            <div key={t.term} className="rounded-lg border bg-muted/30 px-4 py-3">
-              <dt className="font-mono text-sm font-bold text-foreground">{t.term}</dt>
-              <dd className="mt-1 text-sm leading-relaxed text-foreground/80">{t.definition}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <TermsSection id="sec-terms" terms={lesson.terms} />
 
-      {/* mistakes */}
-      <section className="rounded-xl border border-warning-border bg-warning-bg/40 p-5 sm:p-6">
-        <h2 className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-warning-text">
-          <TriangleAlert className="h-4 w-4" />
-          Common beginner mistakes
-        </h2>
-        <div className="space-y-4">
-          {lesson.mistakes.map((m, i) => (
-            <div key={i} className="rounded-lg border bg-background/80 p-4">
-              <p className="text-sm font-semibold text-foreground">
-                <span className="mr-1.5 text-danger-text">✗</span>
-                <InlineText text={m.mistake} />
-              </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-foreground/80">
-                <span className="font-semibold">Why it happens: </span>
-                <InlineText text={m.why} />
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-success-text">
-                <span className="font-semibold">The fix: </span>
-                <InlineText text={m.fix} />
-              </p>
-            </div>
-          ))}
+      <MistakesSection
+        id="sec-mistakes"
+        title="Common beginner mistakes"
+        mistakes={lesson.mistakes}
+        render={(t) => <InlineText text={t} />}
+      />
+
+      <TakeawaysSection id="sec-takeaways" title="Takeaways" takeaways={lesson.takeaways} render={(t) => <InlineText text={t} />} />
+
+      <section id="sec-quiz" className="mt-12 scroll-mt-24">
+        <SectionHeading icon={ListChecks}>Knowledge check</SectionHeading>
+        <div className="mt-4">
+          <SqlQuizCard questions={lesson.quiz} storagePrefix={lesson.slug} />
         </div>
       </section>
 
-      {/* takeaways */}
-      <section className="rounded-xl border border-success-border bg-success-bg/50 p-5 sm:p-6">
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-success-text">
-          <Sparkles className="h-4 w-4" />
-          Takeaways
-        </h2>
-        <ul className="space-y-2">
-          {lesson.takeaways.map((t, i) => (
-            <li key={i} className="flex gap-2.5 text-[15px] leading-7 text-foreground/90">
-              <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-success-text" />
-              <InlineText text={t} />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* knowledge check */}
-      <section className="space-y-4">
-        <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
-          <ListChecks className="h-4 w-4" />
-          Knowledge check
-        </h2>
-        <SqlQuizCard questions={lesson.quiz} storagePrefix={lesson.slug} />
-      </section>
-
-      {/* footer nav */}
-      <footer className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center">
-        <button
-          type="button"
-          onClick={() => markLesson(slug, !done)}
-          className={cn(
-            "inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors",
-            done
-              ? "border border-success-border bg-success-bg text-success-text"
-              : "bg-blue-600 text-white hover:bg-blue-700"
-          )}
-        >
-          <CheckCircle2 className="h-4 w-4" />
-          {done ? "Completed — undo" : "Mark lesson complete"}
-        </button>
-        <div className="flex flex-1 justify-between gap-2 sm:justify-end">
-          {prev ? (
-            <button
-              type="button"
-              onClick={() => navigate(`#/sql/lesson/${prev.lesson.slug}`)}
-              className="inline-flex items-center gap-2 rounded-lg border bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted/50"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">{prev.lesson.title}</span>
-              <span className="sm:hidden">Previous</span>
-            </button>
-          ) : (
-            <span />
-          )}
-          {next ? (
-            <button
-              type="button"
-              onClick={() => {
-                markLesson(slug, true);
-                navigate(`#/sql/lesson/${next.lesson.slug}`);
-              }}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              <span className="hidden sm:inline">{next.lesson.title}</span>
-              <span className="sm:hidden">Next</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                markLesson(slug, true);
-                navigate(`#/sql/part/${part.letter}`);
-              }}
-              className="inline-flex items-center gap-2 rounded-lg bg-success-text px-4 py-2.5 text-sm font-semibold text-white hover:bg-success-text"
-            >
-              Finish Part {part.letter}
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-      </footer>
-    </div>
+      <LessonFooterNav
+        complete={{ done, onToggle: () => markLesson(slug, !done) }}
+        prev={prev ? { title: prev.lesson.title, onClick: () => navigate(`#/sql/lesson/${prev.lesson.slug}`) } : null}
+        next={
+          next
+            ? {
+                title: next.lesson.title,
+                onClick: () => {
+                  markLesson(slug, true);
+                  navigate(`#/sql/lesson/${next.lesson.slug}`);
+                },
+              }
+            : {
+                title: `Finish Part ${part.letter}`,
+                label: "Finish",
+                onClick: () => {
+                  markLesson(slug, true);
+                  navigate(`#/sql/part/${part.letter}`);
+                },
+              }
+        }
+        colophon={
+          <>
+            Lesson {lessonNumber} of {total} · Part {part.letter} — {part.title}
+          </>
+        }
+      />
+    </TextbookShell>
   );
 }

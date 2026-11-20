@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**1) Distinct from prose?** Yes — italic serif vs. sans-serif prose, clearly set apart.\n\n**2) Textbook-style?** Mostly. Centering, italics, and spacing read as display math. Minor nit: prose words inside equations (\"means:\", \"walk 5 steps LEFT\") are italicized whole phrases rather than upright text-with-math-variables; more textbook-like would be italic variables with roman words. Steps 3–4 (\"3 − (−5) = 3 + 5 = 8\", \"−(−5) = +5 and in general a − b = a + (−b)\") read convincingly mathy.\n\n**3) Clipping/misalignment?** None. Equations are centered, no descender clipping (italic g/y in \"against\", \"general\" render fully), consistent baseline and padding within cards.\n\n**Verdict:** Ship it; optionally switch embedded words to upright roman for stricter textbook convention.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795177352,
+  "id": "20261120202226df4815da57ba4b45",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261120202226df4815da57ba4b45",
+  "usage": {
+    "completion_tokens": 202,
+    "completion_tokens_details": {
+      "reasoning_tokens": 201
+    },
+    "prompt_tokens": 1802,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 2004
+  }
+}

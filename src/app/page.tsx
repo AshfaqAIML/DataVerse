@@ -391,7 +391,7 @@ export default function Page() {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader route={shellRoute} navigate={navigate} />
 
-      {/* The academy home and the Classical AI reader compose their own
+      {/* The academy home and the textbook readers compose their own
           full-bleed layouts; every other view lives inside the standard
           content column. */}
       {route.view === "academy" ? (
@@ -418,6 +418,14 @@ export default function Page() {
             <ClassicalAILab labId={route.lab} navigate={navigate} />
           </div>
         </main>
+      ) : route.view === "viz-lesson" ? (
+        /* The five textbook readers compose their own full-bleed,
+           three-pane layouts. */
+        <main className="flex-1">
+          <div key={viewKey} className="dv-page">
+            <DataVizLessonView course={DATA_VIZ_COURSE} slug={route.slug} navigate={navigate} />
+          </div>
+        </main>
       ) : route.view.startsWith("viz") ? (
         <main className="flex-1">
           <div key={viewKey} className="dv-page">
@@ -434,9 +442,15 @@ export default function Page() {
                 </button>
               </div>
             ))}
-          {route.view === "viz-lesson" && (
-            <DataVizLessonView course={DATA_VIZ_COURSE} slug={route.slug} navigate={navigate} />
-          )}
+          </div>
+        </main>
+      ) : route.view === "lesson" || route.view === "sql-lesson" || route.view === "math-lesson" || route.view === "numpy-lesson" ? (
+        <main className="flex-1">
+          <div key={viewKey} className="dv-page">
+            {route.view === "lesson" && <LessonView course={PYTHON_COURSE} slug={route.slug} navigate={navigate} />}
+            {route.view === "sql-lesson" && <SqlLessonView course={SQL_COURSE} slug={route.slug} navigate={navigate} />}
+            {route.view === "math-lesson" && <MathLessonView course={MATH_COURSE} slug={route.slug} navigate={navigate} />}
+            {route.view === "numpy-lesson" && <NumpyLessonView course={NUMPY_COURSE} slug={route.slug} navigate={navigate} />}
           </div>
         </main>
       ) : (
@@ -499,8 +513,6 @@ export default function Page() {
               notFound(`Part ${route.letter} not found`, "Back to the course home", "#/course", "text-primary")
             ))}
 
-          {route.view === "lesson" && <LessonView course={PYTHON_COURSE} slug={route.slug} navigate={navigate} />}
-
           {route.view === "playground" && <PlaygroundView />}
 
           {route.view === "classical-home" && (
@@ -530,8 +542,6 @@ export default function Page() {
               notFound(`Part ${route.letter} not found`, "Back to the math course home", "#/math", "text-hue-math")
             ))}
 
-          {route.view === "math-lesson" && <MathLessonView course={MATH_COURSE} slug={route.slug} navigate={navigate} />}
-
           {route.view === "numpy-home" && <NumpyHomeView course={NUMPY_COURSE} navigate={navigate} />}
 
           {route.view === "numpy-playground" && <NumpyPlaygroundView />}
@@ -543,8 +553,6 @@ export default function Page() {
               notFound(`Part ${route.letter} not found`, "Back to the NumPy course home", "#/numpy", "text-hue-numpy")
             ))}
 
-          {route.view === "numpy-lesson" && <NumpyLessonView course={NUMPY_COURSE} slug={route.slug} navigate={navigate} />}
-
           {route.view === "sql-home" && <SqlHomeView course={SQL_COURSE} cases={SQL_CASE_STUDIES} navigate={navigate} />}
 
           {route.view === "sql-part" &&
@@ -553,8 +561,6 @@ export default function Page() {
             ) : (
               notFound(`Part ${route.letter} not found`, "Back to the SQL course home", "#/sql", "text-hue-sql")
             ))}
-
-          {route.view === "sql-lesson" && <SqlLessonView course={SQL_COURSE} slug={route.slug} navigate={navigate} />}
 
           {route.view === "sql-lab" && <SqlLab initialDataset={route.db as "ecommerce" | undefined} />}
 

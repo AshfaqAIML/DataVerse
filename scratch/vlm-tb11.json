@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Verdict:** Both checks pass — the dark editor panels have the chrome bar with three dots, a `PSQL` label chip (serving as the database/label chip), and a right-aligned Copy button, with all text readable and no overlapping elements.\n\nMinor note: the chip reads \"PSQL\" (the tool label) rather than a database name (e.g., `postgres`), and a database name chip is absent — flag only if the spec strictly requires it.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795178000,
+  "id": "202611202033166eb1746fc4ba4fc8",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611202033166eb1746fc4ba4fc8",
+  "usage": {
+    "completion_tokens": 100,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1786,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1886
+  }
+}

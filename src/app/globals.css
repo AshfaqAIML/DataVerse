@@ -1017,6 +1017,105 @@
 }
 
 /* ==========================================================================
+   THE SHARED TEXTBOOK READER (src/components/textbook/*)
+   The five course readers (Python, SQL, Math, NumPy, DataViz) sit inside
+   <TextbookShell>, which sets --tb-accent to the course's identity colour.
+   These helpers tint chrome elements on-brand in both themes.
+   ========================================================================== */
+@layer components {
+  .tb-accent {
+    color: var(--tb-accent, var(--dv-primary));
+  }
+  .tb-chip {
+    color: var(--tb-accent, var(--dv-primary));
+    background-color: color-mix(in srgb, var(--tb-accent, var(--dv-primary)) 13%, transparent);
+  }
+  .tb-tint {
+    background-color: color-mix(in srgb, var(--tb-accent, var(--dv-primary)) 11%, transparent);
+  }
+  .tb-panel {
+    background-color: color-mix(in srgb, var(--tb-accent, var(--dv-primary)) 6%, var(--dv-surface));
+    border: 1px solid color-mix(in srgb, var(--tb-accent, var(--dv-primary)) 27%, transparent);
+  }
+  .tb-border-accent {
+    border-color: color-mix(in srgb, var(--tb-accent, var(--dv-primary)) 45%, transparent);
+  }
+  .tb-dot {
+    background-color: var(--tb-accent, var(--dv-primary));
+  }
+  /* The accent bar that flags in-lesson headings */
+  .tb-bar {
+    display: inline-block;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--tb-accent, var(--dv-primary));
+    margin-block: 0.35em;
+  }
+  .group:hover .tb-hover-accent {
+    color: var(--tb-accent, var(--dv-primary));
+  }
+  /* The rail's personal-notes textarea */
+  .tb-note {
+    border-color: color-mix(in srgb, var(--tb-accent, var(--dv-primary)) 32%, var(--dv-border-subtle));
+  }
+  .tb-note:focus {
+    border-color: var(--tb-accent, var(--dv-primary));
+  }
+
+  /* --- the mathematics course's display lines ---------------------------
+     Math course content is authored as careful Unicode mathematics
+     (x², √, Σ, θ, ≤). Display lines are set like a textbook's displayed
+     equations: the reading serif in italic, slightly larger than prose,
+     centred on their own line — content is never rewritten. */
+  .math-line {
+    display: flex;
+    justify-content: safe center;
+    font-family: var(--font-reading);
+    font-style: italic;
+    font-size: 1.16rem;
+    line-height: 1.75;
+    color: var(--dv-ink);
+    padding: 0.4rem 0.25rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    font-variant-numeric: tabular-nums lining-nums;
+    text-wrap: nowrap;
+  }
+  @media (max-width: 640px) {
+    .math-line {
+      font-size: 1.08rem;
+      padding-block: 0.3rem;
+    }
+  }
+  .math-line-inline {
+    font-family: var(--font-reading);
+    font-style: italic;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+}
+
+/* MathExpr display rows (classical reader) — gracefully scroll instead of
+   overflowing on narrow screens; matrices stay intact. */
+@layer components {
+  .math-display-row {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    padding-bottom: 2px;
+  }
+  @media (max-width: 640px) {
+    .math-display-row {
+      justify-content: flex-start;
+      font-size: 1.02rem;
+    }
+    .math-mat {
+      white-space: nowrap;
+    }
+  }
+}
+
+/* ==========================================================================
    ADA PROSE — markdown inside tutor bubbles and study sections
    (src/components/academy/tutor.tsx, src/components/study/LessonStudy.tsx)
    ========================================================================== */
@@ -1130,6 +1229,11 @@
 /* -------------------------------------------------------------- keyframes */
 @keyframes dv-page-enter {
   from { opacity: 0; transform: translateY(8px); }
+  /* The explicit `to` matters: with fill-mode both, an implicit end keyframe
+     leaves an identity matrix on the element forever — and any transform
+     (even none-rendering) creates a containing block that breaks every
+     position:fixed descendant (progress hairlines, mobile drawers). */
+  to   { opacity: 1; transform: none; }
 }
 @keyframes dv-menu-in {
   from { opacity: 0; transform: translateY(-6px) scale(0.985); }
@@ -1190,9 +1294,14 @@
 
 /* ---------------------------------------------------------------- utilities */
 @layer utilities {
-  /* Page transition — one per route change (keyed wrapper in app/page.tsx) */
+  /* Page transition — one per route change (keyed wrapper in app/page.tsx).
+     fill-mode: backwards (not both): with no delay the visuals are
+     identical, but after finishing the element returns to its natural
+     styles — a lingering fill-forward transform (even an identity matrix)
+     would create a containing block that breaks every position:fixed
+     descendant (reading-progress hairlines, mobile drawers). */
   .dv-page {
-    animation: dv-page-enter var(--dv-dur-3) var(--ease-out-dv) both;
+    animation: dv-page-enter var(--dv-dur-3) var(--ease-out-dv) backwards;
   }
 
   /* Scroll reveal — transition-driven, driven by the Reveal component's

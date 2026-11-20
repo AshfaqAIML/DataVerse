@@ -1,19 +1,15 @@
 "use client";
 
 /**
- * DataVizLessonView — the course's lesson reader. Renders every block
- * kind, with REAL charts (shared engine), interactive interpretation
- * exercises and knowledge-check quizzes, then takeaways and prev/next.
+ * DataVizLessonView — the Data Visualization course's digital-textbook
+ * reader. Renders every block kind, with REAL charts (shared engine),
+ * interactive interpretation exercises and knowledge-check quizzes,
+ * then takeaways and prev/next — inside the shared textbook shell.
  */
 import { useState } from "react";
 import {
   AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
   CheckCircle2,
-  ChevronRight,
-  Clock,
   Info,
   Lightbulb,
   ListChecks,
@@ -28,8 +24,30 @@ import type {
   QuizOption,
 } from "@/lib/dataviz/types";
 import { allDataVizLessons, neighborDataVizLesson } from "@/lib/dataviz/types";
+import { useVizProgress } from "@/lib/dataviz/progress";
 import { ChartRenderer } from "./charts";
 import { cn } from "@/lib/utils";
+import { noteKey, useReaderPrefs } from "@/components/textbook/prefs";
+import { TextbookShell } from "@/components/textbook/shell";
+import { OutlineTree, type OutlineNode } from "@/components/textbook/outline";
+import { ReaderRail, type RailRelated, type RailTocItem } from "@/components/textbook/rail";
+import {
+  Breadcrumbs,
+  CopyButton,
+  LessonFooterNav,
+  MetaChip,
+  MetaRow,
+  MinutesChip,
+  ObjectivesCard,
+  SectionHeading,
+  TakeawaysSection,
+  TermsSection,
+  TitleBlock,
+  WhyPanel,
+} from "@/components/textbook/chrome";
+
+const COURSE_KEY = "viz";
+const ACCENT = "var(--dv-viz-10)";
 
 /* ------------------------------------------------------------ inline text */
 
@@ -132,14 +150,15 @@ function CodeBlock({
 }) {
   return (
     <figure className="overflow-hidden rounded-xl border border-editor-border bg-editor-bg shadow-e2">
-      <figcaption className="flex items-center gap-2 border-b border-editor-border px-4 py-2 text-xs font-semibold text-editor-ink/70">
-        <span className="flex gap-1">
+      <div className="flex items-center gap-2 border-b border-editor-border bg-editor-chrome px-4 py-1">
+        <span className="flex gap-1" aria-hidden>
           <span className="h-2.5 w-2.5 rounded-full bg-editor-err/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-warning-text/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-success-text/80" />
+          <span className="h-2.5 w-2.5 rounded-full bg-editor-warn/80" />
+          <span className="h-2.5 w-2.5 rounded-full bg-editor-ok/80" />
         </span>
-        {title}
-      </figcaption>
+        <span className="truncate font-mono text-[11px] uppercase tracking-wide text-editor-ink/70">{title}</span>
+        <CopyButton text={code} className="ml-auto text-editor-ink/60 hover:bg-editor-chrome hover:text-editor-ink" />
+      </div>
       <pre className="overflow-x-auto px-4 py-3.5 text-[12.5px] leading-relaxed text-editor-ink">
         <code className="font-mono">{code}</code>
       </pre>
@@ -163,19 +182,20 @@ function CodeBlock({
   );
 }
 
-function BlockView({ block }: { block: DataVizBlock }) {
+function BlockView({ block, anchorId }: { block: DataVizBlock; anchorId?: string }) {
   switch (block.kind) {
     case "text":
       return (
-        <p className="text-[15px] leading-[1.75] text-ink-2">
+        <p className="dv-lesson-text">
           <Inline text={block.text} />
         </p>
       );
     case "heading":
       return (
-        <h2 className="mt-2 border-l-4 border-viz-10 pl-3 font-serif text-xl font-semibold text-ink">
-          {block.text}
-        </h2>
+        <h3 id={anchorId} className="dv-lesson-h3 mt-10 flex scroll-mt-24 items-baseline gap-2.5 text-ink">
+          <span className="tb-bar self-stretch" aria-hidden />
+          <span>{block.text}</span>
+        </h3>
       );
     case "chart": {
       const c: ChartSpec = block.chart;
@@ -198,8 +218,8 @@ function BlockView({ block }: { block: DataVizBlock }) {
       return <CodeBlock title={block.title} code={block.code} note={block.note} produces={block.produces} />;
     case "definition":
       return (
-        <div className="rounded-xl border-l-4 border-viz-10 bg-viz-10/10 px-4 py-3">
-          <p className="font-serif text-base font-semibold text-viz-10">{block.term}</p>
+        <div className="tb-panel rounded-xl border-l-4 px-4 py-3" style={{ borderLeftColor: "var(--tb-accent)" }}>
+          <p className="tb-accent font-serif text-base font-semibold">{block.term}</p>
           <p className="mt-1 text-sm leading-relaxed text-ink-2">
             <Inline text={block.informal} />
           </p>
@@ -383,9 +403,14 @@ export function DataVizLessonView({
 }) {
   const all = allDataVizLessons(course);
   const ref = all.find((r) => r.lesson.slug === slug);
+  const done = useVizProgress((s) => !!s.lessonsDone[slug]);
+  const markLesson = useVizProgress((s) => s.markLesson);
+  const lessonsDone = useVizProgress((s) => s.lessonsDone);
+  const bookmarks = useReaderPrefs((s) => s.bookmarks);
+
   if (!ref) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-20 text-center">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-border-subtle bg-surface p-8 text-center">
         <p className="text-sm text-ink-3">Lesson {slug} not found.</p>
         <button onClick={() => navigate("#/viz")} className="mt-3 text-sm font-semibold text-viz-10">
           ← Back to the course
@@ -395,118 +420,204 @@ export function DataVizLessonView({
   }
   const { lesson } = ref;
   const { prev, next } = neighborDataVizLesson(course, slug);
+  const lessonNumber = all.findIndex((r) => r.lesson.slug === slug) + 1;
+  const doneCount = all.filter((r) => lessonsDone[r.lesson.slug]).length;
+
+  // ---- left rail: part → module → chapter → lesson (the richest tree)
+  const nodes: OutlineNode[] = course.parts.map((p) => ({
+    kind: "group",
+    id: p.letter,
+    label: p.letter,
+    title: p.title,
+    children: p.modules.map((m) => ({
+      kind: "group" as const,
+      id: `${p.letter}-${m.title}`,
+      title: m.title,
+      children: m.chapters.map((ch) => ({
+        kind: "group" as const,
+        id: `${p.letter}-${m.title}-${ch.title}`,
+        title: ch.title,
+        children: ch.lessons.map((l) => ({
+          kind: "lesson" as const,
+          slug: l.slug,
+          title: l.title,
+          minutes: l.minutes,
+          href: `#/viz/lesson/${l.slug}`,
+          done: !!lessonsDone[l.slug],
+          current: l.slug === slug,
+          bookmarked: !!bookmarks[noteKey(COURSE_KEY, l.slug)],
+        })),
+      })),
+    })),
+  }));
+
+  const bookmarkedLessons = all
+    .filter((r) => bookmarks[noteKey(COURSE_KEY, r.lesson.slug)])
+    .map((r) => ({ slug: r.lesson.slug, title: r.lesson.title, href: `#/viz/lesson/${r.lesson.slug}` }));
+
+  // ---- right rail
+  const toc: RailTocItem[] = [
+    { id: "sec-objectives", title: "By the end of this lesson" },
+    { id: "sec-why", title: "Why this matters" },
+    ...lesson.blocks
+      .map((b, i): RailTocItem | null => (b.kind === "heading" ? { id: `blk-${i}`, title: b.text } : null))
+      .filter((t): t is RailTocItem => t !== null),
+    ...(lesson.terms && lesson.terms.length > 0 ? [{ id: "sec-terms", title: "Important terminology" }] : []),
+    { id: "sec-takeaways", title: "Carry these forward" },
+    { id: "sec-quiz", title: "Knowledge check" },
+  ];
+
+  // related: same part first, then same tool, then shared terms
+  const related: RailRelated[] = all
+    .filter((r) => r.lesson.slug !== slug)
+    .map((r) => ({
+      r,
+      score:
+        (r.partLetter === ref.partLetter ? 10 : 0) +
+        (lesson.tool && r.lesson.tool === lesson.tool ? 5 : 0) +
+        (lesson.terms ?? []).filter((t) =>
+          (r.lesson.terms ?? []).some((rt) => rt.term.toLowerCase() === t.term.toLowerCase()),
+        ).length,
+    }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map(({ r }) => ({
+      title: r.lesson.title,
+      sub: `${r.partLetter} · ${r.chapterTitle}`,
+      href: `#/viz/lesson/${r.lesson.slug}`,
+    }));
+
+  const goPrev = prev ? () => navigate(`#/viz/lesson/${prev.lesson.slug}`) : undefined;
+  const goNext = next ? () => navigate(`#/viz/lesson/${next.lesson.slug}`) : undefined;
 
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:px-6">
-      <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
-        <button className="hover:text-viz-10" onClick={() => navigate("#/viz")}>
-          Data Visualization
-        </button>
-        <ChevronRight className="h-3 w-3" />
-        <button className="hover:text-viz-10" onClick={() => navigate(`#/viz/part/${ref.partLetter}`)}>
-          Part {ref.partLetter} · {ref.partTitle}
-        </button>
-        <ChevronRight className="h-3 w-3" />
-        <span className="font-semibold text-ink-2">{lesson.title}</span>
-      </nav>
+    <TextbookShell
+      courseKey={COURSE_KEY}
+      slug={slug}
+      accent={ACCENT}
+      onPrev={goPrev}
+      onNext={goNext}
+      left={
+        <OutlineTree
+          key={slug}
+          schoolLabel="School H · Data Viz & BI"
+          schoolSub={course.title}
+          readingLabel={`${ref.partTitle} — ${ref.moduleTitle}`}
+          doneCount={doneCount}
+          total={all.length}
+          nodes={nodes}
+          navigate={navigate}
+          bookmarks={bookmarkedLessons}
+          onSchool={() => navigate("#/school/data-visualization-bi")}
+        />
+      }
+      right={
+        <ReaderRail
+          key={slug}
+          toc={toc}
+          concepts={lesson.objectives}
+          terms={lesson.terms}
+          related={related}
+          tutorPrompts={[
+            `Explain the key idea of "${lesson.title}" in simpler terms`,
+            "Critique my chart: what would you change and why?",
+            "Quiz me on choosing the right chart type",
+          ]}
+          onOpenTutor={() => navigate("#/tutor")}
+        />
+      }
+    >
+      <Breadcrumbs
+        items={[
+          { label: "School H · Data Viz & BI", onClick: () => navigate("#/school/data-visualization-bi") },
+          { label: course.title, onClick: () => navigate("#/viz") },
+          { label: `Part ${ref.partLetter} · ${ref.partTitle}`, onClick: () => navigate(`#/viz/part/${ref.partLetter}`) },
+          { label: lesson.title },
+        ]}
+      />
 
-      <header className="mb-8">
-        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-viz-10">
-          <span className="rounded bg-viz-10/10 px-2 py-0.5 font-mono">{lesson.slug}</span>
-          {lesson.tool ? <span className="rounded bg-surface-inset px-2 py-0.5 text-ink-3">{lesson.tool}</span> : null}
-          <span className="flex items-center gap-1 text-ink-3">
-            <Clock className="h-3 w-3" />
-            {lesson.minutes} min
-          </span>
-        </div>
-        <h1 className="mt-2 font-serif text-3xl font-semibold leading-tight text-ink">{lesson.title}</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-          <Inline text={lesson.summary} />
-        </p>
-        {lesson.objectives.length ? (
-          <div className="mt-4 rounded-xl border border-border-subtle bg-surface px-4 py-3.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-3">
-              <BookOpen className="h-3.5 w-3.5" />
-              By the end of this lesson you can
-            </p>
-            <ul className="mt-2 space-y-1">
-              {lesson.objectives.map((o) => (
-                <li key={o} className="flex gap-2 text-xs leading-relaxed text-ink-2">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-viz-10" />
-                  {o}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </header>
+      <MetaRow>
+        <MetaChip tone="accent">{lesson.slug.toUpperCase()}</MetaChip>
+        {lesson.tool ? <MetaChip>{lesson.tool}</MetaChip> : null}
+        <MinutesChip minutes={lesson.minutes} />
+        <MetaChip>
+          Lesson {lessonNumber} of {all.length}
+        </MetaChip>
+        {done && (
+          <MetaChip tone="success" icon={CheckCircle2}>
+            completed
+          </MetaChip>
+        )}
+      </MetaRow>
 
-      <div className="space-y-6">
+      <TitleBlock title={lesson.title} summaryNode={<Inline text={lesson.summary} />} />
+
+      <ObjectivesCard
+        id="sec-objectives"
+        objectives={lesson.objectives}
+        label="By the end of this lesson you can"
+        render={(t) => <Inline text={t} />}
+      />
+
+      <WhyPanel id="sec-why">
+        <Inline text={lesson.why} />
+      </WhyPanel>
+
+      {/* teaching blocks */}
+      <div className="mt-9 space-y-6">
         {lesson.blocks.map((b, i) => (
-          <BlockView key={i} block={b} />
+          <BlockView key={i} block={b} anchorId={b.kind === "heading" ? `blk-${i}` : undefined} />
         ))}
       </div>
 
-      {lesson.takeaways.length ? (
-        <div className="mt-10 rounded-xl border-2 border-viz-10/30 bg-viz-10/10 p-5">
-          <p className="text-sm font-bold text-viz-10">Carry these forward</p>
-          <ul className="mt-2 space-y-1.5">
-            {lesson.takeaways.map((t) => (
-              <li key={t} className="flex gap-2 text-sm leading-relaxed text-ink-2">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-viz-10" />
-                <Inline text={t} />
-              </li>
-            ))}
-          </ul>
-        </div>
+      {lesson.terms && lesson.terms.length > 0 ? (
+        <TermsSection id="sec-terms" terms={lesson.terms} />
       ) : null}
+
+      <TakeawaysSection
+        id="sec-takeaways"
+        title="Carry these forward"
+        takeaways={lesson.takeaways}
+        render={(t) => <Inline text={t} />}
+      />
 
       {lesson.quiz.length ? (
-        <div className="mt-8">
-          <LessonQuiz quiz={lesson.quiz} />
-        </div>
+        <section id="sec-quiz" className="mt-12 scroll-mt-24">
+          <SectionHeading icon={ListChecks}>Knowledge check</SectionHeading>
+          <div className="mt-4">
+            <LessonQuiz quiz={lesson.quiz} />
+          </div>
+        </section>
       ) : null}
 
-      <nav className="mt-10 flex items-center justify-between gap-3 border-t border-border-subtle pt-5">
-        {prev ? (
-          <button
-            onClick={() => navigate(`#/viz/lesson/${prev.lesson.slug}`)}
-            className="group flex items-center gap-2 rounded-lg border border-border-subtle px-4 py-2.5 text-left transition-colors hover:border-viz-10/60"
-          >
-            <ArrowLeft className="h-4 w-4 text-ink-3 group-hover:text-viz-10" />
-            <span>
-              <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-3">
-                Previous · {prev.lesson.slug}
-              </span>
-              <span className="text-sm font-semibold text-ink-2">{prev.lesson.title}</span>
-            </span>
-          </button>
-        ) : (
-          <span />
-        )}
-        {next ? (
-          <button
-            onClick={() => navigate(`#/viz/lesson/${next.lesson.slug}`)}
-            className="group flex items-center gap-2 rounded-lg border border-border-subtle px-4 py-2.5 text-right transition-colors hover:border-viz-10/60"
-          >
-            <span>
-              <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-3">
-                Next · {next.lesson.slug}
-              </span>
-              <span className="text-sm font-semibold text-ink-2">{next.lesson.title}</span>
-            </span>
-            <ArrowRight className="h-4 w-4 text-ink-3 group-hover:text-viz-10" />
-          </button>
-        ) : (
-          <button
-            onClick={() => navigate("#/viz/playground")}
-            className="group flex items-center gap-2 rounded-lg bg-viz-10 px-4 py-2.5 text-ink-inverse transition-colors hover:bg-viz-10/85"
-          >
-            To the Playground
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        )}
-      </nav>
-    </article>
+      <LessonFooterNav
+        complete={{ done, onToggle: () => markLesson(slug, !done) }}
+        prev={prev ? { title: prev.lesson.title, onClick: () => navigate(`#/viz/lesson/${prev.lesson.slug}`) } : null}
+        next={
+          next
+            ? {
+                title: next.lesson.title,
+                onClick: () => {
+                  markLesson(slug, true);
+                  navigate(`#/viz/lesson/${next.lesson.slug}`);
+                },
+              }
+            : {
+                title: "To the Playground",
+                label: "Finish",
+                onClick: () => {
+                  markLesson(slug, true);
+                  navigate("#/viz/playground");
+                },
+              }
+        }
+        colophon={
+          <>
+            Lesson {lessonNumber} of {all.length} · {ref.partTitle} — {ref.moduleTitle}
+          </>
+        }
+      />
+    </TextbookShell>
   );
 }

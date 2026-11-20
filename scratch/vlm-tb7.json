@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "- **Screenshots show an error state, not the lesson.** Both images are identical: \"Lesson not found\" card + footer. No lesson body, equations, sidebars, or step badges are visible.\n- **Equations:** ❌ Cannot verify — no math content rendered (no italic serif display equations to assess).\n- **Sidebars:** ❌ Cannot verify — no sidebars/aside panels present; only nav, error card, and footer.\n- **Violet accents / badges:** ✅ Partially visible — \"Back to the math course home\" link and violet \"Start learning\" button are readable on navy. But no numbered step badges exist to check.\n- **Contrast / light-mode leftovers:** ⚠️ Minor — footer small text (© line, stats) is fairly dim; otherwise no white boxes or light-mode bleed.\n- **Fix:** The lesson route fails to load (likely broken fetch/routing) — restore actual lesson content before re-running the dark-theme QA.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795177504,
+  "id": "2026112020245958560da587994983",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "2026112020245958560da587994983",
+  "usage": {
+    "completion_tokens": 206,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 3534,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 3740
+  }
+}

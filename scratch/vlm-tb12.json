@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "1) Yes — dark editor panel with \"Copy\" button top-right, plus traffic-light dots and header label.\n2) Yes — cyan/teal accent is consistent (headings, active TOC, \"Try it yourself\" button, progress bar, links).\n3) No obvious defects; the output block is light rather than dark, but it's intentionally styled as a \"verified output\" callout, not a code panel.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795178046,
+  "id": "20261120203404676baa075b684620",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261120203404676baa075b684620",
+  "usage": {
+    "completion_tokens": 90,
+    "completion_tokens_details": {
+      "reasoning_tokens": 89
+    },
+    "prompt_tokens": 1772,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1862
+  }
+}

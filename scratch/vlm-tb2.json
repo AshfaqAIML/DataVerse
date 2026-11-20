@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**1) Code block with editor chrome:** ❌ Not visible — no code block, three-dot bar, label, or Copy button appears in either screenshot (content ends before any code sample; screenshot 1 cuts off at \"There are two styles of translator…\").\n\n**2) Headings with vertical accent bar:** ✅ Yes — \"The three ingredients of every program\" and \"What actually happens when you run code\" both have a small indigo vertical bar at left. (\"Knowledge check\" in shot 2 appears to lack it — inconsistent.)\n\n**3) Reading-progress hairline under header:** ❌ Not visible — no hairline/scroll-progress bar under the top nav (progress exists only in the sidebar \"THIS LESSON · READING PROGRESS\" bar, which does update 25% → 82% correctly).\n\n**4) Layout bugs / overflow / unstyled content:** \n- ✅ Overall layout is clean: no horizontal overflow, tables/cards wrap properly, TOC active state syncs with scroll (shifts from \"The three ingredients…\" to \"Key takeaways\").\n- ⚠️ Minor: \"Interpreter\" terminology card is clipped at the right-column bottom edge in both screenshots (may just be fold, not a bug).\n- ⚠️ Top of shot 2 shows a stray faint gray rectangle behind the nav (near \"Home/Explore\") — possible rendering artifact.\n- TOC \"Knowledge check\" is the last item but heading style inconsistency (see #2) is the only real style nit.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795176664,
+  "id": "20261120201057852c6c1cc6394a99",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261120201057852c6c1cc6394a99",
+  "usage": {
+    "completion_tokens": 315,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 3532,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 3847
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "# UI Audit — Lesson Reader\n\n**1) Left sidebar (course outline):** ✅ Present. School/course header card, \"Reading Now\" context box with \"0/80 lessons complete\" progress bar, collapsible parts A–F with per-part lesson counts (e.g., \"0/9 lessons\"), current lesson highlighted (\"What Programming Means\", A-01 · 12 min), individual lessons with time + status circles.\n\n**2) Right sidebar:** ✅ Present with \"ON THIS PAGE\" TOC (active item \"Learning objectives\" with left accent bar), \"THIS LESSON · READING PROGRESS\" (8% with bar + prev/next controls), \"KEY CONCEPTS\" bullets, and \"TERMINOLOGY\" cards (Program, Source code). **Missing:** Notes and AI Tutor panels — not visible. Also \"Key takeaways\" TOC item lacks spacing consistency vs. others (minor).\n\n**3) Header:** ✅ Top nav with logo, nav links with dropdowns, search, theme toggle, Sign in / Start learning CTAs — solid. In-content: breadcrumb is truncated/wrapped awkwardly (\"School A · Programming > ... > Part A — Getting Started > What Programming Means\" wraps with an orphan chevron on line 2). Meta chips (A-01, 12 min, Lesson 1 of 80) + Bookmark/Comfortable actions are fine. H1 \"What Programming Means\" is oversized relative to the column but acceptable.\n\n**4) Visual bugs:**\n- **Breadcrumb wrapping** with dangling \">\" chevron orphan — poor break handling.\n- **Right sidebar cutoff:** \"Source code\" card bottom-clipped; \"Interpreter\" card text cut mid-word at fold — vertical overflow without fade/scroll affordance.\n- **Serif italic body** in \"Why this topic matters\" mixes with sans-serif body — intentional, but line length is long (~85ch); borderline.\n- Empty right-region dead space between TOC and progress blocks is minor.\n- No contrast issues detected; hierarchy is clean.\n\n**5) Code block copy button:** N/A — no code block visible in this viewport (\"A kitchen analogy\" section starts but content is below fold). Cannot verify.\n\n**Verdict:** Strong layout, 8/10. Fix breadcrumb wrapping and right-rail overflow clipping; add missing Notes/AI-tutor affordances.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795176611,
+  "id": "20261120201000da7347326dd142cb",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261120201000da7347326dd142cb",
+  "usage": {
+    "completion_tokens": 489,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1862,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 2351
+  }
+}

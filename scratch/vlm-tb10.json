@@ -1,0 +1,29 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**1) Copy buttons**\n- Python: ✅ present (\"Copy\" top-right of editor chrome).\n- SQL: ❌ none — the ASCII table figure has no chrome bar, no Copy button at all.\n\n**2) Code readability / well-formedness**\n- Python: ✅ monospace, clear contrast, proper indentation; chrome bar well-formed (3 traffic-light dots + `JAVA VS PYTHON — THE SAME PROGRAM` label).\n- SQL: ⚠️ ASCII diagram is monospace and aligned, but it's plain text on a light panel — no syntax panel structure. No filename/language label (no database name shown either, though \"ShopSphere\" appears earlier).\n\n**3) Verified-output panel consistency**\n- Python: ✅ \"REAL OUTPUT — VERIFIED BY ACTUALLY RUNNING THIS CODE\" panel with check icon, bordered, indented output.\n- SQL: ❌ no verified-output panel visible in this scroll position (its figures are plain gray boxes) — cannot confirm consistency.\n\n**4) Layout defects**\n- Python: none notable — editor, output panel, and collapsible \"Explain the output\" are cleanly stacked.\n- SQL: the ASCII tables panel uses a lighter, chrome-less style that breaks visual consistency with the Python editor pattern; truncated sidebar text (\"…Cour…\") is a minor nit. No overflow or clipping in the diagram itself.",
+        "reasoning_content": "Python screenshot shows a code figure with dark panel, dots, label, Copy. SQL screenshot shows no code editor figure — ASCII diagram in plain light panel, no chrome bar, no copy button. Also SQL says \"may show a database name\" — no editor at all.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795177938,
+  "id": "2026112020321188b53669326044d4",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "2026112020321188b53669326044d4",
+  "usage": {
+    "completion_tokens": 335,
+    "completion_tokens_details": {
+      "reasoning_tokens": 55
+    },
+    "prompt_tokens": 3549,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 3884
+  }
+}

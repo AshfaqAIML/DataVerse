@@ -25,7 +25,6 @@ import {
   RefreshCw,
   Sparkles,
   Table2,
-  Terminal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Block, SqlResult } from "@/lib/sqlcourse/types";
@@ -35,6 +34,7 @@ import { useSqlEngine } from "@/lib/sql-lab/useSqlEngine";
 import { useSqlProgress } from "@/lib/sqlcourse/progress";
 import { SqlEditor } from "@/components/sql-lab/SqlEditor";
 import { ResultGrid, ErrorPanel } from "@/components/sql-lab/panels";
+import { CopyButton } from "@/components/textbook/chrome";
 
 /* -------------------- inline markdown (shared) -------------------- */
 
@@ -311,20 +311,20 @@ export function MiniLab({
 
 /* -------------------- block dispatcher -------------------- */
 
-export function BlockView({ block }: { block: Block }) {
+export function BlockView({ block, anchorId }: { block: Block; anchorId?: string }) {
   switch (block.kind) {
     case "text":
       return (
-        <p className="text-[15px] leading-7 text-foreground/90">
+        <p className="dv-lesson-text">
           <InlineText text={block.text} />
         </p>
       );
 
     case "heading":
       return (
-        <h3 className="!mt-10 flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground">
-          <span className="h-5 w-1 rounded-full bg-blue-500" />
-          {block.text}
+        <h3 id={anchorId} className="dv-lesson-h3 mt-10 flex scroll-mt-24 items-baseline gap-2.5 text-ink">
+          <span className="tb-bar self-stretch" aria-hidden />
+          <span>{block.text}</span>
         </h3>
       );
 
@@ -332,26 +332,27 @@ export function BlockView({ block }: { block: Block }) {
       const isPsql = block.lang === "psql";
       return (
         <figure className="space-y-3">
-          {block.title && (
-            <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {block.title}
-            </figcaption>
-          )}
-          <div className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
-            {(block.title || isPsql) && (
-              <div className="flex items-center gap-2 border-b border-editor-border bg-editor-chrome px-3 py-1.5">
-                <Terminal className="h-3.5 w-3.5 text-editor-ink/60" />
-                <span className="text-[11px] font-medium uppercase tracking-wide text-editor-ink/60">
-                  {isPsql ? "psql session — lines after = are PostgreSQL's answers" : "SQL"}
+          <div className="overflow-hidden rounded-xl border border-editor-border bg-editor-bg shadow-e1">
+            <div className="flex items-center gap-2 border-b border-editor-border bg-editor-chrome px-3 py-1">
+              <span className="flex gap-1" aria-hidden>
+                <span className="h-2.5 w-2.5 rounded-full bg-editor-err/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-editor-warn/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-editor-ok/80" />
+              </span>
+              <span className="truncate font-mono text-[11px] uppercase tracking-wide text-editor-ink/60">
+                {isPsql ? "psql — lines after = are PostgreSQL's answers" : (block.title ?? "SQL")}
+              </span>
+              {block.dataset && (
+                <span className="ml-auto hidden items-center gap-1 font-mono text-[11px] text-editor-ink/70 sm:inline-flex">
+                  <Database className="h-3 w-3" />
+                  {datasetName(block.dataset)}
                 </span>
-                {block.dataset && (
-                  <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-editor-ink/70">
-                    <Database className="h-3 w-3" />
-                    {datasetName(block.dataset)}
-                  </span>
-                )}
-              </div>
-            )}
+              )}
+              <CopyButton
+                text={block.code}
+                className="ml-auto text-editor-ink/60 hover:bg-editor-chrome hover:text-editor-ink"
+              />
+            </div>
             <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
               {block.code.trimEnd()}
             </pre>
@@ -491,7 +492,7 @@ export function BlocksList({ blocks }: { blocks: Block[] }) {
   return (
     <div className="space-y-6">
       {blocks.map((block, i) => (
-        <BlockView key={i} block={block} />
+        <BlockView key={i} block={block} anchorId={block.kind === "heading" ? `blk-${i}` : undefined} />
       ))}
     </div>
   );
