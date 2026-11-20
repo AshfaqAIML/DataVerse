@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Reveal } from "@/components/academy/motion";
 import { AuthDialog } from "@/components/academy/auth-dialogs";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
@@ -178,6 +179,7 @@ function Ring({ value, size = 84, stroke = 8, hue = "var(--dv-primary)" }: { val
         cx={size / 2} cy={size / 2} r={r} fill="none" stroke={hue} strokeWidth={stroke}
         strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`}
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        className="dv-ring-arc"
       />
       <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="tabular" fontSize={size / 4.4} fontWeight={700} fill="var(--dv-ink)">
         {Math.round(pct)}%
@@ -278,15 +280,15 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
   if (authState === "checking" || (authState === "signed-in" && loading && !overview)) {
     return (
       <div className="mx-auto max-w-6xl space-y-6" aria-busy="true">
-        <div className="h-36 animate-pulse rounded-2xl border border-border-subtle bg-surface-subtle/50" />
+        <div className="dv-skel h-36 rounded-2xl border border-border-subtle" />
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl border border-border-subtle bg-surface-subtle/40" />
+            <div key={i} className="dv-skel h-28 rounded-2xl border border-border-subtle" />
           ))}
         </div>
         <div className="grid gap-5 lg:grid-cols-3">
-          <div className="h-64 animate-pulse rounded-2xl border border-border-subtle bg-surface-subtle/40 lg:col-span-2" />
-          <div className="h-64 animate-pulse rounded-2xl border border-border-subtle bg-surface-subtle/40" />
+          <div className="dv-skel h-64 rounded-2xl border border-border-subtle lg:col-span-2" />
+          <div className="dv-skel h-64 rounded-2xl border border-border-subtle" />
         </div>
       </div>
     );
@@ -349,7 +351,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
           <div>
             <p className="eyebrow text-primary">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
             <h1 className="t-display mt-2 text-ink">
-              {greeting()}, {firstName}
+              {greeting()}, <span className="dv-gradient-text">{firstName}</span>
             </h1>
             <p className="t-lede mt-2 max-w-xl">
               {me?.user.headline || "Every run, quiz and lesson — tracked honestly. Here is where you stand."}
@@ -401,14 +403,14 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
       </section>
 
       {/* ====================== 3 · study activity tiles ====================== */}
-      <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <Reveal as="section" className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <StatTile icon={BookOpen} label="Lessons completed" value={String(overview?.lessonsCompleted ?? 0)} sub={`${overview?.hoursLearned ?? 0}h of study recorded`} />
         <StatTile icon={Trophy} label="Quiz average" value={overview?.quizAvgScore != null ? `${overview.quizAvgScore}%` : "—"} sub={`${overview?.quizzesTaken ?? 0} graded attempts`} hue="var(--dv-viz-2)" />
         <StatTile icon={Brain} label="Exercises passed" value={String(overview?.exercisesPassed ?? 0)} sub={`${overview?.exercisesTotal ?? 0} submissions in total`} hue="var(--dv-viz-5)" />
         <StatTile icon={Medal} label="Achievements" value={String(overview?.achievementsUnlocked ?? 0)} sub={`${unlockedAch.reduce((s, a) => s + a.points, 0)} XP from achievements`} hue="var(--dv-violet-500)" />
-      </section>
+      </Reveal>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <Reveal className="grid gap-5 lg:grid-cols-3">
         {/* ==================== 4 · weekly learning progress =================== */}
         <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
           <SectionHead
@@ -426,7 +428,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                   cursor={{ fill: "color-mix(in srgb, var(--dv-ink) 5%, transparent)" }}
                   contentStyle={{
                     borderRadius: 12, border: "1px solid var(--dv-border-subtle)", background: "var(--dv-surface)",
-                    fontSize: 12.5, boxShadow: "var(--dv-shadow-e2)",
+                    fontSize: 12.5, boxShadow: "var(--dv-e2)",
                   }}
                   formatter={(value: number | string, name: string) => [value, name === "lessons" ? "Lessons" : name === "exercises" ? "Exercises" : "Quizzes"]}
                 />
@@ -503,9 +505,9 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
             </p>
           )}
         </section>
-      </div>
+      </Reveal>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <Reveal className="grid gap-5 lg:grid-cols-3">
         {/* ========================= 6 · current courses ======================== */}
         <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
           <SectionHead
@@ -588,7 +590,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-surface-inset">
                     <div
-                      className="h-full rounded-full transition-all duration-500"
+                      className="dv-meter h-full rounded-full"
                       style={{ width: `${s.score}%`, background: s.color }}
                       role="progressbar"
                       aria-valuenow={s.score}
@@ -605,9 +607,9 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
             </div>
           )}
         </section>
-      </div>
+      </Reveal>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <Reveal className="grid gap-5 lg:grid-cols-3">
         {/* =========================== 8 · learning roadmap ===================== */}
         {roadmap && (
           <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
@@ -668,7 +670,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                   key={r.lessonId}
                   type="button"
                   onClick={() => navigate(`#/study/${r.lessonId}`)}
-                  className="w-full rounded-xl border border-amber-400/25 bg-amber-400/5 px-3.5 py-2.5 text-left transition-colors hover:border-amber-400/50"
+                  className="dv-card-hover w-full rounded-xl border border-amber-400/25 bg-amber-400/5 px-3.5 py-2.5 text-left hover:border-amber-400/50"
                 >
                   <p className="truncate text-[13px] font-semibold text-ink">{r.lessonTitle}</p>
                   <p className="t-caption mt-0.5">{r.reason}</p>
@@ -677,9 +679,9 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
             </div>
           )}
         </section>
-      </div>
+      </Reveal>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <Reveal className="grid gap-5 lg:grid-cols-3">
         {/* ============================ 10 · achievements ======================== */}
         <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-1">
           <SectionHead icon={Award} title="Achievements" action={<span className="tabular t-meta">{unlockedAch.length}/{achievements?.length ?? 0}</span>} />
@@ -756,11 +758,11 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
             </ol>
           )}
         </section>
-      </div>
+      </Reveal>
 
       {/* toast */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
+        <div className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
           {toast}
         </div>
       )}

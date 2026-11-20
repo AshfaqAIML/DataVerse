@@ -38,7 +38,7 @@
  * assessments, tutor) lives on the server. Global chrome (header/footer/brand)
  * lives in src/components/academy/shell.tsx.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PYTHON_COURSE } from "@/content/python";
 import { SQL_COURSE } from "@/content/sql";
 import { SQL_CASE_STUDIES } from "@/content/sql/case-studies";
@@ -311,6 +311,23 @@ function useHashRoute() {
 
 export default function Page() {
   const { route, navigate } = useHashRoute();
+
+  // A content-derived route key: identical when the view and its argument are
+  // unchanged, different the moment either changes. It remounts the view
+  // wrapper below so the page-enter transition plays exactly once per real
+  // navigation (and deep links like #/lab/python?ex=3 mount the right state).
+  const viewKey = useMemo(() => JSON.stringify(route), [route]);
+
+  // A fresh route is a fresh page — reset scroll. The instant override
+  // matters: the canvas scrolls smoothly by default, and the page-enter
+  // animation must never compete with a smooth scroll ride.
+  useEffect(() => {
+    const root = document.documentElement;
+    const saved = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+    root.style.scrollBehavior = saved;
+  }, [viewKey]);
   const part = route.view === "part" ? PYTHON_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const sqlPart = route.view === "sql-part" ? SQL_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const sqlCase = route.view === "sql-case" ? SQL_CASE_STUDIES.find((c) => c.id === route.id) : undefined;
@@ -367,22 +384,31 @@ export default function Page() {
           content column. */}
       {route.view === "academy" ? (
         <main className="flex-1">
-          <AcademyHome navigate={navigate} />
+          <div key={viewKey} className="dv-page">
+            <AcademyHome navigate={navigate} />
+          </div>
         </main>
       ) : route.view === "school" && route.slug === "classical-ai" ? (
         <main className="flex-1">
-          <ClassicalAIView navigate={navigate} />
+          <div key={viewKey} className="dv-page">
+            <ClassicalAIView navigate={navigate} />
+          </div>
         </main>
       ) : route.view === "classical-lesson" ? (
         <main className="flex-1">
-          <ClassicalLessonView course={CLASSICAL_AI_COURSE} slug={route.slug} navigate={navigate} />
+          <div key={viewKey} className="dv-page">
+            <ClassicalLessonView course={CLASSICAL_AI_COURSE} slug={route.slug} navigate={navigate} />
+          </div>
         </main>
       ) : route.view === "classical-lab" ? (
         <main className="flex-1">
-          <ClassicalAILab labId={route.lab} navigate={navigate} />
+          <div key={viewKey} className="dv-page">
+            <ClassicalAILab labId={route.lab} navigate={navigate} />
+          </div>
         </main>
       ) : route.view.startsWith("viz") ? (
         <main className="flex-1">
+          <div key={viewKey} className="dv-page">
           {route.view === "viz-home" && <DataVizHome course={DATA_VIZ_COURSE} navigate={navigate} />}
           {route.view === "viz-playground" && <VizPlayground />}
           {route.view === "viz-part" &&
@@ -399,6 +425,7 @@ export default function Page() {
           {route.view === "viz-lesson" && (
             <DataVizLessonView course={DATA_VIZ_COURSE} slug={route.slug} navigate={navigate} />
           )}
+          </div>
         </main>
       ) : (
         <main
@@ -408,6 +435,7 @@ export default function Page() {
               : "mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
           }
         >
+          <div key={viewKey} className="dv-page">
           {route.view === "dashboard" && <StudentDashboard navigate={navigate} />}
 
           {route.view === "assessments" && <AssessmentCenter navigate={navigate} />}
@@ -520,6 +548,7 @@ export default function Page() {
             ) : (
               notFound(`Case study not found: ${route.id}`, "All case studies", "#/sql/cases", "text-hue-sql")
             ))}
+          </div>
         </main>
       )}
 

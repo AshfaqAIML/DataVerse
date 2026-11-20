@@ -7,6 +7,7 @@
  * dashboard, tutor) picks up the cookie.
  */
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Loader2, LogIn, ShieldCheck, UserPlus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -76,7 +77,9 @@ export function AuthDialog({ open, initialMode = "sign-in", onClose, onAuthed, r
   const inputCls =
     "h-11 w-full rounded-xl border border-border-subtle bg-surface-inset px-3.5 text-[14px] text-ink placeholder:text-ink-3/70 outline-none transition-colors focus:border-primary/50";
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center p-4"
       role="dialog"
@@ -86,10 +89,10 @@ export function AuthDialog({ open, initialMode = "sign-in", onClose, onAuthed, r
       <button
         type="button"
         aria-label="Close"
-        className="absolute inset-0 bg-ink/40 backdrop-blur-[3px]"
+        className="dv-fade absolute inset-0 bg-ink/40 backdrop-blur-[3px]"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-e3">
+      <div className="dv-pop relative w-full max-w-md overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-e3">
         <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <div>
             <p className="eyebrow text-primary">DataVerse Academy</p>
@@ -203,6 +206,7 @@ export function AuthDialog({ open, initialMode = "sign-in", onClose, onAuthed, r
           </p>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

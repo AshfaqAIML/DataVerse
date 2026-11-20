@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Reveal } from "@/components/academy/motion";
 import { SQL_CHALLENGES } from "@/lib/labs/exercise-sets";
 
 /* --------------------------------- types --------------------------------- */
@@ -162,9 +163,9 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
   if (!catalog) {
     return (
       <div className="space-y-4" aria-busy="true">
-        <div className="h-20 animate-pulse rounded-2xl border border-border-subtle bg-surface-subtle/50" />
+        <div className="dv-skel h-20 rounded-2xl border border-border-subtle" />
         {[0, 1].map((i) => (
-          <div key={i} className="h-48 animate-pulse rounded-2xl border border-border-subtle bg-surface-subtle/40" />
+          <div key={i} className="dv-skel h-48 rounded-2xl border border-border-subtle" />
         ))}
       </div>
     );
@@ -193,7 +194,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
       {catalog.courses.map((course) => {
         const enrolled = enrolledIds.has(course.id);
         return (
-          <section key={course.id} className="space-y-3">
+          <Reveal as="section" key={course.id} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span
@@ -233,7 +234,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
                     type="button"
                     onClick={() => navigate(`#/assessment/${a.id}`)}
                     className={cn(
-                      "group flex flex-col rounded-2xl border border-border-subtle bg-surface p-4 text-left shadow-e1 transition-all hover:-translate-y-0.5 hover:shadow-e2",
+                      "dv-card-topline dv-lift group flex flex-col rounded-2xl border border-border-subtle bg-surface p-4 text-left shadow-e1 hover:-translate-y-0.5 hover:shadow-e2",
                       locked && "opacity-70"
                     )}
                   >
@@ -273,7 +274,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
                   key={c.id}
                   type="button"
                   onClick={() => navigate(`#/challenge/${c.id}`)}
-                  className="group flex flex-col rounded-2xl border border-border-subtle bg-surface p-4 text-left shadow-e1 transition-all hover:-translate-y-0.5 hover:shadow-e2"
+                  className="dv-card-topline dv-lift group flex flex-col rounded-2xl border border-border-subtle bg-surface p-4 text-left shadow-e1 hover:-translate-y-0.5 hover:shadow-e2"
                 >
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/12 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">
@@ -305,12 +306,12 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
                 </button>
               ))}
             </div>
-          </section>
+          </Reveal>
         );
       })}
 
       {/* ------------------------------------------ SQL challenge set */}
-      <section className="space-y-3">
+      <Reveal as="section" className="space-y-3">
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ backgroundColor: "color-mix(in srgb, var(--dv-viz-7) 13%, transparent)" }}>
             <Database className="h-4.5 w-4.5 text-[color:var(--dv-viz-7)]" />
@@ -326,7 +327,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
               key={c.id}
               type="button"
               onClick={() => navigate(`#/lab/sql?ex=${i}`)}
-              className="group flex flex-col rounded-2xl border border-border-subtle bg-surface p-4 text-left shadow-e1 transition-all hover:-translate-y-0.5 hover:shadow-e2"
+              className="dv-card-topline dv-lift group flex flex-col rounded-2xl border border-border-subtle bg-surface p-4 text-left shadow-e1 hover:-translate-y-0.5 hover:shadow-e2"
             >
               <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[color-mix(in_srgb,var(--dv-viz-7)_12%,transparent)] px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-[color:var(--dv-viz-7)]">
                 <Database className="h-3 w-3" /> SQL challenge
@@ -341,10 +342,10 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
             </button>
           ))}
         </div>
-      </section>
+      </Reveal>
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
+        <div className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
           {toast}
         </div>
       )}

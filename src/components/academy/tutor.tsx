@@ -330,7 +330,7 @@ export function TutorView() {
   /* -------------------------------- render -------------------------------- */
 
   if (authed === null) {
-    return <div className="h-96 animate-pulse rounded-2xl border border-border-subtle bg-surface-subtle/50" aria-hidden="true" />;
+    return <div className="dv-skel h-96 rounded-2xl border border-border-subtle" aria-hidden="true" />;
   }
 
   if (authed === false) {
@@ -499,7 +499,7 @@ export function TutorView() {
                   key={s}
                   type="button"
                   onClick={() => void send(s)}
-                  className="block w-full rounded-xl border border-border-subtle bg-surface-subtle/60 px-3.5 py-2.5 text-left text-[13px] text-ink-2 transition-colors hover:border-primary/40 hover:text-ink"
+                  className="dv-card-hover block w-full rounded-xl border border-border-subtle bg-surface-subtle/60 px-3.5 py-2.5 text-left text-[13px] text-ink-2 hover:border-primary/40 hover:text-ink"
                 >
                   {s}
                 </button>
@@ -509,13 +509,13 @@ export function TutorView() {
 
           {messages.map((m) =>
             m.role === "USER" ? (
-              <div key={m.id} className="flex justify-end">
+              <div key={m.id} className="dv-msg flex justify-end">
                 <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-[13.5px] leading-relaxed text-primary-foreground shadow-e1">
                   {m.content}
                 </div>
               </div>
             ) : (
-              <div key={m.id} className="flex items-start gap-2.5">
+              <div key={m.id} className="dv-msg flex items-start gap-2.5">
                 <span className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--dv-violet-500)_14%,transparent)]">
                   <Sparkles className="h-3 w-3 text-violet-500" />
                 </span>
@@ -533,7 +533,7 @@ export function TutorView() {
           )}
 
           {streamingText !== null && (
-            <div className="flex items-start gap-2.5">
+            <div className="dv-msg flex items-start gap-2.5">
               <span className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--dv-violet-500)_14%,transparent)]">
                 <Sparkles className="h-3 w-3 text-violet-500" />
               </span>

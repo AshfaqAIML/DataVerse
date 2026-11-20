@@ -1,0 +1,660 @@
+     1→"use client";
+     2→
+     3→/**
+     4→ * Site shell — the global chrome every route lives inside. Design system v2
+     5→ * ("Ink & Indigo", docs/design/STYLE-SWEEP-BLUEPRINT.md):
+     6→ *
+     7→ *   - brand: the "verse" glyph (indigo arc resolving into rising data
+     8→ *     points) + Fraunces/Inter lockup
+     9→ *   - navigation IA: Home · Explore · Learning Schools ▾ · Learning Paths ·
+    10→ *     Projects · Resources ▾ · Career Centre — every entry a real route
+    11→ *   - utilities: search palette (⌘K), theme switch, account controls
+    12→ *     (real sign-in via /api/auth)
+    13→ *   - active route: ink + indigo underline (offset)
+    14→ *   - mobile: hamburger sheet with grouped, large-target navigation
+    15→ *   - footer: editorial four-column sign-off over a hairline
+    16→ */
+    17→import { useEffect, useRef, useState } from "react";
+    18→import {
+    19→  ChevronDown,
+    20→  Compass,
+    21→  Database,
+    22→  LayoutDashboard,
+    23→  FlaskConical,
+    24→  FolderGit2,
+    25→  GraduationCap,
+    26→  Grid3x3,
+    27→  LineChart,
+    28→  Map,
+    29→  Menu,
+    30→  MessagesSquare,
+    31→  Moon,
+    32→  Sigma,
+    33→  Sparkles,
+    34→  Sun,
+    35→  Terminal,
+    36→  X,
+    37→} from "lucide-react";
+    38→import { useTheme } from "next-themes";
+    39→import { cn } from "@/lib/utils";
+    40→import { curriculum } from "@/lib/curriculum/data";
+    41→import { DISPLAY_COURSES } from "@/lib/academy/student";
+    42→import { SchoolIcon } from "./shared";
+    43→import { SearchPalette, SearchTrigger } from "./search";
+    44→import { AccountControls } from "./account";
+    45→
+    46→/** The DataVerse mark: an open arc resolving into rising data points. */
+    47→export function BrandGlyph({ className = "h-7 w-7" }: { className?: string }) {
+    48→  return (
+    49→    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={className}>
+    50→      {/* the open "verse" — an arc that never closes on the left */}
+    51→      <path
+    52→        d="M25.5 9.2A11.5 11.5 0 1 1 6.2 12.4"
+    53→        stroke="var(--dv-indigo-600)"
+    54→        strokeWidth="2.2"
+    55→        strokeLinecap="round"
+    56→        className="dark:[stroke:var(--dv-indigo-400)]"
+    57→      />
+    58→      {/* data points rising along the implied curve — indigo, one violet highlight */}
+    59→      <circle cx="7.4" cy="16.6" r="1.5" fill="var(--dv-indigo-600)" className="dark:[fill:var(--dv-indigo-400)]" />
+    60→      <circle cx="10.8" cy="11.4" r="1.9" fill="var(--dv-indigo-500)" className="dark:[fill:var(--dv-indigo-400)]" />
+    61→      <circle cx="15.4" cy="8.4" r="2.3" fill="var(--dv-indigo-500)" className="dark:[fill:var(--dv-indigo-300)]" />
+    62→      <circle cx="20.4" cy="7.6" r="1.7" fill="var(--dv-violet-500)" className="dark:[fill:var(--dv-indigo-300)]" />
+    63→      <circle cx="24.6" cy="9.6" r="1.3" fill="var(--dv-blue-400)" className="dark:[fill:var(--dv-indigo-300)]" />
+    64→    </svg>
+    65→  );
+    66→}
+    67→
+    68→/** Wordmark lockup — glyph + DataVerse (Fraunces) + Academy (small caps). */
+    69→function BrandLockup({ onClick }: { onClick: () => void }) {
+    70→  return (
+    71→    <button
+    72→      type="button"
+    73→      onClick={onClick}
+    74→      className="flex shrink-0 items-center gap-2.5 text-left"
+    75→      aria-label="Go to the academy home"
+    76→    >
+    77→      <BrandGlyph />
+    78→      <span className="flex flex-col leading-none">
+    79→        <span className="font-display text-[17px] font-semibold tracking-tight text-ink">
+    80→          DataVerse
+    81→          <span className="ml-1.5 hidden align-middle text-[11px] font-sans font-semibold uppercase tracking-[0.14em] text-ink-3 sm:inline">
+    82→            Academy
+    83→          </span>
+    84→        </span>
+    85→        <span className="tabular mt-1 hidden text-[11px] text-ink-3 2xl:block">
+    86→          {curriculum.registry.schools.length} schools · {curriculum.registry.subjects.length} subjects · learn by doing
+    87→        </span>
+    88→      </span>
+    89→    </button>
+    90→  );
+    91→}
+    92→
+    93→function ThemeToggle() {
+    94→  const { resolvedTheme, setTheme } = useTheme();
+    95→  return (
+    96→    <button
+    97→      type="button"
+    98→      aria-label="Toggle dark mode"
+    99→      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+   100→      className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 transition-colors duration-150 hover:bg-accent hover:text-ink"
+   101→    >
+   102→      <Sun className="h-4 w-4 rotate-0 scale-100 transition-transform duration-200 dark:absolute dark:-rotate-90 dark:scale-0" />
+   103→      <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-transform duration-200 dark:rotate-0 dark:scale-100" />
+   104→    </button>
+   105→  );
+   106→}
+   107→
+   108→/* ------------------------------------------------------------------ menus */
+   109→
+   110→/** One resource entry — shared by the desktop dropdown and the mobile sheet. */
+   111→const RESOURCES = [
+   112→  {
+   113→    hash: "#/dap",
+   114→    title: "Data Analyst Project Academy",
+   115→    desc: "36 portfolio projects across 12 industries — guided or independent, with instructor evaluation",
+   116→    icon: FolderGit2,
+   117→    hue: "var(--dv-primary)",
+   118→  },
+   119→  {
+   120→    hash: "#/labs",
+   121→    title: "Learning Laboratories",
+   122→    desc: "Seven lab disciplines — Python, SQL, NumPy, pandas, statistics, visualization, ML — on real in-browser engines",
+   123→    icon: FlaskConical,
+   124→    hue: "var(--dv-viz-1)",
+   125→  },
+   126→  {
+   127→    hash: "#/assessments",
+   128→    title: "Assessment Center",
+   129→    desc: "Checkpoints, timed quizzes, final exams and coding challenges — graded server-side",
+   130→    icon: GraduationCap,
+   131→    hue: "var(--dv-violet-500)",
+   132→  },
+   133→  {
+   134→    hash: "#/playground",
+   135→    title: "Python Playground",
+   136→    desc: "Write Python in your browser — a real engine via WebAssembly",
+   137→    icon: Terminal,
+   138→    hue: "var(--dv-viz-1)",
+   139→  },
+   140→  {
+   141→    hash: "#/sql/lab",
+   142→    title: "SQL Lab",
+   143→    desc: "Query six realistic PostgreSQL databases, free-form",
+   144→    icon: Database,
+   145→    hue: "var(--dv-viz-7)",
+   146→  },
+   147→  {
+   148→    hash: "#/numpy/playground",
+   149→    title: "NumPy Playground",
+   150→    desc: "Array computing sandbox, zero setup",
+   151→    icon: Grid3x3,
+   152→    hue: "var(--dv-viz-5)",
+   153→  },
+   154→  {
+   155→    hash: "#/math/diagnostic",
+   156→    title: "Mathematics Diagnostic",
+   157→    desc: "A short diagnostic that finds your exact starting level",
+   158→    icon: Sigma,
+   159→    hue: "var(--dv-viz-2)",
+   160→  },
+   161→  {
+   162→    hash: "#/placement",
+   163→    title: "Placement Hub",
+   164→    desc: "Test out of subjects you already know",
+   165→    icon: LineChart,
+   166→    hue: "var(--dv-indigo-500)",
+   167→  },
+   168→  {
+   169→    hash: "#/tutor",
+   170→    title: "Ada, the AI Tutor",
+   171→    desc: "Socratic guidance, grounded in your lessons",
+   172→    icon: MessagesSquare,
+   173→    hue: "var(--dv-violet-500)",
+   174→  },
+   175→  {
+   176→    hash: "#/sql/cases",
+   177→    title: "SQL Case Studies",
+   178→    desc: "Six realistic business investigations on real databases",
+   179→    icon: FolderGit2,
+   180→    hue: "var(--dv-viz-7)",
+   181→  },
+   182→] as const;
+   183→
+   184→/** A hover/click dropdown that closes on outside-click and Escape. */
+   185→function NavMenu({
+   186→  label,
+   187→  active,
+   188→  children,
+   189→  wide,
+   190→}: {
+   191→  label: string;
+   192→  active?: boolean;
+   193→  children: (close: () => void) => React.ReactNode;
+   194→  wide?: boolean;
+   195→}) {
+   196→  const [open, setOpen] = useState(false);
+   197→  const ref = useRef<HTMLDivElement>(null);
+   198→  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+   199→
+   200→  useEffect(() => {
+   201→    if (!open) return;
+   202→    const onDoc = (e: MouseEvent) => {
+   203→      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+   204→    };
+   205→    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+   206→    document.addEventListener("mousedown", onDoc);
+   207→    document.addEventListener("keydown", onKey);
+   208→    return () => {
+   209→      document.removeEventListener("mousedown", onDoc);
+   210→      document.removeEventListener("keydown", onKey);
+   211→    };
+   212→  }, [open]);
+   213→
+   214→  const enter = () => {
+   215→    if (closeTimer.current) clearTimeout(closeTimer.current);
+   216→    setOpen(true);
+   217→  };
+   218→  const leave = () => {
+   219→    closeTimer.current = setTimeout(() => setOpen(false), 120);
+   220→  };
+   221→
+   222→  return (
+   223→    <div ref={ref} className="relative" onMouseEnter={enter} onMouseLeave={leave}>
+   224→      <button
+   225→        type="button"
+   226→        onClick={() => setOpen((v) => !v)}
+   227→        aria-expanded={open}
+   228→        aria-haspopup="true"
+   229→        className={cn(
+   230→          "relative flex h-9 items-center gap-1 whitespace-nowrap rounded-md px-2 text-[13px] font-medium transition-colors duration-150 xl:px-2.5",
+   231→          active || open ? "text-ink" : "text-ink-3 hover:text-ink"
+   232→        )}
+   233→      >
+   234→        {label}
+   235→        <ChevronDown className={cn("h-3 w-3 transition-transform duration-150", open && "rotate-180")} />
+   236→        {active && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+   237→      </button>
+   238→      {open && (
+   239→        <div
+   240→          className={cn(
+   241→            "absolute left-1/2 top-full z-50 mt-2 -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface p-1.5 shadow-e3",
+   242→            wide ? "w-[34rem] max-w-[calc(100vw-2rem)]" : "w-[24rem] max-w-[calc(100vw-2rem)]"
+   243→          )}
+   244→        >
+   245→          {children(() => setOpen(false))}
+   246→        </div>
+   247→      )}
+   248→    </div>
+   249→  );
+   250→}
+   251→
+   252→function MenuIconTile({ hue, children }: { hue: string; children: React.ReactNode }) {
+   253→  return (
+   254→    <span
+   255→      className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
+   256→      style={{ backgroundColor: `color-mix(in srgb, ${hue} 12%, transparent)` }}
+   257→    >
+   258→      {children}
+   259→    </span>
+   260→  );
+   261→}
+   262→
+   263→/* -------------------------------------------------------------- the header */
+   264→
+   265→export type ShellRoute =
+   266→  | "academy" | "school" | "subject" | "roadmap" | "placement"
+   267→  | "explore" | "projects" | "career" | "tutor" | "assessments"
+   268→  | "course" | "part" | "lesson" | "playground"
+   269→  | "sql" | "sql-lab" | "math" | "numpy" | "pandas" | "stats";
+   270→
+   271→interface HeaderProps {
+   272→  route: ShellRoute;
+   273→  navigate: (hash: string) => void;
+   274→}
+   275→
+   276→export function SiteHeader({ route, navigate }: HeaderProps) {
+   277→  const [mobileOpen, setMobileOpen] = useState(false);
+   278→  const [searchOpen, setSearchOpen] = useState(false);
+   279→  const [mobileGroup, setMobileGroup] = useState<"schools" | "resources" | "courses" | null>(null);
+   280→
+   281→  useEffect(() => {
+   282→    document.body.style.overflow = mobileOpen ? "hidden" : "";
+   283→    return () => {
+   284→      document.body.style.overflow = "";
+   285→    };
+   286→  }, [mobileOpen]);
+   287→
+   288→  /** Navigate and close every menu in the same gesture. */
+   289→  const go = (hash: string) => {
+   290→    setMobileOpen(false);
+   291→    setMobileGroup(null);
+   292→    navigate(hash);
+   293→  };
+   294→
+   295→  const navBtn =
+   296→    "relative flex h-9 items-center whitespace-nowrap rounded-md px-1.5 text-[13px] font-medium transition-colors duration-150 xl:px-2";
+   297→  const idle = "text-ink-3 hover:text-ink";
+   298→
+   299→  const isActive = {
+   300→    home: route === "academy",
+   301→    explore: route === "explore",
+   302→    schools: route === "school" || route === "subject",
+   303→    paths: route === "roadmap",
+   304→    projects: route === "projects",
+   305→    resources: route === "playground" || route === "sql-lab" || route === "placement",
+   306→    assessments: route === "assessments",
+   307→    career: route === "career",
+   308→  };
+   309→
+   310→  const courseList = DISPLAY_COURSES;
+   311→
+   312→  return (
+   313→    <header className="sticky top-0 z-50 border-b border-border-subtle bg-canvas/85 backdrop-blur-md supports-[backdrop-filter]:bg-canvas/75">
+   314→      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
+   315→        <BrandLockup onClick={() => go("#/")} />
+   316→
+   317→        {/* ------------------------------------------------ desktop navigation */}
+   318→        <nav className="ml-auto hidden items-center gap-0.5 xl:flex" aria-label="Primary">
+   319→          <button type="button" onClick={() => go("#/")} className={cn(navBtn, isActive.home ? "text-ink" : idle)}>
+   320→            Home
+   321→            {isActive.home && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+   322→          </button>
+   323→          <button type="button" onClick={() => go("#/dashboard")} className={cn(navBtn, isActive.home ? "text-ink" : idle)}>
+   324→            Dashboard
+   325→            {isActive.home && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+   326→          </button>
+   327→          <button type="button" onClick={() => go("#/assessments")} className={cn(navBtn, isActive.assessments ? "text-ink" : idle)}>
+   328→            Assessments
+   329→            {isActive.assessments && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+   330→          </button>
+   331→          <button type="button" onClick={() => go("#/explore")} className={cn(navBtn, isActive.explore ? "text-ink" : idle)}>
+   332→            Explore
+   333→            {isActive.explore && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+   334→          </button>
+   335→
+   336→          <NavMenu label="Learning Schools" active={isActive.schools} wide>
+   337→            {(close) => (
+   338→              <div className="grid grid-cols-1 sm:grid-cols-2">
+   339→                {curriculum.registry.schools.map((school) => {
+   340→                  const stats = curriculum.stats().bySchool[school.code];
+   341→                  return (
+   342→                    <button
+   343→                      key={school.code}
+   344→                      type="button"
+   345→                      onClick={() => {
+   346→                        close();
+   347→                        go(`#/school/${school.slug}`);
+   348→                      }}
+   349→                      className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150 hover:bg-accent"
+   350→                    >
+   351→                      <MenuIconTile hue={school.color}>
+   352→                        <SchoolIcon name={school.icon} className="h-4 w-4" />
+   353→                      </MenuIconTile>
+   354→                      <span className="min-w-0">
+   355→                        <span className="block truncate text-sm font-medium text-ink">
+   356→                          <span className="mr-1.5 font-mono text-[11px] font-normal text-ink-3">{school.code}</span>
+   357→                          {school.name}
+   358→                        </span>
+   359→                        <span className="tabular mt-0.5 block truncate text-xs text-ink-3">
+   360→                          {stats.subjects} subjects · {stats.lessons} lessons
+   361→                        </span>
+   362→                      </span>
+   363→                    </button>
+   364→                  );
+   365→                })}
+   366→              </div>
+   367→            )}
+   368→          </NavMenu>
+   369→
+   370→          <button type="button" onClick={() => go("#/roadmap")} className={cn(navBtn, isActive.paths ? "text-ink" : idle)}>
+   371→            Learning Paths
+   372→            {isActive.paths && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+   373→          </button>
+   374→          <button type="button" onClick={() => go("#/projects")} className={cn(navBtn, isActive.projects ? "text-ink" : idle)}>
+   375→            Projects
+   376→            {isActive.projects && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+   377→          </button>
+   378→
+   379→          <NavMenu label="Resources" active={isActive.resources}>
+   380→            {(close) => (
+   381→              <div>
+   382→                {RESOURCES.map((r) => (
+   383→                  <button
+   384→                    key={r.hash}
+   385→                    type="button"
+   386→                    onClick={() => {
+   387→                      close();
+   388→                      go(r.hash);
+   389→                    }}
+   390→                    className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150 hover:bg-accent"
+   391→                  >
+   392→                    <MenuIconTile hue={r.hue}>
+   393→                      <r.icon className="h-4 w-4" />
+   394→                    </MenuIconTile>
+   395→                    <span className="min-w-0">
+   396→                      <span className="block text-sm font-medium text-ink">{r.title}</span>
+   397→                      <span className="mt-0.5 block text-xs leading-snug text-ink-3">{r.desc}</span>
+   398→                    </span>
+   399→                  </button>
+   400→                ))}
+   401→              </div>
+   402→            )}
+   403→          </NavMenu>
+   404→
+   405→          <button type="button" onClick={() => go("#/career")} className={cn(navBtn, isActive.career ? "text-ink" : idle)}>
+   406→            Career Centre
+   407→            {isActive.career && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+   408→          </button>
+   409→        </nav>
+   410→
+   411→        {/* ------------------------------------------------------ utilities */}
+   412→        <div className="ml-auto flex items-center gap-1 lg:ml-2">
+   413→          <div className="hidden sm:block">
+   414→            <SearchTrigger onClick={() => setSearchOpen(true)} />
+   415→          </div>
+   416→          <button
+   417→            type="button"
+   418→            aria-label="Search"
+   419→            onClick={() => setSearchOpen(true)}
+   420→            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 transition-colors duration-150 hover:bg-accent hover:text-ink sm:hidden"
+   421→          >
+   422→            <Sparkles className="h-4 w-4" />
+   423→          </button>
+   424→          <ThemeToggle />
+   425→          <AccountControls />
+   426→
+   427→          {/* mobile trigger */}
+   428→          <button
+   429→            type="button"
+   430→            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+   431→            onClick={() => setMobileOpen((v) => !v)}
+   432→            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 transition-colors duration-150 hover:bg-accent hover:text-ink xl:hidden"
+   433→          >
+   434→            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+   435→          </button>
+   436→        </div>
+   437→      </div>
+   438→
+   439→      {/* --------------------------------------------------- mobile sheet */}
+   440→      {mobileOpen && (
+   441→        <div className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto border-t border-border-subtle bg-canvas px-4 pb-12 pt-5 xl:hidden">
+   442→          <div className="mx-auto max-w-lg space-y-7">
+   443→            {/* primary destinations */}
+   444→            <div>
+   445→              <p className="eyebrow">Explore</p>
+   446→              <div className="mt-2 grid gap-1">
+   447→                {[
+   448→                  { label: "Home", desc: "The academy front door", hash: "#/", icon: GraduationCap },
+   449→                  { label: "My Dashboard", desc: "Progress, goals, streaks and skills", hash: "#/dashboard", icon: LayoutDashboard },
+   450→                  { label: "Assessments", desc: "Checkpoints, timed quizzes, final exams", hash: "#/assessments", icon: GraduationCap },
+   451→                  { label: "Explore", desc: "Courses, schools and subjects", hash: "#/explore", icon: Compass },
+   452→                  { label: "Learning Paths", desc: "The staged roadmaps", hash: "#/roadmap", icon: Map },
+   453→                  { label: "Projects", desc: "Every project across the academy", hash: "#/projects", icon: FolderGit2 },
+   454→                  { label: "Career Centre", desc: "Portfolio, interviews, graduation", hash: "#/career", icon: Compass },
+   455→                ].map((item) => (
+   456→                  <button
+   457→                    key={item.hash}
+   458→                    type="button"
+   459→                    onClick={() => go(item.hash)}
+   460→                    className="flex min-h-[56px] items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150 hover:bg-accent"
+   461→                  >
+   462→                    <item.icon className="h-5 w-5 shrink-0 text-ink-3" />
+   463→                    <span>
+   464→                      <span className="block text-[15px] font-medium text-ink">{item.label}</span>
+   465→                      <span className="block text-xs text-ink-3">{item.desc}</span>
+   466→                    </span>
+   467→                  </button>
+   468→                ))}
+   469→              </div>
+   470→            </div>
+   471→
+   472→            {/* courses */}
+   473→            <div>
+   474→              <button
+   475→                type="button"
+   476→                onClick={() => setMobileGroup(mobileGroup === "courses" ? null : "courses")}
+   477→                className="flex w-full items-center justify-between py-1"
+   478→              >
+   479→                <p className="eyebrow">Programmes</p>
+   480→                <ChevronDown className={cn("h-4 w-4 text-ink-3 transition-transform", mobileGroup === "courses" && "rotate-180")} />
+   481→              </button>
+   482→              {mobileGroup === "courses" && (
+   483→                <div className="mt-2 grid gap-1">
+   484→                  {courseList.map((c) => (
+   485→                    <button
+   486→                      key={c.href}
+   487→                      type="button"
+   488→                      onClick={() => go(c.href)}
+   489→                      className="flex min-h-[52px] items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150 hover:bg-accent"
+   490→                    >
+   491→                      <span className="tabular text-[13px] text-ink-3">{c.lessons}</span>
+   492→                      <span>
+   493→                        <span className="block text-[15px] font-medium leading-snug text-ink">{c.label}</span>
+   494→                        <span className="block text-xs text-ink-3">interactive · verified outputs</span>
+   495→                      </span>
+   496→                    </button>
+   497→                  ))}
+   498→                </div>
+   499→              )}
+   500→            </div>
+   501→
+   502→            {/* schools */}
+   503→            <div>
+   504→              <button
+   505→                type="button"
+   506→                onClick={() => setMobileGroup(mobileGroup === "schools" ? null : "schools")}
+   507→                className="flex w-full items-center justify-between py-1"
+   508→              >
+   509→                <p className="eyebrow">Learning Schools</p>
+   510→                <ChevronDown className={cn("h-4 w-4 text-ink-3 transition-transform", mobileGroup === "schools" && "rotate-180")} />
+   511→              </button>
+   512→              {mobileGroup === "schools" && (
+   513→                <div className="mt-2 grid gap-1">
+   514→                  {curriculum.registry.schools.map((school) => (
+   515→                    <button
+   516→                      key={school.code}
+   517→                      type="button"
+   518→                      onClick={() => go(`#/school/${school.slug}`)}
+   519→                      className="flex min-h-[52px] items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150 hover:bg-accent"
+   520→                    >
+   521→                      <span
+   522→                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
+   523→                        style={{
+   524→                          backgroundColor: `color-mix(in srgb, ${school.color} 12%, transparent)`,
+   525→                          color: school.color,
+   526→                        }}
+   527→                      >
+   528→                        <SchoolIcon name={school.icon} className="h-4 w-4" />
+   529→                      </span>
+   530→                      <span>
+   531→                        <span className="block text-[15px] font-medium text-ink">{school.name}</span>
+   532→                        <span className="block text-xs text-ink-3">{school.tagline}</span>
+   533→                      </span>
+   534→                    </button>
+   535→                  ))}
+   536→                </div>
+   537→              )}
+   538→            </div>
+   539→
+   540→            {/* resources */}
+   541→            <div>
+   542→              <button
+   543→                type="button"
+   544→                onClick={() => setMobileGroup(mobileGroup === "resources" ? null : "resources")}
+   545→                className="flex w-full items-center justify-between py-1"
+   546→              >
+   547→                <p className="eyebrow">Resources & Laboratories</p>
+   548→                <ChevronDown className={cn("h-4 w-4 text-ink-3 transition-transform", mobileGroup === "resources" && "rotate-180")} />
+   549→              </button>
+   550→              {mobileGroup === "resources" && (
+   551→                <div className="mt-2 grid gap-1">
+   552→                  {RESOURCES.map((r) => (
+   553→                    <button
+   554→                      key={r.hash}
+   555→                      type="button"
+   556→                      onClick={() => go(r.hash)}
+   557→                      className="flex min-h-[52px] items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150 hover:bg-accent"
+   558→                    >
+   559→                      <r.icon className="h-5 w-5 shrink-0 text-ink-3" />
+   560→                      <span>
+   561→                        <span className="block text-[15px] font-medium text-ink">{r.title}</span>
+   562→                        <span className="block text-xs text-ink-3">{r.desc}</span>
+   563→                      </span>
+   564→                    </button>
+   565→                  ))}
+   566→                </div>
+   567→              )}
+   568→            </div>
+   569→          </div>
+   570→        </div>
+   571→      )}
+   572→
+   573→      <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} navigate={navigate} />
+   574→    </header>
+   575→  );
+   576→}
+   577→
+   578→/* -------------------------------------------------------------- the footer */
+   579→
+   580→/** Editorial footer — brand sign-off, programme index, learning map, practice. */
+   581→export function SiteFooter({ navigate }: { navigate: (hash: string) => void }) {
+   582→  const manifest = curriculum.stats();
+   583→
+   584→  const col = "space-y-2.5 text-[13px]";
+   585→  const link =
+   586→    "block w-fit text-ink-2 transition-colors duration-150 hover:text-ink";
+   587→
+   588→  return (
+   589→    <footer className="border-t border-border-subtle bg-surface-subtle/50">
+   590→      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+   591→        {/* brand column */}
+   592→        <div>
+   593→          <div className="flex items-center gap-2">
+   594→            <BrandGlyph className="h-5 w-5" />
+   595→            <span className="font-display text-[15px] font-semibold text-ink">DataVerse Academy</span>
+   596→          </div>
+   597→          <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-ink-2">
+   598→            Learn the foundations. Master the intelligence. Build the future.
+   599→          </p>
+   600→          <p className="mt-3 max-w-xs text-[12px] leading-relaxed text-ink-3">
+   601→            A dependency-honest curriculum: every program output machine-verified on a
+   602→            real engine before you ever see it, and every laboratory runs in your
+   603→            browser — nothing you write here can touch a production system.
+   604→          </p>
+   605→        </div>
+   606→
+   607→        {/* programmes */}
+   608→        <div>
+   609→          <p className="eyebrow">Programmes</p>
+   610→          <div className={cn(col, "mt-3")}>
+   611→            {DISPLAY_COURSES.map((c) => (
+   612→              <button key={c.href} type="button" onClick={() => navigate(c.href)} className={link}>
+   613→                {c.label}
+   614→              </button>
+   615→            ))}
+   616→            <button type="button" onClick={() => navigate("#/sql/cases")} className={link}>
+   617→              SQL Case Studies
+   618→            </button>
+   619→          </div>
+   620→        </div>
+   621→
+   622→        {/* learn */}
+   623→        <div>
+   624→          <p className="eyebrow">Learn</p>
+   625→          <div className={cn(col, "mt-3")}>
+   626→            <button type="button" onClick={() => navigate("#/explore")} className={link}>Explore the catalogue</button>
+   627→            <button type="button" onClick={() => navigate("#/roadmap")} className={link}>Learning paths</button>
+   628→            <button type="button" onClick={() => navigate("#/placement")} className={link}>Placement tests</button>
+   629→            <button type="button" onClick={() => navigate("#/math/diagnostic")} className={link}>Mathematics diagnostic</button>
+   630→            <button type="button" onClick={() => navigate("#/tutor")} className={link}>Ada, the AI tutor</button>
+   631→          </div>
+   632→        </div>
+   633→
+   634→        {/* practice */}
+   635→        <div>
+   636→          <p className="eyebrow">Practice</p>
+   637→          <div className={cn(col, "mt-3")}>
+   638→            <button type="button" onClick={() => navigate("#/labs")} className={link}>Learning Laboratories</button>
+   639→            <button type="button" onClick={() => navigate("#/playground")} className={link}>Python Playground</button>
+   640→            <button type="button" onClick={() => navigate("#/sql/lab")} className={link}>SQL Lab</button>
+   641→            <button type="button" onClick={() => navigate("#/numpy/playground")} className={link}>NumPy Playground</button>
+   642→            <button type="button" onClick={() => navigate("#/projects")} className={link}>Projects</button>
+   643→            <button type="button" onClick={() => navigate("#/career")} className={link}>Career Centre</button>
+   644→          </div>
+   645→        </div>
+   646→      </div>
+   647→
+   648→      <div className="border-t border-border-subtle">
+   649→        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 text-xs text-ink-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+   650→          <p>DataVerse Academy — an honest institution for the data age.</p>
+   651→          <p className="tabular">
+   652→            {curriculum.registry.schools.length} schools · {manifest.subjects} subjects ·{" "}
+   653→            {manifest.lessons.toLocaleString()} lessons · {manifest.totalHours.toLocaleString()} estimated hours
+   654→          </p>
+   655→        </div>
+   656→      </div>
+   657→    </footer>
+   658→  );
+   659→}
+   660→

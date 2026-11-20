@@ -7,6 +7,7 @@
  * Opens from the header search trigger or ⌘K / Ctrl-K anywhere.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowRight,
   BookOpen,
@@ -168,11 +169,11 @@ export function SearchPalette({
       ?.scrollIntoView({ block: "nearest" });
   }, [active]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   let lastGroup = "";
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="Search the academy">
       {/* backdrop */}
       <button
@@ -256,7 +257,8 @@ export function SearchPalette({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

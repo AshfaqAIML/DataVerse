@@ -15,6 +15,7 @@
  *   - footer: editorial four-column sign-off over a hairline
  */
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ChevronDown,
   Compass,
@@ -181,7 +182,10 @@ const RESOURCES = [
   },
 ] as const;
 
-/** A hover/click dropdown that closes on outside-click and Escape. */
+/** A hover/click dropdown that closes on outside-click and Escape. The
+ *  panel animates in (dv-menu-in) and plays a short exit (dv-menu-out)
+ *  before unmounting, held alive by the "closing" phase of a tiny state
+ *  machine: closed → open → closing → closed. */
 function NavMenu({
   label,
   active,
@@ -193,16 +197,30 @@ function NavMenu({
   children: (close: () => void) => React.ReactNode;
   wide?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [phase, setPhase] = useState<"closed" | "open" | "closing">("closed");
   const ref = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const open = phase === "open";
+
+  // Let the exit animation finish, then unmount the panel.
+  useEffect(() => {
+    if (phase !== "closing") return;
+    const t = setTimeout(() => setPhase("closed"), 140);
+    return () => clearTimeout(t);
+  }, [phase]);
+
+  useEffect(() => () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+  }, []);
+
+  const beginClose = () => setPhase((p) => (p === "open" ? "closing" : p));
 
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      if (!ref.current?.contains(e.target as Node)) beginClose();
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && beginClose();
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -213,17 +231,17 @@ function NavMenu({
 
   const enter = () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
-    setOpen(true);
+    setPhase("open");
   };
   const leave = () => {
-    closeTimer.current = setTimeout(() => setOpen(false), 120);
+    closeTimer.current = setTimeout(beginClose, 120);
   };
 
   return (
     <div ref={ref} className="relative" onMouseEnter={enter} onMouseLeave={leave}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => (open ? beginClose() : enter())}
         aria-expanded={open}
         aria-haspopup="true"
         className={cn(
@@ -233,16 +251,17 @@ function NavMenu({
       >
         {label}
         <ChevronDown className={cn("h-3 w-3 transition-transform duration-150", open && "rotate-180")} />
-        {active && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+        {active && <span className="dv-nav-underline absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
       </button>
-      {open && (
+      {phase !== "closed" && (
         <div
+          data-closing={phase === "closing" ? "true" : undefined}
           className={cn(
-            "absolute left-1/2 top-full z-50 mt-2 -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface p-1.5 shadow-e3",
+            "dv-menu absolute left-1/2 top-full z-50 mt-2 -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface p-1.5 shadow-e3",
             wide ? "w-[34rem] max-w-[calc(100vw-2rem)]" : "w-[24rem] max-w-[calc(100vw-2rem)]"
           )}
         >
-          {children(() => setOpen(false))}
+          {children(() => beginClose())}
         </div>
       )}
     </div>
@@ -274,9 +293,17 @@ interface HeaderProps {
 }
 
 export function SiteHeader({ route, navigate }: HeaderProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobilePhase, setMobilePhase] = useState<"closed" | "open" | "closing">("closed");
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileGroup, setMobileGroup] = useState<"schools" | "resources" | "courses" | null>(null);
+  const mobileOpen = mobilePhase === "open";
+
+  // Let the exit animation finish, then unmount the sheet.
+  useEffect(() => {
+    if (mobilePhase !== "closing") return;
+    const t = setTimeout(() => setMobilePhase("closed"), 200);
+    return () => clearTimeout(t);
+  }, [mobilePhase]);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
@@ -285,9 +312,14 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
     };
   }, [mobileOpen]);
 
+  /** Close the mobile sheet, playing its short exit animation first. */
+  const closeMobile = () => setMobilePhase((p) => (p === "open" ? "closing" : p));
+
+  const openMobile = () => setMobilePhase("open");
+
   /** Navigate and close every menu in the same gesture. */
   const go = (hash: string) => {
-    setMobileOpen(false);
+    closeMobile();
     setMobileGroup(null);
     navigate(hash);
   };
@@ -310,7 +342,7 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
   const courseList = DISPLAY_COURSES;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border-subtle bg-canvas/85 backdrop-blur-md supports-[backdrop-filter]:bg-canvas/75">
+    <header className="dv-header sticky top-0 z-50 border-b border-border-subtle bg-canvas/85 backdrop-blur-md supports-[backdrop-filter]:bg-canvas/75">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
         <BrandLockup onClick={() => go("#/")} />
 
@@ -318,19 +350,19 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
         <nav className="ml-auto hidden items-center gap-0.5 xl:flex" aria-label="Primary">
           <button type="button" onClick={() => go("#/")} className={cn(navBtn, isActive.home ? "text-ink" : idle)}>
             Home
-            {isActive.home && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+            {isActive.home && <span className="dv-nav-underline absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
           </button>
           <button type="button" onClick={() => go("#/dashboard")} className={cn(navBtn, isActive.home ? "text-ink" : idle)}>
             Dashboard
-            {isActive.home && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+            {isActive.home && <span className="dv-nav-underline absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
           </button>
           <button type="button" onClick={() => go("#/assessments")} className={cn(navBtn, isActive.assessments ? "text-ink" : idle)}>
             Assessments
-            {isActive.assessments && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+            {isActive.assessments && <span className="dv-nav-underline absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
           </button>
           <button type="button" onClick={() => go("#/explore")} className={cn(navBtn, isActive.explore ? "text-ink" : idle)}>
             Explore
-            {isActive.explore && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+            {isActive.explore && <span className="dv-nav-underline absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
           </button>
 
           <NavMenu label="Learning Schools" active={isActive.schools} wide>
@@ -369,11 +401,11 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
 
           <button type="button" onClick={() => go("#/roadmap")} className={cn(navBtn, isActive.paths ? "text-ink" : idle)}>
             Learning Paths
-            {isActive.paths && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+            {isActive.paths && <span className="dv-nav-underline absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
           </button>
           <button type="button" onClick={() => go("#/projects")} className={cn(navBtn, isActive.projects ? "text-ink" : idle)}>
             Projects
-            {isActive.projects && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+            {isActive.projects && <span className="dv-nav-underline absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
           </button>
 
           <NavMenu label="Resources" active={isActive.resources}>
@@ -404,7 +436,7 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
 
           <button type="button" onClick={() => go("#/career")} className={cn(navBtn, isActive.career ? "text-ink" : idle)}>
             Career Centre
-            {isActive.career && <span className="absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
+            {isActive.career && <span className="dv-nav-underline absolute inset-x-2 -bottom-[13px] h-0.5 rounded-full bg-primary xl:inset-x-2" />}
           </button>
         </nav>
 
@@ -428,7 +460,7 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
           <button
             type="button"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            onClick={() => setMobileOpen((v) => !v)}
+            onClick={() => (mobileOpen ? closeMobile() : openMobile())}
             className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 transition-colors duration-150 hover:bg-accent hover:text-ink xl:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -437,8 +469,13 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
       </div>
 
       {/* --------------------------------------------------- mobile sheet */}
-      {mobileOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto border-t border-border-subtle bg-canvas px-4 pb-12 pt-5 xl:hidden">
+      {/* Portaled to body: the header's backdrop-filter creates a containing
+          block that would otherwise crush this fixed panel to header height. */}
+      {mobilePhase !== "closed" && typeof document !== "undefined" && createPortal(
+        <div
+          data-closing={mobilePhase === "closing" ? "true" : undefined}
+          className="dv-sheet fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto border-t border-border-subtle bg-canvas px-4 pb-12 pt-5 xl:hidden"
+        >
           <div className="mx-auto max-w-lg space-y-7">
             {/* primary destinations */}
             <div>
@@ -480,7 +517,7 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
                 <ChevronDown className={cn("h-4 w-4 text-ink-3 transition-transform", mobileGroup === "courses" && "rotate-180")} />
               </button>
               {mobileGroup === "courses" && (
-                <div className="mt-2 grid gap-1">
+                <div className="dv-expand mt-2 grid gap-1">
                   {courseList.map((c) => (
                     <button
                       key={c.href}
@@ -510,7 +547,7 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
                 <ChevronDown className={cn("h-4 w-4 text-ink-3 transition-transform", mobileGroup === "schools" && "rotate-180")} />
               </button>
               {mobileGroup === "schools" && (
-                <div className="mt-2 grid gap-1">
+                <div className="dv-expand mt-2 grid gap-1">
                   {curriculum.registry.schools.map((school) => (
                     <button
                       key={school.code}
@@ -548,7 +585,7 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
                 <ChevronDown className={cn("h-4 w-4 text-ink-3 transition-transform", mobileGroup === "resources" && "rotate-180")} />
               </button>
               {mobileGroup === "resources" && (
-                <div className="mt-2 grid gap-1">
+                <div className="dv-expand mt-2 grid gap-1">
                   {RESOURCES.map((r) => (
                     <button
                       key={r.hash}
@@ -567,7 +604,8 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} navigate={navigate} />
@@ -583,7 +621,7 @@ export function SiteFooter({ navigate }: { navigate: (hash: string) => void }) {
 
   const col = "space-y-2.5 text-[13px]";
   const link =
-    "block w-fit text-ink-2 transition-colors duration-150 hover:text-ink";
+    "dv-link-underline block w-fit text-ink-2 transition-colors duration-150 hover:text-ink";
 
   return (
     <footer className="border-t border-border-subtle bg-surface-subtle/50">

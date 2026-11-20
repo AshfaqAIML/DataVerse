@@ -41,6 +41,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Reveal } from "./motion";
 import { curriculum } from "@/lib/curriculum/data";
 import { DATA_SCIENTIST_ROADMAP } from "@/lib/curriculum/data/roadmaps";
 import { useStudentState } from "@/lib/academy/student";
@@ -104,16 +105,16 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
   return (
     <div className="min-w-0">
       {/* ============================================================ 1 · HERO */}
-      <section className="dv-wash relative overflow-hidden border-b border-border-subtle">
+      <section className="dv-wash dv-aurora relative overflow-hidden border-b border-border-subtle">
         <div className="dv-grid-texture absolute inset-0" aria-hidden="true" />
         <div className="dv-container relative pb-14 pt-12 sm:pb-16 sm:pt-16 lg:pb-20 lg:pt-16">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6">
           <div className="min-w-0 dv-rise">
             <p className="eyebrow text-indigo-700 dark:text-indigo-300">DataVerse Academy</p>
             <h1 className="t-hero mt-4 text-ink">
-              Learn the <em className="font-display italic text-primary">Foundations</em>.
-              Master the <em className="font-display italic text-primary">Intelligence</em>.
-              Build the <em className="font-display italic text-primary">Future</em>.
+              Learn the <em className="dv-gradient-text font-display italic">Foundations</em>.
+              Master the <em className="dv-gradient-text font-display italic">Intelligence</em>.
+              Build the <em className="dv-gradient-text font-display italic">Future</em>.
             </h1>
             <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-ink-2 sm:text-base">
               From programming and mathematics to classical artificial intelligence, data science and
@@ -124,7 +125,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
               <button
                 type="button"
                 onClick={() => navigate(primaryCta.hash)}
-                className="flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-e2 transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-e3"
+                className="flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-e2 dv-lift hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-e3"
               >
                 {actions.resume ? <Play className="h-4 w-4" /> : <GraduationCap className="h-4 w-4" />}
                 {primaryCta.label}
@@ -132,7 +133,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
               <button
                 type="button"
                 onClick={() => navigate("#/explore")}
-                className="flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 text-sm font-medium text-ink shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-e2"
+                className="flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 text-sm font-medium text-ink shadow-e1 dv-lift hover:-translate-y-0.5 hover:border-border-strong hover:shadow-e2"
               >
                 <Compass className="h-4 w-4 text-ink-3" />
                 Explore courses
@@ -164,7 +165,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             <button
               type="button"
               onClick={() => navigate(`#/subject/${actions.resume!.slug}`)}
-              className="group flex w-full items-center justify-between gap-4 rounded-xl border border-indigo-200 bg-surface/80 px-5 py-3.5 text-left shadow-e1 backdrop-blur-sm transition-all duration-150 hover:shadow-e2 dark:border-indigo-800 dark:bg-surface/70"
+              className="group flex w-full items-center justify-between gap-4 rounded-xl border border-indigo-200 bg-surface/80 px-5 py-3.5 text-left shadow-e1 backdrop-blur-sm dv-lift hover:shadow-e2 dark:border-indigo-800 dark:bg-surface/70"
             >
               <div className="min-w-0">
                 <p className="eyebrow text-primary">Pick up where you left off</p>
@@ -185,7 +186,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
       </section>
 
       {/* ================================================ 2 · INTRODUCTION */}
-      <section className="dv-container dv-section">
+      <Reveal as="section" className="dv-container dv-section">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
           <div className="min-w-0">
             <p className="eyebrow">The institution</p>
@@ -219,10 +220,10 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             ))}
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ============================================== 3 · LEARNING SCHOOLS */}
-      <section className="dv-band border-y border-border-subtle dv-section">
+      <Reveal as="section" className="dv-band border-y border-border-subtle dv-section">
         <div className="dv-container">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
@@ -271,10 +272,10 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             })}
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ========================================== 4 · CAREER LEARNING PATHS */}
-      <section className="dv-container dv-section">
+      <Reveal as="section" className="dv-container dv-section">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
           <div className="min-w-0">
             <p className="eyebrow">Guided journeys</p>
@@ -326,10 +327,10 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             </div>
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ============================================ 5 · FEATURED PROGRAMMES */}
-      <section className="dv-band border-y border-border-subtle dv-section">
+      <Reveal as="section" className="dv-band border-y border-border-subtle dv-section">
         <div className="dv-container">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
@@ -353,7 +354,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
                   type="button"
                   onClick={() => navigate(p.hash)}
                   className={cn(
-                    "group relative flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface p-5 text-left shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2",
+                    "group relative flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface p-5 text-left shadow-e1 dv-lift hover:-translate-y-0.5 hover:shadow-e2",
                     i === 0 && "sm:col-span-2 lg:col-span-1 lg:row-span-1"
                   )}
                 >
@@ -368,7 +369,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
                     >
                       <Icon className="h-5 w-5" />
                     </span>
-                    <ArrowRight className="h-4 w-4 text-ink-3 opacity-0 transition-all duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                    <ArrowRight className="h-4 w-4 text-ink-3 opacity-0 dv-lift group-hover:translate-x-0.5 group-hover:opacity-100" />
                   </div>
                   <p className="t-item mt-4 text-ink group-hover:text-primary">{p.title}</p>
                   <p className="t-caption mt-1.5 line-clamp-2 flex-1">{p.subtitle}</p>
@@ -384,13 +385,13 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             <button
               type="button"
               onClick={() => navigate("#/explore")}
-              className="group relative flex flex-col overflow-hidden rounded-xl border border-dashed border-border-strong bg-surface-subtle/50 p-5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/60 hover:bg-accent"
+              className="group relative flex flex-col overflow-hidden rounded-xl border border-dashed border-border-strong bg-surface-subtle/50 p-5 text-left dv-lift hover:-translate-y-0.5 hover:border-primary/60 hover:bg-accent"
             >
               <div className="flex items-center justify-between">
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface shadow-e1">
                   <Compass className="h-5 w-5 text-primary" />
                 </span>
-                <ArrowRight className="h-4 w-4 text-ink-3 transition-all duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                <ArrowRight className="h-4 w-4 text-ink-3 dv-lift group-hover:translate-x-0.5 group-hover:opacity-100" />
               </div>
               <p className="t-item mt-4 text-ink group-hover:text-primary">Explore the full catalogue</p>
               <p className="t-caption mt-1.5 line-clamp-2 flex-1">
@@ -404,10 +405,10 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             </button>
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ========================================== 6 · CLASSICAL AI (SCHOOL J) */}
-      <section className="dv-container dv-section">
+      <Reveal as="section" className="dv-container dv-section">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div className="min-w-0">
             <p className="eyebrow" style={{ color: classical.color }}>
@@ -425,7 +426,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
                   key={s.slug}
                   type="button"
                   onClick={() => navigate(`#/subject/${s.slug}`)}
-                  className="group flex items-start gap-2.5 rounded-lg border border-border-subtle bg-surface px-3.5 py-2.5 text-left shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2"
+                  className="group flex items-start gap-2.5 rounded-lg border border-border-subtle bg-surface px-3.5 py-2.5 text-left shadow-e1 dv-lift hover:-translate-y-0.5 hover:shadow-e2"
                 >
                   <span className="mt-0.5 font-mono text-[11px] text-ink-3">{s.code}</span>
                   <span className="line-clamp-2 min-w-0 flex-1 text-[13px] font-medium leading-snug text-ink group-hover:text-primary">
@@ -448,10 +449,10 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             <SearchTreeArt className="mx-auto w-full max-w-sm" />
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ================================= 7 · MATHEMATICS AND STATISTICS (B+C) */}
-      <section className="dv-band border-y border-border-subtle dv-section">
+      <Reveal as="section" className="dv-band border-y border-border-subtle dv-section">
         <div className="dv-container grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
           <div className="min-w-0 order-2 flex flex-col rounded-2xl bg-surface p-6 shadow-e1 sm:p-8 lg:order-1">
             <DistributionArt className="mx-auto w-full max-w-sm" />
@@ -508,10 +509,10 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             </div>
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ============================ 8 · PROGRAMMING AND DATA SCIENCE (A + E) */}
-      <section className="dv-container dv-section">
+      <Reveal as="section" className="dv-container dv-section">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div className="min-w-0">
             <p className="eyebrow">Schools A + E</p>
@@ -568,10 +569,10 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             </div>
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ============================== 9 · INTERACTIVE LEARNING LABORATORIES */}
-      <section className="dv-band border-y border-border-subtle dv-section">
+      <Reveal as="section" className="dv-band border-y border-border-subtle dv-section">
         <div className="dv-container">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
@@ -624,7 +625,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
                   key={lab.hash}
                   type="button"
                   onClick={() => navigate(lab.hash)}
-                  className="group flex flex-col rounded-xl border border-border-subtle bg-surface p-5 text-left shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2"
+                  className="group flex flex-col rounded-xl border border-border-subtle bg-surface p-5 text-left shadow-e1 dv-lift hover:-translate-y-0.5 hover:shadow-e2"
                 >
                   <span
                     className="flex h-10 w-10 items-center justify-center rounded-lg"
@@ -640,10 +641,10 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             })}
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ================================================== 10 · AI TUTOR */}
-      <section className="dv-container dv-section">
+      <Reveal as="section" className="dv-container dv-section">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
           <div className="min-w-0 order-2 lg:order-1">
             <p className="eyebrow">Personal guidance</p>
@@ -678,10 +679,10 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             <AdaArt className="mx-auto w-full max-w-sm" />
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ============================================ 11 · PROJECT LEARNING */}
-      <section className="dv-band border-y border-border-subtle dv-section">
+      <Reveal as="section" className="dv-band border-y border-border-subtle dv-section">
         <div className="dv-container grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div className="min-w-0">
             <p className="eyebrow">Learn by building</p>
@@ -731,10 +732,10 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             </div>
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ============================================ 12 · CAREER DEVELOPMENT */}
-      <section className="dv-container dv-section">
+      <Reveal as="section" className="dv-container dv-section">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
           <div className="min-w-0">
             <p className="eyebrow">School I · the finish</p>
@@ -775,10 +776,10 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             </div>
           </div>
         </div>
-      </section>
+      </Reveal>
 
       {/* ================================================== 13 · FINAL CTA */}
-      <section className="dv-container pb-16">
+      <Reveal as="section" className="dv-container pb-16">
         <div className="dv-panel-indigo relative overflow-hidden rounded-2xl px-6 py-14 text-center sm:px-12 sm:py-16">
           <div
             className="pointer-events-none absolute inset-0 opacity-40"
@@ -804,7 +805,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             <button
               type="button"
               onClick={() => navigate(primaryCta.hash)}
-              className="flex h-11 items-center gap-2 rounded-lg bg-white px-5 text-sm font-medium text-indigo-950 shadow-e2 transition-all duration-150 hover:-translate-y-0.5 hover:bg-white/90"
+              className="flex h-11 items-center gap-2 rounded-lg bg-white px-5 text-sm font-medium text-indigo-950 shadow-e2 dv-lift hover:-translate-y-0.5 hover:bg-white/90"
             >
               {actions.resume ? <Play className="h-4 w-4" /> : <GraduationCap className="h-4 w-4" />}
               {primaryCta.label}
@@ -819,7 +820,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
             </button>
           </div>
         </div>
-      </section>
+      </Reveal>
     </div>
   );
 }

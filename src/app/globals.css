@@ -1065,3 +1065,418 @@
     font-size: 1.05em;
   }
 }
+
+/* ==========================================================================
+   MOTION & POLISH v3 — the refined interaction layer
+   (visual-experience enhancement pass)
+
+   Rules of this layer:
+     - Animate transform and opacity only; never layout properties.
+     - Durations 120–720ms, editorial easings; nothing loops except the
+       skeleton shimmer, the aurora drift (very slow) and loading spinners.
+     - Every animation is neutralised by the reduced-motion base rule above;
+       the safety override at the bottom of this section additionally forces
+       reveal states visible.
+     - Unlayered selectors (below the utilities) intentionally outrank
+       Tailwind utility classes so component polish cannot be accidentally
+       overridden by class order.
+   ========================================================================== */
+
+/* ---------------------------------------------------------- timing tokens */
+:root {
+  --dv-dur-1: 120ms;   /* micro feedback */
+  --dv-dur-2: 180ms;   /* hovers, small menus */
+  --dv-dur-3: 240ms;   /* page/tab/accordion */
+  --dv-dur-4: 320ms;   /* dialogs, reveals */
+  --dv-dur-5: 480ms;   /* meters, rings */
+  --dv-dur-6: 720ms;   /* long-form entrances */
+}
+
+/* -------------------------------------------------------------- keyframes */
+@keyframes dv-page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes dv-menu-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+}
+@keyframes dv-menu-out {
+  to { opacity: 0; transform: translateY(-4px) scale(0.99); }
+}
+@keyframes dv-sheet-in {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes dv-sheet-out {
+  to { opacity: 0; transform: translateY(10px); }
+}
+@keyframes dv-dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+}
+@keyframes dv-dialog-out {
+  to { opacity: 0; transform: translateY(4px) scale(0.985); }
+}
+@keyframes dv-overlay-in {
+  from { opacity: 0; }
+}
+@keyframes dv-overlay-out {
+  to { opacity: 0; }
+}
+@keyframes dv-shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+@keyframes dv-progress-in {
+  from { transform: translateX(-100%); }
+}
+@keyframes dv-meter-in {
+  from { width: 0; }
+}
+@keyframes dv-ring-in {
+  from { stroke-dasharray: 0 1000; opacity: 0.35; }
+}
+@keyframes dv-underline-in {
+  from { transform: scaleX(0); }
+}
+@keyframes dv-tab-in {
+  from { opacity: 0; transform: translateY(5px); }
+}
+@keyframes dv-accordion-inner {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes dv-toast-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+}
+@keyframes dv-msg-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes dv-aurora-drift {
+  from { transform: translate3d(-1.5%, -1%, 0) scale(1); opacity: 0.75; }
+  to   { transform: translate3d(1.5%, 1.5%, 0) scale(1.05); opacity: 1; }
+}
+
+/* ---------------------------------------------------------------- utilities */
+@layer utilities {
+  /* Page transition — one per route change (keyed wrapper in app/page.tsx) */
+  .dv-page {
+    animation: dv-page-enter var(--dv-dur-3) var(--ease-out-dv) both;
+  }
+
+  /* Scroll reveal — transition-driven, driven by the Reveal component's
+     data-visible flag. `once` semantics live in the observer. */
+  .dv-reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity var(--dv-dur-5) var(--ease-out-dv) var(--dv-reveal-delay, 0ms),
+      transform var(--dv-dur-5) var(--ease-out-dv) var(--dv-reveal-delay, 0ms);
+  }
+  .dv-reveal[data-visible="true"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Header dropdown panels (shell NavMenu) — exit handled via data-closing */
+  .dv-menu { animation: dv-menu-in var(--dv-dur-2) var(--ease-out-dv) both; }
+  .dv-menu[data-closing="true"] { animation: dv-menu-out var(--dv-dur-1) ease-in both; }
+
+  /* Mobile navigation sheet */
+  .dv-sheet { animation: dv-sheet-in 280ms var(--ease-out-dv) both; }
+  .dv-sheet[data-closing="true"] { animation: dv-sheet-out var(--dv-dur-2) ease-in both; }
+
+  /* Loading skeleton — a slow light sweep instead of an opacity blink */
+  .dv-skel {
+    position: relative;
+    overflow: hidden;
+    background: var(--dv-surface-inset);
+  }
+  .dark .dv-skel { background: var(--dv-surface-subtle); }
+  .dv-skel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      var(--dv-skel-sweep, rgba(255, 255, 255, 0.55)) 50%,
+      transparent 70%
+    );
+    background-size: 200% 100%;
+    animation: dv-shimmer 1.9s ease-in-out infinite;
+  }
+  .dark .dv-skel::after { --dv-skel-sweep: rgba(236, 237, 244, 0.05); }
+
+  /* Animated progress — entry draws from zero; later value changes glide */
+  .dv-ring-arc { animation: dv-ring-in var(--dv-dur-6) var(--ease-out-dv) 120ms both; }
+  .dv-meter { animation: dv-meter-in var(--dv-dur-6) var(--ease-out-dv) both; }
+
+  /* Nav active underline — grows from the left when it appears */
+  .dv-nav-underline {
+    transform-origin: left center;
+    animation: dv-underline-in 300ms var(--ease-out-dv) 60ms both;
+  }
+
+  /* Animated text underline for quiet links (footer, secondary actions) */
+  .dv-link-underline {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 calc(100% - 0.5px);
+    background-repeat: no-repeat;
+    transition: background-size 240ms var(--ease-out-dv), color 160ms ease;
+  }
+  .dv-link-underline:hover,
+  .dv-link-underline:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  /* Gradient text — selected display headings only */
+  .dv-gradient-text {
+    background: linear-gradient(
+      94deg,
+      var(--dv-indigo-600) 8%,
+      var(--dv-violet-500) 55%,
+      var(--dv-blue-500) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .dark .dv-gradient-text {
+    background: linear-gradient(
+      94deg,
+      var(--dv-indigo-300) 8%,
+      var(--dv-violet-300) 55%,
+      var(--dv-blue-300) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Interactive card/row elevation — restrained lift, border highlight.
+     Uses the `translate` property (not `transform`) so it can never compose
+     with Tailwind's hover:-translate-y-* utilities on the same element. */
+  .dv-card-hover {
+    transition:
+      translate 200ms var(--ease-out-dv),
+      box-shadow 200ms var(--ease-out-dv),
+      border-color 200ms var(--ease-out-dv),
+      background-color 200ms ease;
+  }
+  .dv-card-hover:hover {
+    translate: 0 -2px;
+    box-shadow: var(--dv-e2);
+    border-color: color-mix(in srgb, var(--dv-primary) 30%, var(--dv-border-subtle));
+  }
+  .dv-card-hover:active {
+    translate: 0 -1px;
+    transition-duration: 90ms;
+  }
+
+  /* Hairline gradient top edge — gives feature cards a lit border */
+  .dv-card-topline { position: relative; }
+  .dv-card-topline::before {
+    content: "";
+    position: absolute;
+    inset: -1px 12% auto 12%;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--dv-primary) 55%, transparent),
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 240ms var(--ease-out-dv);
+    pointer-events: none;
+  }
+  .dv-card-topline:hover::before { opacity: 1; }
+
+  /* Professional separator — a hairline that dissolves at both ends */
+  .dv-sep {
+    height: 1px;
+    border: none;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--dv-border) 18%,
+      var(--dv-border) 82%,
+      transparent
+    );
+  }
+
+  /* Ambient light — one very slow drifting glow behind hero moments */
+  .dv-aurora { position: relative; }
+  .dv-aurora::before {
+    content: "";
+    position: absolute;
+    inset: -12%;
+    pointer-events: none;
+    background:
+      radial-gradient(36rem 22rem at 28% 22%, color-mix(in srgb, var(--dv-indigo-300) 13%, transparent), transparent 70%),
+      radial-gradient(30rem 20rem at 74% 64%, color-mix(in srgb, var(--dv-violet-300) 11%, transparent), transparent 70%);
+    animation: dv-aurora-drift 34s ease-in-out infinite alternate;
+  }
+  .dark .dv-aurora::before {
+    background:
+      radial-gradient(36rem 22rem at 28% 22%, color-mix(in srgb, var(--dv-indigo-700) 26%, transparent), transparent 70%),
+      radial-gradient(30rem 20rem at 74% 64%, color-mix(in srgb, var(--dv-violet-800) 22%, transparent), transparent 70%);
+  }
+
+  /* Inline toast (dashboard, assessment center) */
+  .dv-toast { animation: dv-toast-in 300ms var(--ease-spring-dv) both; }
+
+  /* Generic overlay fade + panel pop — for hand-rolled modals that mount
+     unconditionally (AuthDialog) rather than toggling Radix data-state. */
+  .dv-fade { animation: dv-overlay-in 220ms ease-out both; }
+  .dv-pop { animation: dv-dialog-in var(--dv-dur-4) var(--ease-spring-dv) both; }
+
+  /* Chat message entrance (tutor) */
+  .dv-msg { animation: dv-msg-in var(--dv-dur-3) var(--ease-out-dv) both; }
+
+  /* Collapsible group entrance (mobile nav sections, inline expanders) */
+  .dv-expand { animation: dv-accordion-inner var(--dv-dur-3) var(--ease-out-dv) both; }
+
+  /* Lift timing — drop-in replacement for `transition-all duration-150`
+     on hover-lifting cards and buttons; pairs with hover:-translate-y-*
+     and hover:shadow-* utilities (which keep working, now properly eased). */
+  .dv-lift {
+    transition:
+      translate 200ms var(--ease-out-dv),
+      box-shadow 200ms var(--ease-out-dv),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      opacity 180ms ease;
+  }
+
+  /* Dialog choreography (paired with ui/dialog.tsx) */
+  .dv-dialog-overlay[data-state="open"] { animation: dv-overlay-in 220ms ease-out both; }
+  .dv-dialog-overlay[data-state="closed"] { animation: dv-overlay-out 150ms ease-in both; }
+  .dv-dialog-content[data-state="open"] { animation: dv-dialog-in var(--dv-dur-4) var(--ease-spring-dv) both; }
+  .dv-dialog-content[data-state="closed"] { animation: dv-dialog-out 130ms ease-in both; }
+}
+
+/* ------------------------------------------------ component polish layer
+   Unlayered on purpose: these outrank utility classes, so a stray
+   `transition-all` in a variant can never fight the motion system. */
+
+/* Buttons — hover lift, active press, focus glide, calm disabled state */
+[data-slot="button"] {
+  transition:
+    transform 160ms var(--ease-out-dv),
+    box-shadow 200ms var(--ease-out-dv),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+[data-slot="button"]:hover:not(:disabled) { transform: translateY(-1px); }
+[data-slot="button"]:hover:not(:disabled).shadow-xs { box-shadow: var(--dv-e2); }
+[data-slot="button"]:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+  transition-duration: 80ms;
+}
+[data-slot="button"]:disabled { transform: none; }
+
+/* Cards — state changes always glide (elevation applied via utilities) */
+[data-slot="card"] {
+  transition:
+    box-shadow 220ms var(--ease-out-dv),
+    border-color 220ms var(--ease-out-dv),
+    transform 220ms var(--ease-out-dv);
+}
+
+/* Progress bars — draw in from zero on mount, glide on value change */
+[data-slot="progress-indicator"] {
+  animation: dv-progress-in 800ms var(--ease-out-dv) both;
+  transition: transform 600ms var(--ease-out-dv);
+}
+
+/* Tabs — the newly active panel fades up; triggers re-run on each switch */
+[data-slot="tabs-content"][data-state="active"] {
+  animation: dv-tab-in var(--dv-dur-3) var(--ease-out-dv) both;
+}
+[data-slot="tabs-trigger"] {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+/* Accordion — freshly opened content fades in as the height animates */
+[data-slot="accordion-content"][data-state="open"] > div {
+  animation: dv-accordion-inner var(--dv-dur-3) var(--ease-out-dv) both;
+}
+
+/* Radix floating panels — one shared editorial timing (tw-animate vars) */
+[data-slot="dropdown-menu-content"],
+[data-slot="select-content"],
+[data-slot="popover-content"],
+[data-slot="tooltip-content"],
+[data-slot="hover-card-content"],
+[data-slot="command-dialog"],
+[data-slot="sheet-content"] {
+  --tw-animation-duration: 190ms;
+  --tw-ease: var(--ease-out-dv);
+}
+/* Their sub-items: a touch snappier */
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="select-item"] {
+  --tw-animation-duration: 150ms;
+}
+
+/* Dropdown menu items — glide between rest and highlight */
+[data-slot="dropdown-menu-item"],
+[data-slot="dropdown-menu-checkbox-item"],
+[data-slot="dropdown-menu-radio-item"] {
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+/* --------------------------------------------------- scroll-aware header
+   Compositor-friendly: only the pseudo-element's opacity animates, and
+   only while the page scrolls its first 180px. Browsers without scroll
+   timelines simply keep today's flat header. */
+.dv-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: var(--dv-e2);
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+@supports (animation-timeline: scroll()) {
+  .dv-header::after {
+    animation: dv-overlay-in linear both;
+    animation-timeline: scroll();
+    animation-range: 0 180px;
+  }
+}
+
+/* ---------------------------------------------------------- safety guards */
+@media (prefers-reduced-motion: reduce) {
+  .dv-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .dv-aurora::before,
+  .dv-skel::after {
+    animation: none !important;
+  }
+  .dv-skel::after { opacity: 0.5; }
+  .dv-page,
+  .dv-menu,
+  .dv-sheet,
+  .dv-toast,
+  .dv-msg,
+  .dv-dialog-overlay[data-state="open"],
+  .dv-dialog-overlay[data-state="closed"],
+  .dv-dialog-content[data-state="open"],
+  .dv-dialog-content[data-state="closed"],
+  .dv-menu[data-closing="true"],
+  .dv-sheet[data-closing="true"] {
+    animation: none !important;
+  }
+}

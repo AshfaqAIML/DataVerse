@@ -7,6 +7,7 @@
  */
 import { ArrowRight, BarChart3, Brain, FlaskConical, Grid3x3, Sigma, Table2, Terminal } from "lucide-react";
 import { LAB_DISCIPLINES } from "@/lib/labs/lab-data";
+import { Reveal } from "@/components/academy/motion";
 
 const ICONS: Record<string, React.ElementType> = {
   python: Terminal,
@@ -32,35 +33,36 @@ export function LabsHub({ navigate }: { navigate: (hash: string) => void }) {
       </header>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {LAB_DISCIPLINES.map((lab) => {
+        {LAB_DISCIPLINES.map((lab, i) => {
           const Icon = ICONS[lab.icon] ?? Terminal;
           const exercises = lab.exercises.length || lab.sqlExercises?.length || 0;
           return (
-            <button
-              key={lab.id}
-              type="button"
-              onClick={() => navigate(`#/lab/${lab.id}`)}
-              className="group flex flex-col rounded-2xl border border-border-subtle bg-surface p-5 text-left shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-e2"
-            >
-              <div className="flex items-center justify-between">
-                <span
-                  className="flex h-10 w-10 items-center justify-center rounded-lg"
-                  style={{ backgroundColor: `color-mix(in srgb, ${lab.hue} 12%, transparent)` }}
-                >
-                  <Icon className="h-5 w-5" style={{ color: lab.hue }} />
-                </span>
-                <ArrowRight className="h-4 w-4 text-ink-3 opacity-0 transition-all duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
-              </div>
-              <p className="t-item mt-4 text-ink group-hover:text-primary">{lab.name}</p>
-              <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-ink-3">{lab.tagline}</p>
-              <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle pt-3 font-mono text-[10.5px] uppercase tracking-wider text-ink-3">
-                <span className="inline-flex items-center gap-1">
-                  <FlaskConical className="h-3.5 w-3.5" />
-                  {lab.engine}
-                </span>
-                <span className="ml-auto tabular">{exercises} verified exercises</span>
-              </p>
-            </button>
+            <Reveal key={lab.id} delay={i * 70} className="flex flex-col">
+              <button
+                type="button"
+                onClick={() => navigate(`#/lab/${lab.id}`)}
+                className="dv-card-topline dv-lift group flex flex-1 flex-col rounded-2xl border border-border-subtle bg-surface p-5 text-left shadow-e1 hover:-translate-y-0.5 hover:shadow-e2"
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className="flex h-10 w-10 items-center justify-center rounded-lg"
+                    style={{ backgroundColor: `color-mix(in srgb, ${lab.hue} 12%, transparent)` }}
+                  >
+                    <Icon className="h-5 w-5" style={{ color: lab.hue }} />
+                  </span>
+                  <ArrowRight className="dv-lift h-4 w-4 text-ink-3 opacity-0 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                </div>
+                <p className="t-item mt-4 text-ink group-hover:text-primary">{lab.name}</p>
+                <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-ink-3">{lab.tagline}</p>
+                <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle pt-3 font-mono text-[10.5px] uppercase tracking-wider text-ink-3">
+                  <span className="inline-flex items-center gap-1">
+                    <FlaskConical className="h-3.5 w-3.5" />
+                    {lab.engine}
+                  </span>
+                  <span className="ml-auto tabular">{exercises} verified exercises</span>
+                </p>
+              </button>
+            </Reveal>
           );
         })}
       </div>
