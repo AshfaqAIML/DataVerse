@@ -470,7 +470,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
                 value={answer.text ?? ""}
                 onChange={(e) => setAnswer({ text: e.target.value })}
                 placeholder="Type your answer…"
-                className="h-12 w-full rounded-xl border border-border-subtle bg-surface-inset px-4 text-[15px] text-ink placeholder:text-ink-3/70 focus:border-primary/50 focus:outline-none"
+                className="h-12 w-full rounded-xl border border-border-subtle bg-surface-inset px-4 text-[15px] text-ink placeholder:text-ink-3 focus:border-primary/50 focus:outline-none"
               />
             )}
             {q.kind === "NUMERICAL" && (
@@ -481,7 +481,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
                 value={answer.text ?? ""}
                 onChange={(e) => setAnswer({ text: e.target.value })}
                 placeholder="Enter a number"
-                className="tabular h-12 w-full max-w-xs rounded-xl border border-border-subtle bg-surface-inset px-4 text-[16px] text-ink placeholder:text-ink-3/70 focus:border-primary/50 focus:outline-none"
+                className="tabular h-12 w-full max-w-xs rounded-xl border border-border-subtle bg-surface-inset px-4 text-[16px] text-ink placeholder:text-ink-3 focus:border-primary/50 focus:outline-none"
               />
             )}
             {(isRadio || q.kind === "MULTI_SELECT") &&

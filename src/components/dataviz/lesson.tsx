@@ -44,7 +44,7 @@ function Inline({ text }: { text: string }) {
           return <em key={i}>{p.slice(1, -1)}</em>;
         if (p.startsWith("`") && p.endsWith("`"))
           return (
-            <code key={i} className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.85em] text-teal-800">
+            <code key={i} className="rounded bg-surface-inset px-1 py-0.5 font-mono text-[0.85em] text-teal-700 dark:text-teal-300 dark:text-teal-300">
               {p.slice(1, -1)}
             </code>
           );
@@ -75,11 +75,11 @@ function McqPanel({
     <div
       className={cn(
         "rounded-xl border p-4",
-        accent === "teal" ? "border-teal-200 bg-teal-50/50" : "border-orange-200 bg-orange-50/50",
+        accent === "teal" ? "border-teal-200 bg-teal-500/10/50" : "border-orange-200 bg-orange-50/50",
       )}
     >
-      <p className="flex items-start gap-2 text-sm font-semibold text-slate-800">
-        <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", accent === "teal" ? "text-teal-700" : "text-orange-600")} />
+      <p className="flex items-start gap-2 text-sm font-semibold text-ink">
+        <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", accent === "teal" ? "text-teal-700 dark:text-teal-300" : "text-orange-600")} />
         <Inline text={prompt} />
       </p>
       <div className="mt-3 space-y-1.5">
@@ -93,22 +93,22 @@ function McqPanel({
               onClick={() => setPicked(o.text)}
               className={cn(
                 "w-full rounded-lg border px-3.5 py-2 text-left text-sm transition-colors",
-                !reveal && "border-slate-200 bg-white text-slate-700 hover:border-teal-500 hover:bg-white",
+                !reveal && "border-border-subtle bg-surface text-ink-2 hover:border-teal-500 hover:bg-surface",
                 reveal && o.correct && "border-green-600 bg-green-50 text-green-900",
                 reveal && !o.correct && isPicked && "border-red-400 bg-red-50 text-red-900",
-                reveal && !o.correct && !isPicked && "border-slate-200 bg-white opacity-55",
+                reveal && !o.correct && !isPicked && "border-border-subtle bg-surface opacity-55",
               )}
             >
               <Inline text={o.text} />
               {reveal && isPicked ? (
-                <span className="mt-1 block text-xs leading-relaxed text-slate-600">{o.feedback}</span>
+                <span className="mt-1 block text-xs leading-relaxed text-ink-2">{o.feedback}</span>
               ) : null}
             </button>
           );
         })}
       </div>
       {picked ? (
-        <p className="mt-3 rounded-lg bg-white/80 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700">
+        <p className="mt-3 rounded-lg bg-surface/80 px-3.5 py-2.5 text-xs leading-relaxed text-ink-2">
           <strong>Why: </strong>
           <Inline text={explanation} />
         </p>
@@ -167,23 +167,23 @@ function BlockView({ block }: { block: DataVizBlock }) {
   switch (block.kind) {
     case "text":
       return (
-        <p className="text-[15px] leading-[1.75] text-slate-700">
+        <p className="text-[15px] leading-[1.75] text-ink-2">
           <Inline text={block.text} />
         </p>
       );
     case "heading":
       return (
-        <h2 className="mt-2 border-l-4 border-teal-600 pl-3 font-serif text-xl font-semibold text-slate-900">
+        <h2 className="mt-2 border-l-4 border-teal-600 pl-3 font-serif text-xl font-semibold text-ink">
           {block.text}
         </h2>
       );
     case "chart": {
       const c: ChartSpec = block.chart;
       return (
-        <figure className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <figure className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
           <ChartRenderer spec={c} />
           {block.why ? (
-            <figcaption className="mt-2 flex gap-2 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
+            <figcaption className="mt-2 flex gap-2 rounded-lg bg-surface-subtle px-3.5 py-2.5 text-xs leading-relaxed text-ink-2">
               <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
               <span>
                 <strong>Why this design: </strong>
@@ -198,13 +198,13 @@ function BlockView({ block }: { block: DataVizBlock }) {
       return <CodeBlock title={block.title} code={block.code} note={block.note} produces={block.produces} />;
     case "definition":
       return (
-        <div className="rounded-xl border-l-4 border-teal-600 bg-teal-50/50 px-4 py-3">
-          <p className="font-serif text-base font-semibold text-teal-900">{block.term}</p>
-          <p className="mt-1 text-sm leading-relaxed text-slate-700">
+        <div className="rounded-xl border-l-4 border-teal-600 bg-teal-500/10/50 px-4 py-3">
+          <p className="font-serif text-base font-semibold text-teal-800 dark:text-teal-200">{block.term}</p>
+          <p className="mt-1 text-sm leading-relaxed text-ink-2">
             <Inline text={block.informal} />
           </p>
           {block.why ? (
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-3">
               <Inline text={block.why} />
             </p>
           ) : null}
@@ -232,12 +232,12 @@ function BlockView({ block }: { block: DataVizBlock }) {
     }
     case "table":
       return (
-        <figure className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <figure className="overflow-x-auto rounded-xl border border-border-subtle bg-surface shadow-sm">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50">
+              <tr className="border-b border-border-subtle bg-surface-subtle">
                 {block.headers.map((h) => (
-                  <th key={h} className="px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-500">
+                  <th key={h} className="px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide text-ink-3">
                     {h}
                   </th>
                 ))}
@@ -247,7 +247,7 @@ function BlockView({ block }: { block: DataVizBlock }) {
               {block.rows.map((row, i) => (
                 <tr key={i} className="border-b border-slate-100 last:border-b-0">
                   {row.map((cell, j) => (
-                    <td key={j} className="px-3.5 py-2 text-slate-600">
+                    <td key={j} className="px-3.5 py-2 text-ink-2">
                       <Inline text={cell} />
                     </td>
                   ))}
@@ -256,7 +256,7 @@ function BlockView({ block }: { block: DataVizBlock }) {
             </tbody>
           </table>
           {block.caption ? (
-            <figcaption className="border-t border-slate-100 px-3.5 py-2 text-xs leading-relaxed text-slate-500">
+            <figcaption className="border-t border-slate-100 px-3.5 py-2 text-xs leading-relaxed text-ink-3">
               {block.caption}
             </figcaption>
           ) : null}
@@ -265,7 +265,7 @@ function BlockView({ block }: { block: DataVizBlock }) {
     case "interpretation":
       return (
         <div className="space-y-3">
-          <figure className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <figure className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
             <ChartRenderer spec={block.chart} />
           </figure>
           <McqPanel
@@ -281,7 +281,7 @@ function BlockView({ block }: { block: DataVizBlock }) {
       return (
         <div className="space-y-3">
           {block.chart ? (
-            <figure className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <figure className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
               <ChartRenderer spec={block.chart} />
             </figure>
           ) : null}
@@ -308,17 +308,17 @@ function LessonQuiz({ quiz }: { quiz: QuizItem[] }) {
   const q = quiz[idx];
   if (!q) return null;
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-5">
+    <div className="rounded-xl border border-border-subtle bg-surface-subtle/60 p-5">
       <div className="mb-3 flex items-center justify-between">
-        <p className="flex items-center gap-2 text-sm font-bold text-slate-800">
-          <ListChecks className="h-4 w-4 text-teal-700" />
+        <p className="flex items-center gap-2 text-sm font-bold text-ink">
+          <ListChecks className="h-4 w-4 text-teal-700 dark:text-teal-300" />
           Knowledge check
         </p>
-        <p className="text-xs font-semibold text-slate-500">
+        <p className="text-xs font-semibold text-ink-3">
           {idx + 1} / {quiz.length} · {right} correct
         </p>
       </div>
-      <p className="text-sm font-semibold text-slate-800">
+      <p className="text-sm font-semibold text-ink">
         <Inline text={q.prompt} />
       </p>
       <div className="mt-3 space-y-1.5">
@@ -335,15 +335,15 @@ function LessonQuiz({ quiz }: { quiz: QuizItem[] }) {
               }}
               className={cn(
                 "w-full rounded-lg border px-3.5 py-2 text-left text-sm transition-colors",
-                !reveal && "border-slate-200 bg-white text-slate-700 hover:border-teal-500",
+                !reveal && "border-border-subtle bg-surface text-ink-2 hover:border-teal-500",
                 reveal && o.correct && "border-green-600 bg-green-50 text-green-900",
                 reveal && !o.correct && isPicked && "border-red-400 bg-red-50 text-red-900",
-                reveal && !o.correct && !isPicked && "border-slate-200 bg-white opacity-55",
+                reveal && !o.correct && !isPicked && "border-border-subtle bg-surface opacity-55",
               )}
             >
               <Inline text={o.text} />
               {reveal && isPicked ? (
-                <span className="mt-1 block text-xs leading-relaxed text-slate-600">{o.feedback}</span>
+                <span className="mt-1 block text-xs leading-relaxed text-ink-2">{o.feedback}</span>
               ) : null}
             </button>
           );
@@ -351,7 +351,7 @@ function LessonQuiz({ quiz }: { quiz: QuizItem[] }) {
       </div>
       {picked ? (
         <div className="mt-3">
-          <p className="rounded-lg bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-700">
+          <p className="rounded-lg bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink-2">
             <strong>Why: </strong>
             <Inline text={q.explanation} />
           </p>
@@ -386,8 +386,8 @@ export function DataVizLessonView({
   if (!ref) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <p className="text-sm text-slate-500">Lesson {slug} not found.</p>
-        <button onClick={() => navigate("#/viz")} className="mt-3 text-sm font-semibold text-teal-700">
+        <p className="text-sm text-ink-3">Lesson {slug} not found.</p>
+        <button onClick={() => navigate("#/viz")} className="mt-3 text-sm font-semibold text-teal-700 dark:text-teal-300">
           ← Back to the course
         </button>
       </div>
@@ -398,41 +398,41 @@ export function DataVizLessonView({
 
   return (
     <article className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:px-6">
-      <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-        <button className="hover:text-teal-700" onClick={() => navigate("#/viz")}>
+      <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
+        <button className="hover:text-teal-700 dark:text-teal-300" onClick={() => navigate("#/viz")}>
           Data Visualization
         </button>
         <ChevronRight className="h-3 w-3" />
-        <button className="hover:text-teal-700" onClick={() => navigate(`#/viz/part/${ref.partLetter}`)}>
+        <button className="hover:text-teal-700 dark:text-teal-300" onClick={() => navigate(`#/viz/part/${ref.partLetter}`)}>
           Part {ref.partLetter} · {ref.partTitle}
         </button>
         <ChevronRight className="h-3 w-3" />
-        <span className="font-semibold text-slate-700">{lesson.title}</span>
+        <span className="font-semibold text-ink-2">{lesson.title}</span>
       </nav>
 
       <header className="mb-8">
-        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-teal-700">
-          <span className="rounded bg-teal-50 px-2 py-0.5 font-mono">{lesson.slug}</span>
-          {lesson.tool ? <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-500">{lesson.tool}</span> : null}
-          <span className="flex items-center gap-1 text-slate-400">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+          <span className="rounded bg-teal-500/10 px-2 py-0.5 font-mono">{lesson.slug}</span>
+          {lesson.tool ? <span className="rounded bg-surface-inset px-2 py-0.5 text-ink-3">{lesson.tool}</span> : null}
+          <span className="flex items-center gap-1 text-ink-3">
             <Clock className="h-3 w-3" />
             {lesson.minutes} min
           </span>
         </div>
-        <h1 className="mt-2 font-serif text-3xl font-semibold leading-tight text-slate-900">{lesson.title}</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-slate-600">
+        <h1 className="mt-2 font-serif text-3xl font-semibold leading-tight text-ink">{lesson.title}</h1>
+        <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
           <Inline text={lesson.summary} />
         </p>
         {lesson.objectives.length ? (
-          <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="mt-4 rounded-xl border border-border-subtle bg-surface px-4 py-3.5">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-3">
               <BookOpen className="h-3.5 w-3.5" />
               By the end of this lesson you can
             </p>
             <ul className="mt-2 space-y-1">
               {lesson.objectives.map((o) => (
-                <li key={o} className="flex gap-2 text-xs leading-relaxed text-slate-600">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600" />
+                <li key={o} className="flex gap-2 text-xs leading-relaxed text-ink-2">
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-300" />
                   {o}
                 </li>
               ))}
@@ -448,11 +448,11 @@ export function DataVizLessonView({
       </div>
 
       {lesson.takeaways.length ? (
-        <div className="mt-10 rounded-xl border-2 border-teal-100 bg-teal-50/40 p-5">
-          <p className="text-sm font-bold text-teal-900">Carry these forward</p>
+        <div className="mt-10 rounded-xl border-2 border-teal-100 bg-teal-500/10/40 p-5">
+          <p className="text-sm font-bold text-teal-800 dark:text-teal-200">Carry these forward</p>
           <ul className="mt-2 space-y-1.5">
             {lesson.takeaways.map((t) => (
-              <li key={t} className="flex gap-2 text-sm leading-relaxed text-slate-700">
+              <li key={t} className="flex gap-2 text-sm leading-relaxed text-ink-2">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" />
                 <Inline text={t} />
               </li>
@@ -467,18 +467,18 @@ export function DataVizLessonView({
         </div>
       ) : null}
 
-      <nav className="mt-10 flex items-center justify-between gap-3 border-t border-slate-200 pt-5">
+      <nav className="mt-10 flex items-center justify-between gap-3 border-t border-border-subtle pt-5">
         {prev ? (
           <button
             onClick={() => navigate(`#/viz/lesson/${prev.lesson.slug}`)}
-            className="group flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-left transition-colors hover:border-teal-500"
+            className="group flex items-center gap-2 rounded-lg border border-border-subtle px-4 py-2.5 text-left transition-colors hover:border-teal-500"
           >
-            <ArrowLeft className="h-4 w-4 text-slate-400 group-hover:text-teal-600" />
+            <ArrowLeft className="h-4 w-4 text-ink-3 group-hover:text-teal-600 dark:text-teal-300" />
             <span>
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink-3">
                 Previous · {prev.lesson.slug}
               </span>
-              <span className="text-sm font-semibold text-slate-700">{prev.lesson.title}</span>
+              <span className="text-sm font-semibold text-ink-2">{prev.lesson.title}</span>
             </span>
           </button>
         ) : (
@@ -487,15 +487,15 @@ export function DataVizLessonView({
         {next ? (
           <button
             onClick={() => navigate(`#/viz/lesson/${next.lesson.slug}`)}
-            className="group flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-right transition-colors hover:border-teal-500"
+            className="group flex items-center gap-2 rounded-lg border border-border-subtle px-4 py-2.5 text-right transition-colors hover:border-teal-500"
           >
             <span>
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink-3">
                 Next · {next.lesson.slug}
               </span>
-              <span className="text-sm font-semibold text-slate-700">{next.lesson.title}</span>
+              <span className="text-sm font-semibold text-ink-2">{next.lesson.title}</span>
             </span>
-            <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-teal-600" />
+            <ArrowRight className="h-4 w-4 text-ink-3 group-hover:text-teal-600 dark:text-teal-300" />
           </button>
         ) : (
           <button

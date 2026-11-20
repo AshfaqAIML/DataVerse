@@ -53,7 +53,7 @@ export function ExploreView({ navigate }: { navigate: (hash: string) => void }) 
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search subjects, keywords, codes…"
-            className="h-11 w-full rounded-xl border border-border-subtle bg-surface pl-10 pr-4 text-[14px] text-ink placeholder:text-ink-3/70 shadow-e1 focus:border-primary/50 focus:outline-none"
+            className="h-11 w-full rounded-xl border border-border-subtle bg-surface pl-10 pr-4 text-[14px] text-ink placeholder:text-ink-3 shadow-e1 focus:border-primary/50 focus:outline-none"
           />
         </div>
         <div className="flex flex-wrap gap-1.5">

@@ -269,11 +269,11 @@ export function SearchTrigger({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Search the academy (Ctrl K)"
-      className="group flex h-9 w-9 items-center justify-center gap-2 rounded-lg text-ink-3 transition-colors duration-150 hover:bg-accent hover:text-ink md:w-44 md:justify-start md:border md:border-border-subtle md:bg-surface-subtle/60 md:px-3 md:text-[13px] md:hover:border-border md:hover:bg-surface xl:w-52 2xl:w-64"
+      className="group flex h-9 w-9 items-center justify-center gap-2 rounded-lg border border-transparent text-ink-3 transition-colors duration-150 hover:border-border-subtle hover:bg-accent hover:text-ink 2xl:w-64 2xl:justify-start 2xl:border-border-subtle 2xl:bg-surface-subtle/60 2xl:px-3 2xl:text-[13px] 2xl:hover:border-border 2xl:hover:bg-surface"
     >
       <Search className="h-4 w-4 shrink-0" />
-      <span className="hidden md:inline">Search…</span>
-      <kbd className="ml-auto hidden items-center gap-0.5 rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-3 md:flex">
+      <span className="hidden 2xl:inline">Search…</span>
+      <kbd className="ml-auto hidden items-center gap-0.5 rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-3 2xl:flex">
         ⌘K
       </kbd>
     </button>

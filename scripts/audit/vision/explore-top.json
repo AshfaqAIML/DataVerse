@@ -1,0 +1,29 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Typography**\n- Course card titles inconsistent scale/weight — some look bold (Python from Zero, Git and GitHub), others lighter (SQL from Zero, Fractions and Percentages); same-level list items vary.\n- Exponents and Logarithms description overlaps/crowds the right-edge badges (text runs into \"Ready to start\" column).\n- Truncated \"LIMITED…\" placeholder-looking text at top of filter rows is clipped/cut off.\n\n**Spacing/alignment**\n- Left number chips vs. title baselines misaligned on some cards (e.g., SQL, Arithmetic Foundations rows).\n- Right-side badges (Beginner/Locked) not vertically centered consistently — drift up/down between cards.\n\n**Color/contrast**\n- Footer row links (\"Teaching Assistant…\") light gray on cream — very low contrast.\n\n**Layout**\n- Description text in last card (Exponents and Logarithms) collides with badge cluster — overlap.\n- Filter chip rows extend full width; second row left-aligned ragged but acceptable.\n\n**Components**\n- Locked-badge chips: gray text on pale pill weak contrast (multiple cards).\n- Card metadata rows (lessons · hrs · level) uneven vertical rhythm between cards.\n\n**Broken/placeholder-looking**\n- \"LIMITED…\" text fragment above filter chips appears clipped/cut-off — looks broken.",
+        "reasoning_content": "Review defects.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795152419,
+  "id": "202611201326517d64ebae30434575",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611201326517d64ebae30434575",
+  "usage": {
+    "completion_tokens": 273,
+    "completion_tokens_details": {
+      "reasoning_tokens": 3
+    },
+    "prompt_tokens": 879,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1152
+  }
+}

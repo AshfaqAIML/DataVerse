@@ -75,7 +75,7 @@ export function AuthDialog({ open, initialMode = "sign-in", onClose, onAuthed, r
   };
 
   const inputCls =
-    "h-11 w-full rounded-xl border border-border-subtle bg-surface-inset px-3.5 text-[14px] text-ink placeholder:text-ink-3/70 outline-none transition-colors focus:border-primary/50";
+    "h-11 w-full rounded-xl border border-border-subtle bg-surface-inset px-3.5 text-[14px] text-ink placeholder:text-ink-3 outline-none transition-colors focus:border-primary/50";
 
   if (typeof document === "undefined") return null;
 

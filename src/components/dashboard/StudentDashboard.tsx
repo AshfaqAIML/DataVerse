@@ -459,7 +459,18 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
             <Ring value={goalPct} hue={goalPct >= 100 ? "#10b981" : "var(--dv-primary)"} />
             <div className="min-w-0">
               <p className="tabular text-[15px] font-semibold text-ink">
-                {dash?.today.total ?? 0} <span className="font-normal text-ink-3">of {dailyGoal}</span>
+                {goalPct >= 100 ? (
+                  <>
+                    Goal reached
+                    <span className="ml-1.5 font-normal text-ink-3">
+                      · {(dash?.today.total ?? 0)} of {dailyGoal} activities
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {dash?.today.total ?? 0} <span className="font-normal text-ink-3">of {dailyGoal}</span>
+                  </>
+                )}
               </p>
               <p className="t-caption mt-0.5">learning activities today</p>
               <div className="mt-2 flex items-center gap-1.5 text-[12px] text-ink-3">

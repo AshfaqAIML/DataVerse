@@ -167,7 +167,7 @@ function PseudocodeView({ block }: { block: Extract<ClassicalBlock, { kind: "pse
                   l.tone === "muted" && "text-ink-3"
                 )}
               >
-                <span className="mr-3 inline-block w-5 select-none text-right text-ink-3/50">{i + 1}</span>
+                <span className="mr-3 inline-block w-5 select-none text-right text-ink-3/80">{i + 1}</span>
                 <span style={{ paddingLeft: `${(l.indent ?? 0) * 1.6}rem` }}>{l.text}</span>
               </span>
             ))}
@@ -421,7 +421,7 @@ function TruthTableView({ block }: { block: Extract<ClassicalBlock, { kind: "tru
               const marked = row.some((c) => typeof c === "object" && c.highlight);
               return (
                 <tr key={i} className={cn("border-b border-border-subtle/50 last:border-0", marked && "bg-[color-mix(in_srgb,var(--dv-viz-3)_8%,transparent)]")}>
-                  <td className="select-none px-2 py-1.5 text-right font-mono text-[10px] text-ink-3/50">{i + 1}</td>
+                  <td className="select-none px-2 py-1.5 text-right font-mono text-[10px] text-ink-3/80">{i + 1}</td>
                   {row.map((cell, j) => {
                     const v = typeof cell === "boolean" ? cell : cell.v;
                     const hi = typeof cell === "object" && cell.highlight;
@@ -653,7 +653,7 @@ function ExerciseView({ block }: { block: Extract<ClassicalBlock, { kind: "exerc
                   setChecked(null);
                 }}
                 placeholder="type the exact output…"
-                className="h-10 min-w-0 flex-1 rounded-lg border border-border-subtle bg-surface-inset px-3.5 font-mono text-[13px] text-ink placeholder:text-ink-3/60 focus:border-viz-3/60 focus:outline-none"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-border-subtle bg-surface-inset px-3.5 font-mono text-[13px] text-ink placeholder:text-ink-3 focus:border-viz-3/60 focus:outline-none"
                 aria-label="Your predicted output"
               />
               <button

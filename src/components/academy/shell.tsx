@@ -325,7 +325,7 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
   };
 
   const navBtn =
-    "relative flex h-9 items-center whitespace-nowrap rounded-md px-1.5 text-[13px] font-medium transition-colors duration-150 xl:px-2";
+    "relative flex h-9 items-center whitespace-nowrap rounded-md px-1.5 text-[13px] font-medium transition-colors duration-150";
   const idle = "text-ink-3 hover:text-ink";
 
   const isActive = {

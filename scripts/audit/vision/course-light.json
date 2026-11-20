@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Typography**\n- Progress card: \"238 knowledge-check questions\" and \"~20 hours of learning\" labels wrap to two lines while other stat labels are one line — inconsistent.\n- Stats numbers vary in apparent weight/size (~20 vs 80/120/238) — tilde renders smaller-looking; ensure uniform tabular figures.\n- Footer tagline paragraph (\"A department-themed curriculum…\") line-height looks cramped relative to footer link lists.\n\n**Spacing**\n- Hero badge (\"Zero to advanced…\") sits very close to H1; tight vertical rhythm vs. generous gap below intro paragraph.\n- Curriculum cards: meta row (lessons/exercises/assessment) and \"Start\" link crowd the card bottom edge — bottom padding too small.\n- \"How this course teaches\" cards have uneven text block heights; columns 2/4 text nearly touches card bottom.\n- Footer: PROGRAMMES/Learn/Practice column gaps inconsistent vs. left brand block.\n\n**Color/Contrast**\n- Card subtitle microcopy (e.g., \"From 'Hello, world' to running real Python programs\") is very low-contrast gray at tiny size.\n- \"Start\" links on cards are faint; weak affordance.\n- Footer legal text bottom line low contrast.\n- Green \"Start with your first lesson\" button green reads minty/teal, not the stated indigo accent — off-palette.\n\n**Layout**\n- Left-edge black circular overlay (~\"N\" badge) overlaps curriculum section — looks like a stray floating element/debug artifact; unfinished.\n- Footer bottom bar squeezed; \"10 schools · 89 subjects · 1,930 lessons · 2,923 estimated hours\" nearly touches right edge.\n\n**Components**\n- Nav search input is a flat gray pill with faint placeholder — low contrast border.\n- Curriculum card letter badges (A–J) fine, but meta icon row uses tiny repeated icons that blur at this size.\n- Stats row dividers inconsistent — some cells have separators, spacing uneven.\n\n**Broken/placeholder**\n- Stray black circle widget (see Layout) — remove.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795152056,
+  "id": "202611201320448253c30399f046c8",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611201320448253c30399f046c8",
+  "usage": {
+    "completion_tokens": 428,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1248,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1676
+  }
+}

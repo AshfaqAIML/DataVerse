@@ -204,15 +204,15 @@ export function buildSpec(ds: SampleDataset, cfg: ChartConfig): ChartSpec {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="border-b border-slate-200 px-4 py-3 last:border-b-0">
-      <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">{title}</p>
+    <div className="border-b border-border-subtle px-4 py-3 last:border-b-0">
+      <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-3">{title}</p>
       {children}
     </div>
   );
 }
 
 const selectCls =
-  "w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-700 focus:border-teal-500 focus:outline-none";
+  "w-full rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-sm text-ink-2 focus:border-teal-500 focus:outline-none";
 
 function ConfigPanel({
   ds,
@@ -237,8 +237,8 @@ function ConfigPanel({
               className={cn(
                 "flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-left text-xs font-medium transition-colors",
                 cfg.type === type
-                  ? "border-teal-600 bg-teal-50 text-teal-800"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50",
+                  ? "border-teal-600 bg-teal-500/10 text-teal-700 dark:text-teal-300 dark:text-teal-300"
+                  : "border-border-subtle bg-surface text-ink-2 hover:border-border hover:bg-surface-subtle",
               )}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -248,7 +248,7 @@ function ConfigPanel({
         </div>
       </Section>
       <Section title="Data mapping">
-        <label className="mb-1 block text-xs text-slate-500">
+        <label className="mb-1 block text-xs text-ink-3">
           X (categories){cfg.type === "heatmap" ? " — columns" : ""}
           <select className={cn(selectCls, "mt-1")} value={cfg.xColumn} onChange={(e) => onChange({ xColumn: e.target.value, xLabel: e.target.value })}>
             {(cfg.type === "scatter" ? numCols : catCols.length ? catCols : ds.columns.map((c) => c.name)).map((n) => (
@@ -257,7 +257,7 @@ function ConfigPanel({
           </select>
         </label>
         {cfg.type !== "histogram" ? (
-          <label className="mb-1 mt-2 block text-xs text-slate-500">
+          <label className="mb-1 mt-2 block text-xs text-ink-3">
             Y (values){cfg.type === "heatmap" ? " — cell values" : ""}
             <select className={cn(selectCls, "mt-1")} value={cfg.yColumn} onChange={(e) => onChange({ yColumn: e.target.value, yLabel: e.target.value })}>
               {numCols.map((n) => (
@@ -266,7 +266,7 @@ function ConfigPanel({
             </select>
           </label>
         ) : (
-          <label className="mb-1 mt-2 block text-xs text-slate-500">
+          <label className="mb-1 mt-2 block text-xs text-ink-3">
             Sample (values)
             <select className={cn(selectCls, "mt-1")} value={cfg.yColumn} onChange={(e) => onChange({ yColumn: e.target.value, xLabel: e.target.value })}>
               {numCols.map((n) => (
@@ -276,7 +276,7 @@ function ConfigPanel({
           </label>
         )}
         {cfg.type !== "histogram" && cfg.type !== "box" ? (
-          <label className="mt-2 block text-xs text-slate-500">
+          <label className="mt-2 block text-xs text-ink-3">
             Group / split by (optional)
             <select className={cn(selectCls, "mt-1")} value={cfg.groupColumn} onChange={(e) => onChange({ groupColumn: e.target.value })}>
               <option value="">— none —</option>
@@ -289,7 +289,7 @@ function ConfigPanel({
       </Section>
       <Section title="Parameters">
         {isBarFamily || cfg.type === "line" || cfg.type === "area" ? (
-          <label className="mb-2 block text-xs text-slate-500">
+          <label className="mb-2 block text-xs text-ink-3">
             Aggregation of Y per X
             <select className={cn(selectCls, "mt-1")} value={cfg.agg} onChange={(e) => onChange({ agg: e.target.value as Aggregation })}>
               {(["sum", "avg", "count", "min", "max"] as Aggregation[]).map((a) => (
@@ -299,7 +299,7 @@ function ConfigPanel({
           </label>
         ) : null}
         {cfg.type === "histogram" ? (
-          <label className="mb-2 block text-xs text-slate-500">
+          <label className="mb-2 block text-xs text-ink-3">
             Bins: {cfg.bins}
             <input
               type="range"
@@ -312,7 +312,7 @@ function ConfigPanel({
           </label>
         ) : null}
         {isBarFamily ? (
-          <label className="mb-2 block text-xs text-slate-500">
+          <label className="mb-2 block text-xs text-ink-3">
             Top-N categories (0 = all): {cfg.topN}
             <input
               type="range"
@@ -325,12 +325,12 @@ function ConfigPanel({
           </label>
         ) : null}
         {isBarFamily ? (
-          <label className="flex items-center gap-2 text-xs text-slate-600">
+          <label className="flex items-center gap-2 text-xs text-ink-2">
             <input type="checkbox" checked={cfg.sortDesc} onChange={(e) => onChange({ sortDesc: e.target.checked })} className="accent-teal-600" />
             Sort categories by value (descending)
           </label>
         ) : null}
-        <label className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+        <label className="mt-2 flex items-center gap-2 text-xs text-ink-2">
           <input type="checkbox" checked={!cfg.yFromZero} onChange={(e) => onChange({ yFromZero: !e.target.checked })} className="accent-teal-600" />
           Truncate y-axis (careful — often misleading!)
         </label>
@@ -343,7 +343,7 @@ function ConfigPanel({
               onClick={() => onChange({ palette: p })}
               className={cn(
                 "rounded-md border p-1.5 transition-colors",
-                cfg.palette === p ? "border-teal-600 bg-teal-50" : "border-slate-200 hover:border-slate-300",
+                cfg.palette === p ? "border-teal-600 bg-teal-500/10" : "border-border-subtle hover:border-border",
               )}
               title={p}
             >
@@ -363,11 +363,11 @@ function ConfigPanel({
           <input className={selectCls} placeholder="y-axis label" value={cfg.yLabel} onChange={(e) => onChange({ yLabel: e.target.value })} />
         </div>
         <div className="mt-2 flex flex-col gap-1">
-          <label className="flex items-center gap-2 text-xs text-slate-600">
+          <label className="flex items-center gap-2 text-xs text-ink-2">
             <input type="checkbox" checked={cfg.showLegend} onChange={(e) => onChange({ showLegend: e.target.checked })} className="accent-teal-600" />
             Show legend
           </label>
-          <label className="flex items-center gap-2 text-xs text-slate-600">
+          <label className="flex items-center gap-2 text-xs text-ink-2">
             <input type="checkbox" checked={cfg.showValues} onChange={(e) => onChange({ showValues: e.target.checked })} className="accent-teal-600" />
             Show value labels
           </label>
@@ -429,9 +429,9 @@ export function VizPlayground() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
       <header className="mb-6">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-700">Learning Laboratory</p>
-        <h1 className="mt-1 font-serif text-3xl font-semibold text-slate-900">The Chart Playground</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-700 dark:text-teal-300">Learning Laboratory</p>
+        <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">The Chart Playground</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-2">
           Pick a dataset or upload a CSV, choose a chart type, then bend every encoding decision —
           mapping, aggregation, colours, labels — and watch the chart answer immediately. Then switch
           to <strong>Interpret</strong> and prove you can read charts, not just build them.
@@ -449,7 +449,7 @@ export function VizPlayground() {
               onClick={() => setMode(m)}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                mode === m ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200",
+                mode === m ? "bg-teal-700 text-white" : "bg-surface-inset text-ink-2 hover:bg-slate-200",
               )}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -464,9 +464,9 @@ export function VizPlayground() {
       ) : (
         <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
           {/* left: dataset + config */}
-          <aside className="h-fit rounded-xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-4">
-            <div className="border-b border-slate-200 p-4">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Dataset</p>
+          <aside className="h-fit rounded-xl border border-border-subtle bg-surface shadow-sm lg:sticky lg:top-4">
+            <div className="border-b border-border-subtle p-4">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-3">Dataset</p>
               <select className={selectCls} value={dsId} onChange={(e) => setDataset(e.target.value)}>
                 {datasets.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -474,10 +474,10 @@ export function VizPlayground() {
                   </option>
                 ))}
               </select>
-              <p className="mt-2 text-xs leading-relaxed text-slate-500">{ds.description}</p>
+              <p className="mt-2 text-xs leading-relaxed text-ink-3">{ds.description}</p>
               <button
                 onClick={() => fileRef.current?.click()}
-                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-teal-500 hover:text-teal-700"
+                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border px-3 py-2 text-xs font-semibold text-ink-2 transition-colors hover:border-teal-500 hover:text-teal-700 dark:text-teal-300"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Upload CSV
@@ -505,26 +505,26 @@ export function VizPlayground() {
           {/* right: charts */}
           <div>
             {mode === "build" ? (
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="rounded-xl border border-border-subtle bg-surface p-5 shadow-sm">
                 <ChartRenderer spec={specA} />
               </div>
             ) : (
               <div className="grid gap-5 xl:grid-cols-2">
-                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-teal-700">Chart A — configure on the left</p>
+                <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
+                  <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">Chart A — configure on the left</p>
                   <ChartRenderer spec={specA} />
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
                   <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-orange-600">Chart B — configure on the left</p>
                   <ChartRenderer spec={specB} />
                 </div>
-                <p className="text-xs leading-relaxed text-slate-500 xl:col-span-2">
+                <p className="text-xs leading-relaxed text-ink-3 xl:col-span-2">
                   Same dataset, two encodings. The classic use: which chart answers your question better —
                   and what does each one hide?
                 </p>
               </div>
             )}
-            <p className="mt-4 text-center text-xs text-slate-400">
+            <p className="mt-4 text-center text-xs text-ink-3">
               Every chart is rendered from data by the same engine the lessons use — what you configure
               here is exactly what the course teaches.
             </p>
@@ -556,15 +556,15 @@ function InterpretMode() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-xs font-semibold text-slate-500">
+        <p className="text-xs font-semibold text-ink-3">
           Drill {idx + 1} of {INTERPRETATION_DRILLS.length}
         </p>
-        <p className="text-xs font-semibold text-teal-700">
+        <p className="text-xs font-semibold text-teal-700 dark:text-teal-300">
           {score.right}/{score.total} correct
         </p>
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p className="mb-4 text-center text-sm font-semibold text-slate-800">{drill.prompt}</p>
+      <div className="rounded-xl border border-border-subtle bg-surface p-5 shadow-sm">
+        <p className="mb-4 text-center text-sm font-semibold text-ink">{drill.prompt}</p>
         <ChartRenderer spec={drill.chart} />
         <div className="mt-5 space-y-2">
           {drill.options.map((o) => {
@@ -577,23 +577,23 @@ function InterpretMode() {
                 disabled={reveal}
                 className={cn(
                   "w-full rounded-lg border px-4 py-2.5 text-left text-sm transition-colors",
-                  !reveal && "border-slate-200 hover:border-teal-500 hover:bg-teal-50/50",
+                  !reveal && "border-border-subtle hover:border-teal-500 hover:bg-teal-500/10/50",
                   reveal && o.correct && "border-green-600 bg-green-50 text-green-900",
                   reveal && !o.correct && isPicked && "border-red-400 bg-red-50 text-red-900",
-                  reveal && !o.correct && !isPicked && "border-slate-200 opacity-60",
+                  reveal && !o.correct && !isPicked && "border-border-subtle opacity-60",
                 )}
               >
                 <span className="font-medium">{o.text}</span>
                 {reveal && isPicked ? (
-                  <span className="mt-1 block text-xs leading-relaxed text-slate-600">{o.feedback}</span>
+                  <span className="mt-1 block text-xs leading-relaxed text-ink-2">{o.feedback}</span>
                 ) : null}
               </button>
             );
           })}
         </div>
         {picked ? (
-          <div className="mt-4 rounded-lg bg-slate-50 p-3.5">
-            <p className="text-xs leading-relaxed text-slate-700">
+          <div className="mt-4 rounded-lg bg-surface-subtle p-3.5">
+            <p className="text-xs leading-relaxed text-ink-2">
               <strong>Why:</strong> {drill.explanation}
             </p>
             <button

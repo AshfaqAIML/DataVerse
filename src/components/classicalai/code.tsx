@@ -196,7 +196,7 @@ export function CodeBlock({
           {lines.map((line, i) => (
             <div key={i} className="flex px-2.5">
               {showLineNumbers && (
-                <span className="w-8 shrink-0 select-none pr-3 text-right text-[11px] leading-[1.65] text-ink-3/50">
+                <span className="w-8 shrink-0 select-none pr-3 text-right text-[11px] leading-[1.65] text-ink-3/80">
                   {i + 1}
                 </span>
               )}

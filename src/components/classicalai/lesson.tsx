@@ -444,7 +444,7 @@ function RightSidebar({
           value={noteDraft}
           onChange={(e) => onNoteChange(e.target.value)}
           placeholder="Write what you want to remember — notes stay on this device, attached to this lesson."
-          className="min-h-[110px] w-full resize-y rounded-lg border border-border-subtle bg-surface-inset px-3 py-2.5 text-[12.5px] leading-relaxed text-ink placeholder:text-ink-3/60 focus:border-viz-3/50 focus:outline-none"
+          className="min-h-[110px] w-full resize-y rounded-lg border border-border-subtle bg-surface-inset px-3 py-2.5 text-[12.5px] leading-relaxed text-ink placeholder:text-ink-3 focus:border-viz-3/50 focus:outline-none"
         />
       </div>
 

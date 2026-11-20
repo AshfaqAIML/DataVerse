@@ -259,7 +259,10 @@
   --dv-border-strong: #ABA79A;
   --dv-ink: #1B1D24;
   --dv-ink-2: #464954;
-  --dv-ink-3: #6D7080;
+  /* ink-3 (muted meta text) — #63667A keeps AA (>=4.5) on canvas, surface
+     AND surface-subtle in Daylight; the old #6D7080 measured 4.42 on
+     surface-subtle. */
+  --dv-ink-3: #63667A;
   --dv-ink-inverse: #FBFAF8;
 
   /* Primary · Academy Indigo — restrained, scholarly */

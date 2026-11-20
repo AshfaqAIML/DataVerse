@@ -118,8 +118,8 @@ function Axes({
     <g>
       {yTicks.map((t) => (
         <g key={t}>
-          <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} stroke="#e2e8f0" strokeWidth={1} />
-          <text x={M.left - 8} y={y(t) + 4} textAnchor="end" fontSize={11} fill="#64748b">
+          <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} stroke="var(--dv-border-subtle)" strokeWidth={1} />
+          <text x={M.left - 8} y={y(t) + 4} textAnchor="end" fontSize={11} fill="var(--dv-ink-3)">
             {fmt(t)}
           </text>
         </g>
@@ -132,14 +132,14 @@ function Axes({
             y={h - M.bottom + 16}
             textAnchor="middle"
             fontSize={11}
-            fill="#64748b"
+            fill="var(--dv-ink-3)"
           >
             {l.length > 9 ? `${l.slice(0, 8)}…` : l}
           </text>
         ) : null,
       )}
       {xLabel ? (
-        <text x={M.left + plotW / 2} y={h - 6} textAnchor="middle" fontSize={12} fill="#475569" fontWeight={500}>
+        <text x={M.left + plotW / 2} y={h - 6} textAnchor="middle" fontSize={12} fill="var(--dv-ink-2)" fontWeight={500}>
           {xLabel}
         </text>
       ) : null}
@@ -149,7 +149,7 @@ function Axes({
           y={14}
           textAnchor="middle"
           fontSize={12}
-          fill="#475569"
+          fill="var(--dv-ink-2)"
           fontWeight={500}
           transform="rotate(-90)"
         >
@@ -161,10 +161,10 @@ function Axes({
         x2={W - M.right}
         y1={h - M.bottom}
         y2={h - M.bottom}
-        stroke="#94a3b8"
+        stroke="var(--dv-border-strong)"
         strokeWidth={1}
       />
-      <line x1={M.left} x2={M.left} y1={M.top} y2={h - M.bottom} stroke="#94a3b8" strokeWidth={1} />
+      <line x1={M.left} x2={M.left} y1={M.top} y2={h - M.bottom} stroke="var(--dv-border-strong)" strokeWidth={1} />
       {truncateWarning ? (
         <g>
           <path
@@ -186,7 +186,7 @@ function Legend({ names, colors }: { names: string[]; colors: string[] }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-2">
       {names.map((n, i) => (
-        <span key={n} className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+        <span key={n} className="inline-flex items-center gap-1.5 text-xs text-ink-2">
           <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: colors[i % colors.length] }} />
           {n}
         </span>
@@ -247,7 +247,7 @@ function BarChart({ spec }: { spec: ChartSpec }) {
                 return <rect key={sr.name} x={cx - groupW / 2} y={y0} width={groupW} height={h} fill={sr.color ?? colors[si % colors.length]} />;
               })}
               {spec.showValues ? (
-                <text x={cx} y={y(acc) - 5} textAnchor="middle" fontSize={10} fill="#475569" fontWeight={600}>
+                <text x={cx} y={y(acc) - 5} textAnchor="middle" fontSize={10} fill="var(--dv-ink-2)" fontWeight={600}>
                   {fmt(acc)}
                 </text>
               ) : null}
@@ -267,7 +267,7 @@ function BarChart({ spec }: { spec: ChartSpec }) {
                 <g key={sr.name}>
                   <rect x={x} y={yv} width={groupW} height={h} fill={sr.color ?? colors[si % colors.length]} rx={1.5} />
                   {spec.showValues && (single || s.length <= 3) ? (
-                    <text x={x + groupW / 2} y={yv - 4} textAnchor="middle" fontSize={9.5} fill="#475569" fontWeight={600}>
+                    <text x={x + groupW / 2} y={yv - 4} textAnchor="middle" fontSize={9.5} fill="var(--dv-ink-2)" fontWeight={600}>
                       {fmt(v)}
                     </text>
                   ) : null}
@@ -411,7 +411,7 @@ function Histogram({ spec }: { spec: ChartSpec }) {
             rx={1.5}
           />
           {spec.showValues && c > 0 ? (
-            <text x={M.left + bandW * (i + 0.5)} y={y(c) - 4} textAnchor="middle" fontSize={9.5} fill="#475569" fontWeight={600}>
+            <text x={M.left + bandW * (i + 0.5)} y={y(c) - 4} textAnchor="middle" fontSize={9.5} fill="var(--dv-ink-2)" fontWeight={600}>
               {c}
             </text>
           ) : null}
@@ -536,12 +536,12 @@ function Heatmap({ spec }: { spec: ChartSpec }) {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={spec.title ?? "heatmap"}>
       {m.colLabels.map((c, j) => (
-        <text key={c} x={labelW + cell * (j + 0.5)} y={16} textAnchor="middle" fontSize={11} fill="#475569" fontWeight={600}>
+        <text key={c} x={labelW + cell * (j + 0.5)} y={16} textAnchor="middle" fontSize={11} fill="var(--dv-ink-2)" fontWeight={600}>
           {c}
         </text>
       ))}
       {m.rowLabels.map((r, i) => (
-        <text key={r} x={labelW - 8} y={topH + cell * (i + 0.5) + 4} textAnchor="end" fontSize={11} fill="#475569" fontWeight={600}>
+        <text key={r} x={labelW - 8} y={topH + cell * (i + 0.5) + 4} textAnchor="end" fontSize={11} fill="var(--dv-ink-2)" fontWeight={600}>
           {r}
         </text>
       ))}
@@ -584,13 +584,13 @@ export function ChartRenderer({ spec, className }: { spec: ChartSpec; className?
   const wrapped = (
     <figure className={cn("w-full", className)}>
       {spec.title ? (
-        <figcaption className="mb-1 text-center text-sm font-semibold text-slate-800">{spec.title}</figcaption>
+        <figcaption className="mb-1 text-center text-sm font-semibold text-ink">{spec.title}</figcaption>
       ) : null}
       <ChartBody spec={spec} />
       {spec.showLegend !== false && (spec.series?.length ?? 0) > 1 ? (
         <Legend names={(spec.series ?? []).map((s) => s.name)} colors={(spec.series ?? []).map((s, i) => s.color ?? paletteColors(spec)[i % paletteColors(spec).length])} />
       ) : null}
-      {spec.caption ? <p className="pt-2 text-center text-xs leading-relaxed text-slate-500">{spec.caption}</p> : null}
+      {spec.caption ? <p className="pt-2 text-center text-xs leading-relaxed text-ink-3">{spec.caption}</p> : null}
     </figure>
   );
   return wrapped;

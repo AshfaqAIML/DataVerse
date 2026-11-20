@@ -1,0 +1,29 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Page 1 (Cover):** OK — title fully visible, 4 lines intact, dark navy background, cyan accent rule and kicker text correct. No clipping.\n\n**Page 2 (TOC p. I):** Defect — \"1. Executive Summary\" appears **twice** (duplicate entry, first one missing page number, second with \"...1\"). Rest of entries have leaders and page numbers; fine otherwise.\n\n**Page 3 (TOC p. II):** OK — continuation entries (9.2–10) with page numbers present; mostly empty below, but that's normal TOC continuation. Field-code note is intentional.\n\n**Page 4 (body, p. 4):** OK — section heading 4.2 renders; both tables aligned, headers styled, no empty columns or overflow; text wraps cleanly within cells. Starts mid-section (3.x not shown) — consistent with sampled pages.\n\n**Page 5 (body, p. 8):** OK — headings 7.1–7.4 render with correct hierarchy; bullets aligned; no tables/figures on this page; no overflow.\n\n**Page 6 (body, p. 14):** OK — heading 10 renders; bullets and paragraphs clean; no clipping.\n\n**Cross-page flags:**\n- Duplicate TOC entry for Executive Summary (page 2) — the one real defect.\n- Page numbers jump 4 → 8 → 14 between shown body pages; if these are the only body pages in the document, numbering is broken/sections missing; if middle pages were omitted from this sample, it's fine. No blank/near-blank body pages, no duplicated sections otherwise. No figures present on any shown body page, so figure rendering could not be verified.",
+        "reasoning_content": "Note: only 6 pages given but TOC claims 14 pages — pages jump: cover, TOC I, TOC II, page 4, page 8, page 14. That's a big gap but the task says 6 pages of report (4 body pages) — likely sample pages. Flag page-numbering gaps as observed but note this is a sample selection? The prompt says check the 6 pages given. I'll flag numbering skips between shown pages but note they may be omitted middle pages. Also duplicate \"Executive Summary\" entry in TOC (twice, one without proper formatting). Page 4 starts mid-findings (3.x missing) — expected from sampling. Page 4 header table fine, no figures. No near-blank pages except TOC II mostly empty (normal).",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795154293,
+  "id": "202611201357593527bd4a1bdf45db",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611201357593527bd4a1bdf45db",
+  "usage": {
+    "completion_tokens": 533,
+    "completion_tokens_details": {
+      "reasoning_tokens": 166
+    },
+    "prompt_tokens": 2955,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 3488
+  }
+}

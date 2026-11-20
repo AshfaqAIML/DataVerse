@@ -1,0 +1,29 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Verdict: PASS** — 27 entries, each appearing once; all have dotted leaders and page numbers (1–12); nothing clipped or truncated.",
+        "reasoning_content": "Check duplicates: all entries appear once. Leaders and page numbers present. Nothing clipped? Looks fine.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795154421,
+  "id": "202611201400160cc475a5adc94f8d",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611201400160cc475a5adc94f8d",
+  "usage": {
+    "completion_tokens": 54,
+    "completion_tokens_details": {
+      "reasoning_tokens": 20
+    },
+    "prompt_tokens": 535,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 589
+  }
+}

@@ -575,7 +575,7 @@ export function TutorView() {
               rows={1}
               placeholder="Ask about any lesson, concept, formula or line of code…"
               aria-label="Message to Ada"
-              className="max-h-40 min-h-6 flex-1 resize-none bg-transparent py-1 text-[14px] leading-relaxed text-ink placeholder:text-ink-3/70 focus:outline-none"
+              className="max-h-40 min-h-6 flex-1 resize-none bg-transparent py-1 text-[14px] leading-relaxed text-ink placeholder:text-ink-3 focus:outline-none"
             />
             <button
               type="submit"

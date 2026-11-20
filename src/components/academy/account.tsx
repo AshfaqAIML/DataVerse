@@ -83,7 +83,7 @@ export function AccountControls({ className }: { className?: string }) {
         <button
           type="button"
           onClick={() => setAuthOpen(true)}
-          className="hidden h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-semibold text-primary-foreground shadow-e1 transition-colors hover:bg-primary-hover md:flex"
+          className="hidden h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-semibold text-primary-foreground shadow-e1 transition-colors hover:bg-primary-hover 2xl:flex"
         >
           <Sparkles className="h-4 w-4" />
           My dashboard

@@ -1,0 +1,29 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "Yes on page 1: two dark-theme lesson screenshots with italic serif captions \"Figure 3\" (before) and \"Figure 4\" (after). Both images look proportionate (correct aspect, no distortion) and unclipped. Page 2 contains no figures — text-only (Section 9, verification results).",
+        "reasoning_content": "Page 1 has both figures; page 2 has none.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795154452,
+  "id": "2026112014005036ddd11fc310484c",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "2026112014005036ddd11fc310484c",
+  "usage": {
+    "completion_tokens": 81,
+    "completion_tokens_details": {
+      "reasoning_tokens": 13
+    },
+    "prompt_tokens": 997,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1078
+  }
+}

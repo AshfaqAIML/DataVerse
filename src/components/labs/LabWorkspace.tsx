@@ -454,7 +454,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
                   {passed ? (
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                   ) : (
-                    <Circle className="mt-0.5 h-4 w-4 shrink-0 text-ink-3/50" />
+                    <Circle className="mt-0.5 h-4 w-4 shrink-0 text-ink-3/80" />
                   )}
                   <span className="min-w-0">
                     <span className={cn("block truncate text-[13px] font-medium", i === exerciseIndex ? "text-ink" : "text-ink-2")}>
