@@ -346,6 +346,7 @@ export function BoxPlotViz() {
               return (
                 <g
                   key={i}
+                  className="dv-handle"
                   onPointerDown={(e) => {
                     setDragIdx(i);
                     drag.handleDown(e);
@@ -358,6 +359,11 @@ export function BoxPlotViz() {
                     setDragIdx(null);
                     drag.handleUp();
                   }}
+                  onFocus={() => setDragIdx(i)}
+                  onKeyDown={(e) => drag.handleKeys(e, m, () => ({ x: v, y: 0 }))}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Data point ${i + 1}, value ${fmtNum(v, 1)} — drag, or use the arrow keys to move`}
                   onPointerLeave={() => setHoverIdx(null)}
                   style={{ cursor: "grab" }}
                 >
@@ -594,7 +600,7 @@ export function DistributionViz() {
         </div>
       }
     >
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* pmf/pdf */}
         <Plane
           xMin={model.kind === "disc" ? -0.7 : model.xMin}
@@ -944,7 +950,7 @@ export function SamplingViz() {
         />
       }
     >
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div>
           <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-ink-3">Population (skewed is fine)</p>
           <Plane xMin={LO} xMax={HI} yMin={0} yMax={popMax * 1.15} xLabel="value" yLabel="density" aspect={16 / 10} ariaLabel="Population density curve">
@@ -1395,12 +1401,18 @@ export function CorrelationViz() {
               return (
                 <g
                   key={i}
+                  className="dv-handle"
                   onPointerDown={(e) => {
                     setSel(i);
                     drag.handleDown(e);
                   }}
                   onPointerMove={(e) => drag.handleMove(e, m)}
                   onPointerUp={drag.handleUp}
+                  onFocus={() => setSel(i)}
+                  onKeyDown={(e) => drag.handleKeys(e, m, () => p)}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Point ${i + 1} at (${fmtNum(p.x, 1)}, ${fmtNum(p.y, 1)}) — drag, or use the arrow keys to move`}
                   style={{ cursor: "grab" }}
                 >
                   <circle cx={m.toX(p.x)} cy={m.toY(p.y)} r={12} fill="transparent" />
@@ -1544,12 +1556,18 @@ export function RegressionViz() {
             {pts.map((p, i) => (
               <g
                 key={i}
+                className="dv-handle"
                 onPointerDown={(e) => {
                   setSel(i);
                   drag.handleDown(e);
                 }}
                 onPointerMove={(e) => drag.handleMove(e, m)}
                 onPointerUp={drag.handleUp}
+                onFocus={() => setSel(i)}
+                onKeyDown={(e) => drag.handleKeys(e, m, () => p)}
+                tabIndex={0}
+                role="button"
+                aria-label={`Data point ${i + 1} at (${fmtNum(p.x, 1)}, ${fmtNum(p.y, 1)}) — drag, or use the arrow keys to move`}
                 style={{ cursor: "grab" }}
               >
                 <circle cx={m.toX(p.x)} cy={m.toY(p.y)} r={13} fill="transparent" />
@@ -1792,7 +1810,7 @@ export function ProbabilityViz() {
         />
       }
     >
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div>
           <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-ink-3">Outcome counts vs theory</p>
           <Plane xMin={-0.5} xMax={spec.outcomes.length - 0.5} yMin={0} yMax={Math.max(maxCount, theoryMax * trials, 1) * 1.15} xLabel={spec.xLabel} yLabel="count" aspect={16 / 10} ariaLabel="Bar chart of outcome counts with theoretical probabilities">

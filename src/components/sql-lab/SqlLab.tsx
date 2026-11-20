@@ -194,14 +194,14 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
           >
             <Play className="h-4 w-4" />
             {running ? "Running..." : "Run"}
-            <kbd className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-[11px] font-mono sm:inline">Ctrl+↵</kbd>
+            <kbd className="ml-1 hidden rounded bg-black/25 px-1.5 py-0.5 text-[11px] font-mono sm:inline">Ctrl+↵</kbd>
           </button>
         </div>
       </div>
 
       <EngineStatusBanner status={engine.status} error={engine.engineError} />
 
-      <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
         {/* left: dataset selector + schema explorer */}
         <aside className="space-y-4">
           <div className="rounded-xl border bg-card">

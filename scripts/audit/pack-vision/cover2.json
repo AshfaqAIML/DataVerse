@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "(a) Yes — \"DATAVERSE ACADEMY\" fits on one line, no wrap or clipping. (b) No clipping or overlaps; all elements clear. (c) Yes — clean, professional cover with good hierarchy, accent rule, and balanced layout.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226716,
+  "id": "20261121100514ef7174dab4804711",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261121100514ef7174dab4804711",
+  "usage": {
+    "completion_tokens": 55,
+    "completion_tokens_details": {
+      "reasoning_tokens": 54
+    },
+    "prompt_tokens": 1597,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1652
+  }
+}

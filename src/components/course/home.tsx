@@ -74,7 +74,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
           <button
             type="button"
             onClick={() => navigate(nextLesson ? `#/lesson/${nextLesson.lesson.slug}` : "#/lesson/a-01")}
-            className="inline-flex items-center gap-2 rounded-lg bg-success-text px-6 py-3 text-sm font-semibold text-white hover:bg-success-text dv-lift hover:-translate-y-0.5"
+            className="inline-flex items-center gap-2 rounded-lg bg-success-solid px-6 py-3 text-sm font-semibold text-white hover:bg-success-solid dv-lift hover:-translate-y-0.5"
           >
             {doneCount === 0 ? (
               <>
@@ -136,7 +136,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {course.parts.map((part) => {
             const partDone = part.lessons.filter((l) => lessonsDone[l.slug]).length;
             const pct = Math.round((partDone / part.lessons.length) * 100);
@@ -155,7 +155,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
                       className={cn(
                         "flex h-10 w-10 items-center justify-center rounded-xl text-lg font-black",
                         pct === 100
-                          ? "bg-success-text text-white"
+                          ? "bg-success-solid text-white"
                           : "bg-muted text-foreground group-hover:bg-success-bg group-hover:text-success-text"
                       )}
                     >
@@ -208,7 +208,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
       {/* how it works */}
       <Reveal as="section" className="space-y-5">
         <h2 className="text-2xl font-bold tracking-tight text-foreground">How this course teaches</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
               icon: BookOpen,

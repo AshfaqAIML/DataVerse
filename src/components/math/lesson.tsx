@@ -88,10 +88,12 @@ function StepTitle({
   );
 }
 
-/** One serif-styled mathematical line (unicode math, no external renderer). */
+/** One serif-styled mathematical line (unicode math, no external renderer).
+ *  The line scrolls horizontally on narrow screens (see .math-line), so it
+ *  is keyboard-focusable and carries its formula as an accessible name. */
 export function MathLine({ children }: { children: string }) {
   return (
-    <div className="math-line" role="math">
+    <div className="math-line" role="math" tabIndex={0} aria-label={`Formula: ${children}`}>
       {children}
     </div>
   );
@@ -100,13 +102,20 @@ export function MathLine({ children }: { children: string }) {
 function VisualView({ v }: { v: Visual }) {
   if (v.kind === "graph") return <FunctionGraph spec={v.spec} />;
   if (v.kind === "lab") return <LabHost lab={v.lab} title={v.title} />;
+  /* The authored svg carries role="img" without a title (svg-img-alt);
+     inject its alt text as a <title> so the graphic is self-describing. */
+  const svgWithTitle = v.spec.svg.replace(
+    /<svg([^>]*)>/,
+    (m: string, attrs: string) =>
+      `${m}<title>${v.spec.alt.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</title>`,
+  );
   return (
     <figure className="space-y-2">
       <div
         className="overflow-hidden rounded-xl border border-border-subtle bg-surface p-4 text-foreground"
         role="img"
         aria-label={v.spec.alt}
-        dangerouslySetInnerHTML={{ __html: v.spec.svg }}
+        dangerouslySetInnerHTML={{ __html: svgWithTitle }}
       />
       {v.spec.caption && (
         <figcaption className="text-center text-xs leading-relaxed text-muted-foreground">{v.spec.caption}</figcaption>
@@ -443,8 +452,8 @@ export function MathLessonView({
                   <summary className="cursor-pointer text-xs font-medium text-ink-3 hover:text-ink">
                     Verify it with Python (real output)
                   </summary>
-                  <pre className="mt-2 overflow-x-auto rounded-lg border border-border-subtle bg-surface-subtle/50 p-3 font-mono text-xs leading-relaxed text-ink-2">{ex.check.code}</pre>
-                  <pre className="mt-1 overflow-x-auto rounded-lg border border-success-border/50 bg-success-bg/40 p-3 font-mono text-xs leading-relaxed text-success-text">{ex.check.output}</pre>
+                  <pre tabIndex={0} role="region" aria-label="Python check — scrollable code" className="mt-2 overflow-x-auto rounded-lg border border-border-subtle bg-surface-subtle/50 p-3 font-mono text-xs leading-relaxed text-ink-2">{ex.check.code}</pre>
+                  <pre tabIndex={0} role="region" aria-label="Python check — verified output, scrollable" className="mt-1 overflow-x-auto rounded-lg border border-success-border/50 bg-success-bg/40 p-3 font-mono text-xs leading-relaxed text-success-text">{ex.check.output}</pre>
                   {ex.check.note && <p className="mt-1 text-xs text-ink-3">{ex.check.note}</p>}
                 </details>
               )}
@@ -461,11 +470,11 @@ export function MathLessonView({
           <div className="border-b border-border-subtle bg-surface-subtle px-4 py-2 text-xs font-semibold text-ink-3">
             program (run it yourself below — the shown output is machine-verified)
           </div>
-          <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-ink">{lesson.programming.code}</pre>
+          <pre tabIndex={0} role="region" aria-label="Program — scrollable code" className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-ink">{lesson.programming.code}</pre>
           <div className="border-t border-success-border/40 bg-success-bg/40 px-4 py-2 text-xs font-semibold text-success-text">
             output (produced by actually running it)
           </div>
-          <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-success-text">{lesson.programming.output}</pre>
+          <pre tabIndex={0} role="region" aria-label="Program — verified output, scrollable" className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-success-text">{lesson.programming.output}</pre>
         </div>
         {lesson.programming.explanation.length > 0 && (
           <ul className="mt-3 space-y-1.5">

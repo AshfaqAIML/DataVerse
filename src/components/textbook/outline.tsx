@@ -96,7 +96,7 @@ export function OutlineTree({
             <span className="block text-[12.5px] font-semibold leading-tight text-ink group-hover:text-(--tb-accent)">
               {schoolLabel}
             </span>
-            <span className="block truncate text-[11px] leading-tight text-ink-3">{schoolSub}</span>
+            <span className="block truncate text-[11px] leading-tight text-ink-3" title={schoolSub}>{schoolSub}</span>
           </span>
         </button>
         <div className="mt-3 rounded-lg border border-border-subtle bg-surface-subtle/50 px-3 py-2">
@@ -211,7 +211,7 @@ function LessonRow({ lesson, navigate }: { lesson: OutlineLessonLink; navigate: 
       type="button"
       onClick={() => navigate(lesson.href)}
       className={cn(
-        "group flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors",
+        "group flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition-colors",
         lesson.current ? "tb-tint" : "hover:bg-surface-subtle/70"
       )}
       aria-current={lesson.current ? "page" : undefined}
@@ -230,7 +230,7 @@ function LessonRow({ lesson, navigate }: { lesson: OutlineLessonLink; navigate: 
         >
           {lesson.title}
         </span>
-        <span className="tabular block font-mono text-[9px] text-ink-3">
+        <span className="tabular block font-mono text-[10px] text-ink-3">
           {lesson.slug} · {lesson.minutes} min
         </span>
       </span>
@@ -272,7 +272,7 @@ function BookmarkStrip({
               className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface-subtle/70"
             >
               <Bookmark className="tb-accent h-3 w-3 shrink-0" />
-              <span className="min-w-0 truncate text-[11px] text-ink-2">{b.title}</span>
+              <span className="min-w-0 truncate text-[11px] text-ink-2" title={b.title}>{b.title}</span>
             </button>
           ))}
         </div>

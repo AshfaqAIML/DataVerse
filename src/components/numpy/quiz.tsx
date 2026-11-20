@@ -9,6 +9,7 @@
 import { useMemo, useState } from "react";
 import { Award, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { prefersReducedMotion } from "@/lib/focus-trap";
 import type { QuizQuestion } from "@/lib/course/types";
 import { useNumpyProgress, type AssessmentState } from "@/lib/numpycourse/progress";
 import { InlineText } from "@/components/course/blocks";
@@ -127,7 +128,7 @@ export function NumpyAssessmentPanel({
       completedAt: new Date().toISOString(),
     };
     recordAssessment(partLetter, state);
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
   const retake = () => {

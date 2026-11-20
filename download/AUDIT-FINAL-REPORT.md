@@ -81,3 +81,24 @@
 - All audit tooling persisted under `scripts/audit/` (screenshot scripts, VLM batch prompts, layout/overflow/contrast checks, API regression suites) for repeatable verification.
 
 **Content integrity:** zero lessons, schools, subjects, labs, exercises, or database records were modified. All changes are presentation-layer: `shell.tsx`, `account.tsx`, `page.tsx` (route mapping only), `StudentDashboard.tsx`, `course/lesson.tsx`, `globals.css`, and a font-size class sweep. The 173-test suite, all engines (Pyodide, WASM PostgreSQL), AI tutor, search, quizzes, notes, bookmarks, progress, and admin RBAC all verified working after the changes.
+
+## 8. Post-audit incident — "the central portion is black" (2026-11-21)
+
+**Report:** a visitor saw the central (app) portion of the web preview render black.
+
+**Investigation (all reproduced programmatically):**
+
+1. The app itself was verified clean: homepage + all 23 SPA views screenshotted at 1440×900 and 390×844 in both themes — no view paints a black/light-less central area in either theme. The only intentionally dark regions are the code editors (CodeMirror one-dark in SQL Lab, the hero terminal card) and the dark theme's midnight-blue canvas (#0A0D14) — all by design.
+2. Root cause found in the kernel log: **`Out of memory: Killed process … (next-server) anon-rss ≈ 2.25 GB`**. In the 4 GB sandbox, the Next dev server's heap grows past ~2.3 GB while compiling the app on demand, the kernel OOM-killer terminates it, and with no process listening on :3000 the preview's central area cannot load anything — it stays black until a restart. The dead server also explains the earlier "flat #0B0D14 void" captures (the browser paints the tab with the page's dark `theme-color` while waiting) and the `ChunkLoadError → "Application error"` screens for any visitor with an already-open tab across a server death.
+
+**Fixes applied (verified):**
+
+1. **`scripts/serve.sh`** — resilient dev-server wrapper, now wired to `bun run dev`:
+   - caps the V8 heap (`--max-old-space-size=1280`) so GC runs well before the kernel would act;
+   - kills stale/orphaned `next dev` + `next-server` processes, then auto-restarts with 3 s backoff (single-instance lockfile);
+   - warms the homepage and session endpoint on boot so the first visit doesn't wait for the initial compile.
+   - Verified: kill -9 of `next-server` (the exact OOM outcome) self-heals to HTTP 200 in 15–20 s.
+2. **`src/components/ChunkErrorRecovery.tsx`** (mounted in the root layout) — listens for `ChunkLoadError` / failed dynamic-import rejections / failed script loads and reloads the page once (30 s loop-guard); because the academy is a hash router, the visitor lands back on the same view, rebuilt from fresh chunks. Verified with a synthetic unhandled `ChunkLoadError`: auto-reload triggered.
+3. Re-verified after the changes: `bun run test` **213/213 pass**; console errors on key routes: zero; homepage light/dark × desktop/mobile pixel-verified.
+
+**Residual behavior (honest note):** under extreme sustained load (dozens of distinct views compiled in one session, plus tooling), the kernel can still OOM-kill the dev server — the wrapper then restores service within ~20 s, and open tabs self-recover via the chunk-error reload. A production build (`next build && next start`) would eliminate the dev-server memory ceiling entirely and remains the recommended deployment mode outside the sandbox.

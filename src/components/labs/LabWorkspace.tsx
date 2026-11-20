@@ -26,6 +26,7 @@ import {
   Grid3x3, Lightbulb, Loader2, Play, RotateCcw, Sigma, Table2, Terminal, XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { scrollIntoViewSafe } from "@/lib/focus-trap";
 import { Button } from "@/components/ui/button";
 import { labDiscipline, type LabDisciplineMeta, type LabExercise, type SqlExercise } from "@/lib/labs/lab-data";
 import { CodeEditor } from "./CodeEditor";
@@ -175,7 +176,9 @@ function FigureGallery({ images }: { images: string[] }) {
     <div className="space-y-3">
       {images.map((b64, i) => (
         <figure key={i} className="overflow-hidden rounded-xl border border-editor-border bg-white">
-                    <img src={`data:image/png;base64,${b64}`} alt={`Figure ${i + 1} rendered by your code`} className="mx-auto block" />
+          {/* max-w-full h-auto: matplotlib figures are 640–800px wide and
+              were being cropped (content loss) on phones. */}
+          <img src={`data:image/png;base64,${b64}`} alt={`Figure ${i + 1} rendered by your code`} className="mx-auto block h-auto max-w-full" />
           <figcaption className="border-t border-border-subtle bg-surface-subtle px-3 py-1.5 text-center text-[11px] font-medium uppercase tracking-wide text-ink-3">
             Figure {i + 1} — rendered by matplotlib in your browser
           </figcaption>
@@ -380,7 +383,9 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
     );
   }
 
-  const scrollToOutput = () => requestAnimationFrame(() => outputRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+  const scrollToOutput = () => requestAnimationFrame(() => {
+    if (outputRef.current) scrollIntoViewSafe(outputRef.current, { block: "nearest" });
+  });
 
   return (
     <div className="min-w-0 space-y-5">
@@ -408,20 +413,22 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-xl border border-border-subtle bg-surface p-1 shadow-e1">
+          <div className="flex rounded-xl border border-border-subtle bg-surface p-1 shadow-e1" role="group" aria-label="Workspace mode">
             <button
               type="button"
               onClick={() => setMode("exercises")}
+              aria-pressed={mode === "exercises"}
               className={cn(
                 "rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors",
                 mode === "exercises" ? "bg-primary text-primary-foreground" : "text-ink-3 hover:text-ink"
               )}
             >
-              Exercises {list.length > 0 && <span className="tabular ml-1 opacity-70">{passedCount}/{list.length}</span>}
+              Exercises {list.length > 0 && <span className="tabular ml-1 rounded-md bg-black/20 px-1.5 py-px text-[12px]">{passedCount}/{list.length}</span>}
             </button>
             <button
               type="button"
               onClick={() => setMode("scratch")}
+              aria-pressed={mode === "scratch"}
               className={cn(
                 "rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors",
                 mode === "scratch" ? "bg-primary text-primary-foreground" : "text-ink-3 hover:text-ink"
@@ -444,6 +451,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
                   key={ex.id}
                   type="button"
                   onClick={() => setExerciseIndex(i)}
+                  aria-current={i === exerciseIndex ? "true" : undefined}
                   className={cn(
                     "flex w-full items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all",
                     i === exerciseIndex
@@ -457,7 +465,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
                     <Circle className="mt-0.5 h-4 w-4 shrink-0 text-ink-3/80" />
                   )}
                   <span className="min-w-0">
-                    <span className={cn("block truncate text-[13px] font-medium", i === exerciseIndex ? "text-ink" : "text-ink-2")}>
+                    <span className={cn("block line-clamp-2 text-[13px] font-medium leading-snug", i === exerciseIndex ? "text-ink" : "text-ink-2")}>
                       {ex.title}
                     </span>
                     <span className="t-meta capitalize">{ex.difficulty}</span>
@@ -491,6 +499,8 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
                 <button
                   type="button"
                   onClick={() => setHintOpen((v) => !v)}
+                  aria-expanded={hintOpen}
+                  aria-controls="dv-lab-hint"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-subtle px-3 py-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:border-border-strong"
                 >
                   <Lightbulb className="h-3.5 w-3.5 text-warning-text" />
@@ -500,6 +510,8 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
                   <button
                     type="button"
                     onClick={() => setShowSolution((v) => !v)}
+                    aria-expanded={showSolution}
+                    aria-controls="dv-lab-solution"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-subtle px-3 py-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:border-border-strong"
                   >
                     <BookOpen className="h-3.5 w-3.5 text-ink-3" />
@@ -509,16 +521,21 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
               </div>
 
               {hintOpen && (
-                <p className="dv-expand mt-3 rounded-xl border border-warning-border bg-warning-bg/60 px-4 py-3 text-[13.5px] leading-relaxed text-ink-2">
+                <p id="dv-lab-hint" className="dv-expand mt-3 rounded-xl border border-warning-border bg-warning-bg/60 px-4 py-3 text-[13.5px] leading-relaxed text-ink-2">
                   <Lightbulb className="mr-1.5 inline h-4 w-4 align-[-3px] text-warning-text" />
                   {exercise.hint}
                 </p>
               )}
 
               {(progress[exercise.id]?.passed || showSolution) && showSolution && (
-                <div className="dv-expand mt-3">
+                <div id="dv-lab-solution" className="dv-expand mt-3">
                   <p className="dv-kicker mb-1.5">Reference solution</p>
-                  <pre className="overflow-x-auto rounded-xl border border-editor-border bg-editor-bg px-4 py-3 font-mono text-[12.5px] leading-relaxed text-editor-ink">
+                  <pre
+                    className="dv-scroll-region overflow-x-auto rounded-xl border border-editor-border bg-editor-bg px-4 py-3 font-mono text-[12.5px] leading-relaxed text-editor-ink"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Reference solution — scrollable"
+                  >
                     {exercise.solution}
                   </pre>
                 </div>
@@ -637,7 +654,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
             )}
 
             {!isSql && (runResult || engineError) && (
-              <section className="dv-fade-up rounded-2xl border border-editor-border bg-editor-bg p-4 shadow-e1">
+              <section aria-live="polite" className="dv-fade-up rounded-2xl border border-editor-border bg-editor-bg p-4 shadow-e1">
                 <p className="dv-kicker mb-3 text-editor-ink/70">Console</p>
                 {engineError && (
                   <p className="rounded-lg border border-editor-warn/40 bg-editor-warn/10 px-3 py-2 text-[13px] text-editor-warn">
@@ -662,6 +679,8 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
             {/* test verdict */}
             {mode === "exercises" && checked && exercise && (
               <section
+                role="status"
+                aria-label="Check result"
                 className={cn(
                   "dv-fade-up rounded-2xl border p-4 shadow-e1",
                   checked.passed

@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "Meta lines:\n1. Scope: 83 catalog subjects across 10 schools (1,560 planned lessons)\n2. Completed: 15 subjects - six interactive courses, 280 lessons (~90 hours)\n3. Empty: 68 subjects - 1,282 planned lessons (~1,497 hours) awaiting authoring\n4. Deliverable: 68 self-contained authoring prompts (Part III)\n5. Prepared: 21 November 2026\n\nNo lines are clipped or overflowing; all text ends well within the page edges.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226423,
+  "id": "20261121100021ef2eba02d445427f",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261121100021ef2eba02d445427f",
+  "usage": {
+    "completion_tokens": 113,
+    "completion_tokens_details": {
+      "reasoning_tokens": 112
+    },
+    "prompt_tokens": 913,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1026
+  }
+}

@@ -1,0 +1,77 @@
+[
+  {
+    "name": "textbook: lesson renders",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "textbook: width control present",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "textbook: bookmark toggles + persists",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "textbook: note writes + persists",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "textbook: keyboard lesson nav (→)",
+    "ok": true,
+    "detail": "#/lesson/a-01 -> #/lesson/a-02"
+  },
+  {
+    "name": "textbook: keyboard lesson nav (←)",
+    "ok": true,
+    "detail": "#/lesson/a-02 -> #/lesson/a-01"
+  },
+  {
+    "name": "textbook: reading progress indicator",
+    "ok": false,
+    "detail": ""
+  },
+  {
+    "name": "math: KaTeX renders (no raw LaTeX)",
+    "ok": false,
+    "detail": "katex nodes: 0"
+  },
+  {
+    "name": "theme: toggle flips .dark",
+    "ok": true,
+    "detail": "false -> true"
+  },
+  {
+    "name": "mobile: nav drawer opens",
+    "ok": true,
+    "detail": "aria-expanded=true"
+  },
+  {
+    "name": "mobile: drawer link navigates",
+    "ok": true,
+    "detail": "#/explore"
+  },
+  {
+    "name": "admin: sign-in",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "admin: users API (RBAC)",
+    "ok": true,
+    "detail": "{\"status\":200,\"total\":7}"
+  },
+  {
+    "name": "admin: header shows account",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no page errors in pass 2",
+    "ok": true,
+    "detail": ""
+  }
+]

@@ -47,6 +47,7 @@ import {
   TreeDeciduous,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { scrollIntoViewSafe } from "@/lib/focus-trap";
 import { curriculum } from "@/lib/curriculum/data";
 import type { SubjectDef } from "@/lib/curriculum/types";
 import { useStudentState } from "@/lib/academy/student";
@@ -313,7 +314,7 @@ export function ClassicalAIView({ navigate }: { navigate: (hash: string) => void
                 </button>
                 <button
                   type="button"
-                  onClick={() => mapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  onClick={() => scrollIntoViewSafe(mapRef.current ?? document.body, { block: "start" })}
                   className="flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 text-sm font-medium text-ink shadow-e1 transition-all duration-150 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-e2"
                 >
                   <Waypoints className="h-4 w-4 text-ink-3" />
@@ -466,7 +467,7 @@ export function ClassicalAIView({ navigate }: { navigate: (hash: string) => void
         <div className="mt-8">
           <div className="relative">
             <div className="absolute inset-x-0 top-[7px] hidden h-px bg-border-subtle sm:block" aria-hidden="true" />
-            <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:thin] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-x-6 sm:overflow-visible sm:px-0">
+            <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:thin] sm:mx-0 sm:grid grid-cols-1 sm:grid-cols-5 sm:gap-x-6 sm:overflow-visible sm:px-0">
               {HISTORY.map((h) => (
                 <div key={h.year} className="w-56 shrink-0 snap-start sm:w-auto">
                   <span

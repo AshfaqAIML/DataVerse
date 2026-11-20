@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -152,23 +153,31 @@ export function Seg<T extends string>({
   options,
   onChange,
   size = "md",
+  segLabel,
 }: {
   value: T;
   options: Array<{ value: T; label: string; title?: string }>;
   onChange: (v: T) => void;
   size?: "sm" | "md";
+  /** Accessible name for the group, e.g. "Function preset" (WCAG 1.3.1). */
+  segLabel?: string;
 }) {
   return (
-    <div className="inline-flex flex-wrap gap-1 rounded-lg bg-surface-inset p-1" role="group">
+    <div
+      className="inline-flex flex-wrap gap-1 rounded-lg bg-surface-inset p-1"
+      role="group"
+      aria-label={segLabel}
+    >
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           title={o.title}
+          aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
             "rounded-md font-medium transition-colors",
-            size === "sm" ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs",
+            size === "sm" ? "px-2.5 py-1.5 text-[11px]" : "px-3 py-2 text-xs",
             value === o.value
               ? "bg-surface text-ink shadow-e1"
               : "text-ink-3 hover:text-ink",
@@ -430,35 +439,41 @@ export function Plane({
   }
 
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label={ariaLabel}
-      style={{ width: "100%", height: "auto", display: "block", userSelect: "none", touchAction: "none" }}
-      onPointerMove={onPointer ? (e) => onPointer(e, m) : undefined}
-      onPointerDown={onPointer ? (e) => onPointer(e, m) : undefined}
-      onPointerUp={onPointer ? (e) => onPointer(e, m) : undefined}
-      onPointerLeave={onPointer ? (e) => onPointer(e, m) : undefined}
-    >
-      {els}
-      {children(m)}
-      {xLabel && (
-        <text x={(padL + W - padR) / 2} y={H - 8} textAnchor="middle" className="fill-current text-[11px] font-semibold opacity-70">
-          {xLabel}
-        </text>
-      )}
-      {yLabel && (
-        <text
-          x={20}
-          y={(padT + H - padB) / 2}
-          textAnchor="middle"
-          transform={`rotate(-90 20 ${(padT + H - padB) / 2})`}
-          className="fill-current text-[11px] font-semibold opacity-70"
-        >
-          {yLabel}
-        </text>
-      )}
-    </svg>
+    /* The plane owns its mobile viewport: the plot keeps a readable
+       minimum width (CSS .dv-chart-scroll) and pans on narrow screens
+       instead of shrinking its type below legibility. `relative` keeps
+       crosshair tooltips positioned when no PlaneBox wrapper is used. */
+    <div className="dv-chart-scroll relative">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={ariaLabel}
+        style={{ width: "100%", height: "auto", display: "block", userSelect: "none", touchAction: "none" }}
+        onPointerMove={onPointer ? (e) => onPointer(e, m) : undefined}
+        onPointerDown={onPointer ? (e) => onPointer(e, m) : undefined}
+        onPointerUp={onPointer ? (e) => onPointer(e, m) : undefined}
+        onPointerLeave={onPointer ? (e) => onPointer(e, m) : undefined}
+      >
+        {els}
+        {children(m)}
+        {xLabel && (
+          <text x={(padL + W - padR) / 2} y={H - 8} textAnchor="middle" className="fill-current text-[11px] font-semibold opacity-70">
+            {xLabel}
+          </text>
+        )}
+        {yLabel && (
+          <text
+            x={20}
+            y={(padT + H - padB) / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 20 ${(padT + H - padB) / 2})`}
+            className="fill-current text-[11px] font-semibold opacity-70"
+          >
+            {yLabel}
+          </text>
+        )}
+      </svg>
+    </div>
   );
 }
 
@@ -553,7 +568,26 @@ export function usePlaneDrag(onMove: (x: number, y: number) => void) {
     );
   }, [dragging]);
   const handleUp = useCallback(() => setDragging(false), []);
-  return { dragging, handleDown, handleMove, handleUp };
+  /** Keyboard equivalent of dragging (WCAG 2.1.1): arrow keys nudge the
+   *  handle in data coordinates — Shift makes the step 4× finer. `getPos`
+   *  returns the handle's current data-space position. */
+  const handleKeys = useCallback(
+    (e: ReactKeyboardEvent, m: Mapping, getPos: () => { x: number; y: number }) => {
+      const dx = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      const dy = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
+      if (dx === 0 && dy === 0) return;
+      e.preventDefault();
+      const stepX = (m.xMax - m.xMin) / (e.shiftKey ? 160 : 40);
+      const stepY = (m.yMax - m.yMin) / (e.shiftKey ? 160 : 40);
+      const pos = getPos();
+      onMoveRef.current(
+        Math.max(m.xMin, Math.min(m.xMax, pos.x + dx * stepX)),
+        Math.max(m.yMin, Math.min(m.yMax, pos.y + dy * stepY)),
+      );
+    },
+    [],
+  );
+  return { dragging, handleDown, handleMove, handleUp, handleKeys };
 }
 
 /**
@@ -608,9 +642,11 @@ export function Tip({ px, py, W, H, children }: { px: number; py: number; W: num
   );
 }
 
-/** Wrapper that gives the tooltip a positioning context. */
+/** Wrapper that gives the tooltip a positioning context. Doubles as the
+ *  mobile chart viewport: the plane keeps a readable minimum width and
+ *  pans horizontally on narrow screens. */
 export function PlaneBox({ children }: { children: ReactNode }) {
-  return <div className="relative">{children}</div>;
+  return <div className="dv-chart-scroll relative">{children}</div>;
 }
 
 // ---------------------------------------------------------------------------

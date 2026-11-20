@@ -74,7 +74,7 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
       </header>
 
       {/* ------------------------------------------------------ how it works */}
-      <div className="mb-12 grid gap-4 md:grid-cols-3">
+      <div className="mb-12 grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-border-subtle bg-card p-5">
           <GraduationCap className="h-5 w-5 text-viz-10" />
           <h2 className="mt-2 font-serif text-lg font-semibold text-ink">Guided mode</h2>
@@ -152,7 +152,7 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
       </div>
 
       {/* project cards */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {projects.map((p) => {
           const cat = DAP_REGISTRY.categories.find((c) => c.id === p.categoryId)!;
           const steps = countStepsDone(stepsDone, p.id);
@@ -164,12 +164,12 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
               className="group dv-card-hover flex flex-col rounded-xl border border-border-subtle bg-surface p-5 text-left shadow-e1 hover:border-viz-10/60"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <span className={cn("flex h-9 w-9 items-center justify-center rounded-lg bg-surface-subtle", cat.accent)}>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-subtle", cat.accent)}>
                     <CategoryIcon name={cat.icon} className="h-4.5 w-4.5" />
                   </span>
-                  <div>
-                    <p className="font-mono text-[11px] font-bold tracking-wide text-ink-3">{p.code} · {cat.name}</p>
+                  <div className="min-w-0">
+                    <p className="truncate font-mono text-[11px] font-bold tracking-wide text-ink-3">{p.code} · {cat.name}</p>
                     <h3 className="font-serif text-[17px] font-semibold leading-snug text-ink group-hover:text-viz-10">
                       {p.title}
                     </h3>
@@ -184,8 +184,8 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
                   <Chip key={t}>{t}</Chip>
                 ))}
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3">
-                <span className="text-[12px] font-medium text-ink-3">
+              <div className="mt-4 flex items-start justify-between gap-3 border-t border-border-subtle pt-3">
+                <span className="min-w-0 text-[12px] font-medium text-ink-3">
                   {steps > 0 || subs > 0 ? (
                     <span className="text-viz-10">
                       {subs > 0 ? `${subs} submission${subs > 1 ? "s" : ""} reviewed` : `${steps}/${p.guidedSteps.length} steps done`}
@@ -194,7 +194,7 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
                     `${p.dataset.rows.toLocaleString()} rows · ${p.dataDictionary.length} columns`
                   )}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-viz-10">
+                <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-viz-10">
                   Open project <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </div>

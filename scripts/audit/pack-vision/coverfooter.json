@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "Left: \"DataVerse Academy - Content Program\". Right: \"November 2026\". The year is 2026. Nothing appears clipped; both footer lines sit fully above the bottom edge.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226421,
+  "id": "202611211000196cc8e6d94cf14c70",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611211000196cc8e6d94cf14c70",
+  "usage": {
+    "completion_tokens": 41,
+    "completion_tokens_details": {
+      "reasoning_tokens": 40
+    },
+    "prompt_tokens": 405,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 446
+  }
+}

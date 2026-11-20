@@ -133,7 +133,7 @@ function ProjectPanel({ part }: { part: Part }) {
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className="rounded-xl border bg-card p-5">
           <h4 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
             <ClipboardCheck className="h-4 w-4" />
@@ -192,7 +192,7 @@ function ProjectPanel({ part }: { part: Part }) {
             "ml-auto inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold dv-lift hover:-translate-y-0.5",
             done
               ? "border border-success-border bg-success-bg text-success-text"
-              : "bg-success-text text-white hover:bg-success-text"
+              : "bg-success-solid text-white hover:bg-success-solid"
           )}
         >
           <CheckCircle2 className="h-4 w-4" />
@@ -255,7 +255,7 @@ export function PartView({
         </nav>
 
         <div className="flex flex-wrap items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-success-text text-xl font-black text-white">
+          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-success-solid text-xl font-black text-white">
             {part.letter}
           </span>
           <div>
@@ -293,7 +293,7 @@ export function PartView({
           <button
             type="button"
             onClick={() => navigate(`#/lesson/${firstUndone.slug}`)}
-            className="inline-flex items-center gap-2 rounded-lg bg-success-text px-5 py-2.5 text-sm font-semibold text-white hover:bg-success-text dv-lift hover:-translate-y-0.5"
+            className="inline-flex items-center gap-2 rounded-lg bg-success-solid px-5 py-2.5 text-sm font-semibold text-white hover:bg-success-solid dv-lift hover:-translate-y-0.5"
           >
             {doneCount === 0 ? "Start Part " + part.letter : "Continue"}
             <ArrowRight className="h-4 w-4" />
@@ -338,7 +338,7 @@ export function PartView({
                     className={cn(
                       "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold",
                       isDone
-                        ? "bg-success-text text-white"
+                        ? "bg-success-solid text-white"
                         : "bg-muted text-muted-foreground group-hover:bg-success-bg group-hover:text-success-text"
                     )}
                   >

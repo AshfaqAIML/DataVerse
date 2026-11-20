@@ -259,7 +259,7 @@ export function MiniLab({
         >
           <Play className="h-3.5 w-3.5" />
           {running ? "Running..." : "Run"}
-          <kbd className="ml-0.5 hidden rounded bg-white/20 px-1.5 py-0.5 text-[11px] font-mono sm:inline">Ctrl+↵</kbd>
+          <kbd className="ml-0.5 hidden rounded bg-black/25 px-1.5 py-0.5 text-[11px] font-mono sm:inline">Ctrl+↵</kbd>
         </button>
         <button
           type="button"
@@ -415,9 +415,9 @@ export function BlockView({ block, anchorId }: { block: Block; anchorId?: string
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-muted/60">
-                  {block.headers.map((h) => (
-                    <th key={h} className="border-b px-4 py-2.5 text-left font-semibold text-foreground">
-                      <InlineText text={h} />
+                  {block.headers.map((h, i) => (
+                    <th key={i} scope="col" className="border-b px-4 py-2.5 text-left font-semibold text-foreground">
+                      {h.trim() ? <InlineText text={h} /> : <span className="sr-only">Column {i + 1}</span>}
                     </th>
                   ))}
                 </tr>

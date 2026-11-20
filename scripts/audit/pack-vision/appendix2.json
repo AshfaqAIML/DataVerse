@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "The table is complete and well-formed, with the teal header row visible (Code, Subject, School, Status, Lessons, Hours — though headers wrap awkwardly, e.g. \"Lesso ns\"). No clipped cells or broken rows; borders are intact and alternating shading is consistent. The last row is: **I6 | Expert Systems & Uncertainty | J | Completed - Classical AI course part (Weekdays) | 8 | 13.5**. Page number 301 appears below.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226435,
+  "id": "202611211000329559247dc60d42ae",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611211000329559247dc60d42ae",
+  "usage": {
+    "completion_tokens": 103,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 471,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 574
+  }
+}

@@ -10,6 +10,7 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, ClipboardCheck, Compass, HeartHandshake, RefreshCcw, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { prefersReducedMotion } from "@/lib/focus-trap";
 import type { MathCourse } from "@/lib/mathcourse/types";
 import { computeDiagnosticResult } from "@/lib/mathcourse/diagnostic";
 import { useMathProgress } from "@/lib/mathcourse/progress";
@@ -38,7 +39,7 @@ export function DiagnosticView({ course, navigate }: { course: MathCourse; navig
       total: r.total,
     });
     setStage("result");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
   const restart = () => {

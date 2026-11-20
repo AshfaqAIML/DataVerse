@@ -14,6 +14,7 @@ import {
   Loader2, Play, RotateCcw, Send, Trophy, XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { prefersReducedMotion } from "@/lib/focus-trap";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/labs/CodeEditor";
 import { usePyodide } from "@/components/playground/usePyodide";
@@ -146,7 +147,7 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
       return;
     }
     setSubmission(res.data);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [code, exercise]);
 
   const doReset = useCallback(() => {
@@ -304,7 +305,7 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
             {visibleTests.map((t, i) => (
               <div key={t.id} className="rounded-lg border border-border-subtle bg-surface-subtle/50 px-3.5 py-2.5">
                 <p className="text-[13px] font-medium text-ink">Case {i + 1} · {t.name}</p>
-                <div className="mt-1 grid gap-2 text-[12px] sm:grid-cols-2">
+                <div className="mt-1 grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
                   {t.input && (
                     <div>
                       <p className="t-meta">input</p>
@@ -341,7 +342,7 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
       )}
 
       {error && (
-        <p className="dv-toast rounded-xl border border-warning-border bg-warning-bg px-4 py-2.5 text-[13px] text-warning-text">
+        <p role="alert" className="dv-toast rounded-xl border border-warning-border bg-warning-bg px-4 py-2.5 text-[13px] text-warning-text">
           {error}
         </p>
       )}

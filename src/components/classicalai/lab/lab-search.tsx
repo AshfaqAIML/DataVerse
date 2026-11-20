@@ -356,7 +356,15 @@ export function SearchLab() {
             const on = inPath(e.a, e.b);
             const dim = (step.path && !on) || false;
             return (
-              <g key={e.id} className="cursor-pointer" onClick={(ev) => { ev.stopPropagation(); onEdgeClick(e.id); }}>
+              <g
+                key={e.id}
+                className="dv-handle cursor-pointer"
+                onClick={(ev) => { ev.stopPropagation(); onEdgeClick(e.id); }}
+                onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onEdgeClick(e.id); } }}
+                tabIndex={0}
+                role="button"
+                aria-label={`Edge ${e.a}–${e.b}, weight ${e.w} — select`}
+              >
                 <line
                   x1={geo.px(a.x)}
                   y1={geo.py(a.y)}
@@ -409,11 +417,20 @@ export function SearchLab() {
               <g
                 key={n.id}
                 data-node={n.id}
-                className={cn(mode !== "addNode" && "cursor-pointer")}
+                className={cn(mode !== "addNode" && "dv-handle cursor-pointer")}
                 onClick={(ev) => {
                   ev.stopPropagation();
                   if (mode !== "addNode") onNodeClick(n.id);
                 }}
+                onKeyDown={(ev) => {
+                  if ((ev.key === "Enter" || ev.key === " ") && mode !== "addNode") {
+                    ev.preventDefault();
+                    onNodeClick(n.id);
+                  }
+                }}
+                tabIndex={mode !== "addNode" ? 0 : -1}
+                role={mode !== "addNode" ? "button" : undefined}
+                aria-label={`Node ${n.id} — select`}
                 style={{ cursor: mode === "move" ? "grab" : undefined }}
                 {...(mode === "move" ? dragHandlers : {})}
               >

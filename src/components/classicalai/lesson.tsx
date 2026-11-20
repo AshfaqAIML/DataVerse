@@ -41,6 +41,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { scrollIntoViewSafe } from "@/lib/focus-trap";
 import type { ClassicalCourse, ClassicalLessonRef } from "@/lib/classicalai/types";
 import {
   allClassicalLessons,
@@ -365,7 +366,8 @@ function RightSidebar({
                   href={`#${s.id}`}
                   onClick={(e) => {
                     e.preventDefault();
-                    document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    const el = document.getElementById(s.id);
+                    if (el) scrollIntoViewSafe(el, { block: "start" });
                   }}
                   className={cn(
                     "-ml-px block border-l-2 py-1 pl-3 text-[12px] leading-snug transition-colors",
@@ -677,7 +679,7 @@ export function ClassicalLessonView({
               <h2 className="dv-kicker flex items-center gap-1.5 text-viz-3">
                 <Target className="h-4 w-4" /> Learning objectives
               </h2>
-              <ul className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
+              <ul className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 {lesson.objectives.map((o, i) => (
                   <li key={i} className="flex gap-2.5 text-[13.5px] leading-relaxed text-ink-2">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-viz-3" />

@@ -383,5 +383,5 @@ function cnRow(ok: boolean) {
   return `flex items-start gap-2.5 rounded-lg border px-3 py-2 ${ok ? "border-success-border bg-success-bg/40" : "border-danger-border bg-danger-bg/40"}`;
 }
 function cnDot(ok: boolean) {
-  return `mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${ok ? "bg-success-text" : "bg-danger-text"}`;
+  return `mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${ok ? "bg-success-solid" : "bg-danger-solid"}`;
 }

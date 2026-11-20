@@ -19,7 +19,7 @@ export function DapBrief({ project }: { project: DapProject }) {
   return (
     <div className="space-y-5">
       {/* The engagement frame */}
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <SectionCard title="Business background" step="01">
           <p className="text-[13.5px] leading-relaxed text-ink-2">{project.businessBackground}</p>
         </SectionCard>
@@ -82,7 +82,7 @@ export function DapBrief({ project }: { project: DapProject }) {
 
       {/* Rubric preview */}
       <SectionCard title="How you&apos;ll be evaluated" step="09" tone="quiet">
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {RUBRIC_DIMENSIONS.map((d) => (
             <div key={d} className="rounded-lg border border-border-subtle bg-card p-3">
               <div className="flex items-baseline justify-between">

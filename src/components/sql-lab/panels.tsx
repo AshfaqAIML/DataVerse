@@ -179,8 +179,10 @@ export function SchemaExplorer({
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filter tables..."
-            className="h-7 w-full rounded-md border bg-background pl-7 pr-2 text-xs text-foreground placeholder:text-muted-foreground"
+            type="search"
+            aria-label="Filter tables by name"
+            placeholder="Filter tables…"
+            className="h-8 w-full rounded-md border bg-background pl-7 pr-2 text-xs text-foreground placeholder:text-muted-foreground"
           />
         </div>
       </div>
@@ -228,10 +230,11 @@ export function SchemaExplorer({
                     <button
                       type="button"
                       title={`Preview ${t.name}`}
+                      aria-label={`Preview ${t.name} — first rows`}
                       onClick={() => onPreview(t.name)}
-                      className="shrink-0 rounded p-1 text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground group-hover:opacity-100"
+                      className="dv-hit shrink-0 rounded p-1.5 text-muted-foreground opacity-100 transition-opacity hover:bg-muted hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
                     >
-                      <Search className="h-3 w-3" />
+                      <Search className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>

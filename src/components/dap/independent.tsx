@@ -57,7 +57,7 @@ export function IndependentView({
         <p className="text-[13.5px] leading-relaxed text-ink-2">{project.independentBrief.scenario}</p>
       </SectionCard>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <SectionCard title="Problem statement (the client's ask)" step="01">
           <p className="text-[13.5px] leading-relaxed text-ink-2">{project.problemStatement}</p>
           <p className="mt-3 text-[12.5px] italic text-ink-3">

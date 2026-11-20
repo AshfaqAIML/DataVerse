@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "(a) No — legend sits alone above the bars. (b) Yes — all hour labels readable, no collisions. (c) No clipping visible; note \"School H - Data Visualization & B...\" label appears truncated.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226722,
+  "id": "2026112110051997b7cdd229754f62",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "2026112110051997b7cdd229754f62",
+  "usage": {
+    "completion_tokens": 47,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1598,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1645
+  }
+}

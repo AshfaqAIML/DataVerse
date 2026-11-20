@@ -88,7 +88,7 @@ export function SqlHomeView({
                 </button>
               ) : (
                 realParts.length > 0 && (
-                  <span className="inline-flex items-center gap-2 rounded-lg bg-success-text px-6 py-3 text-sm font-semibold text-white">
+                  <span className="inline-flex items-center gap-2 rounded-lg bg-success-solid px-6 py-3 text-sm font-semibold text-white">
                     <CheckCircle2 className="h-4 w-4" /> Every lesson complete
                   </span>
                 )
@@ -141,7 +141,7 @@ export function SqlHomeView({
             {realParts.length} of {course.parts.length} parts published — every part ships complete
           </p>
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {course.parts.map((part) => {
             const isStub = !!part.stub;
             const partDone = part.lessons.filter((l) => lessonsDone[l.slug]).length;
@@ -214,7 +214,7 @@ export function SqlHomeView({
         <h2 className="text-xl font-bold tracking-tight text-foreground">
           Six realistic databases, yours to break
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {DATASETS.map((d) => (
             <button
               key={d.id}
@@ -252,7 +252,7 @@ export function SqlHomeView({
               {cases.length} businesses &middot; {totalCaseQ} questions
             </p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {cases.map((c) => {
               const solved = c.questions.filter((q) => caseDone[q.id]).length;
               return (

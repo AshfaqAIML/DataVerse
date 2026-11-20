@@ -32,6 +32,8 @@ export interface CodeEditorProps {
   onRunShortcut?: () => void;
   placeholderText?: string;
   readOnly?: boolean;
+  /** Accessible name for the editing surface (WCAG 4.1.2/4.1.3). */
+  ariaLabel?: string;
 }
 
 export function CodeEditor({
@@ -41,6 +43,7 @@ export function CodeEditor({
   onRunShortcut,
   placeholderText,
   readOnly,
+  ariaLabel = "Python code editor",
 }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -75,21 +78,31 @@ export function CodeEditor({
       closeBrackets(),
       autocompletion(),
       EditorView.lineWrapping,
+      /* the editable region is a text input — it must carry an accessible
+         name (axe: aria-input-field-name). CodeMirror's own aria-label only
+         appears when the `ariaLabel` prop is set; we always set it. */
+      EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
       Prec.highest(keymap.of([runBinding, indentWithTab, ...defaultKeymap, ...historyKeymap])),
       python(),
       themeComp.of(oneDark),
-      EditorView.theme({
-        "&": { height: "100%", fontSize: "13px", backgroundColor: "var(--dv-editor-bg)" },
-        ".cm-scroller": {
-          fontFamily: "var(--font-mono, ui-monospace, monospace)",
-          overflow: "auto",
-          lineHeight: "1.65",
-        },
-        ".cm-gutters": { backgroundColor: "var(--dv-editor-bg)", border: "none", color: "var(--dv-editor-gutter)" },
-        ".cm-activeLine": { backgroundColor: "rgba(255,255,255,0.04)" },
-        ".cm-activeLineGutter": { backgroundColor: "rgba(255,255,255,0.06)", color: "var(--dv-editor-ink)" },
-        ".cm-content": { paddingBlock: "12px" },
-      }),
+      /* Our chrome must outrank one-dark's own theme: one-dark paints its
+         stock #282c34 background, which strands several of its token colors
+         below AA (coral 4.38, stone 3.86). On the system editor surface
+         (--dv-editor-bg #0C0E13) the entire palette clears 5.3:1+. */
+      Prec.high(
+        EditorView.theme({
+          "&": { height: "100%", fontSize: "13px", backgroundColor: "var(--dv-editor-bg)" },
+          ".cm-scroller": {
+            fontFamily: "var(--font-mono, ui-monospace, monospace)",
+            overflow: "auto",
+            lineHeight: "1.65",
+          },
+          ".cm-gutters": { backgroundColor: "var(--dv-editor-bg)", border: "none", color: "var(--dv-editor-gutter)" },
+          ".cm-activeLine": { backgroundColor: "rgba(255,255,255,0.04)" },
+          ".cm-activeLineGutter": { backgroundColor: "rgba(255,255,255,0.06)", color: "var(--dv-editor-ink)" },
+          ".cm-content": { paddingBlock: "12px" },
+        }),
+      ),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
           changeRef.current(update.state.doc.toString());

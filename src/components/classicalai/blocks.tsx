@@ -323,7 +323,7 @@ function PropositionsView({ block }: { block: Extract<ClassicalBlock, { kind: "p
       <p className="dv-kicker flex items-center gap-1.5">
         <Quote className="h-3.5 w-3.5 text-viz-3" /> {block.title}
       </p>
-      <div className="grid gap-2.5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         {block.entries.map((e, i) => (
           <PropositionRow key={i} formula={e.formula} name={e.name} reading={e.reading} tone={e.tone} />
         ))}
@@ -339,7 +339,7 @@ function PredicateLogicView({ block }: { block: Extract<ClassicalBlock, { kind: 
       <p className="dv-kicker flex items-center gap-1.5">
         <Quote className="h-3.5 w-3.5 text-viz-3" /> {block.title}
       </p>
-      <div className="grid gap-2.5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         {block.entries.map((e, i) => (
           <PropositionRow key={i} formula={e.formula} name={e.name} reading={e.reading} tone={e.tone} />
         ))}

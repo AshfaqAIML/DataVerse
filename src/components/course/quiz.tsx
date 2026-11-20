@@ -11,6 +11,7 @@
 import { useMemo, useState } from "react";
 import { Award, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { prefersReducedMotion } from "@/lib/focus-trap";
 import type { QuizQuestion } from "@/lib/course/types";
 import { useCourseProgress, type AssessmentState } from "@/lib/course/progress";
 import { InlineText } from "./blocks";
@@ -47,7 +48,7 @@ export function QuizCard({ questions, storagePrefix }: { questions: QuizQuestion
               </span>
               <InlineText text={q.prompt} />
             </p>
-            <div className="space-y-2">
+            <div className="space-y-2" role="group" aria-label={`Answer options for question ${qi + 1}`}>
               {q.options.map((opt, oi) => {
                 const isChosen = pick === oi;
                 const isCorrect = opt.correct;
@@ -56,6 +57,8 @@ export function QuizCard({ questions, storagePrefix }: { questions: QuizQuestion
                     key={oi}
                     type="button"
                     disabled={answered}
+                    aria-pressed={answered ? undefined : isChosen}
+                    aria-disabled={answered || undefined}
                     onClick={() => {
                       setChosen((c) => ({ ...c, [q.id]: oi }));
                       recordAnswer(`${storagePrefix}:${q.id}`, { chosen: oi, correct: isCorrect });
@@ -77,7 +80,7 @@ export function QuizCard({ questions, storagePrefix }: { questions: QuizQuestion
               })}
             </div>
             {answered && (
-              <div className="mt-3 space-y-2 border-t pt-3">
+              <div role="status" className="mt-3 space-y-2 border-t pt-3">
                 <p className="text-sm leading-relaxed text-foreground/90">
                   <span className="font-semibold">{q.options[pick].correct ? "Correct. " : "Not quite. "}</span>
                   {q.options[pick].feedback}
@@ -129,7 +132,7 @@ export function AssessmentPanel({
       completedAt: new Date().toISOString(),
     };
     recordAssessment(partLetter, state);
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
   const retake = () => {
@@ -142,6 +145,7 @@ export function AssessmentPanel({
     return (
       <div className="space-y-6">
         <div
+          role="status"
           className={cn(
             "rounded-xl border p-6 text-center",
             passed
@@ -223,11 +227,12 @@ export function AssessmentPanel({
             </span>
             <InlineText text={q.prompt} />
           </p>
-          <div className="space-y-2">
+          <div className="space-y-2" role="group" aria-label={`Answer options for question ${qi + 1}`}>
             {q.options.map((opt, oi) => (
               <button
                 key={oi}
                 type="button"
+                aria-pressed={answers[q.id] === oi}
                 onClick={() => setAnswers((a) => ({ ...a, [q.id]: oi }))}
                 className={cn(
                   "flex w-full items-start gap-3 rounded-lg border px-3.5 py-3 text-left text-sm leading-relaxed transition-colors",
@@ -237,6 +242,7 @@ export function AssessmentPanel({
                 )}
               >
                 <span
+                  aria-hidden="true"
                   className={cn(
                     "mt-0.5 flex h-4 w-4 shrink-0 rounded-full border-2",
                     answers[q.id] === oi ? "border-success-text bg-success-text" : "border-muted-foreground/40"

@@ -6,10 +6,11 @@
  * successful sign-in reloads so every server-rendered surface (session,
  * dashboard, tutor) picks up the cookie.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, LogIn, ShieldCheck, UserPlus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFocusTrap } from "@/lib/focus-trap";
 
 type Mode = "sign-in" | "register";
 
@@ -31,6 +32,11 @@ export function AuthDialog({ open, initialMode = "sign-in", onClose, onAuthed, r
   const [headline, setHeadline] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // WCAG 2.4.3 — a modal dialog must hold keyboard focus: trap Tab inside
+  // the card, move focus in on open, restore it to the trigger on close.
+  useFocusTrap(open, dialogRef, { initialFocus: true });
 
   useEffect(() => {
     if (open) {
@@ -89,10 +95,11 @@ export function AuthDialog({ open, initialMode = "sign-in", onClose, onAuthed, r
       <button
         type="button"
         aria-label="Close"
+        tabIndex={-1}
         className="dv-fade absolute inset-0 bg-ink/40 backdrop-blur-[3px]"
         onClick={onClose}
       />
-      <div className="dv-pop relative w-full max-w-md overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-e3">
+      <div ref={dialogRef} className="dv-pop relative w-full max-w-md overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-e3">
         <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <div>
             <p className="eyebrow text-primary">DataVerse Academy</p>
@@ -155,16 +162,23 @@ export function AuthDialog({ open, initialMode = "sign-in", onClose, onAuthed, r
             <input
               required
               type="password"
+              minLength={mode === "register" ? 8 : undefined}
+              aria-describedby={mode === "register" ? "dv-pw-hint" : undefined}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className={inputCls}
               placeholder={mode === "register" ? "At least 8 characters" : "Your password"}
               autoComplete={mode === "register" ? "new-password" : "current-password"}
             />
+            {mode === "register" && (
+              <span id="dv-pw-hint" className="mt-1 block text-[11.5px] text-ink-3">
+                Use at least 8 characters.
+              </span>
+            )}
           </label>
 
           {error && (
-            <p className="rounded-lg border border-danger-border/60 bg-danger-bg px-3 py-2 text-[13px] text-danger-text">
+            <p role="alert" className="rounded-lg border border-danger-border/60 bg-danger-bg px-3 py-2 text-[13px] text-danger-text">
               {error}
             </p>
           )}

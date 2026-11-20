@@ -254,6 +254,8 @@
 
   /* ---- semantic state tints (callouts / feedback) ---- */
   --color-success-text: var(--dv-success-text);
+  --color-success-solid: var(--dv-success-solid);
+  --color-danger-solid: var(--dv-danger-solid);
   --color-success-bg: var(--dv-success-bg);
   --color-success-border: var(--dv-success-border);
   --color-warning-text: var(--dv-warning-text);
@@ -373,20 +375,29 @@
 
   /* Semantic feedback */
   --dv-success-text: #1B7A4E;  --dv-success-bg: #DAF3E4;  --dv-success-border: #9BD8B7;
+  /* Solid success fill for elements that carry white text (Run buttons,
+     100% badges). The *-text tone is a foreground color — in dark theme it
+     brightens past the point where white-on-it passes AA (2.08:1). */
+  --dv-success-solid: #1B7A4E;
   --dv-warning-text: #96601A;  --dv-warning-bg: #FBEED3;  --dv-warning-border: #E5C583;
   --dv-danger-text:  #B3362B;  --dv-danger-bg:  #FBE4E1;  --dv-danger-border:  #EFB3AC;
+  /* Solid danger fill for white-text elements (same rationale as success-solid). */
+  --dv-danger-solid: #B3362B;
   --dv-info-text:    #2751A8;  --dv-info-bg:    #E3EEFA;  --dv-info-border:    #AFCEE9;
 
-  /* Data visualization · categorical (course & school identities) */
+  /* Data visualization · categorical (course & school identities).
+     Light-theme values are tuned to clear WCAG AA 4.5:1 as small text on
+     their own 12% tints (the school-code chips, viz-library filters), not
+     just the 3:1 graphics minimum — dark variants above stay bright. */
   --dv-viz-1: #4A4CC2;  /* Indigo — Python     */
   --dv-viz-2: #784DC5;  /* Violet — Mathematics */
-  --dv-viz-3: #A16207;  /* Bronze — Classical AI */
-  --dv-viz-4: #C2415B;  /* Rose    — ML        */
-  --dv-viz-5: #0E8FA8;  /* Cyan    — NumPy     */
-  --dv-viz-6: #5E8C2E;  /* Moss    — Pandas    */
+  --dv-viz-3: #955C0A;  /* Bronze — Classical AI */
+  --dv-viz-4: #B83F58;  /* Rose    — ML        */
+  --dv-viz-5: #117488;  /* Cyan    — NumPy     */
+  --dv-viz-6: #50752C;  /* Moss    — Pandas    */
   --dv-viz-7: #2D62C8;  /* Blue    — SQL       */
-  --dv-viz-8: #9A7B54;  /* Clay    — misc      */
-  --dv-viz-9: #0F9D70;  /* Emerald — Statistics */
+  --dv-viz-8: #7F674A;  /* Clay    — misc      */
+  --dv-viz-9: #137759;  /* Emerald — Statistics */
   --dv-viz-10: #22736A; /* Teal    — Data Analysis school */
 
   /* Elevation · Daylight */
@@ -490,8 +501,12 @@
 
   /* Semantic · dark */
   --dv-success-text: #57C88F;  --dv-success-bg: #11301F;  --dv-success-border: #1E5A3C;
+  /* Deep enough for white text: 4.9:1 — see Daylight note above. */
+  --dv-success-solid: #178053;
   --dv-warning-text: #E0B25E;  --dv-warning-bg: #33270F;  --dv-warning-border: #6B5320;
   --dv-danger-text:  #EF8073;  --dv-danger-bg:  #3A1A16;  --dv-danger-border:  #7A3A31;
+  /* Deep enough for white text (5.1:1) — see Daylight note above. */
+  --dv-danger-solid: #C0453A;
   --dv-info-text:    #7FA8E6;  --dv-info-bg:    #16243A;  --dv-info-border:    #2A4A66;
 
   /* Viz · dark variants */
@@ -559,6 +574,14 @@
     outline: none;
     box-shadow: 0 0 0 2px var(--dv-canvas), 0 0 0 4px var(--dv-focus-ring);
     border-radius: 4px;
+  }
+  /* Forced-colors / Windows High Contrast: box-shadow rings are
+     suppressed by the OS palette — restore a system-colour outline. */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline: 3px solid Highlight;
+      box-shadow: none;
+    }
   }
   /* Quiet, themed scrollbars */
   * {
@@ -1198,6 +1221,47 @@
   .ada-prose .katex {
     font-size: 1.05em;
   }
+  /* Markdown code fences and long words must scroll or wrap — never
+     push the study card (or the page) into horizontal overflow. */
+  .ada-prose pre {
+    background: var(--dv-surface-subtle);
+    border: 1px solid var(--dv-border-subtle);
+    border-radius: 8px;
+    padding: 0.72em 0.9em;
+    margin-block: 0.7em;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    line-height: 1.65;
+  }
+  .ada-prose pre code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+  }
+  .ada-prose code {
+    font-family: var(--font-mono);
+    font-size: 0.87em;
+    background: color-mix(in srgb, var(--dv-ink) 7%, transparent);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    overflow-wrap: break-word;
+  }
+  .ada-prose {
+    overflow-wrap: break-word;
+  }
+  /* GFM tables inside tutor/study markdown scroll inside their own
+     region instead of widening the card (wrapper added at render time —
+     this is the belt-and-braces fallback). */
+  .ada-prose table {
+    max-width: 100%;
+  }
+  .ada-prose .table-scroll {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
 }
 
 /* ==========================================================================
@@ -1461,6 +1525,12 @@
       radial-gradient(30rem 20rem at 74% 64%, color-mix(in srgb, var(--dv-violet-300) 11%, transparent), transparent 70%);
     animation: dv-aurora-drift 34s ease-in-out infinite alternate;
   }
+  /* On phone-width hosts the -12% horizontal bleed pushes the glow past the
+     viewport edge and inflates the document scroll width. Keep the glow
+     inside the host horizontally there; vertical bleed is harmless. */
+  @media (max-width: 639px) {
+    .dv-aurora::before { inset: -12% 0; }
+  }
   .dark .dv-aurora::before {
     background:
       radial-gradient(36rem 22rem at 28% 22%, color-mix(in srgb, var(--dv-indigo-700) 26%, transparent), transparent 70%),
@@ -1645,4 +1715,182 @@
   footer {
     display: none !important;
   }
+}
+
+/* ==========================================================================
+   RESPONSIVE & ACCESSIBILITY FOUNDATION — the WCAG 2.2 AA layer
+   (unlayered on purpose: these guarantees must win over utility classes)
+   ========================================================================== */
+
+/* ---- horizontal-overflow guard -----------------------------------------
+   No route should ever scroll sideways at any viewport. `clip` (preferred)
+   cannot become a scroll container, so position: sticky keeps working. */
+html {
+  overflow-x: hidden;
+}
+@supports (overflow-x: clip) {
+  html {
+    overflow-x: clip;
+  }
+}
+
+/* ---- skip link: the first tab stop on every page ----------------------- */
+.dv-skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 100;
+  padding: 0.65rem 1.1rem;
+  border-radius: 0.6rem;
+  background: var(--dv-primary);
+  color: var(--dv-ink-inverse);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--dv-e2);
+  transform: translateY(calc(-100% - 2rem));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 160ms var(--ease-out-dv),
+    opacity 160ms var(--ease-out-dv);
+}
+/* :focus (not just :focus-visible) — a skip link is keyboard-only
+   territory; it must appear on any focus, including AT programmatic
+   focus that some engines don't class as focus-visible. */
+.dv-skip-link:focus,
+.dv-skip-link:focus-visible {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (forced-colors: active) {
+  .dv-skip-link {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* ---- range sliders: painted thumbs + a 24px hit-area floor --------------
+   The hand-rolled sliders use `appearance-none`, which removes the native
+   thumb in WebKit/Blink — and their 4–6px tracks are far under the WCAG
+   2.5.8 minimum target size. The input box grows to 24px (the painted
+   track stays slim via background-clip) and the thumb is styled on-brand. */
+input[type="range"][class*="appearance-none"] {
+  height: 24px;
+  min-height: 24px; /* WCAG 2.5.8 target-size floor */
+  padding-block: 9px;
+  background-clip: content-box;
+}
+input[type="range"][class*="appearance-none"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 15px;
+  width: 15px;
+  border-radius: 9999px;
+  background: var(--dv-ink);
+  border: 2.5px solid var(--dv-canvas);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.28);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+input[type="range"][class*="appearance-none"]:active::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+input[type="range"][class*="appearance-none"]::-moz-range-thumb {
+  height: 15px;
+  width: 15px;
+  border-radius: 9999px;
+  background: var(--dv-ink);
+  border: 2.5px solid var(--dv-canvas);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.28);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+input[type="range"][class*="appearance-none"]:active::-moz-range-thumb {
+  transform: scale(1.18);
+}
+@media (forced-colors: active) {
+  input[type="range"][class*="appearance-none"]::-webkit-slider-thumb,
+  input[type="range"][class*="appearance-none"]::-moz-range-thumb {
+    background: ButtonFace;
+    border: 2px solid ButtonText;
+  }
+}
+
+/* ---- expanded hit areas for compact controls ----------------------------
+   Apply to visually-small buttons that must keep their density: the
+   transparent pseudo-element extends the tappable area by 6px on every
+   side without changing the rendered glyph. */
+.dv-hit {
+  position: relative;
+}
+.dv-hit::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+}
+
+/* ---- keyboard-scrollable regions ----------------------------------------
+   Applied to code blocks, wide tables and charts that scroll horizontally:
+   a visible, on-theme affordance so mouse users see the overflow, and the
+   global :focus-visible ring marks them when reached by keyboard. */
+.dv-scroll-region {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.dv-scroll-region:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--dv-canvas), 0 0 0 4px var(--dv-focus-ring);
+  border-radius: 6px;
+}
+
+/* ---- charts on narrow screens: readable, then scrollable -----------------
+   viewBox charts scale their type down with the container — at 320–360px
+   axis labels fell under 6px. The wrapper keeps the plot at a readable
+   minimum width and lets the finger pan the rest. (Centred pies opt out
+   via their mx-auto class.) */
+.dv-chart-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.dv-chart-scroll > svg:not([class*="mx-auto"]) {
+  min-width: min(36rem, 180vw);
+}
+
+/* ---- focusable SVG drag handles (viz planes) ------------------------------
+   Keyboard users reach the same drag points (arrow keys nudge them); the
+   ring marks the focused handle. */
+g.dv-handle:focus-visible {
+  outline: 2px solid var(--dv-focus-ring);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* ---- inline mathematics must never push the page wide ------------------- */
+@media (max-width: 640px) {
+  .math-inline,
+  .ada-prose .katex {
+    display: inline-block;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    vertical-align: bottom;
+    scrollbar-width: none; /* scrollable, but no mid-paragraph scrollbar */
+  }
+}
+
+/* ---- lesson prose: long identifiers wrap instead of overflowing --------- */
+.dv-lesson-text {
+  overflow-wrap: break-word;
+}
+.dv-lesson-text code {
+  overflow-wrap: anywhere;
 }

@@ -31,6 +31,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { curriculum, PLACEMENT_BANKS } from "@/lib/curriculum/data";
+import { scrollIntoViewSafe } from "@/lib/focus-trap";
 import { useStudentState, AUTHORED_COURSES } from "@/lib/academy/student";
 import { useAcademy } from "@/lib/academy/state";
 import { useCourseProgress } from "@/lib/course/progress";
@@ -119,7 +120,8 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
               <Button
                 onClick={() => {
                   academy.touch(slug);
-                  document.getElementById("curriculum")?.scrollIntoView({ behavior: "smooth" });
+                  const el = document.getElementById("curriculum");
+                  if (el) scrollIntoViewSafe(el);
                 }}
               >
                 {(status === "in-progress" ? "Continue studying" : "Start studying") + " — mark lessons as you go"}
@@ -290,7 +292,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
       )}
 
       {/* --------------------------------------------------- objectives/outcomes */}
-      <Reveal as="section" className="grid gap-4 lg:grid-cols-2">
+      <Reveal as="section" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="py-5">
           <CardHeader className="px-4">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -400,7 +402,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
       </section>
 
       {/* --------------------------------------------- assessments + projects */}
-      <Reveal as="section" className="grid gap-4 lg:grid-cols-2">
+      <Reveal as="section" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="py-5">
           <CardHeader className="px-4">
             <CardTitle className="flex items-center gap-2 text-base">

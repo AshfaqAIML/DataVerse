@@ -1,0 +1,29 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**subject m** — Subject detail page renders a broken/error state: \"Unknown subject 'mathematics-foundations'\" with a \"Back to the academy home\" link instead of actual subject content (courses, description). The page is mostly empty above/below this error card.\n\nEverything else (explore m, roadmap m, python home m, labs m, lab python m, dashboard m, assessments m) looks correct.",
+        "reasoning_content": "Check tiles carefully. Look for issues: \"subject m\" tile shows \"Unknown subject 'mathematics-foundations'\" — that's an error state, could be intentional demo? It says \"Back to the academy home\" — likely genuine broken state (subject page not found). Report it.\n\nDashboard m: text \"It belongs to an account, so sign in to create one (it takes twenty seconds).\" seems fine.\n\nExplore m: nothing obviously wrong. Roadmap m fine. Python home m fine. Labs m: bottom tiles cut off at edge — \"POSIX/SQL 5.6\" tiles appear cut at bottom, but contact sheet cropping? The tiles are cropped by sheet itself; better not report.\n\nLabs m tile — text near bottom cut by tile boundary, that's contact sheet cropping, skip.\n\nSubject m: card appears mid-page with odd whitespace, error state. Report.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795205290,
+  "id": "20261121040806a1c990e0cdf84f62",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261121040806a1c990e0cdf84f62",
+  "usage": {
+    "completion_tokens": 268,
+    "completion_tokens_details": {
+      "reasoning_tokens": 181
+    },
+    "prompt_tokens": 1123,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1391
+  }
+}

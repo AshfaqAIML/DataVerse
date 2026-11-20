@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/components/theme-provider";
+import { ChunkErrorRecovery } from "@/components/ChunkErrorRecovery";
 
 /**
  * Typography loading strategy (see DESIGN_SYSTEM.md §5):
@@ -67,6 +68,7 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <ChunkErrorRecovery />
           {children}
           <Toaster />
         </ThemeProvider>

@@ -176,7 +176,19 @@ export function LessonStudy({ lessonId, navigate }: { lessonId: string; navigate
           {s.title && <h2 className="dv-lesson-h3 text-ink">{s.title}</h2>}
           <div className={cn(s.title && "mt-3")}>
             <div className="ada-prose">
-              <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm, remarkMath]}
+                rehypePlugins={[rehypeKatex]}
+                components={{
+                  /* GFM tables scroll inside their own region instead of
+                     widening the card on phones (WCAG 1.4.10 reflow). */
+                  table: ({ children }) => (
+                    <div className="table-scroll" tabIndex={0} role="region" aria-label="Scrollable table">
+                      <table>{children}</table>
+                    </div>
+                  ),
+                }}
+              >
                 {s.content}
               </ReactMarkdown>
             </div>
@@ -188,7 +200,14 @@ export function LessonStudy({ lessonId, navigate }: { lessonId: string; navigate
                   {c.filename ?? c.language}
                 </span>
               </div>
-              <pre className="overflow-x-auto bg-editor-bg px-4 py-3 font-mono text-[12.5px] leading-relaxed text-editor-ink">{c.code}</pre>
+              <pre
+                  className="dv-scroll-region overflow-x-auto bg-editor-bg px-4 py-3 font-mono text-[12.5px] leading-relaxed text-editor-ink"
+                  tabIndex={0}
+                  role="region"
+                  aria-label={`Code example ${c.filename ?? c.language} — scrollable`}
+                >
+                  {c.code}
+                </pre>
               {c.explanation && <p className="border-t border-editor-border bg-editor-chrome/60 px-3.5 py-2 text-[12.5px] leading-relaxed text-editor-ink/80">{c.explanation}</p>}
             </div>
           ))}
@@ -270,7 +289,7 @@ export function LessonStudy({ lessonId, navigate }: { lessonId: string; navigate
       </div>
 
       {toast && (
-        <div className="dv-toast fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
+        <div role="status" className="dv-toast fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
           {toast}
         </div>
       )}

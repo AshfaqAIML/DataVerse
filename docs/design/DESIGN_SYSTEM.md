@@ -40,7 +40,7 @@ v1 was authored pre-implementation as the canonical source. v2 is the **reverse-
 | Theming | `next-themes` (`class` strategy, `light / dark / system`, FOUC-safe) |
 | Fonts | Self-hosted woff2 in `public/fonts/` (`scripts/vendor-fonts.py`) — no build-time font downloads, no runtime CDN |
 | Accessibility | WCAG 2.2 AA pairs pre-validated in §4.6 (computed, not estimated); reduced-motion honored globally |
-| Design debt | Raw palette classes, raw shadows and hardcoded hexes are **banned** in `src/components/**` (grep-enforced: `emerald|sky|cyan|rose|amber|teal|slate|gray|zinc|…-*` → 0 hits) |
+| Design debt | Raw palette classes, raw shadows and hardcoded hexes are **banned** in `src/components/**` (grep-enforced: `emerald\|sky\|rose\|amber\|teal\|slate\|gray\|zinc-*` → 0 hits; `cyan-*` is the sanctioned **Array Cyan** ramp, §4 — every `cyan-*` utility resolves to a `--dv-cyan-*` token via the `@theme inline` bridge) |
 
 ---
 
@@ -243,6 +243,8 @@ Real editor panes (SQL Lab CodeMirror console, editor chrome, lesson code figure
 | `--dv-editor-err` | `#EF8073` | State text on the IDE surface (errors, tracebacks) |
 
 Constant across themes **by design**; defined once on `:root`. Secondary IDE text uses opacity steps of ink (`text-editor-ink/70`, `/60`). State feedback on *page* surfaces uses the theme-aware `--dv-success-*` / `--dv-warning-*` / `--dv-danger-*` trios (§4.6) — never the editor trio, and vice versa.
+
+**Solid state fills.** Elements that carry **white text on a filled state color** (Run/Stop buttons, 100%-complete badges, verified dots) use `--dv-success-solid` / `--dv-danger-solid`, not the `*-text` tones: `*-text` brightens in Observatory to stay legible on dark surfaces, which drops white-on-it to ~2.1:1. The solid pair is fixed deep enough for white text in both themes (4.9–6.0:1).
 
 ### 4.10 Usage ratio
 

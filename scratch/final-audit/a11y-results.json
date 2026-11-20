@@ -1,0 +1,30 @@
+{
+  "totalViolations": 0,
+  "byRule": {},
+  "byRoute": {
+    "home1440": [],
+    "home390": [],
+    "explore1440": [],
+    "explore390": [],
+    "python-lesson1440": [],
+    "python-lesson390": [],
+    "math-lesson1440": [],
+    "math-lesson390": [],
+    "study1440": [],
+    "study390": [],
+    "dashboard1440": [],
+    "dashboard390": [],
+    "assessments1440": [],
+    "assessments390": [],
+    "labs1440": [],
+    "labs390": [],
+    "lab-python1440": [],
+    "lab-python390": [],
+    "tutor1440": [],
+    "tutor390": [],
+    "sql-lab1440": [],
+    "sql-lab390": [],
+    "python-lesson1440-dark": [],
+    "dashboard1440-dark": []
+  }
+}

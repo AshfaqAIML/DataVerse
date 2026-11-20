@@ -49,7 +49,7 @@ export function GuidedView({ project }: { project: DapProject }) {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[240px_1fr]">
         {/* ------------------------------------------------------ step rail */}
         <nav aria-label="Guided steps" className="max-h-[32rem] space-y-1 overflow-y-auto rounded-xl border border-border-subtle bg-card p-2 lg:sticky lg:top-24 lg:self-start">
           {project.guidedSteps.map((s, i) => {

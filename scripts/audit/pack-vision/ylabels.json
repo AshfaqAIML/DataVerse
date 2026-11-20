@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "School labels (all right-aligned, none cut off at the left):\n\n- School A - Programming\n- School B - Mathematics\n- School C - Statistics\n- School D - Data Analysis\n- School E - Python Libraries\n- School F - Machine Learning\n- School G - Deep Learning & AI\n- School H - Data Visualization & BI\n- School I - Career Development (appears to touch the bars; possibly slightly truncated at right)\n- School J - Classical Artificial Intelligence\n\nNo labels are truncated at the left edge; School I may be clipped at the right edge where bars begin.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226740,
+  "id": "20261121100537a0c6cc4aea6c45d4",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261121100537a0c6cc4aea6c45d4",
+  "usage": {
+    "completion_tokens": 123,
+    "completion_tokens_details": {
+      "reasoning_tokens": 122
+    },
+    "prompt_tokens": 407,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 530
+  }
+}

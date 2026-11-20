@@ -408,7 +408,15 @@ export function BayesLab() {
             const observed = n.id in evidence;
             const post = observed ? (evidence[n.id] ? 1 : 0) : posteriors[n.id];
             return (
-              <g key={n.id} className="cursor-pointer" onClick={() => cycleEvidence(n.id)}>
+              <g
+                key={n.id}
+                className="dv-handle cursor-pointer"
+                onClick={() => cycleEvidence(n.id)}
+                onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); cycleEvidence(n.id); } }}
+                tabIndex={0}
+                role="button"
+                aria-label={`Event ${n.id}${observed ? (evidence[n.id] ? " — observed true" : " — observed false") : " — not observed"} — press to cycle evidence`}
+              >
                 <ellipse
                   cx={px(n.x)}
                   cy={py(n.y)}

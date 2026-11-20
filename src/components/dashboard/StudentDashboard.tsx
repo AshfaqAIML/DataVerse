@@ -669,7 +669,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                       className={cn(
                         "tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
                         pct >= 100
-                          ? "bg-success-text text-white"
+                          ? "bg-success-solid text-white"
                           : enrolled
                             ? "bg-primary text-primary-foreground"
                             : "border border-border-strong bg-surface text-ink-3"
@@ -803,7 +803,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
 
       {/* toast */}
       {toast && (
-        <div className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
+        <div role="status" className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
           {toast}
         </div>
       )}

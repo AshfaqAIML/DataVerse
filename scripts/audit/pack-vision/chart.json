@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "(a) Yes — legend text overlaps the chart title at the top. (b) No — hour labels (e.g., 110 h, 292 h) sit clear of bars and each other. (c) Yes — all 10 school labels (School A–J) fully visible and readable. (d) Only collision: title/legend overlap; no truncation of labels, values, or caption elsewhere.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226428,
+  "id": "202611211000253fe08c2d7130466d",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611211000253fe08c2d7130466d",
+  "usage": {
+    "completion_tokens": 88,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1262,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1350
+  }
+}

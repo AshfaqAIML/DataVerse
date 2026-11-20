@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { curriculum, PLACEMENT_BANKS } from "@/lib/curriculum/data";
+import { prefersReducedMotion } from "@/lib/focus-trap";
 import { useStudentState } from "@/lib/academy/student";
 import { useAcademy } from "@/lib/academy/state";
 import { PLACEMENT_ACCELERATED_SCORE, PLACEMENT_MASTERY_SCORE, type PlacementQuestion } from "@/lib/curriculum/types";
@@ -51,7 +52,7 @@ export function PlacementHub({ navigate, initialGoal }: { navigate: (hash: strin
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[
             {
               score: `${PLACEMENT_MASTERY_SCORE}%+`,
@@ -242,7 +243,7 @@ export function PlacementTest({ slug, navigate }: { slug: string; navigate: (has
   const submit = () => {
     academy.recordPlacement(slug, score);
     setSubmitted(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
   return (

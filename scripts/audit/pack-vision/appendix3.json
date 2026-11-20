@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "(a) Yes — all five headers (\"Code\", \"Subject\", \"Status\", \"Lessons\", \"Hours\") render on a single line each, with no awkward wrapping. (b) No clipped or broken cells; long Status entries wrap cleanly within their cells, and the bottom border is intact. (c) Last row: J6 | Expert Systems & Uncertainty | Completed - Classical AI course part (#/classical) | 8 | 13.5",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226724,
+  "id": "202611211005229145e54009e54f4e",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611211005229145e54009e54f4e",
+  "usage": {
+    "completion_tokens": 96,
+    "completion_tokens_details": {
+      "reasoning_tokens": 95
+    },
+    "prompt_tokens": 1598,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1694
+  }
+}

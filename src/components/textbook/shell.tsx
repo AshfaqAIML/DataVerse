@@ -26,6 +26,7 @@ import {
 } from "react";
 import { PanelLeft, PanelRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFocusTrap } from "@/lib/focus-trap";
 import { READER_WIDTHS, useReaderPrefs, type ContentWidth } from "./prefs";
 import { useLessonKeyboard, useReadingProgress } from "./hooks";
 
@@ -155,31 +156,39 @@ export function TextbookShell({
 
         <div className="mx-auto flex w-full max-w-[1680px] gap-0 px-0 xl:px-6">
           {/* ------------------------------------------------ left rail (lg+) */}
-          <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-[286px] shrink-0 border-r border-border-subtle bg-surface/60 lg:block">
+          <aside aria-label="Lesson outline" className="sticky top-16 hidden h-[calc(100vh-4rem)] w-[286px] shrink-0 border-r border-border-subtle bg-surface/60 lg:block">
             {left}
           </aside>
 
           {/* ------------------------------------------------ center column */}
           <article className="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-10 xl:py-10">
-            {/* mobile toolbar */}
-            <div className="mb-4 flex items-center gap-2 lg:hidden">
+            {/* mobile lesson toolbar — sticky under the site header so the
+                curriculum and tools stay one thumb-tap away anywhere in a
+                long lesson. The Contents button retires at lg (the outline
+                pane takes over); the Tools button at xl (the rail takes
+                over) — closing the old lg–xl gap where the rail was
+                unreachable. */}
+            <div className="sticky top-16 z-30 -mx-1 mb-4 flex items-center gap-2 rounded-xl border border-border-subtle bg-canvas/90 px-2.5 py-2 shadow-e1 backdrop-blur-md xl:hidden">
               <button
                 type="button"
                 onClick={() => setLeftOpen(true)}
-                className="flex h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 text-[12.5px] font-medium text-ink-2 shadow-e1"
+                aria-expanded={leftOpen}
+                className="flex h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 text-[12.5px] font-medium text-ink-2 shadow-e1 transition-colors hover:text-ink lg:hidden"
               >
                 <PanelLeft className="h-4 w-4" /> Contents
               </button>
               <button
                 type="button"
                 onClick={() => setRightOpen(true)}
-                className="flex h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 text-[12.5px] font-medium text-ink-2 shadow-e1"
+                aria-expanded={rightOpen}
+                className="flex h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 text-[12.5px] font-medium text-ink-2 shadow-e1 transition-colors hover:text-ink"
               >
                 <PanelRight className="h-4 w-4" /> Tools
               </button>
-              <span className="tabular ml-auto font-mono text-[11px] text-ink-3">
+              <span className="tabular ml-auto font-mono text-[11px] text-ink-3" aria-hidden="true">
                 {Math.round(ratio * 100)}%
               </span>
+              <span className="sr-only">Lesson {Math.round(ratio * 100)}% read</span>
             </div>
 
             <div className="mx-auto" style={{ maxWidth: READER_WIDTHS[width].max }}>
@@ -188,7 +197,7 @@ export function TextbookShell({
           </article>
 
           {/* ------------------------------------------------ right rail (xl+) */}
-          <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-[320px] shrink-0 border-l border-border-subtle bg-surface/60 xl:block">
+          <aside aria-label="Lesson tools" className="sticky top-16 hidden h-[calc(100vh-4rem)] w-[320px] shrink-0 border-l border-border-subtle bg-surface/60 xl:block">
             {right}
           </aside>
         </div>
@@ -248,6 +257,10 @@ function Drawer({
   breakpoint: "lg" | "xl";
   children: ReactNode;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  // WCAG 2.4.3 — a modal dialog must hold keyboard focus: trap Tab inside,
+  // move focus in on open, restore it to the trigger on close.
+  useFocusTrap(open, panelRef);
   if (!open) return null;
   return (
     <div
@@ -261,6 +274,7 @@ function Drawer({
     >
       <div className="dv-fade absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
       <div
+        ref={panelRef}
         className={cn(
           "absolute inset-y-0 w-[320px] max-w-[88vw] border-border-subtle bg-surface shadow-e3",
           side === "left" ? "dv-drawer-left left-0 border-r" : "dv-drawer-right right-0 border-l"
@@ -271,13 +285,13 @@ function Drawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-ink-3 hover:bg-surface-subtle"
+            className="dv-hit rounded-md p-1.5 text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink"
             aria-label="Close"
           >
             <X className="h-4.5 w-4.5" />
           </button>
         </div>
-        <div className="h-[calc(100%-49px)]">{children}</div>
+        <div className="h-[calc(100%-53px)]">{children}</div>
       </div>
     </div>
   );

@@ -261,7 +261,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
                       ) : (
                         <span className="t-meta">not attempted yet</span>
                       )}
-                      <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                      <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
                         {locked ? "Limit reached" : "Start"} <ArrowRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
@@ -299,7 +299,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
                     ) : (
                       <span className="t-meta">not attempted yet</span>
                     )}
-                    <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                    <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
                       Open <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                   </div>
@@ -335,7 +335,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
               <p className="mt-2.5 text-[14.5px] font-semibold leading-snug text-ink group-hover:text-primary">{c.title}</p>
               <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-2.5">
                 <span className="t-meta capitalize">{c.difficulty}</span>
-                <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100">
+                <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-primary opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
                   Solve in the lab <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </div>
@@ -345,7 +345,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
       </Reveal>
 
       {toast && (
-        <div className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
+        <div role="status" className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
           {toast}
         </div>
       )}

@@ -84,7 +84,7 @@ export function DapWorkspace({ projectId, navigate }: { projectId: string; navig
       </div>
 
       {/* -------------------------------------------------------- mode picker */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <ModeCard
           active={mode === "guided"}
           onClick={() => { setMode(project.id, "guided"); setTab("guided"); }}

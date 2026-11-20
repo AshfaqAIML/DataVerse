@@ -164,7 +164,7 @@ export function PlatformGuide({ navigate }: { navigate: (hash: string) => void }
         </p>
       </Section>
 
-      <nav className="grid gap-3 rounded-xl border border-border-subtle bg-surface p-4 shadow-e1 sm:grid-cols-2" aria-label="Guide shortcuts">
+      <nav className="grid grid-cols-1 gap-3 rounded-xl border border-border-subtle bg-surface p-4 shadow-e1 sm:grid-cols-2" aria-label="Guide shortcuts">
         {[
           { hash: "#/explore", label: "Browse the catalogue", icon: BookOpen },
           { hash: "#/roadmap", label: "Open the learning paths", icon: Map },

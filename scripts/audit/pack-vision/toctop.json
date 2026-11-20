@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "First 6 entries (only 3 visible on the page):\n\n1. Part I - Course Completion Audit..........................\n2. Part I - Course Completion Audit..........................1\n3. 1. Methodology: How Completion Was Determined..................2\n\nYes, the first entry is missing a page number. Yes, \"Part I - Course Completion Audit\" is duplicated — the first instance lacks a page number while the second shows page 1.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226425,
+  "id": "20261121100023ed676e2f1db44bee",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261121100023ed676e2f1db44bee",
+  "usage": {
+    "completion_tokens": 93,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 526,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 619
+  }
+}

@@ -1232,7 +1232,7 @@ export function AlgorithmViz() {
               key={i}
               className={cn(
                 "flex-1 rounded-t transition-colors duration-100",
-                isWrite ? "bg-rose-500" : isCompare ? "bg-amber-500" : isSorted ? "bg-emerald-500/80" : "bg-viz-4/70",
+                isWrite ? "bg-viz-4" : isCompare ? "bg-viz-3" : isSorted ? "bg-viz-9/80" : "bg-viz-4/70",
               )}
               style={{ height: `${(v / maxVal) * 100}%` }}
               title={`a[${i}] = ${v}`}
@@ -1503,7 +1503,7 @@ export function ConfusionMatrixViz() {
         />
       }
     >
-      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1fr]">
         <div>
           <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-3">Score distributions by true class</p>
           <Plane xMin={0} xMax={1} yMin={0} yMax={maxBin * 1.15} xLabel="model score (threshold = dashed line)" yLabel="count" aspect={16 / 10} ariaLabel="Histograms of predicted scores for each class">

@@ -357,10 +357,13 @@ function ConfigPanel({
         </div>
       </Section>
       <Section title="Labels">
-        <input className={cn(selectCls, "mb-2")} placeholder="Chart title" value={cfg.title} onChange={(e) => onChange({ title: e.target.value })} />
+        <label className="sr-only" htmlFor="dv-pg-title">Chart title</label>
+        <input id="dv-pg-title" className={cn(selectCls, "mb-2")} placeholder="Chart title" value={cfg.title} onChange={(e) => onChange({ title: e.target.value })} />
         <div className="flex gap-2">
-          <input className={selectCls} placeholder="x-axis label" value={cfg.xLabel} onChange={(e) => onChange({ xLabel: e.target.value })} />
-          <input className={selectCls} placeholder="y-axis label" value={cfg.yLabel} onChange={(e) => onChange({ yLabel: e.target.value })} />
+          <label className="sr-only" htmlFor="dv-pg-xlabel">x-axis label</label>
+          <input id="dv-pg-xlabel" className={selectCls} placeholder="x-axis label" value={cfg.xLabel} onChange={(e) => onChange({ xLabel: e.target.value })} />
+          <label className="sr-only" htmlFor="dv-pg-ylabel">y-axis label</label>
+          <input id="dv-pg-ylabel" className={selectCls} placeholder="y-axis label" value={cfg.yLabel} onChange={(e) => onChange({ yLabel: e.target.value })} />
         </div>
         <div className="mt-2 flex flex-col gap-1">
           <label className="flex items-center gap-2 text-xs text-ink-2">
@@ -462,7 +465,7 @@ export function VizPlayground() {
       {mode === "interpret" ? (
         <InterpretMode />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[300px_1fr]">
           {/* left: dataset + config */}
           <aside className="h-fit rounded-xl border border-border-subtle bg-surface shadow-e1 lg:sticky lg:top-4">
             <div className="border-b border-border-subtle p-4">
@@ -509,7 +512,7 @@ export function VizPlayground() {
                 <ChartRenderer spec={specA} />
               </div>
             ) : (
-              <div className="grid gap-5 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                 <div className="dv-fade-up rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
                   <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-viz-10">Chart A — configure on the left</p>
                   <ChartRenderer spec={specA} />

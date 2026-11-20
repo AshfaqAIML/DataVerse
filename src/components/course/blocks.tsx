@@ -188,7 +188,9 @@ function CalloutBlock({ block }: { block: Extract<Block, { kind: "callout" }> })
   const style = CALLOUT_STYLES[block.tone];
   const Icon = style.icon;
   return (
-    <aside className={cn("rounded-lg border px-4 py-3.5", style.wrapper)}>
+    /* role="note" — a callout is a note, not a complementary landmark;
+       a lesson with five callouts must not add five asides to the tree. */
+    <aside role="note" className={cn("rounded-lg border px-4 py-3.5", style.wrapper)}>
       <div className="flex gap-3">
         <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", style.iconClass)} />
         <div>
@@ -250,7 +252,12 @@ export function BlockView({
               </span>
               <CopyButton text={block.code} className="ml-auto text-editor-ink/60 hover:bg-editor-chrome hover:text-editor-ink" />
             </div>
-            <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
+            <pre
+              className="dv-scroll-region overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink"
+              tabIndex={0}
+              role="region"
+              aria-label={isRepl ? "Interactive session code — scrollable" : `Code block — ${label} — scrollable`}
+            >
               {block.code.trimEnd()}
             </pre>
           </div>
@@ -282,7 +289,12 @@ export function BlockView({
           <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {block.title}
           </figcaption>
-          <div className="overflow-x-auto rounded-lg border bg-muted/40 px-4 py-4">
+          <div
+            className="dv-scroll-region overflow-x-auto rounded-lg border bg-muted/40 px-4 py-4"
+            tabIndex={0}
+            role="region"
+            aria-label={`${block.title ?? "Diagram"} — scrollable`}
+          >
             <pre className="font-mono text-[12.5px] leading-relaxed text-foreground/90">{block.ascii.trimEnd()}</pre>
           </div>
           {block.caption && (
@@ -300,13 +312,21 @@ export function BlockView({
               {block.title}
             </figcaption>
           )}
-          <div className="overflow-x-auto rounded-lg border">
+          <div
+            className="dv-scroll-region overflow-x-auto rounded-lg border"
+            tabIndex={0}
+            role="region"
+            aria-label={block.title ? `${block.title} — scrollable table` : "Scrollable table"}
+          >
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-muted/60">
                   {block.headers.map((h, i) => (
-                    <th key={i} className="border-b px-4 py-2.5 text-left font-semibold text-foreground">
-                      <InlineText text={h} />
+                    <th key={i} scope="col" className="border-b px-4 py-2.5 text-left font-semibold text-foreground">
+                      {/* Authored tables may leave a header cell blank (row-label
+                          columns); give screen readers a generic name so the
+                          header row is never empty (axe empty-table-header). */}
+                      {h.trim() ? <InlineText text={h} /> : <span className="sr-only">Column {i + 1}</span>}
                     </th>
                   ))}
                 </tr>

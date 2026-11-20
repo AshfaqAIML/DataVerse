@@ -139,7 +139,7 @@ function ProjectPanel({ part }: { part: NumpyPart }) {
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className="rounded-xl border bg-card p-5">
           <h4 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
             <ClipboardCheck className="h-4 w-4" />

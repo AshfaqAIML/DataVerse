@@ -61,7 +61,7 @@ export function DataVizHome({
         </p>
       </header>
 
-      <Reveal className="grid gap-4 sm:grid-cols-2">
+      <Reveal className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {course.parts.map((part) => {
           const n = part.modules.reduce(
             (a, m) => a + m.chapters.reduce((x, c) => x + c.lessons.length, 0),
@@ -98,7 +98,7 @@ export function DataVizHome({
         })}
       </Reveal>
 
-      <Reveal className="mt-10 grid gap-4 sm:grid-cols-2">
+      <Reveal className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-viz-10/40 bg-viz-10/10 p-5">
           <ChartPie className="h-5 w-5 text-viz-10" />
           <h3 className="mt-2 font-serif text-lg font-semibold text-ink">Interpretation exercises</h3>

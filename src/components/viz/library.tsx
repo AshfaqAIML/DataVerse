@@ -204,7 +204,7 @@ export function VisualFocus({ id, navigate }: { id: string; navigate: (hash: str
       <Comp />
 
       {/* prev / next */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {prev ? (
           <button
             type="button"

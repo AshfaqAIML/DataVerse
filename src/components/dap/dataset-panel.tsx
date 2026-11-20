@@ -55,7 +55,7 @@ export function DatasetPanel({ project }: { project: DapProject }) {
       </div>
 
       {/* ----------------------------------------------------------- profile */}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         <StatCard label="Rows" value={profile.rows.toLocaleString()} />
         <StatCard label="Duplicate rows" value={profile.duplicateRows.toLocaleString()} tone={profile.duplicateRows > 0 ? "warn" : "ok"} />
         <StatCard label="Missing cells" value={`${profile.missingCells.toLocaleString()} (${profile.missingPct}%)`} tone={profile.missingPct > 1 ? "warn" : "ok"} />

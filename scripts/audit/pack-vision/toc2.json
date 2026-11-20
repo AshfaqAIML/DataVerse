@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "(a) Yes — \"Part I - Course Completion Audit\" appears once, page 1. (b) No duplicates. (c) Yes, dot leaders and page numbers right-aligned consistently.\n\n1. Part I - Course Completion Audit..........1\n2. 1. Methodology: How Completion Was Determined..........2",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226719,
+  "id": "202611211005175f8095f1072b4b08",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611211005175f8095f1072b4b08",
+  "usage": {
+    "completion_tokens": 69,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1591,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1660
+  }
+}

@@ -36,6 +36,8 @@ export interface SqlEditorProps {
   onRunShortcut?: () => void;
   placeholderText?: string;
   readOnly?: boolean;
+  /** Accessible name for the editing surface (WCAG 4.1.2). */
+  ariaLabel?: string;
 }
 
 export function SqlEditor({
@@ -46,6 +48,7 @@ export function SqlEditor({
   onRunShortcut,
   placeholderText,
   readOnly,
+  ariaLabel = "SQL query editor",
 }: SqlEditorProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -94,16 +97,22 @@ export function SqlEditor({
       closeBrackets(),
       autocompletion(),
       EditorView.lineWrapping,
+      /* accessible name for the editable region (axe aria-input-field-name) */
+      EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
       Prec.highest(keymap.of([runBinding, indentWithTab, ...defaultKeymap, ...historyKeymap])),
       sqlComp.of(schemaExtension),
       oneDark,
-      EditorView.theme({
-        "&": { height: "100%", fontSize: "13px", backgroundColor: "var(--dv-editor-bg)" },
-        ".cm-scroller": { fontFamily: "var(--font-mono, ui-monospace, monospace)", overflow: "auto" },
-        ".cm-gutters": { backgroundColor: "var(--dv-editor-bg)", border: "none", color: "var(--dv-editor-gutter)" },
-        ".cm-activeLine": { backgroundColor: "rgba(255,255,255,0.04)" },
-        ".cm-activeLineGutter": { backgroundColor: "rgba(255,255,255,0.06)", color: "var(--dv-editor-ink)" },
-      }),
+      /* Our chrome must outrank one-dark's own theme — see the note in
+         CodeEditor.tsx; on --dv-editor-bg the palette clears AA. */
+      Prec.high(
+        EditorView.theme({
+          "&": { height: "100%", fontSize: "13px", backgroundColor: "var(--dv-editor-bg)" },
+          ".cm-scroller": { fontFamily: "var(--font-mono, ui-monospace, monospace)", overflow: "auto" },
+          ".cm-gutters": { backgroundColor: "var(--dv-editor-bg)", border: "none", color: "var(--dv-editor-gutter)" },
+          ".cm-activeLine": { backgroundColor: "rgba(255,255,255,0.04)" },
+          ".cm-activeLineGutter": { backgroundColor: "rgba(255,255,255,0.06)", color: "var(--dv-editor-ink)" },
+        }),
+      ),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
           changeRef.current(update.state.doc.toString());

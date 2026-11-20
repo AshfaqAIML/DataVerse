@@ -18,6 +18,7 @@ import {
   NotebookPen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { scrollIntoViewSafe } from "@/lib/focus-trap";
 import { noteKey, useReaderPrefs } from "./prefs";
 import { useScrollSpy } from "./hooks";
 import { useReader } from "./shell";
@@ -60,7 +61,10 @@ export function ReaderRail({ toc, concepts, terms, related, tutorPrompts, onOpen
   const active = useScrollSpy(toc.map((t) => t.id));
 
   return (
-    <aside aria-label="Lesson tools" className="flex h-full min-h-0 flex-col gap-5 overflow-y-auto px-5 py-4">
+    /* The shell already wraps this rail in <aside aria-label="Lesson tools">;
+       a nested aside would be a complementary-inside-complementary landmark
+       violation, so this inner element is a plain div. */
+    <div className="flex h-full min-h-0 flex-col gap-5 overflow-y-auto px-5 py-4">
       {/* on this page */}
       {toc.length > 0 && (
         <div>
@@ -74,10 +78,12 @@ export function ReaderRail({ toc, concepts, terms, related, tutorPrompts, onOpen
                   href={`#${s.id}`}
                   onClick={(e) => {
                     e.preventDefault();
-                    document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    const el = document.getElementById(s.id);
+                    if (el) scrollIntoViewSafe(el, { block: "start" });
                   }}
+                  aria-current={active === s.id ? "true" : undefined}
                   className={cn(
-                    "-ml-px block border-l-2 py-1 pl-3 text-[12px] leading-snug transition-colors",
+                    "-ml-px block border-l-2 py-1.5 pl-3 text-[12px] leading-snug transition-colors",
                     active === s.id
                       ? "tb-accent border-current font-medium"
                       : "border-transparent text-ink-3 hover:text-ink"
@@ -106,8 +112,8 @@ export function ReaderRail({ toc, concepts, terms, related, tutorPrompts, onOpen
         <p className="mt-2 flex items-center gap-1.5 text-[10.5px] text-ink-3">
           <Keyboard className="h-3 w-3" />
           <span>
-            <kbd className="rounded border border-border-subtle bg-surface-subtle px-1 font-sans text-[9.5px]">←</kbd>{" "}
-            <kbd className="rounded border border-border-subtle bg-surface-subtle px-1 font-sans text-[9.5px]">→</kbd>{" "}
+            <kbd className="rounded border border-border-subtle bg-surface-subtle px-1 font-sans text-[10px]">←</kbd>{" "}
+            <kbd className="rounded border border-border-subtle bg-surface-subtle px-1 font-sans text-[10px]">→</kbd>{" "}
             turn lessons
           </span>
         </p>
@@ -166,7 +172,7 @@ export function ReaderRail({ toc, concepts, terms, related, tutorPrompts, onOpen
                     <span className="block text-[12px] font-medium leading-snug text-ink-2 group-hover:text-ink">
                       {r.title}
                     </span>
-                    <span className="block font-mono text-[9.5px] text-ink-3">{r.sub}</span>
+                    <span className="block font-mono text-[10px] text-ink-3">{r.sub}</span>
                   </span>
                 </a>
               </li>
@@ -206,7 +212,7 @@ export function ReaderRail({ toc, concepts, terms, related, tutorPrompts, onOpen
           Open Ada <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </div>
-    </aside>
+    </div>
   );
 }
 
@@ -242,9 +248,17 @@ function NotesPanel({ courseKey, slug }: { courseKey: string; slug: string }) {
     <div>
       <p className="dv-kicker mb-2 flex items-center gap-1.5">
         <NotebookPen className="tb-accent h-3.5 w-3.5" /> My notes
-        {saved && <span className="font-mono text-[9px] font-normal text-success-text">saved ✓</span>}
+        {/* Announce the save confirmation to screen readers (WCAG 4.1.3):
+            the region persists; only its text swaps in and out. */}
+        <span aria-live="polite" className="font-mono text-[10px] font-normal text-success-text">
+          {saved ? "saved ✓" : ""}
+        </span>
       </p>
+      <label htmlFor="dv-note-area" className="sr-only">
+        Personal notes for this lesson
+      </label>
       <textarea
+        id="dv-note-area"
         value={draft}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Write what you want to remember — notes stay on this device, attached to this lesson."

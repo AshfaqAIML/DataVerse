@@ -316,8 +316,25 @@ function useHashRoute() {
   useEffect(() => {
     const sync = () => setRoute(parseHash(window.location.hash));
     sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+
+    // The Next.js App Router runs a one-time history.replaceState after
+    // hydration to reconcile the URL with its router state. That correction
+    // strips a fragment that changed between first paint and hydration
+    // (a hash pasted mid-load, extension or assistive-tech navigation).
+    // In-app navigation only ever moves between "#/…" fragments, so a
+    // hashchange that empties the fragment is always this bootstrap
+    // correction — remember the intended fragment and re-assert it.
+    let intended = window.location.hash;
+    const onHashChange = () => {
+      if (!window.location.hash && intended) {
+        window.location.hash = intended; // fires hashchange again → syncs
+        return;
+      }
+      intended = window.location.hash;
+      sync();
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
   const navigate = useCallback((hash: string) => {
@@ -396,7 +413,28 @@ export default function Page() {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    /* overflow-x-clip — a one-line document guard: no descendant (decorative
+       bleeds, wide tables, overscrolled code) may ever create horizontal
+       page scroll. Per CSS Overflow 3, `clip` on one axis leaves the other
+       axis `visible`, so vertical scrolling is untouched and no scroll
+       container is created (position: sticky keeps working). */
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
+      {/* Skip to content — the first tab stop (WCAG 2.4.1). A button, not
+          an anchor: the app is hash-routed, so an #main link would be
+          parsed as a route. */}
+      <button
+        type="button"
+        className="dv-skip-link"
+        onClick={() => {
+          const main = document.querySelector("main");
+          if (main instanceof HTMLElement) {
+            main.setAttribute("tabindex", "-1");
+            main.focus({ preventScroll: false });
+          }
+        }}
+      >
+        Skip to content
+      </button>
       <SiteHeader route={shellRoute} navigate={navigate} />
 
       {/* The academy home and the textbook readers compose their own

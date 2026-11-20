@@ -84,7 +84,7 @@ export function SolutionView({ project }: { project: DapProject }) {
         </ul>
       </SectionCard>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <SectionCard title="Exploratory analysis plan" step="C">
           <ul className="space-y-2.5">
             {project.edaPlan.map((e, i) => (
@@ -165,7 +165,7 @@ export function SolutionView({ project }: { project: DapProject }) {
       </SectionCard>
 
       <SectionCard title="What the evaluator looks for" step="I" tone="quiet">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {RUBRIC_DIMENSIONS.map((d) => {
             const checks = project.evaluationChecks[d];
             if (!checks?.length) return null;

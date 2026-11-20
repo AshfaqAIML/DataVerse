@@ -215,7 +215,7 @@ export function PythonPlayground({
           size="sm"
           onClick={() => void doRun()}
           disabled={busy}
-          className="h-8 bg-success-text text-white hover:bg-success-text dark:text-white"
+          className="h-8 bg-success-solid text-white hover:bg-success-solid dark:text-white"
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" />

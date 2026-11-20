@@ -412,7 +412,7 @@ export function GradientDescentLab() {
           <button type="button" onClick={() => setRunning((r) => !r)}
             className={
               "rounded-md px-4 py-1.5 text-xs font-bold text-white transition-colors " +
-              (running ? "bg-danger-text hover:bg-danger-text" : "bg-success-text hover:bg-success-text")
+              (running ? "bg-danger-solid hover:bg-danger-solid" : "bg-success-solid hover:bg-success-solid")
             }>
             {running ? "Stop" : "Run"}
           </button>

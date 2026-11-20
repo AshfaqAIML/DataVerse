@@ -283,7 +283,17 @@ export function TangentLineViz() {
                   <line x1={m.toX(xNear)} y1={m.toY(fExact)} x2={m.toX(xNear)} y2={m.toY(fApprox)} stroke={C.amber} strokeWidth={2.2} />
                 </>
               )}
-              <g onPointerDown={drag.handleDown} onPointerMove={(e) => drag.handleMove(e, m)} onPointerUp={drag.handleUp} style={{ cursor: drag.dragging ? "grabbing" : "grab" }}>
+              <g
+                className="dv-handle"
+                onPointerDown={drag.handleDown}
+                onPointerMove={(e) => drag.handleMove(e, m)}
+                onPointerUp={drag.handleUp}
+                onKeyDown={(e) => drag.handleKeys(e, m, () => ({ x: x0, y: fx0 }))}
+                tabIndex={0}
+                role="button"
+                aria-label={`Tangent point x₀ at ${fmtNum(x0, 2)} — drag, or use the arrow keys to move`}
+                style={{ cursor: drag.dragging ? "grabbing" : "grab" }}
+              >
                 <circle cx={m.toX(x0)} cy={m.toY(fx0)} r={20} fill="transparent" />
                 <circle cx={m.toX(x0)} cy={m.toY(fx0)} r={6.5} fill="var(--color-canvas, #fff)" stroke={C.rose} strokeWidth={3} />
                 <text x={m.toX(x0) + 10} y={m.toY(fx0) - 11} className="text-[11.5px] font-bold" fill={C.rose}>
@@ -442,7 +452,17 @@ export function GradientViz() {
             {/* gradient + descent at p */}
             <line x1={m.toX(p.x)} y1={m.toY(p.y)} x2={m.toX(p.x + grad[0] * 0.5)} y2={m.toY(p.y + grad[1] * 0.5)} stroke={C.cyan} strokeWidth={3} markerEnd="url(#grad-arrow)" />
             <line x1={m.toX(p.x)} y1={m.toY(p.y)} x2={m.toX(p.x + descent[0] * 0.5)} y2={m.toY(p.y + descent[1] * 0.5)} stroke={C.rose} strokeWidth={3} markerEnd="url(#grad-arrow-rose)" />
-            <g onPointerDown={drag.handleDown} onPointerMove={(e) => drag.handleMove(e, m)} onPointerUp={drag.handleUp} style={{ cursor: drag.dragging ? "grabbing" : "grab" }}>
+            <g
+              className="dv-handle"
+              onPointerDown={drag.handleDown}
+              onPointerMove={(e) => drag.handleMove(e, m)}
+              onPointerUp={drag.handleUp}
+              onKeyDown={(e) => drag.handleKeys(e, m, () => p)}
+              tabIndex={0}
+              role="button"
+              aria-label={`Point p at (${fmtNum(p.x, 2)}, ${fmtNum(p.y, 2)}) — drag, or use the arrow keys to move`}
+              style={{ cursor: drag.dragging ? "grabbing" : "grab" }}
+            >
               <circle cx={m.toX(p.x)} cy={m.toY(p.y)} r={22} fill="transparent" />
               <circle cx={m.toX(p.x)} cy={m.toY(p.y)} r={6.5} fill="var(--color-canvas, #fff)" stroke={C.indigo} strokeWidth={3} />
             </g>
@@ -816,7 +836,7 @@ export function OptimizationViz() {
         />
       }
     >
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* 3-D isometric view — height axis normalised so every surface fits */}
         <div className="overflow-hidden rounded-xl border border-border-subtle">
           <svg viewBox="0 0 300 206" role="img" aria-label="Isometric surface mesh with the descent path" style={{ width: "100%", height: "auto", display: "block" }}>

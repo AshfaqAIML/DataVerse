@@ -113,7 +113,7 @@ export function FractionStudio() {
       hint="Same amount, four costumes: a fraction, a division, a decimal, a percentage. Change the slices and watch all four agree."
       onReset={() => { setNum(3); setDen(4); }}
     >
-      <div className="grid gap-4 sm:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[300px_1fr]">
         <svg viewBox="0 0 300 268" style={{ width: "100%", height: "auto", display: "block" }} role="img" aria-label={`Fraction pie with ${num} of ${safeDen} slices shaded`}>
           <circle cx={cx} cy={cy} r={r} fill="none" stroke="currentColor" strokeWidth={1.8} />
           {spokes}

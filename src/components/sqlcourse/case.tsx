@@ -338,7 +338,7 @@ export function SqlCaseStudiesHub({
           with a professional&apos;s reasoning.
         </p>
       </header>
-      <Reveal className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <Reveal className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {cases.map((c) => {
           const solved = c.questions.filter((q) => caseDone[q.id]).length;
           return (

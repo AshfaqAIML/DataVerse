@@ -128,9 +128,14 @@ export function CoordinatePlaneViz() {
 
               {/* the point */}
               <g
+                className="dv-handle"
                 onPointerDown={drag.handleDown}
                 onPointerMove={(e) => drag.handleMove(e, m)}
                 onPointerUp={drag.handleUp}
+                onKeyDown={(e) => drag.handleKeys(e, m, () => p)}
+                tabIndex={0}
+                role="button"
+                aria-label={`Point p at (${fmtNum(p.x, 1)}, ${fmtNum(p.y, 1)}) — drag, or use the arrow keys to move`}
                 style={{ cursor: drag.dragging ? "grabbing" : "grab" }}
               >
                 <circle cx={m.toX(p.x)} cy={m.toY(p.y)} r={22} fill="transparent" />
@@ -619,11 +624,31 @@ export function VectorViz() {
             )}
 
             {/* draggable heads */}
-            <g onPointerDown={dragU.handleDown} onPointerMove={(e) => dragU.handleMove(e, m)} onPointerUp={dragU.handleUp} style={{ cursor: dragU.dragging ? "grabbing" : "grab" }}>
+            <g
+              className="dv-handle"
+              onPointerDown={dragU.handleDown}
+              onPointerMove={(e) => dragU.handleMove(e, m)}
+              onPointerUp={dragU.handleUp}
+              onKeyDown={(e) => dragU.handleKeys(e, m, () => u)}
+              tabIndex={0}
+              role="button"
+              aria-label={`Head of vector u at (${fmtNum(u.x, 1)}, ${fmtNum(u.y, 1)}) — drag, or use the arrow keys to move`}
+              style={{ cursor: dragU.dragging ? "grabbing" : "grab" }}
+            >
               <circle cx={m.toX(u.x)} cy={m.toY(u.y)} r={18} fill="transparent" />
               <circle cx={m.toX(u.x)} cy={m.toY(u.y)} r={8} fill={C.indigo} stroke="var(--color-canvas, #fff)" strokeWidth={2.5} />
             </g>
-            <g onPointerDown={dragV.handleDown} onPointerMove={(e) => dragV.handleMove(e, m)} onPointerUp={dragV.handleUp} style={{ cursor: dragV.dragging ? "grabbing" : "grab" }}>
+            <g
+              className="dv-handle"
+              onPointerDown={dragV.handleDown}
+              onPointerMove={(e) => dragV.handleMove(e, m)}
+              onPointerUp={dragV.handleUp}
+              onKeyDown={(e) => dragV.handleKeys(e, m, () => v)}
+              tabIndex={0}
+              role="button"
+              aria-label={`Head of vector v at (${fmtNum(v.x, 1)}, ${fmtNum(v.y, 1)}) — drag, or use the arrow keys to move`}
+              style={{ cursor: dragV.dragging ? "grabbing" : "grab" }}
+            >
               <circle cx={m.toX(v.x)} cy={m.toY(v.y)} r={18} fill="transparent" />
               <circle cx={m.toX(v.x)} cy={m.toY(v.y)} r={8} fill={C.cyan} stroke="var(--color-canvas, #fff)" strokeWidth={2.5} />
             </g>
@@ -837,7 +862,7 @@ function MatrixGrid({
                 onChange={(e) => onEntry?.(which, i, j, Number(e.target.value) || 0)}
                 className={cn(
                   "w-[2.8rem] rounded-md border px-1 py-1 text-center font-mono text-xs tabular focus:outline-none",
-                  hot ? "border-amber-500/70 bg-amber-500/10 text-ink" : "border-border-subtle bg-surface-inset text-ink focus:border-viz-2/50",
+                  hot ? "border-viz-3/70 bg-viz-3/10 text-ink" : "border-border-subtle bg-surface-inset text-ink focus:border-viz-2/50",
                 )}
                 aria-label={`${label} row ${i + 1} column ${j + 1}`}
               />
@@ -847,9 +872,9 @@ function MatrixGrid({
                 className={cn(
                   "w-[3.2rem] cursor-pointer rounded-md border px-1 py-1 text-center font-mono text-xs font-bold tabular transition-colors",
                   inRow && inCol
-                    ? "border-amber-500 bg-amber-500/20 text-ink"
+                    ? "border-viz-3 bg-viz-3/20 text-ink"
                     : hot
-                      ? "border-amber-500/50 bg-amber-500/8 text-ink"
+                      ? "border-viz-3/50 bg-viz-3/8 text-ink"
                       : "border-border-subtle bg-surface-inset text-ink hover:border-viz-2/50",
                 )}
                 onMouseEnter={() => onHoverCell?.({ i, j })}
@@ -924,7 +949,7 @@ export function MatrixMultiplyViz() {
         dotExpr && (
           <div className="border-t border-border-subtle bg-surface-inset px-5 py-3.5">
             <p className="font-mono text-[12.5px] leading-relaxed text-ink">
-              <span className="font-bold text-amber-600 dark:text-amber-400">
+              <span className="font-bold text-viz-3">
                 c<sub>{cell!.i + 1}{cell!.j + 1}</sub>
               </span>{" "}
               = {dotExpr.terms.map((t, k) => `${fmtNum(A[cell!.i][k], 0)}·${fmtNum(B[k][cell!.j], 0)}`).join(" + ")} ={" "}

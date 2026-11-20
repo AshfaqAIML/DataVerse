@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "Eyebrow line: \"D A T A V E R S E   A C A D E M Y   C O N T E N T   P R O G R A M\" — it wraps to a second line (\"G R A M\"), not clipped. No title lines appear below it; only a horizontal orange rule follows.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226419,
+  "id": "20261121100017a8ef829dc0a64c74",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261121100017a8ef829dc0a64c74",
+  "usage": {
+    "completion_tokens": 72,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 728,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 800
+  }
+}

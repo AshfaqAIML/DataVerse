@@ -97,7 +97,7 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
       </section>
 
       {/* ------------------------------------------------ diagnostic / placement status */}
-      <Reveal as="section" className="grid gap-5 lg:grid-cols-2">
+      <Reveal as="section" className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className={cn(
           "rounded-xl border p-5 sm:p-6",
           placed ? "border-success-border/70 bg-success-bg/40" : "border-violet-300/70 bg-violet-50/40 dark:border-violet-900/50 dark:bg-violet-950/15"
@@ -193,7 +193,7 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
           The same ten steps, in the same order, every time. You always know what is coming — and nothing is ever
           used before it has been built.
         </p>
-        <ol className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <ol className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
           {METHOD_STEPS.map(([title, desc], i) => (
             <li key={title} className="flex gap-3">
               <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-800 dark:bg-violet-950 dark:text-violet-300">
@@ -214,7 +214,7 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
           <h2 className="text-base font-bold text-foreground">The five parts</h2>
           <p className="text-xs text-muted-foreground">Each part ends with an assessment and a Python workshop</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {course.parts.map((part, pi) => {
             const done = part.lessons.filter((l) => lessonsDone[l.slug]).length;
             const pct = Math.round((done / part.lessons.length) * 100);

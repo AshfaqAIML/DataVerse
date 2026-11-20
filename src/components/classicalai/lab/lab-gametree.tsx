@@ -456,7 +456,20 @@ export function GameTreeLab() {
             const isCut = step.cuts.includes(n.id);
             const isLeaf = n.kind === "leaf";
             return (
-              <g key={n.id} className={cn(isLeaf && "cursor-pointer")} onClick={() => { if (isLeaf) setSelectedLeaf(leaves.findIndex((l) => l.id === n.id)); }}>
+              <g
+                key={n.id}
+                className={cn(isLeaf && "dv-handle cursor-pointer")}
+                onClick={() => { if (isLeaf) setSelectedLeaf(leaves.findIndex((l) => l.id === n.id)); }}
+                onKeyDown={(ev) => {
+                  if (isLeaf && (ev.key === "Enter" || ev.key === " ")) {
+                    ev.preventDefault();
+                    setSelectedLeaf(leaves.findIndex((l) => l.id === n.id));
+                  }
+                }}
+                tabIndex={isLeaf ? 0 : -1}
+                role={isLeaf ? "button" : undefined}
+                aria-label={isLeaf ? `Leaf ${n.id} — select this outcome` : undefined}
+              >
                 {visiting && (
                   <circle cx={p.x} cy={p.y} r={isLeaf ? 18 : 24} fill="none" stroke="var(--dv-primary)" strokeWidth="1.5" className="dv-pulse" />
                 )}

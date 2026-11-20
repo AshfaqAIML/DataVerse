@@ -242,7 +242,7 @@ export function EvaluationView({ project }: { project: DapProject }) {
           {/* Deliverables */}
           <div>
             <p className="text-[13px] font-semibold text-ink">Deliverables completed</p>
-            <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+            <div className="mt-1.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {project.independentBrief.deliverables.map((d) => {
                 const on = deliverables.has(d);
                 return (
@@ -406,7 +406,7 @@ function ReviewReport({ review }: { review: StoredSubmission["review"] }) {
       </div>
 
       {/* dimensions */}
-      <div className="mt-5 grid gap-3 md:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
         {review.dimensionComments.map((d) => (
           <div key={d.dimension} className="rounded-lg border border-border-subtle bg-card p-3.5">
             <div className="flex items-baseline justify-between">
@@ -428,7 +428,7 @@ function ReviewReport({ review }: { review: StoredSubmission["review"] }) {
       </div>
 
       {/* strengths / developments */}
-      <div className="mt-5 grid gap-3 md:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="rounded-lg border border-success-border bg-card p-4">
           <p className="text-[12px] font-bold uppercase tracking-wide text-success-text">Strengths</p>
           <ul className="mt-1.5 space-y-1.5">

@@ -256,9 +256,9 @@ function BlockView({ block, anchorId }: { block: DataVizBlock; anchorId?: string
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-border-subtle bg-surface-subtle">
-                {block.headers.map((h) => (
-                  <th key={h} className="px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide text-ink-3">
-                    {h}
+                {block.headers.map((h, i) => (
+                  <th key={i} scope="col" className="px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide text-ink-3">
+                    {h.trim() ? h : <span className="sr-only">Column {i + 1}</span>}
                   </th>
                 ))}
               </tr>

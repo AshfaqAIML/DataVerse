@@ -586,7 +586,11 @@ export function ChartRenderer({ spec, className }: { spec: ChartSpec; className?
       {spec.title ? (
         <figcaption className="mb-1 text-center text-sm font-semibold text-ink">{spec.title}</figcaption>
       ) : null}
-      <ChartBody spec={spec} />
+      {/* Mobile chart viewport — keeps axis text readable, pans when the
+          plot is wider than the card (WCAG 1.4.10 reflow). */}
+      <div className="dv-chart-scroll">
+        <ChartBody spec={spec} />
+      </div>
       {spec.showLegend !== false && (spec.series?.length ?? 0) > 1 ? (
         <Legend names={(spec.series ?? []).map((s) => s.name)} colors={(spec.series ?? []).map((s, i) => s.color ?? paletteColors(spec)[i % paletteColors(spec).length])} />
       ) : null}

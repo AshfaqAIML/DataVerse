@@ -1,0 +1,684 @@
+     1→"use client";
+     2→
+     3→/**
+     4→ * MathLessonView — the mathematics course's digital-textbook reader.
+     5→ *
+     6→ * The lesson's ten pedagogical steps render as ten clearly signposted,
+     7→ * anchorable sections, always in the same order, so a math-anxious
+     8→ * learner always knows what comes next:
+     9→ *
+    10→ *   The everyday picture → In plain words → The words mathematicians use →
+    11→ *   See it → Where the formula comes from → Worked examples →
+    12→ *   Do it in Python → Where machine learning uses it →
+    13→ *   Practice → Check yourself
+    14→ *
+    15→ * Equations are authored as Unicode mathematics and presented in the
+    16→ * reading serif via .math-line (globals.css) — readable in both themes,
+    17→ * scrolling (never wrapping) on narrow screens.
+    18→ */
+    19→import { useState } from "react";
+    20→import {
+    21→  AlertTriangle,
+    22→  BookOpenCheck,
+    23→  CheckCircle2,
+    24→  Clock,
+    25→  Cpu,
+    26→  FlaskConical,
+    27→  GraduationCap,
+    28→  Lightbulb,
+    29→  PenLine,
+    30→  Sigma,
+    31→  Wrench,
+    32→  XCircle,
+    33→} from "lucide-react";
+    34→import { cn } from "@/lib/utils";
+    35→import type { MathCourse, Visual } from "@/lib/mathcourse/types";
+    36→import { allMathLessons, neighborMathLesson } from "@/lib/mathcourse/types";
+    37→import { lessonReady } from "@/lib/mathcourse/diagnostic";
+    38→import { useMathProgress } from "@/lib/mathcourse/progress";
+    39→import { InlineText } from "@/components/course/blocks";
+    40→import { PythonPlayground } from "@/components/playground/PythonPlayground";
+    41→import { noteKey, useReaderPrefs } from "@/components/textbook/prefs";
+    42→import { TextbookShell } from "@/components/textbook/shell";
+    43→import { OutlineTree, type OutlineNode } from "@/components/textbook/outline";
+    44→import { ReaderRail, type RailRelated, type RailTocItem } from "@/components/textbook/rail";
+    45→import {
+    46→  Breadcrumbs,
+    47→  LessonFooterNav,
+    48→  MetaChip,
+    49→  MetaRow,
+    50→  ObjectivesCard,
+    51→  SectionHeading,
+    52→  TakeawaysSection,
+    53→  TitleBlock,
+    54→} from "@/components/textbook/chrome";
+    55→import { LabHost } from "./LabHost";
+    56→import { FunctionGraph } from "./FunctionGraph";
+    57→import { MathQuizCard } from "./quiz";
+    58→
+    59→const COURSE_KEY = "math";
+    60→const ACCENT = "var(--dv-viz-2)";
+    61→
+    62→/** The numbered heading of one of the lesson's ten steps. */
+    63→function StepTitle({
+    64→  n,
+    65→  icon: Icon,
+    66→  id,
+    67→  children,
+    68→}: {
+    69→  n: number;
+    70→  icon: typeof Lightbulb;
+    71→  id?: string;
+    72→  children: React.ReactNode;
+    73→}) {
+    74→  return (
+    75→    <h2
+    76→      id={id}
+    77→      className="dv-lesson-h3 flex scroll-mt-24 items-center gap-2.5 border-t border-border-subtle pt-8 text-ink"
+    78→    >
+    79→      <span
+    80→        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold text-ink-inverse"
+    81→        style={{ backgroundColor: "var(--tb-accent)" }}
+    82→      >
+    83→        {n}
+    84→      </span>
+    85→      <Icon className="tb-accent h-5 w-5 shrink-0" />
+    86→      <span>{children}</span>
+    87→    </h2>
+    88→  );
+    89→}
+    90→
+    91→/** One serif-styled mathematical line (unicode math, no external renderer). */
+    92→export function MathLine({ children }: { children: string }) {
+    93→  return (
+    94→    <div className="math-line" role="math">
+    95→      {children}
+    96→    </div>
+    97→  );
+    98→}
+    99→
+   100→function VisualView({ v }: { v: Visual }) {
+   101→  if (v.kind === "graph") return <FunctionGraph spec={v.spec} />;
+   102→  if (v.kind === "lab") return <LabHost lab={v.lab} title={v.title} />;
+   103→  return (
+   104→    <figure className="space-y-2">
+   105→      <div
+   106→        className="overflow-hidden rounded-xl border border-border-subtle bg-surface p-4 text-foreground"
+   107→        role="img"
+   108→        aria-label={v.spec.alt}
+   109→        dangerouslySetInnerHTML={{ __html: v.spec.svg }}
+   110→      />
+   111→      {v.spec.caption && (
+   112→        <figcaption className="text-center text-xs leading-relaxed text-muted-foreground">{v.spec.caption}</figcaption>
+   113→      )}
+   114→    </figure>
+   115→  );
+   116→}
+   117→
+   118→export function MathLessonView({
+   119→  course,
+   120→  slug,
+   121→  navigate,
+   122→}: {
+   123→  course: MathCourse;
+   124→  slug: string;
+   125→  navigate: (hash: string) => void;
+   126→}) {
+   127→  const ref = allMathLessons(course).find((l) => l.lesson.slug === slug);
+   128→  const done = useMathProgress((s) => !!s.lessonsDone[slug]);
+   129→  const markLesson = useMathProgress((s) => s.markLesson);
+   130→  const lessonsDone = useMathProgress((s) => s.lessonsDone);
+   131→  const quizAnswers = useMathProgress((s) => s.quizAnswers);
+   132→  const diagnostic = useMathProgress((s) => s.diagnostic);
+   133→  const bookmarks = useReaderPrefs((s) => s.bookmarks);
+   134→  const [openSolution, setOpenSolution] = useState<Record<string, boolean>>({});
+   135→
+   136→  if (!ref) {
+   137→    return (
+   138→      <div className="mx-auto max-w-2xl rounded-2xl border border-border-subtle bg-surface p-8 text-center">
+   139→        <p className="text-lg font-semibold text-ink">Lesson not found</p>
+   140→        <button onClick={() => navigate("#/math")} className="mt-3 text-sm font-medium text-primary hover:underline">
+   141→          Back to the math course home
+   142→        </button>
+   143→      </div>
+   144→    );
+   145→  }
+   146→
+   147→  const { lesson, part } = ref;
+   148→  const flat = allMathLessons(course);
+   149→  const prev = neighborMathLesson(course, slug, -1);
+   150→  const next = neighborMathLesson(course, slug, 1);
+   151→  const lessonNumber = flat.findIndex((l) => l.lesson.slug === slug) + 1;
+   152→  const total = flat.length;
+   153→  const doneCount = flat.filter((l) => lessonsDone[l.lesson.slug]).length;
+   154→
+   155→  const clearedPartners = diagnostic
+   156→    ? new Set(
+   157→        course.parts
+   158→          .filter((p) => {
+   159→            const s = diagnostic.areaScores[p.letter];
+   160→            return s && s.total > 0 && s.correct / s.total >= 0.8;
+   161→          })
+   162→          .map((p) => p.letter)
+   163→      )
+   164→    : new Set<string>();
+   165→  const readiness = lessonReady(course, lesson, { lessonsDone, quizAnswers }, clearedPartners);
+   166→
+   167→  // ---- left rail
+   168→  const nodes: OutlineNode[] = course.parts.map((p) => ({
+   169→    kind: "group",
+   170→    id: p.letter,
+   171→    label: p.letter,
+   172→    title: p.title,
+   173→    children: p.lessons.map((l) => ({
+   174→      kind: "lesson" as const,
+   175→      slug: l.slug,
+   176→      title: l.title,
+   177→      minutes: l.minutes,
+   178→      href: `#/math/lesson/${l.slug}`,
+   179→      done: !!lessonsDone[l.slug],
+   180→      current: l.slug === slug,
+   181→      bookmarked: !!bookmarks[noteKey(COURSE_KEY, l.slug)],
+   182→    })),
+   183→  }));
+   184→
+   185→  const bookmarkedLessons = flat
+   186→    .filter((l) => bookmarks[noteKey(COURSE_KEY, l.lesson.slug)])
+   187→    .map((l) => ({ slug: l.lesson.slug, title: l.lesson.title, href: `#/math/lesson/${l.lesson.slug}` }));
+   188→
+   189→  // ---- right rail: the ten steps are the table of contents
+   190→  const toc: RailTocItem[] = [
+   191→    { id: "sec-objectives", title: "After this lesson you can" },
+   192→    { id: "step-1", title: "The everyday picture" },
+   193→    { id: "step-2", title: "In plain words" },
+   194→    { id: "step-3", title: "The words mathematicians use" },
+   195→    { id: "step-4", title: "See it — move it" },
+   196→    { id: "step-5", title: lesson.derivation.title },
+   197→    { id: "step-6", title: "Worked examples" },
+   198→    { id: "step-7", title: "Do it in Python" },
+   199→    { id: "step-8", title: lesson.mlConnection.title },
+   200→    { id: "sec-traps", title: "Common traps" },
+   201→    { id: "step-9", title: "Practice" },
+   202→    { id: "sec-quiz", title: "Check yourself" },
+   203→    { id: "sec-takeaways", title: "Keep these sentences" },
+   204→  ];
+   205→
+   206→  // ---- related: prerequisites first, then same part, then shared vocabulary
+   207→  const prereqSet = new Set(lesson.prerequisites);
+   208→  const termSet = new Set(lesson.terminology.map((t) => t.term.toLowerCase()));
+   209→  const related: RailRelated[] = flat
+   210→    .filter((l) => l.lesson.slug !== slug)
+   211→    .map((l) => ({
+   212→      l,
+   213→      score:
+   214→        (prereqSet.has(l.lesson.slug) ? 30 : 0) +
+   215→        (l.part.letter === part.letter ? 10 : 0) +
+   216→        l.lesson.terminology.filter((t) => termSet.has(t.term.toLowerCase())).length,
+   217→    }))
+   218→    .filter(({ score }) => score > 0)
+   219→    .sort((a, b) => b.score - a.score)
+   220→    .slice(0, 4)
+   221→    .map(({ l }) => ({
+   222→      title: l.lesson.title,
+   223→      sub: prereqSet.has(l.lesson.slug)
+   224→        ? `prerequisite · ${l.lesson.slug}`
+   225→        : `Part ${l.part.letter} · ${l.lesson.slug}`,
+   226→      href: `#/math/lesson/${l.lesson.slug}`,
+   227→    }));
+   228→
+   229→  const goPrev = prev ? () => navigate(`#/math/lesson/${prev.lesson.slug}`) : undefined;
+   230→  const goNext = next
+   231→    ? () => {
+   232→        markLesson(slug, true);
+   233→        navigate(`#/math/lesson/${next.lesson.slug}`);
+   234→      }
+   235→    : undefined;
+   236→
+   237→  return (
+   238→    <TextbookShell
+   239→      courseKey={COURSE_KEY}
+   240→      slug={slug}
+   241→      accent={ACCENT}
+   242→      onPrev={goPrev}
+   243→      onNext={goNext}
+   244→      left={
+   245→        <OutlineTree
+   246→          key={slug}
+   247→          schoolLabel="School B · Mathematics"
+   248→          schoolSub={course.title}
+   249→          readingLabel={`Part ${part.letter} — ${part.title}`}
+   250→          doneCount={doneCount}
+   251→          total={total}
+   252→          nodes={nodes}
+   253→          navigate={navigate}
+   254→          bookmarks={bookmarkedLessons}
+   255→          onSchool={() => navigate("#/school/mathematics")}
+   256→        />
+   257→      }
+   258→      right={
+   259→        <ReaderRail
+   260→          key={slug}
+   261→          toc={toc}
+   262→          concepts={lesson.objectives}
+   263→          terms={lesson.terminology.map((t) => ({ term: t.term, symbol: t.symbol, definition: t.plain }))}
+   264→          related={related}
+   265→          tutorPrompts={[
+   266→            `Explain the key idea of "${lesson.title}" in simpler terms`,
+   267→            lesson.terminology.length > 0
+   268→              ? `Quiz me on: ${lesson.terminology.slice(0, 2).map((t) => t.term).join(", ")}`
+   269→              : `Quiz me on "${lesson.title}"`,
+   270→            "Walk me through the derivation again, one step at a time",
+   271→          ]}
+   272→          onOpenTutor={() => navigate("#/tutor")}
+   273→        />
+   274→      }
+   275→    >
+   276→      <Breadcrumbs
+   277→        items={[
+   278→          { label: "School B · Mathematics", onClick: () => navigate("#/school/mathematics") },
+   279→          { label: course.title, onClick: () => navigate("#/math") },
+   280→          { label: `Part ${part.letter} — ${part.title}`, onClick: () => navigate(`#/math/part/${part.letter}`) },
+   281→          { label: lesson.title },
+   282→        ]}
+   283→      />
+   284→
+   285→      <MetaRow>
+   286→        <MetaChip tone="accent">{lesson.slug.toUpperCase()}</MetaChip>
+   287→        <MetaChip icon={Clock}>{lesson.minutes} min</MetaChip>
+   288→        <MetaChip>
+   289→          Lesson {lessonNumber} of {total}
+   290→        </MetaChip>
+   291→        {done && (
+   292→          <MetaChip tone="success" icon={CheckCircle2}>
+   293→            completed
+   294→          </MetaChip>
+   295→        )}
+   296→      </MetaRow>
+   297→
+   298→      <TitleBlock title={lesson.title} summaryNode={<InlineText text={lesson.summary} />} />
+   299→
+   300→      <ObjectivesCard
+   301→        id="sec-objectives"
+   302→        objectives={lesson.objectives}
+   303→        label="After this lesson you will be able to"
+   304→        render={(t) => <InlineText text={t} />}
+   305→      />
+   306→
+   307→      {!readiness.ready && (
+   308→        <div className="mt-6 rounded-xl border border-warning-border bg-warning-bg/70 p-4">
+   309→          <p className="flex items-center gap-2 text-sm font-semibold text-warning-text">
+   310→            <AlertTriangle className="h-4 w-4" /> Before this lesson — you can read on, but these foundations will make
+   311→            it easier:
+   312→          </p>
+   313→          <div className="mt-2 flex flex-wrap gap-2">
+   314→            {readiness.unmet.map((l) => (
+   315→              <button
+   316→                key={l.slug}
+   317→                onClick={() => navigate(`#/math/lesson/${l.slug}`)}
+   318→                className="rounded-full border border-warning-text/70 bg-background px-3 py-1 text-xs font-medium text-warning-text hover:bg-warning-bg"
+   319→              >
+   320→                {l.slug.toUpperCase()} · {l.title}
+   321→              </button>
+   322→            ))}
+   323→          </div>
+   324→        </div>
+   325→      )}
+   326→
+   327→      {/* ---------------- 1. everyday analogy ---------------- */}
+   328→      <section id="step-1" className="tb-panel relative mt-8 overflow-hidden rounded-2xl p-5 sm:p-6">
+   329→        <StepTitleInner n={1} label="The everyday picture" icon={Lightbulb} />
+   330→        <p className="dv-lesson-text mt-3">{lesson.analogy.scene}</p>
+   331→        <p className="mt-2 border-l-2 pl-4 text-[15.5px] font-medium leading-8 text-ink" style={{ borderColor: "color-mix(in srgb, var(--tb-accent) 55%, transparent)" }}>
+   332→          {lesson.analogy.bridge}
+   333→        </p>
+   334→      </section>
+   335→
+   336→      {/* ---------------- 2. intuition ---------------- */}
+   337→      <section className="mt-9">
+   338→        <StepTitle n={2} icon={BookOpenCheck} id="step-2">In plain words</StepTitle>
+   339→        <div className="mt-3 space-y-4">
+   340→          {lesson.intuition.map((p, i) => (
+   341→            <p key={i} className="dv-lesson-text">
+   342→              <InlineText text={p} />
+   343→            </p>
+   344→          ))}
+   345→        </div>
+   346→      </section>
+   347→
+   348→      {/* ---------------- 3. terminology ---------------- */}
+   349→      <section className="mt-9">
+   350→        <StepTitle n={3} icon={GraduationCap} id="step-3">The words mathematicians use</StepTitle>
+   351→        <p className="dv-kicker mt-2">You already met the idea — now you can give it its proper name.</p>
+   352→        <div className="mt-3 overflow-x-auto rounded-xl border border-border-subtle">
+   353→          <table className="w-full border-collapse text-sm">
+   354→            <thead>
+   355→              <tr className="border-b border-border-subtle bg-surface-subtle text-left">
+   356→                <th className="px-4 py-2.5 font-semibold text-ink">Term</th>
+   357→                <th className="px-4 py-2.5 font-semibold text-ink">In plain words</th>
+   358→                <th className="px-4 py-2.5 font-semibold text-ink">Precisely</th>
+   359→              </tr>
+   360→            </thead>
+   361→            <tbody>
+   362→              {lesson.terminology.map((t) => (
+   363→                <tr key={t.term} className="border-b border-border-subtle/70 last:border-0">
+   364→                  <td className="px-4 py-3 align-top">
+   365→                    <span className="font-semibold text-ink">{t.term}</span>
+   366→                    {t.symbol && <div className="math-line text-sm">{t.symbol}</div>}
+   367→                  </td>
+   368→                  <td className="px-4 py-3 align-top text-ink-3">{t.plain}</td>
+   369→                  <td className="px-4 py-3 align-top text-ink-2">{t.formal}</td>
+   370→                </tr>
+   371→              ))}
+   372→            </tbody>
+   373→          </table>
+   374→        </div>
+   375→      </section>
+   376→
+   377→      {/* ---------------- 4. visuals ---------------- */}
+   378→      <section className="mt-9">
+   379→        <StepTitle n={4} icon={FlaskConical} id="step-4">See it — move it</StepTitle>
+   380→        <p className="dv-kicker mt-2">Interactive: drag, slide, and watch the numbers follow. Play first, formulas after.</p>
+   381→        <div className="mt-3 space-y-5">
+   382→          {lesson.visuals.map((v, i) => (
+   383→            <VisualView key={i} v={v} />
+   384→          ))}
+   385→        </div>
+   386→      </section>
+   387→
+   388→      {/* ---------------- 5. derivation ---------------- */}
+   389→      <section className="mt-9">
+   390→        <StepTitle n={5} icon={Wrench} id="step-5">{lesson.derivation.title}</StepTitle>
+   391→        <p className="dv-lesson-text mt-2 text-ink-3">{lesson.derivation.intro}</p>
+   392→        <ol className="mt-4 space-y-4">
+   393→          {lesson.derivation.steps.map((s, i) => (
+   394→            <li key={i} className="rounded-xl border border-border-subtle bg-surface p-4">
+   395→              <div className="flex items-start gap-3">
+   396→                <span
+   397→                  className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-ink-inverse"
+   398→                  style={{ backgroundColor: "color-mix(in srgb, var(--tb-accent) 82%, var(--dv-surface))" }}
+   399→                >
+   400→                  {i + 1}
+   401→                </span>
+   402→                <div className="min-w-0 flex-1">
+   403→                  <p className="text-sm leading-relaxed text-ink-2">{s.do}</p>
+   404→                  <MathLine>{s.math}</MathLine>
+   405→                  {s.why && (
+   406→                    <p className="mt-1.5 text-xs italic leading-relaxed text-ink-3">why this is legal: {s.why}</p>
+   407→                  )}
+   408→                </div>
+   409→              </div>
+   410→            </li>
+   411→          ))}
+   412→        </ol>
+   413→        <div className="tb-panel mt-4 rounded-xl border-2 p-4" style={{ borderColor: "color-mix(in srgb, var(--tb-accent) 45%, transparent)" }}>
+   414→          <p className="dv-kicker tb-accent">The result we just built</p>
+   415→          <MathLine>{lesson.derivation.result}</MathLine>
+   416→        </div>
+   417→      </section>
+   418→
+   419→      {/* ---------------- 6. worked examples ---------------- */}
+   420→      <section className="mt-9">
+   421→        <StepTitle n={6} icon={PenLine} id="step-6">Worked examples</StepTitle>
+   422→        <div className="mt-3 space-y-5">
+   423→          {lesson.examples.map((ex, i) => (
+   424→            <div key={i} className="rounded-xl border border-border-subtle bg-surface p-5">
+   425→              <h3 className="t-item text-ink">{ex.title}</h3>
+   426→              <p className="mt-1.5 rounded-lg bg-surface-subtle px-3.5 py-2.5 text-sm leading-relaxed text-ink-2">
+   427→                <span className="font-semibold text-ink-3">Problem. </span>
+   428→                <InlineText text={ex.problem} />
+   429→              </p>
+   430→              <ol className="mt-3 space-y-2.5">
+   431→                {ex.steps.map((s, j) => (
+   432→                  <li key={j} className="flex flex-col gap-1 rounded-lg border border-border-subtle/60 bg-surface-subtle/40 px-3.5 py-2.5">
+   433→                    <p className="text-sm leading-relaxed text-ink-2">{s.do}</p>
+   434→                    <MathLine>{s.math}</MathLine>
+   435→                  </li>
+   436→                ))}
+   437→              </ol>
+   438→              <p className="mt-3 text-sm font-semibold text-success-text">
+   439→                Answer: <span className="font-normal">{ex.answer}</span>
+   440→              </p>
+   441→              {ex.check && (
+   442→                <details className="mt-2">
+   443→                  <summary className="cursor-pointer text-xs font-medium text-ink-3 hover:text-ink">
+   444→                    Verify it with Python (real output)
+   445→                  </summary>
+   446→                  <pre className="mt-2 overflow-x-auto rounded-lg border border-border-subtle bg-surface-subtle/50 p-3 font-mono text-xs leading-relaxed text-ink-2">{ex.check.code}</pre>
+   447→                  <pre className="mt-1 overflow-x-auto rounded-lg border border-success-border/50 bg-success-bg/40 p-3 font-mono text-xs leading-relaxed text-success-text">{ex.check.output}</pre>
+   448→                  {ex.check.note && <p className="mt-1 text-xs text-ink-3">{ex.check.note}</p>}
+   449→                </details>
+   450→              )}
+   451→            </div>
+   452→          ))}
+   453→        </div>
+   454→      </section>
+   455→
+   456→      {/* ---------------- 7. programming ---------------- */}
+   457→      <section className="mt-9">
+   458→        <StepTitle n={7} icon={Wrench} id="step-7">Do it in Python</StepTitle>
+   459→        <p className="dv-lesson-text mt-2 text-ink-3">{lesson.programming.intro}</p>
+   460→        <div className="mt-3 rounded-xl border border-border-subtle bg-surface">
+   461→          <div className="border-b border-border-subtle bg-surface-subtle px-4 py-2 text-xs font-semibold text-ink-3">
+   462→            program (run it yourself below — the shown output is machine-verified)
+   463→          </div>
+   464→          <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-ink">{lesson.programming.code}</pre>
+   465→          <div className="border-t border-success-border/40 bg-success-bg/40 px-4 py-2 text-xs font-semibold text-success-text">
+   466→            output (produced by actually running it)
+   467→          </div>
+   468→          <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-success-text">{lesson.programming.output}</pre>
+   469→        </div>
+   470→        {lesson.programming.explanation.length > 0 && (
+   471→          <ul className="mt-3 space-y-1.5">
+   472→            {lesson.programming.explanation.map((e, i) => (
+   473→              <li key={i} className="flex gap-2 text-sm leading-relaxed text-ink-2">
+   474→                <span className="tb-dot mt-2 h-1 w-1 shrink-0 rounded-full" />
+   475→                <InlineText text={e} />
+   476→              </li>
+   477→            ))}
+   478→          </ul>
+   479→        )}
+   480→        <div className="mt-4">
+   481→          <PythonPlayground initialCode={lesson.programming.code} editorHeight="h-56" compact />
+   482→        </div>
+   483→      </section>
+   484→
+   485→      {/* ---------------- 8. ML connection ---------------- */}
+   486→      <section id="step-8" className="mt-9 rounded-xl border border-danger-border/70 bg-danger-bg/40 p-5 sm:p-6">
+   487→        <StepTitle n={8} icon={Cpu}>{lesson.mlConnection.title}</StepTitle>
+   488→        <div className="mt-2 space-y-3">
+   489→          {lesson.mlConnection.body.map((p, i) => (
+   490→            <p key={i} className="dv-lesson-text">
+   491→              <InlineText text={p} />
+   492→            </p>
+   493→          ))}
+   494→        </div>
+   495→        {lesson.mlConnection.usedBy.length > 0 && (
+   496→          <div className="mt-3 flex flex-wrap items-center gap-2">
+   497→            <span className="text-xs font-semibold uppercase tracking-wide text-danger-text">Used by:</span>
+   498→            {lesson.mlConnection.usedBy.map((u) => (
+   499→              <span key={u} className="rounded-full border border-danger-border/70 bg-background px-2.5 py-0.5 text-xs font-medium text-danger-text">
+   500→                {u}
+   501→              </span>
+   502→            ))}
+   503→          </div>
+   504→        )}
+   505→      </section>
+   506→
+   507→      {/* ---------------- misconceptions ---------------- */}
+   508→      <section id="sec-traps" className="mt-12 scroll-mt-24">
+   509→        <SectionHeading icon={AlertTriangle}>Common traps — and the way out</SectionHeading>
+   510→        <div className="mt-3 space-y-3">
+   511→          {lesson.misconceptions.map((m, i) => (
+   512→            <div key={i} className="rounded-xl border border-warning-border/80 bg-warning-bg/40 p-4">
+   513→              <p className="flex items-start gap-2 text-sm font-semibold text-warning-text">
+   514→                <XCircle className="mt-0.5 h-4 w-4 shrink-0" /> “{m.myth}”
+   515→              </p>
+   516→              <p className="mt-1.5 pl-6 text-sm leading-relaxed text-ink-3">It feels right because {m.why}.</p>
+   517→              <p className="mt-1.5 flex items-start gap-2 pl-6 text-sm leading-relaxed text-ink-2">
+   518→                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-text" /> {m.reality}
+   519→              </p>
+   520→            </div>
+   521→          ))}
+   522→        </div>
+   523→      </section>
+   524→
+   525→      {/* ---------------- 9/10. exercises with solutions ---------------- */}
+   526→      <section className="mt-9">
+   527→        <StepTitle n={9} icon={PenLine} id="step-9">Practice — with full solutions</StepTitle>
+   528→        <div className="mt-3 space-y-4">
+   529→          {lesson.exercises.map((ex, i) => (
+   530→            <div key={ex.id} className="rounded-xl border border-border-subtle bg-surface p-5">
+   531→              <div className="flex flex-wrap items-center gap-2">
+   532→                <span
+   533→                  className={cn(
+   534→                    "rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide",
+   535→                    ex.tier === "beginner"
+   536→                      ? "bg-success-bg text-success-text"
+   537→                      : ex.tier === "intermediate"
+   538→                        ? "bg-info-bg text-info-text"
+   539→                        : "bg-danger-bg text-danger-text"
+   540→                  )}
+   541→                >
+   542→                  {ex.tier}
+   543→                </span>
+   544→                <h3 className="t-item text-ink">
+   545→                  Exercise {i + 1}: {ex.title}
+   546→                </h3>
+   547→              </div>
+   548→              <p className="mt-2.5 dv-lesson-text">
+   549→                <InlineText text={ex.prompt} />
+   550→              </p>
+   551→              {ex.hint && (
+   552→                <details className="mt-2">
+   553→                  <summary className="cursor-pointer text-xs font-medium text-ink-3 hover:text-ink">
+   554→                    Need a nudge? (hint)
+   555→                  </summary>
+   556→                  <p className="mt-1.5 rounded-lg bg-surface-subtle px-3.5 py-2 text-sm leading-relaxed text-ink-3">
+   557→                    {ex.hint}
+   558→                  </p>
+   559→                </details>
+   560→              )}
+   561→              {ex.starter && (
+   562→                <div className="mt-3">
+   563→                  <PythonPlayground
+   564→                    initialCode={ex.starter}
+   565→                    expectedOutput={ex.solution.check?.output}
+   566→                    editorHeight="h-40"
+   567→                    compact
+   568→                    onResult={(r) => {
+   569→                      if (r.checked?.passed) {
+   570→                        useMathProgress.getState().markExercisePassed(ex.id);
+   571→                      }
+   572→                    }}
+   573→                  />
+   574→                </div>
+   575→              )}
+   576→              <div className="mt-3">
+   577→                {openSolution[ex.id] ? (
+   578→                  <div className="rounded-xl border p-4 tb-panel">
+   579→                    <p className="tb-accent text-sm font-semibold">Solution</p>
+   580→                    <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
+   581→                      <span className="font-semibold text-ink">The plan: </span>
+   582→                      <InlineText text={ex.solution.approach} />
+   583→                    </p>
+   584→                    <ol className="mt-2 space-y-2">
+   585→                      {ex.solution.steps.map((s, j) => (
+   586→                        <li key={j} className="rounded-lg bg-surface px-3.5 py-2">
+   587→                          <p className="text-sm leading-relaxed text-ink-2">{s.do}</p>
+   588→                          <MathLine>{s.math}</MathLine>
+   589→                        </li>
+   590→                      ))}
+   591→                    </ol>
+   592→                    <p className="mt-2 text-sm font-semibold text-success-text">
+   593→                      Answer: <span className="font-normal">{ex.solution.answer}</span>
+   594→                    </p>
+   595→                    {ex.solution.check && (
+   596→                      <details className="mt-2">
+   597→                        <summary className="cursor-pointer text-xs font-medium text-ink-3 hover:text-ink">
+   598→                          Python check (verified output)
+   599→                        </summary>
+   600→                        <pre className="mt-2 overflow-x-auto rounded-lg border border-border-subtle bg-surface-subtle/50 p-3 font-mono text-xs text-ink-2">{ex.solution.check.code}</pre>
+   601→                        <pre className="mt-1 overflow-x-auto rounded-lg border border-success-border/50 bg-success-bg/40 p-3 font-mono text-xs text-success-text">{ex.solution.check.output}</pre>
+   602→                      </details>
+   603→                    )}
+   604→                  </div>
+   605→                ) : (
+   606→                  <button
+   607→                    type="button"
+   608→                    onClick={() => setOpenSolution((s) => ({ ...s, [ex.id]: true }))}
+   609→                    className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-surface-subtle/60 tb-border-accent tb-accent"
+   610→                  >
+   611→                    Try it first — then reveal the worked solution
+   612→                  </button>
+   613→                )}
+   614→              </div>
+   615→            </div>
+   616→          ))}
+   617→        </div>
+   618→      </section>
+   619→
+   620→      {/* ---------------- quiz ---------------- */}
+   621→      <section id="sec-quiz" className="mt-12 scroll-mt-24">
+   622→        <SectionHeading icon={Sigma}>Check yourself</SectionHeading>
+   623→        <p className="dv-kicker mt-2">
+   624→          Three quick questions. A miss is a gift — it tells the revision radar exactly where to send you.
+   625→        </p>
+   626→        <div className="mt-4">
+   627→          <MathQuizCard lesson={lesson} />
+   628→        </div>
+   629→      </section>
+   630→
+   631→      {/* ---------------- takeaways ---------------- */}
+   632→      <TakeawaysSection
+   633→        id="sec-takeaways"
+   634→        title="Keep these sentences"
+   635→        takeaways={lesson.takeaways}
+   636→        render={(t) => <InlineText text={t} />}
+   637→      />
+   638→
+   639→      <LessonFooterNav
+   640→        complete={{ done, onToggle: () => markLesson(slug, !done) }}
+   641→        prev={prev ? { title: prev.lesson.title, onClick: () => navigate(`#/math/lesson/${prev.lesson.slug}`) } : null}
+   642→        next={
+   643→          next
+   644→            ? {
+   645→                title: next.lesson.title,
+   646→                onClick: () => {
+   647→                  markLesson(slug, true);
+   648→                  navigate(`#/math/lesson/${next.lesson.slug}`);
+   649→                },
+   650→              }
+   651→            : {
+   652→                title: `Back to Part ${part.letter}`,
+   653→                label: "Finish",
+   654→                onClick: () => {
+   655→                  markLesson(slug, true);
+   656→                  navigate(`#/math/part/${part.letter}`);
+   657→                },
+   658→              }
+   659→        }
+   660→        colophon={
+   661→          <>
+   662→            Lesson {lessonNumber} of {total} · Part {part.letter} — {part.title}
+   663→          </>
+   664→        }
+   665→      />
+   666→    </TextbookShell>
+   667→  );
+   668→}
+   669→
+   670→function StepTitleInner({ n, label, icon: Icon }: { n: number; label: string; icon: typeof Lightbulb }) {
+   671→  return (
+   672→    <div className="flex items-center gap-2.5">
+   673→      <span
+   674→        className="flex h-7 w-7 items-center justify-center rounded-full font-mono text-xs font-bold text-ink-inverse"
+   675→        style={{ backgroundColor: "var(--tb-accent)" }}
+   676→      >
+   677→        {n}
+   678→      </span>
+   679→      <Icon className="tb-accent h-5 w-5" />
+   680→      <h2 className="dv-lesson-h3 text-ink">{label}</h2>
+   681→    </div>
+   682→  );
+   683→}
+   684→

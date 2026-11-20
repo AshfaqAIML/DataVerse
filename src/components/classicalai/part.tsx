@@ -148,7 +148,7 @@ export function ClassicalPartView({
               {subject.projects[0]?.tier ?? "guided"} tier
             </span>
           </div>
-          <div className="grid gap-6 px-5 py-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 px-5 py-4 lg:grid-cols-2">
             <div>
               <p className="dv-kicker">Brief</p>
               <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">{part.project.brief}</p>

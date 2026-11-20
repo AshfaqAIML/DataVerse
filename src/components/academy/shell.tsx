@@ -641,8 +641,8 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
                     {(session.user.name ?? session.user.email).slice(0, 1).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-ink">{session.user.name ?? session.user.email}</span>
-                    <span className="block truncate text-xs text-ink-3">{session.user.email}</span>
+                    <span className="block truncate text-sm font-medium text-ink" title={session.user.name ?? session.user.email}>{session.user.name ?? session.user.email}</span>
+                    <span className="block truncate text-xs text-ink-3" title={session.user.email}>{session.user.email}</span>
                   </span>
                   <button
                     type="button"
@@ -722,7 +722,7 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
                       <span className="block text-[15px] font-medium text-ink">
                         {SHORT_SCHOOL_NAMES[school.code] ?? school.name}
                       </span>
-                      <span className="block truncate text-xs text-ink-3">{school.tagline}</span>
+                      <span className="block truncate text-xs text-ink-3" title={school.tagline}>{school.tagline}</span>
                     </span>
                   </button>
                 ))}
@@ -877,7 +877,7 @@ export function SiteFooter({ navigate }: { navigate: (hash: string) => void }) {
 
   return (
     <footer className="border-t border-border-subtle bg-surface-subtle/50">
-      <div className="mx-auto grid max-w-6xl gap-x-8 gap-y-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.5fr_1fr_1fr] xl:grid-cols-[1.5fr_1fr_1fr_1fr_0.85fr]">
+      <div className="mx-auto grid grid-cols-1 max-w-6xl gap-x-8 gap-y-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.5fr_1fr_1fr] xl:grid-cols-[1.5fr_1fr_1fr_1fr_0.85fr]">
         {/* brand column */}
         <div>
           <div className="flex items-center gap-2">

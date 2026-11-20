@@ -1,0 +1,87 @@
+[
+  {
+    "name": "auth: sign-in via UI dialog",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "nav: Home",
+    "ok": false,
+    "detail": "locator.click: Timeout 4000ms exceeded.\nCall log:\n  - waiting for getByRole('link', { name: /^Home$/i }).first()\n"
+  },
+  {
+    "name": "nav: Explore",
+    "ok": false,
+    "detail": "locator.click: Timeout 4000ms exceeded.\nCall log:\n  - waiting for getByRole('link', { name: /^Explore$/i }).first()\n"
+  },
+  {
+    "name": "nav: Learning Paths",
+    "ok": false,
+    "detail": "locator.click: Timeout 4000ms exceeded.\nCall log:\n  - waiting for getByRole('link', { name: /^Learning Paths$/i }).first()\n"
+  },
+  {
+    "name": "nav: Career Centre",
+    "ok": false,
+    "detail": "locator.click: Timeout 4000ms exceeded.\nCall log:\n  - waiting for getByRole('link', { name: /^Career Centre$/i }).first()\n"
+  },
+  {
+    "name": "search: python query returns results",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "study: real lesson renders",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "notes: create note",
+    "ok": false,
+    "detail": "no textarea found"
+  },
+  {
+    "name": "dashboard: authed renders with data",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "assessments: center lists quizzes",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "assessment: quiz runner opens with questions",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "tutor: chat UI present",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "tutor: sends and receives reply",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "python lab: run executes",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "sql lab: run executes",
+    "ok": true,
+    "detail": "clicked; console output area: present"
+  },
+  {
+    "name": "admin: sign-in",
+    "ok": false,
+    "detail": "locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Sign in', exact: true }).first()\n"
+  },
+  {
+    "name": "console: no unexpected errors",
+    "ok": true,
+    "detail": ""
+  }
+]

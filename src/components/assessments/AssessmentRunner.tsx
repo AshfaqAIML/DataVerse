@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { AuthDialog } from "@/components/academy/auth-dialogs";
 import { Reveal } from "@/components/academy/motion";
+import { prefersReducedMotion } from "@/lib/focus-trap";
 
 /* --------------------------------- types --------------------------------- */
 
@@ -213,13 +214,23 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
     if (detail.ok && detail.data?.questions) setReview(detail.data.questions);
     setSecondsLeft(null);
     setPhase({ stage: "graded", grade: res.data.grade });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [answers, phase, quiz]);
 
   useEffect(() => {
     // keep the auto-submit closure fresh after every render
     submitRef.current = () => void submit();
   });
+
+  /* Time announcements for screen-reader users: the visible clock ticks
+     silently (role=timer is aria-live=off by design — announcing every
+     second would be unbearable); the polite live region below changes its
+     text exactly at the 5-minute and 1-minute marks, so those thresholds
+     are announced without any effect-level state. */
+  const timeNotice =
+    secondsLeft === 300 ? "5 minutes remaining"
+    : secondsLeft === 60 ? "1 minute remaining"
+    : "";
 
   /* ------------------------------- the clock -------------------------------- */
   useEffect(() => {
@@ -315,7 +326,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
             <Button variant="outline" onClick={() => navigate("#/assessments")}>Back</Button>
           </div>
         </div>
-        {toast && <div className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">{toast}</div>}
+        {toast && <div role="status" className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">{toast}</div>}
       </div>
     );
   }
@@ -370,7 +381,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
               [`${quiz.passingScore}%`, "to pass"],
               [quiz.maxAttempts ? String(quiz.maxAttempts) : "∞", "attempts allowed"],
             ].map(([v, l]) => (
-              <div key={l} className="px-4 py-3.5 text-center">
+              <div key={l} className="px-3 py-3.5 text-center sm:px-4">
                 <p className="tabular text-[20px] font-semibold text-ink">{v}</p>
                 <p className="t-meta">{l}</p>
               </div>
@@ -420,21 +431,26 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
             <p className="mr-auto truncate text-[14px] font-semibold text-ink">{quiz.title}</p>
             {secondsLeft !== null && (
               <span
+                role="timer"
+                aria-label={`Time remaining: ${fmtClock(secondsLeft)}`}
                 className={cn(
                   "tabular inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13.5px] font-bold",
                   secondsLeft < 60 ? "bg-danger-text/15 text-danger-text" : "bg-surface-subtle text-ink"
                 )}
               >
-                <Clock className="h-4 w-4" />
+                <Clock className="h-4 w-4" aria-hidden="true" />
                 {fmtClock(secondsLeft)}
               </span>
             )}
+            {/* polite, threshold-based announcements — see the clock effect */}
+            <span className="sr-only" role="status">{timeNotice}</span>
             <span className="tabular text-[13px] font-semibold text-ink-2">
               {qIndex + 1} / {questions.length}
             </span>
           </div>
-          {/* progress dots */}
-          <div className="mt-2.5 flex items-center gap-1.5">
+          {/* progress dots — the visual bar stays 6px; the button around it
+              pads the target to a WCAG 2.5.8-compliant height */}
+          <div className="mt-1.5 flex items-center gap-1.5">
             {questions.map((qq, i) => {
               const a = answers[qq.id];
               const done = a ? (a.selectedOptionIds ? a.selectedOptionIds.length > 0 : !!a.text) : false;
@@ -444,79 +460,136 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
                   type="button"
                   onClick={() => setQIndex(i)}
                   aria-label={`Question ${i + 1}${done ? " (answered)" : ""}`}
-                  className={cn(
-                    "h-1.5 flex-1 rounded-full transition-colors",
-                    i === qIndex
-                      ? "bg-primary"
-                      : done
-                        ? "bg-primary/40 hover:bg-primary/60"
-                        : "bg-surface-inset hover:bg-border-strong"
-                  )}
-                />
+                  aria-current={i === qIndex ? "true" : undefined}
+                  className="group flex-1 py-2"
+                >
+                  <span
+                    className={cn(
+                      "block h-1.5 rounded-full transition-colors",
+                      i === qIndex
+                        ? "bg-primary"
+                        : done
+                          ? "bg-primary/40 group-hover:bg-primary/60"
+                          : "bg-surface-inset group-hover:bg-border-strong"
+                    )}
+                  />
+                </button>
               );
             })}
           </div>
         </div>
 
         {/* the question — re-keyed so each step fades up as you move through the paper */}
-        <section key={q.id + qIndex} className="dv-fade-up rounded-2xl border border-border-subtle bg-surface p-6 shadow-e1">
+        <section
+          key={q.id + qIndex}
+          aria-labelledby={`dv-q-${q.id}`}
+          className="dv-fade-up rounded-2xl border border-border-subtle bg-surface p-6 shadow-e1"
+        >
           <div className="flex items-center justify-between gap-3">
             <p className="dv-kicker">Question {qIndex + 1} of {questions.length}</p>
             <span className="t-meta">{q.points} point{q.points === 1 ? "" : "s"} · {q.kind.replace("_", " ").toLowerCase()}</span>
           </div>
-          <h2 className="t-sub mt-3 leading-relaxed text-ink">{q.prompt}</h2>
+          <h2 id={`dv-q-${q.id}`} className="t-sub mt-3 leading-relaxed text-ink">{q.prompt}</h2>
 
           <div className="mt-5 space-y-2.5">
             {q.kind === "SHORT_ANSWER" && (
-              <input
-                value={answer.text ?? ""}
-                onChange={(e) => setAnswer({ text: e.target.value })}
-                placeholder="Type your answer…"
-                className="h-12 w-full rounded-xl border border-border-subtle bg-surface-inset px-4 text-[15px] text-ink placeholder:text-ink-3 focus:border-primary/50 focus:outline-none"
-              />
+              <>
+                <label htmlFor={`dv-ans-${q.id}`} className="sr-only">
+                  Answer — question {qIndex + 1} of {questions.length}
+                </label>
+                <input
+                  id={`dv-ans-${q.id}`}
+                  value={answer.text ?? ""}
+                  onChange={(e) => setAnswer({ text: e.target.value })}
+                  placeholder="Type your answer…"
+                  aria-describedby={`dv-q-${q.id}`}
+                  className="h-12 w-full rounded-xl border border-border-subtle bg-surface-inset px-4 text-[15px] text-ink placeholder:text-ink-3 focus:border-primary/50 focus:outline-none"
+                />
+              </>
             )}
             {q.kind === "NUMERICAL" && (
-              <input
-                type="number"
-                step="any"
-                inputMode="decimal"
-                value={answer.text ?? ""}
-                onChange={(e) => setAnswer({ text: e.target.value })}
-                placeholder="Enter a number"
-                className="tabular h-12 w-full max-w-xs rounded-xl border border-border-subtle bg-surface-inset px-4 text-[16px] text-ink placeholder:text-ink-3 focus:border-primary/50 focus:outline-none"
-              />
+              <>
+                <label htmlFor={`dv-ans-${q.id}`} className="sr-only">
+                  Numerical answer — question {qIndex + 1} of {questions.length}
+                </label>
+                <input
+                  id={`dv-ans-${q.id}`}
+                  type="number"
+                  step="any"
+                  inputMode="decimal"
+                  value={answer.text ?? ""}
+                  onChange={(e) => setAnswer({ text: e.target.value })}
+                  placeholder="Enter a number"
+                  aria-describedby={`dv-q-${q.id}`}
+                  className="tabular h-12 w-full max-w-xs rounded-xl border border-border-subtle bg-surface-inset px-4 text-[16px] text-ink placeholder:text-ink-3 focus:border-primary/50 focus:outline-none"
+                />
+              </>
             )}
-            {(isRadio || q.kind === "MULTI_SELECT") &&
-              q.options.map((opt, oi) => {
-                const selected = isRadio
-                  ? answer.selectedOptionIds?.[0] === opt.id
-                  : (answer.selectedOptionIds ?? []).includes(opt.id);
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => (isRadio ? setAnswer({ selectedOptionIds: [opt.id] }) : toggleOption(opt.id))}
-                    className={cn(
-                      "dv-lift flex w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left",
-                      selected
-                        ? "border-primary bg-primary/8 shadow-e1"
-                        : "border-border-subtle bg-surface hover:border-border-strong"
-                    )}
-                    aria-pressed={selected}
-                  >
-                    <span
+            {(isRadio || q.kind === "MULTI_SELECT") && (
+              <div
+                role={isRadio ? "radiogroup" : "group"}
+                aria-label={`Answer options — question ${qIndex + 1}`}
+                className="space-y-2.5"
+              >
+                {q.options.map((opt, oi) => {
+                  const selected = isRadio
+                    ? answer.selectedOptionIds?.[0] === opt.id
+                    : (answer.selectedOptionIds ?? []).includes(opt.id);
+                  const anySelected = (answer.selectedOptionIds ?? []).length > 0;
+                  // Radio roving tabindex: the selected option (or the first)
+                  // is the tab stop; arrows move selection (WCAG 2.1.1).
+                  const radioTabStop = selected || (!anySelected && oi === 0);
+                  const focusOption = (dir: 1 | -1) => {
+                    const next = q.options[oi + dir];
+                    if (!next) return;
+                    if (isRadio) setAnswer({ selectedOptionIds: [next.id] });
+                    const btn = document.querySelector<HTMLButtonElement>(
+                      `[data-option="${next.id}"]`
+                    );
+                    btn?.focus();
+                  };
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-option={opt.id}
+                      onClick={() => (isRadio ? setAnswer({ selectedOptionIds: [opt.id] }) : toggleOption(opt.id))}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+                          e.preventDefault();
+                          focusOption(1);
+                        } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+                          e.preventDefault();
+                          focusOption(-1);
+                        }
+                      }}
+                      role={isRadio ? "radio" : undefined}
+                      aria-checked={isRadio ? selected : undefined}
+                      aria-pressed={isRadio ? undefined : selected}
+                      tabIndex={isRadio ? (radioTabStop ? 0 : -1) : 0}
                       className={cn(
-                        "flex h-5.5 w-5.5 shrink-0 items-center justify-center border-2 text-[11px] font-bold transition-colors",
-                        isRadio ? "rounded-full" : "rounded-md",
-                        selected ? "border-primary bg-primary text-primary-foreground" : "border-border-strong text-transparent"
+                        "dv-lift flex w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left",
+                        selected
+                          ? "border-primary bg-primary/8 shadow-e1"
+                          : "border-border-subtle bg-surface hover:border-border-strong"
                       )}
                     >
-                      {String.fromCharCode(65 + oi)}
-                    </span>
-                    <span className="flex-1 text-[14.5px] leading-relaxed text-ink">{opt.text}</span>
-                  </button>
-                );
-              })}
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "flex h-5.5 w-5.5 shrink-0 items-center justify-center border-2 text-[11px] font-bold transition-colors",
+                          isRadio ? "rounded-full" : "rounded-md",
+                          selected ? "border-primary bg-primary text-primary-foreground" : "border-border-strong text-transparent"
+                        )}
+                      >
+                        {String.fromCharCode(65 + oi)}
+                      </span>
+                      <span className="flex-1 text-[14.5px] leading-relaxed text-ink">{opt.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {q.kind === "MULTI_SELECT" && (
@@ -544,7 +617,11 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
             </Button>
           )}
         </div>
-        {error && <p className="rounded-xl border border-danger-border/50 bg-danger-bg px-4 py-2.5 text-[13px] text-danger-text">{error}</p>}
+        {error && (
+          <p role="alert" className="rounded-xl border border-danger-border/50 bg-danger-bg px-4 py-2.5 text-[13px] text-danger-text">
+            {error}
+          </p>
+        )}
       </div>
     );
   }
@@ -691,7 +768,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
             );
           })}
         </Reveal>
-        {toast && <div className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">{toast}</div>}
+        {toast && <div role="status" className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">{toast}</div>}
       </div>
     );
   }

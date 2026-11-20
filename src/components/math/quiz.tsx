@@ -9,6 +9,7 @@
 import { useMemo, useState } from "react";
 import { Award, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { prefersReducedMotion } from "@/lib/focus-trap";
 import type { MathLesson, MathQuizQuestion } from "@/lib/mathcourse/types";
 import { useMathProgress, type MathAssessmentState } from "@/lib/mathcourse/progress";
 import { InlineText } from "@/components/course/blocks";
@@ -144,7 +145,7 @@ export function MathAssessmentPanel({ partLetter, questions }: { partLetter: str
       completedAt: new Date().toISOString(),
     };
     recordAssessment(partLetter, state);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   };
 
   if (submitted) {

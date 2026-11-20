@@ -29,6 +29,7 @@ import {
   Paperclip, Send, Sparkles, UserRound, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { scrollIntoViewSafe } from "@/lib/focus-trap";
 import { Button } from "@/components/ui/button";
 import { AuthDialog } from "@/components/academy/auth-dialogs";
 
@@ -211,7 +212,7 @@ export function TutorView() {
   }, []);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (endRef.current) scrollIntoViewSafe(endRef.current);
   }, [messages, streamingText, busy]);
 
   /* load a conversation's transcript */

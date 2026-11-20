@@ -11,7 +11,7 @@
  * course's lesson view. Accent tints come from --tb-accent, set by
  * the surrounding <TextbookShell>.
  */
-import { useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -47,10 +47,18 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
       className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-medium text-ink-3"
     >
       {items.map((c, i) => (
-        <span key={i} className="flex min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap">
+        <span
+          key={i}
+          className="flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap"
+        >
           {i > 0 && <ChevronRight className="h-3 w-3 shrink-0" aria-hidden />}
           {c.onClick ? (
-            <button type="button" onClick={c.onClick} className="shrink-0 hover:text-ink hover:underline">
+            <button
+              type="button"
+              onClick={c.onClick}
+              className="min-w-0 truncate hover:text-ink hover:underline"
+              title={c.label}
+            >
               {c.label}
             </button>
           ) : (
@@ -135,6 +143,29 @@ export function ReaderControls() {
 export function WidthControl() {
   const { width, setWidth } = useReader();
   const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const options = Object.keys(READER_WIDTHS) as ContentWidth[];
+
+  // Escape closes the popup (WCAG 2.1.2); the radiogroup carries proper
+  // radio semantics with a roving tabindex (aria-checked selection).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const focusOption = (index: number) => {
+    const btns = menuRef.current?.querySelectorAll<HTMLButtonElement>("[role='radio']");
+    if (!btns || btns.length === 0) return;
+    btns[(index + btns.length) % btns.length].focus();
+  };
+
   return (
     <div className="relative">
       <button
@@ -143,6 +174,7 @@ export function WidthControl() {
         className="flex h-8 items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 text-[12px] font-medium text-ink-3 transition-colors hover:text-ink"
         aria-label="Adjust reading width"
         aria-expanded={open}
+        aria-haspopup="dialog"
       >
         <PanelRight className="h-4 w-4" />
         <span className="hidden sm:inline">{READER_WIDTHS[width].label}</span>
@@ -150,17 +182,34 @@ export function WidthControl() {
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-          <div className="dv-menu absolute right-0 top-10 z-30 w-48 overflow-hidden rounded-lg border border-border bg-surface p-1 shadow-e3">
-            {(Object.keys(READER_WIDTHS) as ContentWidth[]).map((w) => (
+          <div
+            ref={menuRef}
+            role="radiogroup"
+            aria-label="Reading width"
+            className="dv-menu absolute right-0 top-10 z-30 w-48 overflow-hidden rounded-lg border border-border bg-surface p-1 shadow-e3"
+          >
+            {options.map((w, i) => (
               <button
                 key={w}
                 type="button"
+                role="radio"
+                aria-checked={w === width}
+                tabIndex={w === width ? 0 : -1}
                 onClick={() => {
                   setWidth(w);
                   setOpen(false);
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+                    e.preventDefault();
+                    focusOption(i + 1);
+                  } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    focusOption(i - 1);
+                  }
+                }}
                 className={cn(
-                  "flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[12.5px] transition-colors",
+                  "flex w-full items-center justify-between rounded-md px-2.5 py-2 text-[12.5px] transition-colors",
                   w === width
                     ? "bg-surface-subtle font-semibold text-ink"
                     : "text-ink-2 hover:bg-surface-subtle/70"
@@ -219,7 +268,7 @@ export function ObjectivesCard({
       <h2 className="dv-kicker tb-accent flex items-center gap-1.5">
         <Target className="h-4 w-4" /> {label}
       </h2>
-      <ul className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
+      <ul className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {objectives.map((o, i) => (
           <li key={i} className="flex gap-2.5 text-[13.5px] leading-relaxed text-ink-2">
             <CheckCircle2 className="tb-accent mt-0.5 h-4 w-4 shrink-0" />
@@ -279,7 +328,7 @@ export function TermsSection({ id, terms }: { id?: string; terms: TermItem[] }) 
   return (
     <section id={id} className="mt-12 scroll-mt-24">
       <SectionHeading icon={BookOpen}>Important terminology</SectionHeading>
-      <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+      <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {terms.map((t, i) => (
           <div
             key={i}
@@ -412,7 +461,7 @@ export function LessonFooterNav({ complete, prev, next, colophon }: FooterNavPro
             >
               <ArrowLeft className="h-4 w-4 shrink-0" />
               <span className="min-w-0">
-                <span className="block text-[9.5px] font-semibold uppercase tracking-wider text-ink-3">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-ink-3">
                   Previous
                 </span>
                 <span className="block max-w-[11rem] truncate font-medium">{prev.title}</span>
@@ -426,7 +475,7 @@ export function LessonFooterNav({ complete, prev, next, colophon }: FooterNavPro
               className="flex min-w-0 items-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 py-2.5 text-sm shadow-e1 transition-colors hover:border-current"
             >
               <span className="min-w-0 text-right">
-                <span className="block text-[9.5px] font-semibold uppercase tracking-wider text-ink-3">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-ink-3">
                   {next.label ?? "Up next"}
                 </span>
                 <span className="block max-w-[11rem] truncate font-medium text-ink">{next.title}</span>
@@ -451,13 +500,15 @@ export function CopyButton({ text, className }: { text: string; className?: stri
       type="button"
       onClick={() => void copy(text)}
       className={cn(
-        "inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink",
+        "dv-hit inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-ink-3 transition-colors hover:bg-surface-subtle hover:text-ink",
         className
       )}
-      aria-label="Copy code to clipboard"
     >
       {copied ? <Check className="h-3.5 w-3.5 text-success-text" /> : <Copy className="h-3.5 w-3.5" />}
-      {copied ? "Copied" : "Copy"}
+      {/* The confirmation swaps inside a persistent live region so screen
+          readers hear "Copied" (WCAG 4.1.3). */}
+      <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+      <span className="sr-only"> code to clipboard</span>
     </button>
   );
 }

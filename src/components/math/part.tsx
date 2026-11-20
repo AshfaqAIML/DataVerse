@@ -84,7 +84,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
         </div>
         <div className="rounded-xl border bg-card p-4">
           <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">When you finish this part you can</p>
-          <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+          <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {part.outcomes.map((o, i) => (
               <li key={i} className="flex gap-2 text-sm leading-relaxed text-foreground/90">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" />
@@ -138,7 +138,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
                 >
                   <span className={cn(
                     "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold",
-                    isDone ? "bg-success-text text-white" : "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300"
+                    isDone ? "bg-success-solid text-white" : "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300"
                   )}>
                     {isDone ? <CheckCircle2 className="h-5 w-5" /> : i + 1}
                   </span>
@@ -190,7 +190,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
               <Hammer className="h-5 w-5 text-violet-600 dark:text-violet-400" /> {part.workshop.title}
             </h2>
             <p className="mt-2 text-[15px] leading-7 text-muted-foreground">{part.workshop.brief}</p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Requirements</p>
                 <ul className="mt-2 space-y-1.5">

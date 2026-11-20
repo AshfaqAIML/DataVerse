@@ -148,7 +148,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {course.parts.map((part) => {
             const partDone = part.lessons.filter((l) => lessonsDone[l.slug]).length;
             const pct = Math.round((partDone / part.lessons.length) * 100);
@@ -240,7 +240,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
       {/* how it works */}
       <Reveal as="section" className="space-y-5">
         <h2 className="text-2xl font-bold tracking-tight text-foreground">How this course teaches</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
               icon: Grid3x3,

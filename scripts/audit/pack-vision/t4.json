@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**First three rows:**\n\n1. **D Data Analysis** | 9 / 9 | 218 | 220 | D1–D9\n2. **E Python Libraries** | 8 / 9 | 147 | 167 | E2–E9\n3. **F Machine Learning** | 12 / 12 | 208 | 292 | F1–F12\n\n**Clipping check:** No cell text is clipped, hyphen-split, or overflowing. Long entries like \"H Data Visualization & BI\" and \"J Classical Artificial Intelligence\" wrap neatly onto a second line within their cells rather than being cut off.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795226432,
+  "id": "20261121100028f9bc77512ae540f0",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261121100028f9bc77512ae540f0",
+  "usage": {
+    "completion_tokens": 137,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1125,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1262
+  }
+}

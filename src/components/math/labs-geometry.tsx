@@ -30,7 +30,7 @@ export function UnitCircleLab() {
       hint="Drag the angle. cos θ is how far along (horizontal shadow); sin θ is how far up (vertical shadow); tan θ is the length of the tangent segment where the radius line meets x = 1. All three are just lengths on this one picture."
       onReset={() => { setDeg(40); setShowTan(false); }}
     >
-      <div className="grid gap-4 sm:grid-cols-[380px_1fr]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[380px_1fr]">
         <svg viewBox="0 0 400 380" style={{ width: "100%", height: "auto", display: "block" }} role="img" aria-label={`Unit circle at ${deg} degrees showing sine, cosine and tangent`}>
           {/* axes */}
           <line x1="20" y1={cy} x2="380" y2={cy} stroke="currentColor" strokeWidth={1.2} opacity={0.5} />

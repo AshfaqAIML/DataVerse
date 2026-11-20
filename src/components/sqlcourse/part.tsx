@@ -178,7 +178,7 @@ function SqlExerciseCard({ exercise }: { exercise: SqlExercise }) {
         >
           <Play className="h-4 w-4" />
           {checking ? "Checking on fresh data..." : "Check my answer"}
-          <kbd className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-[11px] font-mono sm:inline">Ctrl+↵</kbd>
+          <kbd className="ml-1 hidden rounded bg-black/25 px-1.5 py-0.5 text-[11px] font-mono sm:inline">Ctrl+↵</kbd>
         </button>
         {(engine.status.phase === "boot" || engine.status.phase === "seed" || engine.status.phase === "validating") && (
           <span className="text-xs text-muted-foreground">
@@ -375,7 +375,7 @@ function SqlProjectPanel({ part }: { part: Part }) {
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className="rounded-xl border bg-card p-5">
           <h4 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
             <ClipboardCheck className="h-4 w-4" />

@@ -307,7 +307,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
               Browse every subject →
             </button>
           </div>
-          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-5">
+          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             {curriculum.registry.schools.map((school) => {
               const stats = manifest.bySchool[school.code];
               return (
@@ -400,15 +400,15 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
           <div className="min-w-0 space-y-4 lg:sticky lg:top-24">
             <div className="dv-panel-indigo rounded-2xl p-6 sm:p-7">
               <p className="eyebrow text-white/55">The plan at a glance</p>
-              <div className="mt-4 grid grid-cols-3 gap-4">
+              <div className="mt-4 grid grid-cols-3 gap-3 sm:gap-4">
                 {[
                   { value: Math.round(plan.totalHours).toLocaleString(), label: "hours of study" },
                   { value: String(plan.totalWeeks), label: "weeks at 8 h/week" },
                   { value: String(roadmapSubjects), label: "staged subjects" },
                 ].map((s) => (
                   <div key={s.label}>
-                    <p className="tabular font-display text-[1.65rem] font-medium leading-none">{s.value}</p>
-                    <p className="mt-1.5 text-[11px] leading-snug text-white/75">{s.label}</p>
+                    <p className="tabular font-display text-[1.05rem] font-medium leading-none sm:text-[1.65rem]">{s.value}</p>
+                    <p className="mt-1.5 text-[10px] leading-snug text-white/75 sm:text-[11px]">{s.label}</p>
                   </div>
                 ))}
               </div>
@@ -701,7 +701,7 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
           </button>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {showcase.map(({ project, subject }) => (
             <button
               key={`${subject.slug}-${project.title}`}
