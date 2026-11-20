@@ -37,15 +37,15 @@ import { SqlAssessmentPanel } from "./quiz";
 const TIER_META: Record<Difficulty, { label: string; className: string }> = {
   beginner: {
     label: "Beginner",
-    className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+    className: "bg-success-bg text-success-text",
   },
   intermediate: {
     label: "Intermediate",
-    className: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+    className: "bg-warning-bg text-warning-text",
   },
   advanced: {
     label: "Advanced",
-    className: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+    className: "bg-danger-bg text-danger-text",
   },
 };
 
@@ -144,7 +144,7 @@ function SqlExerciseCard({ exercise }: { exercise: SqlExercise }) {
           {datasetName(exercise.dataset)}
         </span>
         {passed && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-semibold text-success-text">
             <CheckCircle2 className="h-3 w-3" /> solved
           </span>
         )}
@@ -174,11 +174,11 @@ function SqlExerciseCard({ exercise }: { exercise: SqlExercise }) {
           type="button"
           onClick={() => void check()}
           disabled={checking}
-          className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-5 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
           <Play className="h-4 w-4" />
           {checking ? "Checking on fresh data..." : "Check my answer"}
-          <kbd className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-mono sm:inline">Ctrl+↵</kbd>
+          <kbd className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-[11px] font-mono sm:inline">Ctrl+↵</kbd>
         </button>
         {(engine.status.phase === "boot" || engine.status.phase === "seed" || engine.status.phase === "validating") && (
           <span className="text-xs text-muted-foreground">
@@ -199,14 +199,14 @@ function SqlExerciseCard({ exercise }: { exercise: SqlExercise }) {
           className={cn(
             "mt-4 rounded-lg border p-4",
             verdict.pass
-              ? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30"
-              : "border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30"
+              ? "border-success-border bg-success-bg/70"
+              : "border-warning-border bg-warning-bg/70"
           )}
         >
           <p
             className={cn(
               "mb-2 text-sm font-bold",
-              verdict.pass ? "text-emerald-800 dark:text-emerald-300" : "text-amber-900 dark:text-amber-300"
+              verdict.pass ? "text-success-text" : "text-warning-text"
             )}
           >
             {verdict.pass ? "Correct — outputs match. Solved!" : "Not quite yet"}
@@ -257,8 +257,8 @@ function SqlExerciseCard({ exercise }: { exercise: SqlExercise }) {
         </button>
         {showSolution && (
           <div className="mt-2 space-y-2">
-            <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950">
-              <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-zinc-100">
+            <div className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
+              <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
                 {exercise.solution?.trimEnd()}
               </pre>
             </div>
@@ -288,11 +288,11 @@ function ConceptExerciseCard({ exercise }: { exercise: SqlExercise }) {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="font-mono text-xs font-bold text-muted-foreground">{exercise.id.toUpperCase()}</span>
         <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", tier.className)}>{tier.label}</span>
-        <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+        <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
           concept
         </span>
         {passed && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-semibold text-success-text">
             <CheckCircle2 className="h-3 w-3" /> solved
           </span>
         )}
@@ -321,13 +321,13 @@ function ConceptExerciseCard({ exercise }: { exercise: SqlExercise }) {
               }}
               className={cn(
                 "flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-sm leading-relaxed transition-colors",
-                !answered && "hover:border-sky-400 hover:bg-sky-50/50 dark:hover:bg-sky-950/20",
-                answered && choice.correct && "border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30",
-                answered && !choice.correct && isChosen && "border-red-300 bg-red-50/60 dark:border-red-900 dark:bg-red-950/30",
+                !answered && "hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/20",
+                answered && choice.correct && "border-success-border bg-success-bg/70",
+                answered && !choice.correct && isChosen && "border-danger-border bg-danger-bg/60",
                 answered && !choice.correct && !isChosen && "opacity-60"
               )}
             >
-              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-muted-foreground/50 text-[10px] font-bold text-muted-foreground">
+              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-muted-foreground/50 text-[11px] font-bold text-muted-foreground">
                 {String.fromCharCode(65 + ci)}
               </span>
               <span>
@@ -345,7 +345,7 @@ function ConceptExerciseCard({ exercise }: { exercise: SqlExercise }) {
         <p
           className={cn(
             "mt-3 rounded-lg px-3.5 py-2.5 text-sm leading-relaxed",
-            isCorrect ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-muted/60 text-foreground/85"
+            isCorrect ? "bg-success-bg text-success-text" : "bg-muted/60 text-foreground/85"
           )}
         >
           <span className="font-semibold">{isCorrect ? "Correct. " : "Explanation: "}</span>
@@ -365,9 +365,9 @@ function SqlProjectPanel({ part }: { part: Part }) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-5 dark:border-sky-900/60 dark:bg-sky-950/20 sm:p-6">
+      <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-5 dark:border-blue-900/60 dark:bg-blue-950/20 sm:p-6">
         <div className="mb-2 flex items-center gap-2">
-          <Rocket className="h-5 w-5 text-sky-600 dark:text-sky-400" />
+          <Rocket className="h-5 w-5 text-blue-600 dark:text-blue-400" />
           <h3 className="text-lg font-bold text-foreground">{project.title}</h3>
         </div>
         <p className="text-[15px] leading-7 text-foreground/90">
@@ -401,7 +401,7 @@ function SqlProjectPanel({ part }: { part: Part }) {
           <ol className="space-y-2.5">
             {project.steps.map((s, i) => (
               <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-foreground/90">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-100 text-[11px] font-bold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[11px] font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
                   {i + 1}
                 </span>
                 <InlineText text={s} />
@@ -416,8 +416,8 @@ function SqlProjectPanel({ part }: { part: Part }) {
           <Code2 className="h-4 w-4" />
           Starter — open it in the SQL Lab and build there
         </h4>
-        <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950">
-          <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-zinc-100">
+        <div className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
+          <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
             {project.starter.trimEnd()}
           </pre>
         </div>
@@ -442,8 +442,8 @@ function SqlProjectPanel({ part }: { part: Part }) {
           className={cn(
             "ml-auto inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors",
             done
-              ? "border border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-              : "bg-sky-600 text-white hover:bg-sky-700"
+              ? "border border-success-border bg-success-bg text-success-text"
+              : "bg-blue-600 text-white hover:bg-blue-700"
           )}
         >
           <CheckCircle2 className="h-4 w-4" />
@@ -543,7 +543,7 @@ export function SqlPartView({
         </nav>
 
         <div className="flex flex-wrap items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-600 text-xl font-black text-white">
+          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-xl font-black text-white">
             {part.letter}
           </span>
           <div>
@@ -581,7 +581,7 @@ export function SqlPartView({
           <button
             type="button"
             onClick={() => navigate(`#/sql/lesson/${firstUndone.slug}`)}
-            className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-sky-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
           >
             {doneCount === 0 ? `Start Part ${part.letter}` : "Continue"}
             <ArrowRight className="h-4 w-4" />
@@ -597,7 +597,7 @@ export function SqlPartView({
             onClick={() => setTab(t.id)}
             className={cn(
               "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              tab === t.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              tab === t.id ? "bg-background text-foreground shadow-e1" : "text-muted-foreground hover:text-foreground"
             )}
           >
             <t.icon className="h-4 w-4" />
@@ -618,21 +618,21 @@ export function SqlPartView({
                 <button
                   type="button"
                   onClick={() => navigate(`#/sql/lesson/${lesson.slug}`)}
-                  className="group flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left transition-colors hover:border-sky-400 hover:bg-muted/30 sm:p-5"
+                  className="group flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left transition-colors hover:border-blue-400 hover:bg-muted/30 sm:p-5"
                 >
                   <span
                     className={cn(
                       "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold",
                       isDone
-                        ? "bg-sky-600 text-white"
-                        : "bg-muted text-muted-foreground group-hover:bg-sky-100 group-hover:text-sky-800 dark:group-hover:bg-sky-950 dark:group-hover:text-sky-300"
+                        ? "bg-blue-600 text-white"
+                        : "bg-muted text-muted-foreground group-hover:bg-blue-100 group-hover:text-blue-800 dark:group-hover:bg-blue-950 dark:group-hover:text-blue-300"
                     )}
                   >
                     {isDone ? <CheckCircle2 className="h-5 w-5" /> : String(i + 1).padStart(2, "0")}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="mb-0.5 flex flex-wrap items-center gap-2">
-                      <span className="text-[15px] font-semibold text-foreground group-hover:text-sky-700 dark:group-hover:text-sky-400">
+                      <span className="text-[15px] font-semibold text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-400">
                         {lesson.title}
                       </span>
                       <span className="font-mono text-[11px] text-muted-foreground">{lesson.slug}</span>
@@ -649,7 +649,7 @@ export function SqlPartView({
                         </span>
                       )}
                       {lesson.blocks.some((b) => b.kind === "lab") && (
-                        <span className="rounded-md bg-sky-100 px-1.5 py-0.5 text-[11px] font-medium text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+                        <span className="rounded-md bg-blue-100 px-1.5 py-0.5 text-[11px] font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-300">
                           hands-on lab
                         </span>
                       )}

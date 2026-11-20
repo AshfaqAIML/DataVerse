@@ -48,7 +48,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
     return (
       <div className="rounded-xl border bg-card p-8 text-center">
         <p className="font-semibold">Unknown subject &quot;{slug}&quot;</p>
-        <button onClick={() => navigate("#/")} className="mt-2 text-sm text-emerald-600 hover:underline">
+        <button onClick={() => navigate("#/")} className="mt-2 text-sm text-success-text hover:underline">
           Back to the academy home
         </button>
       </div>
@@ -167,7 +167,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
 
         {/* python interactive-course banner */}
         {authored && slug === "python" && (
-          <Card className="border-emerald-200 bg-emerald-50/50 py-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+          <Card className="border-success-border bg-success-bg/50 py-4">
             <CardContent className="flex flex-col gap-2 px-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-sm">
                 <p className="font-semibold">
@@ -189,9 +189,9 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
 
         {/* locked */}
         {status === "locked" && (
-          <Card className="border-rose-200 bg-rose-50/50 py-4 dark:border-rose-900 dark:bg-rose-950/30">
+          <Card className="border-danger-border bg-danger-bg/50 py-4">
             <CardContent className="space-y-2 px-4 text-sm">
-              <p className="flex items-center gap-2 font-semibold text-rose-800 dark:text-rose-200">
+              <p className="flex items-center gap-2 font-semibold text-danger-text">
                 <Lock className="h-4 w-4" /> Locked — {unmet.length} prerequisite{unmet.length > 1 ? "s" : ""} not yet
                 mastered
               </p>
@@ -202,7 +202,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
                     <li key={p}>
                       <button
                         onClick={() => navigate(`#/subject/${p}`)}
-                        className="font-medium text-rose-800 underline-offset-2 hover:underline dark:text-rose-200"
+                        className="font-medium text-danger-text underline-offset-2 hover:underline"
                       >
                         {prereq.code} · {prereq.title}
                       </button>
@@ -232,9 +232,9 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
 
         {/* mastered: what it unlocks */}
         {(status === "mastered" || status === "waived") && (
-          <Card className="border-emerald-200 bg-emerald-50/50 py-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+          <Card className="border-success-border bg-success-bg/50 py-4">
             <CardContent className="space-y-1.5 px-4 text-sm">
-              <p className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-200">
+              <p className="flex items-center gap-2 font-semibold text-success-text">
                 <Sparkles className="h-4 w-4" />
                 {status === "waived" ? "Waived — everything downstream unlocks" : "Mastered — everything downstream unlocks"}
               </p>
@@ -276,7 +276,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
                     >
                       {step.title}
                     </button>
-                    <Badge variant="outline" className="shrink-0 font-mono text-[10px]">
+                    <Badge variant="outline" className="shrink-0 font-mono text-[11px]">
                       {step.code}
                     </Badge>
                     <span className="ml-auto shrink-0 text-xs text-muted-foreground">{formatHours(step.hours)}</span>
@@ -293,7 +293,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
         <Card className="py-5">
           <CardHeader className="px-4">
             <CardTitle className="flex items-center gap-2 text-base">
-              <Target className="h-4 w-4 text-emerald-600" /> Learning objectives
+              <Target className="h-4 w-4 text-success-text" /> Learning objectives
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4">
@@ -307,7 +307,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
         <Card className="py-5">
           <CardHeader className="px-4">
             <CardTitle className="flex items-center gap-2 text-base">
-              <BookOpen className="h-4 w-4 text-emerald-600" /> Learning outcomes
+              <BookOpen className="h-4 w-4 text-success-text" /> Learning outcomes
             </CardTitle>
           </CardHeader>
           <CardContent className="px-4">
@@ -373,7 +373,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
                                 className="mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-foreground"
                               >
                                 {done ? (
-                                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                  <CheckCircle2 className="h-4 w-4 text-success-text" />
                                 ) : (
                                   <Circle className="h-4 w-4" />
                                 )}
@@ -403,7 +403,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
         <Card className="py-5">
           <CardHeader className="px-4">
             <CardTitle className="flex items-center gap-2 text-base">
-              <FlaskConical className="h-4 w-4 text-emerald-600" /> Assessments
+              <FlaskConical className="h-4 w-4 text-success-text" /> Assessments
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5 px-4 text-sm">
@@ -440,7 +440,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
         <Card className="py-5">
           <CardHeader className="px-4">
             <CardTitle className="flex items-center gap-2 text-base">
-              <GraduationCap className="h-4 w-4 text-emerald-600" /> Projects
+              <GraduationCap className="h-4 w-4 text-success-text" /> Projects
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 px-4">
@@ -459,7 +459,7 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
                 </p>
                 <p className="mt-1 flex flex-wrap gap-1">
                   {p.tools.map((t, ti) => (
-                    <Badge key={ti} variant="outline" className="text-[10px]">
+                    <Badge key={ti} variant="outline" className="text-[11px]">
                       {t}
                     </Badge>
                   ))}

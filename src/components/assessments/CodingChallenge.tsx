@@ -158,7 +158,7 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
   if (error && !exercise) {
     return (
       <div className="mx-auto max-w-xl rounded-2xl border bg-card p-8 text-center">
-        <AlertTriangle className="mx-auto h-8 w-8 text-amber-500" />
+        <AlertTriangle className="mx-auto h-8 w-8 text-warning-text" />
         <p className="mt-3 text-[15px] font-semibold text-ink">{error}</p>
         <Button variant="outline" className="mt-4" onClick={() => navigate("#/assessments")}>
           <ArrowLeft className="mr-1.5 h-4 w-4" /> Assessment Center
@@ -188,7 +188,7 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
       {/* ------------------------------------ brief */}
       <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/12 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">
+          <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/12 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">
             <Code2 className="h-3 w-3" /> Coding challenge
           </span>
           <span className="t-meta">{exercise.lesson.chapter?.module?.course?.title ?? exercise.lesson.chapter?.module?.title ?? "Course"}</span>
@@ -208,21 +208,21 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
         <section
           className={cn(
             "rounded-2xl border p-5 shadow-e1",
-            submission.status === "PASSED" ? "border-emerald-400/40 bg-emerald-400/10" : submission.status === "ERROR" ? "border-rose-400/40 bg-rose-400/10" : "border-amber-400/40 bg-amber-400/10"
+            submission.status === "PASSED" ? "border-success-text/40 bg-success-text/10" : submission.status === "ERROR" ? "border-danger-text/40 bg-danger-text/10" : "border-warning-text/40 bg-warning-text/10"
           )}
         >
           <p className="flex items-center gap-2 text-[15.5px] font-bold text-ink">
             {submission.status === "PASSED" ? (
               <>
-                <CheckCircle2 className="h-5 w-5 text-emerald-500" /> All tests green — {Math.round(submission.score)}%
+                <CheckCircle2 className="h-5 w-5 text-success-text" /> All tests green — {Math.round(submission.score)}%
               </>
             ) : submission.status === "ERROR" ? (
               <>
-                <XCircle className="h-5 w-5 text-rose-500" /> Runtime error
+                <XCircle className="h-5 w-5 text-danger-text" /> Runtime error
               </>
             ) : (
               <>
-                <XCircle className="h-5 w-5 text-amber-500" /> {submission.results.filter((r) => r.passed).length}/{submission.results.length} tests passed
+                <XCircle className="h-5 w-5 text-warning-text" /> {submission.results.filter((r) => r.passed).length}/{submission.results.length} tests passed
               </>
             )}
             <span className="t-meta ml-auto tabular">{submission.runtimeMs}ms on the server</span>
@@ -234,11 +234,11 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
                 key={r.testCaseId}
                 className={cn(
                   "rounded-lg border px-3.5 py-2.5 text-[13px]",
-                  r.passed ? "border-emerald-400/30 bg-emerald-400/5" : "border-amber-400/30 bg-amber-400/5"
+                  r.passed ? "border-success-text/30 bg-success-text/5" : "border-warning-text/30 bg-warning-text/5"
                 )}
               >
                 <p className="flex items-center gap-2 font-medium text-ink">
-                  {r.passed ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <XCircle className="h-4 w-4 text-amber-500" />}
+                  {r.passed ? <CheckCircle2 className="h-4 w-4 text-success-text" /> : <XCircle className="h-4 w-4 text-warning-text" />}
                   Case {i + 1} · {r.name}
                   {r.hidden && <span className="t-meta">hidden case</span>}
                 </p>
@@ -324,24 +324,24 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
 
       {/* console */}
       {runOut && (
-        <section className="rounded-2xl border border-border-subtle bg-[#0b0b10] p-4 shadow-e1">
-          <p className="dv-kicker mb-2.5 text-zinc-400">Console (browser run)</p>
+        <section className="rounded-2xl border border-editor-border bg-editor-bg p-4 shadow-e1">
+          <p className="dv-kicker mb-2.5 text-editor-ink/70">Console (browser run)</p>
           {runOut.stdout && (
-            <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-zinc-100">
+            <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-editor-ink">
               {runOut.stdout.replace(/\n$/, "")}
             </pre>
           )}
           {runOut.error && (
-            <pre className="whitespace-pre-wrap break-words rounded-lg bg-rose-500/10 px-3 py-2 font-mono text-[13px] leading-relaxed text-rose-300">
+            <pre className="whitespace-pre-wrap break-words rounded-lg bg-editor-err/10 px-3 py-2 font-mono text-[13px] leading-relaxed text-editor-err">
               {runOut.error.split("\n").slice(-1)[0]}
             </pre>
           )}
-          {!runOut.stdout && !runOut.error && <p className="text-[13px] text-zinc-400">No output — did you print?</p>}
+          {!runOut.stdout && !runOut.error && <p className="text-[13px] text-editor-ink/70">No output — did you print?</p>}
         </section>
       )}
 
       {error && (
-        <p className="rounded-xl border border-amber-300/50 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+        <p className="rounded-xl border border-warning-border bg-warning-bg px-4 py-2.5 text-[13px] text-warning-text">
           {error}
         </p>
       )}
@@ -355,7 +355,7 @@ export function CodingChallenge({ exerciseId, navigate }: { exerciseId: string; 
                 <span
                   className={cn(
                     "rounded px-1.5 py-0.5 font-mono text-[11px] font-bold",
-                    h.status === "PASSED" ? "bg-emerald-400/15 text-emerald-600 dark:text-emerald-400" : "bg-amber-400/15 text-amber-600 dark:text-amber-400"
+                    h.status === "PASSED" ? "bg-success-text/15 text-success-text" : "bg-warning-text/15 text-warning-text"
                   )}
                 >
                   {h.status}

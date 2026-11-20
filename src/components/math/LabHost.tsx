@@ -42,7 +42,7 @@ export function LabHost({ lab, title }: { lab: LabKind; title?: string }) {
       return <UnitCircleLab />;
     default:
       return (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+        <div className="rounded-xl border border-warning-border bg-warning-bg p-4 text-sm text-warning-text">
           Unknown lab: {lab}
         </div>
       );

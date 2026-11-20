@@ -102,13 +102,13 @@ function LeftSidebar({
             <span className="block text-[12.5px] font-semibold leading-tight text-ink group-hover:text-primary">
               School J · Classical AI
             </span>
-            <span className="block text-[10.5px] leading-tight text-ink-3">Classical Artificial Intelligence</span>
+            <span className="block text-[11px] leading-tight text-ink-3">Classical Artificial Intelligence</span>
           </span>
         </button>
         <div className="mt-3 rounded-lg border border-border-subtle bg-surface-subtle/50 px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-3">Reading now</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">Reading now</p>
           <p className="mt-0.5 text-[12px] font-medium leading-snug text-ink-2">{current?.part.title}</p>
-          <p className="mt-1 flex items-center gap-1.5 font-mono text-[10px] text-ink-3">
+          <p className="mt-1 flex items-center gap-1.5 font-mono text-[11px] text-ink-3">
             <span className="tabular">
               {flat.filter((l) => doneSet[l.lesson.slug]).length}/{flat.length} lessons complete
             </span>
@@ -139,10 +139,10 @@ function LeftSidebar({
                 <ChevronRight className={cn("h-3.5 w-3.5 shrink-0 text-ink-3 transition-transform", partOpen && "rotate-90")} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12.5px] font-semibold text-ink">
-                    <span className="mr-1.5 font-mono text-[10.5px] font-bold text-viz-3">{part.letter}</span>
+                    <span className="mr-1.5 font-mono text-[11px] font-bold text-viz-3">{part.letter}</span>
                     {part.title}
                   </span>
-                  <span className="tabular block text-[10px] text-ink-3">
+                  <span className="tabular block text-[11px] text-ink-3">
                     {partDone}/{partLessons.length} lessons
                   </span>
                 </span>
@@ -257,7 +257,7 @@ function LeftSidebar({
           >
             <Bookmark className="h-3.5 w-3.5 text-viz-3" />
             <span className="text-[11.5px] font-medium text-ink-2">Bookmarks</span>
-            <span className="tabular ml-auto font-mono text-[10px] text-ink-3">{bookmarked.length}</span>
+            <span className="tabular ml-auto font-mono text-[11px] text-ink-3">{bookmarked.length}</span>
             <ChevronDown className={cn("h-3 w-3 text-ink-3 transition-transform", showBookmarks && "rotate-180")} />
           </button>
           {showBookmarks && (
@@ -462,7 +462,7 @@ function RightSidebar({
             `Quiz me on: ${lesson.terms.slice(0, 2).map((t) => t.term).join(", ")}`,
             "I think I found a mistake in my trace — help me check it",
           ].map((p, i) => (
-            <li key={i} className="rounded-lg border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-[10.5px] leading-snug text-ink-2">
+            <li key={i} className="rounded-lg border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-[11px] leading-snug text-ink-2">
               {p}
             </li>
           ))}
@@ -606,14 +606,14 @@ export function ClassicalLessonView({
                 <span className="rounded-md bg-[color-mix(in_srgb,var(--dv-viz-3)_14%,transparent)] px-2 py-0.5 font-mono text-[11px] font-bold text-viz-3">
                   {lesson.slug.toUpperCase()}
                 </span>
-                <span className="flex items-center gap-1 rounded-full border border-border-subtle px-2.5 py-0.5 font-mono text-[10.5px] text-ink-3">
+                <span className="flex items-center gap-1 rounded-full border border-border-subtle px-2.5 py-0.5 font-mono text-[11px] text-ink-3">
                   <Clock className="h-3 w-3" /> {lesson.minutes} min
                 </span>
-                <span className="rounded-full border border-border-subtle px-2.5 py-0.5 font-mono text-[10.5px] text-ink-3">
+                <span className="rounded-full border border-border-subtle px-2.5 py-0.5 font-mono text-[11px] text-ink-3">
                   Lesson {number} of {flat.length}
                 </span>
                 {done && (
-                  <span className="flex items-center gap-1 rounded-full border border-success-border bg-success-bg/50 px-2.5 py-0.5 text-[10.5px] font-semibold text-success-text">
+                  <span className="flex items-center gap-1 rounded-full border border-success-border bg-success-bg/50 px-2.5 py-0.5 text-[11px] font-semibold text-success-text">
                     <CheckCircle2 className="h-3 w-3" /> completed
                   </span>
                 )}
@@ -819,7 +819,7 @@ export function ClassicalLessonView({
 
       {/* ------------------------------------------------ mobile drawers */}
       {leftOpen && (
-        <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Course contents">
+        <div className="fixed inset-0 z-(--dv-z-modal) lg:hidden" role="dialog" aria-modal="true" aria-label="Course contents">
           <div className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" onClick={() => setLeftOpen(false)} />
           <div className="absolute inset-y-0 left-0 w-[300px] max-w-[85vw] border-r border-border-subtle bg-surface shadow-e3">
             <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
@@ -835,7 +835,7 @@ export function ClassicalLessonView({
         </div>
       )}
       {rightOpen && (
-        <div className="fixed inset-0 z-[60] xl:hidden" role="dialog" aria-modal="true" aria-label="Lesson tools">
+        <div className="fixed inset-0 z-(--dv-z-modal) xl:hidden" role="dialog" aria-modal="true" aria-label="Lesson tools">
           <div className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" onClick={() => setRightOpen(false)} />
           <div className="absolute inset-y-0 right-0 w-[320px] max-w-[90vw] border-l border-border-subtle bg-surface shadow-e3">
             <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">

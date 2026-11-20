@@ -35,11 +35,11 @@ const TIER_META: Record<Difficulty, { label: string; className: string }> = {
   },
   intermediate: {
     label: "Intermediate",
-    className: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+    className: "bg-warning-bg text-warning-text",
   },
   advanced: {
     label: "Advanced",
-    className: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+    className: "bg-danger-bg text-danger-text",
   },
 };
 
@@ -110,8 +110,8 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
             {showSolution ? "Hide the worked solution" : "Show the worked solution (try it yourself first)"}
           </button>
           {showSolution && (
-            <div className="mt-2 overflow-hidden rounded-lg border bg-zinc-950">
-              <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-zinc-100">
+            <div className="mt-2 overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
+              <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
                 {exercise.solution.trimEnd()}
               </pre>
             </div>
@@ -131,7 +131,7 @@ function ProjectPanel({ part }: { part: NumpyPart }) {
     <div className="space-y-6">
       <div className="rounded-xl border border-cyan-200 bg-cyan-50/50 p-5 dark:border-cyan-900/60 dark:bg-cyan-950/20 sm:p-6">
         <div className="mb-2 flex items-center gap-2">
-          <Rocket className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+          <Rocket className="h-5 w-5 text-cyan-700 dark:text-cyan-300" />
           <h3 className="text-lg font-bold text-foreground">{project.title}</h3>
         </div>
         <p className="text-[15px] leading-7 text-foreground/90">
@@ -198,7 +198,7 @@ function ProjectPanel({ part }: { part: NumpyPart }) {
             "ml-auto inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors",
             done
               ? "border border-cyan-300 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-300"
-              : "bg-cyan-600 text-white hover:bg-cyan-700"
+              : "bg-cyan-700 text-white hover:bg-cyan-800"
           )}
         >
           <CheckCircle2 className="h-4 w-4" />
@@ -300,7 +300,7 @@ export function NumpyPartView({
           <button
             type="button"
             onClick={() => navigate(`#/numpy/lesson/${firstUndone.slug}`)}
-            className="inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-cyan-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-cyan-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-cyan-800"
           >
             {doneCount === 0 ? "Start Part " + part.letter : "Continue"}
             <ArrowRight className="h-4 w-4" />
@@ -316,7 +316,7 @@ export function NumpyPartView({
             onClick={() => setTab(t.id)}
             className={cn(
               "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              tab === t.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              tab === t.id ? "bg-background text-foreground shadow-e1" : "text-muted-foreground hover:text-foreground"
             )}
           >
             <t.icon className="h-4 w-4" />
@@ -345,7 +345,7 @@ export function NumpyPartView({
                     className={cn(
                       "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold",
                       isDone
-                        ? "bg-cyan-600 text-white"
+                        ? "bg-cyan-700 text-white"
                         : "bg-muted text-muted-foreground group-hover:bg-cyan-100 group-hover:text-cyan-800 dark:group-hover:bg-cyan-950 dark:group-hover:text-cyan-300"
                     )}
                   >

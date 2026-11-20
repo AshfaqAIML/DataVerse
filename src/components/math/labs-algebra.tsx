@@ -189,13 +189,13 @@ export function MatrixLab() {
         ))}
       </div>
       {result && (
-        <div className="mt-4 rounded-lg border border-emerald-300/70 bg-emerald-50/50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+        <div className="mt-4 rounded-lg border border-success-border/70 bg-success-bg/50 p-3">
           <pre className="overflow-x-auto whitespace-pre font-mono text-sm text-foreground">{result.text}</pre>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{result.note}</p>
         </div>
       )}
       {error && (
-        <div className="mt-4 rounded-lg border border-amber-400/70 bg-amber-50/60 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+        <div className="mt-4 rounded-lg border border-warning-text/70 bg-warning-bg/60 p-3 text-sm text-warning-text">
           {error}
         </div>
       )}

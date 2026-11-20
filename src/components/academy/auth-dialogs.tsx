@@ -81,7 +81,7 @@ export function AuthDialog({ open, initialMode = "sign-in", onClose, onAuthed, r
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+      className="fixed inset-0 z-(--dv-z-top) flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={mode === "sign-in" ? "Sign in" : "Create your account"}
@@ -164,7 +164,7 @@ export function AuthDialog({ open, initialMode = "sign-in", onClose, onAuthed, r
           </label>
 
           {error && (
-            <p className="rounded-lg border border-rose-300/60 bg-rose-50 px-3 py-2 text-[13px] text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+            <p className="rounded-lg border border-danger-border/60 bg-danger-bg px-3 py-2 text-[13px] text-danger-text">
               {error}
             </p>
           )}

@@ -39,13 +39,13 @@ export function GuidedView({ project }: { project: DapProject }) {
           </p>
           <button
             onClick={() => { if (confirm("Reset this project's guided progress?")) resetProject(project.id); }}
-            className="inline-flex items-center gap-1 text-[12px] font-medium text-ink-3 hover:text-rose-700"
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-ink-3 hover:text-danger-text"
           >
             <RotateCcw className="h-3 w-3" /> Reset progress
           </button>
         </div>
         <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-surface-subtle" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full rounded-full bg-teal-700 transition-all" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-viz-10 transition-all" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
@@ -61,18 +61,18 @@ export function GuidedView({ project }: { project: DapProject }) {
                 onClick={() => setCurrent(i)}
                 className={cn(
                   "flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-[12.5px] transition-colors",
-                  i === current ? "bg-teal-50 text-teal-900" : "text-ink-2 hover:bg-accent"
+                  i === current ? "bg-viz-10/10 text-ink" : "text-ink-2 hover:bg-accent"
                 )}
               >
                 <span className="mt-0.5 shrink-0">
                   {stepDone ? (
-                    <Check className="h-4 w-4 text-teal-700" aria-label="completed" />
+                    <Check className="h-4 w-4 text-viz-10" aria-label="completed" />
                   ) : (
-                    <Circle className={cn("h-4 w-4", i === current ? "text-teal-600" : "text-slate-300")} />
+                    <Circle className={cn("h-4 w-4", i === current ? "text-viz-10" : "text-border-strong")} />
                   )}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-wide text-ink-3">
+                  <span className="block text-[11px] font-bold uppercase tracking-wide text-ink-3">
                     {PHASE_LABELS[s.phase]}
                   </span>
                   <span className={cn("block leading-snug", i === current && "font-semibold")}>{s.title}</span>
@@ -89,7 +89,7 @@ export function GuidedView({ project }: { project: DapProject }) {
               Step {current + 1} of {project.guidedSteps.length} · {PHASE_LABELS[step.phase]}
             </p>
             <h2 className="mt-1 font-serif text-2xl font-semibold text-ink">{step.title}</h2>
-            <p className="mt-2 rounded-lg border-l-4 border-teal-600 bg-teal-50/50 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-teal-900">
+            <p className="mt-2 rounded-lg border-l-4 border-viz-10 bg-viz-10/10 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-ink">
               <span className="font-semibold">Goal: </span>
               {step.goal}
             </p>
@@ -107,16 +107,16 @@ export function GuidedView({ project }: { project: DapProject }) {
           {/* progressive hints */}
           <section className="rounded-xl border border-border-subtle bg-card p-4">
             <h3 className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-              <Lightbulb className="h-4 w-4 text-amber-500" />
+              <Lightbulb className="h-4 w-4 text-warning-text" />
               Progressive hints — reveal only when stuck
             </h3>
             <div className="mt-3 space-y-2">
               {[0, 1, 2].map((lvl) => {
                 const unlocked = revealed >= lvl + 1;
                 return unlocked ? (
-                  <div key={lvl} className="rounded-lg border border-amber-200 bg-amber-50/60 px-3.5 py-2.5">
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800">{HINT_LABELS[lvl]}</p>
-                    <p className="mt-1 text-[13px] leading-relaxed text-amber-950/90">{step.hints[lvl]}</p>
+                  <div key={lvl} className="rounded-lg border border-warning-border bg-warning-bg/60 px-3.5 py-2.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-warning-text">{HINT_LABELS[lvl]}</p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-ink-2">{step.hints[lvl]}</p>
                   </div>
                 ) : (
                   <button
@@ -126,8 +126,8 @@ export function GuidedView({ project }: { project: DapProject }) {
                     className={cn(
                       "w-full rounded-lg border border-dashed px-3.5 py-2 text-left text-[12.5px] font-semibold transition-colors",
                       lvl > 0 && revealed < lvl
-                        ? "cursor-not-allowed border-slate-200 text-slate-300"
-                        : "border-amber-300 bg-white text-amber-800 hover:bg-amber-50"
+                        ? "cursor-not-allowed border-border-subtle text-ink-3 opacity-60"
+                        : "border-warning-border bg-surface text-warning-text hover:bg-warning-bg/60"
                     )}
                   >
                     <Sparkles className="mr-1.5 inline h-3.5 w-3.5" />
@@ -181,8 +181,8 @@ export function GuidedView({ project }: { project: DapProject }) {
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12.5px] font-semibold transition-colors",
                   isDone
-                    ? "bg-teal-700 text-white hover:bg-teal-800"
-                    : "border border-teal-600 bg-white text-teal-800 hover:bg-teal-50"
+                    ? "bg-viz-10 text-ink-inverse hover:bg-viz-10/85"
+                    : "border border-viz-10 bg-surface text-viz-10 hover:bg-viz-10/10"
                 )}
               >
                 <Check className="h-4 w-4" />

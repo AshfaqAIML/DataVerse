@@ -54,7 +54,7 @@ export function LabsHub({ navigate }: { navigate: (hash: string) => void }) {
                 </div>
                 <p className="t-item mt-4 text-ink group-hover:text-primary">{lab.name}</p>
                 <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-ink-3">{lab.tagline}</p>
-                <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle pt-3 font-mono text-[10.5px] uppercase tracking-wider text-ink-3">
+                <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle pt-3 font-mono text-[11px] uppercase tracking-wider text-ink-3">
                   <span className="inline-flex items-center gap-1">
                     <FlaskConical className="h-3.5 w-3.5" />
                     {lab.engine}

@@ -273,13 +273,13 @@ export function FuzzyLab() {
                   <Chip active={r.on} onClick={() => setRules((rs) => rs.map((x) => (x.id === r.id ? { ...x, on: !x.on } : x)))} hue="var(--dv-success-text)">
                     {r.id} {r.on ? "on" : "off"}
                   </Chip>
-                  <span className="font-mono text-[10.5px] text-ink-2">
+                  <span className="font-mono text-[11px] text-ink-2">
                     IF temp IS {inMfs.find((m) => m.id === r.antecedent)?.label} THEN fan IS {r.consequent}
                   </span>
                   <select
                     value={r.consequent}
                     onChange={(e) => setRules((rs) => rs.map((x) => (x.id === r.id ? { ...x, consequent: e.target.value } : x)))}
-                    className="ml-auto rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10.5px]"
+                    className="ml-auto rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[11px]"
                   >
                     {outMfs.map((o) => (
                       <option key={o.id} value={o.id}>{o.label}</option>

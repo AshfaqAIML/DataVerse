@@ -44,10 +44,10 @@ export function subjectStatus(engine: CurriculumEngine, state: StudentState, slu
 }
 
 const STATUS_STYLE: Record<SubjectStatus, string> = {
-  mastered: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  mastered: "bg-success-bg text-success-text",
   waived: "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300",
-  "in-progress": "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
-  ready: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300",
+  "in-progress": "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
+  ready: "bg-warning-bg text-warning-text",
   locked: "bg-muted text-muted-foreground",
 };
 
@@ -75,9 +75,9 @@ export function formatHours(h: number): string {
 }
 
 export const DIFFICULTY_STYLE: Record<string, string> = {
-  beginner: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-  intermediate: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300",
-  advanced: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300",
+  beginner: "bg-success-bg text-success-text",
+  intermediate: "bg-warning-bg text-warning-text",
+  advanced: "bg-danger-bg text-danger-text",
 };
 
 export function DifficultyBadge({ difficulty }: { difficulty: string }) {

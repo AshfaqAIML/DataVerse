@@ -29,7 +29,7 @@ export function DatasetPanel({ project }: { project: DapProject }) {
           <p className="mt-2.5 font-mono text-[12px] text-ink-3">
             {project.dataset.filename} · {profile.rows.toLocaleString()} rows · {profile.columns} columns
           </p>
-          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] leading-relaxed text-amber-900">
+          <p className="mt-2 rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-[12.5px] leading-relaxed text-warning-text">
             <AlertTriangle className="mr-1.5 inline h-3.5 w-3.5" />
             This dataset is deterministic (same project, same data every visit) and contains deliberately
             seeded quality defects — the data quality assessment is graded on finding them. Treat it like a
@@ -47,7 +47,7 @@ export function DatasetPanel({ project }: { project: DapProject }) {
               setBusy(false);
             }, 30);
           }}
-          className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-viz-10 px-5 py-2.5 text-sm font-semibold text-ink-inverse shadow-e1 transition-colors hover:bg-viz-10/85 disabled:opacity-60"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
           Download CSV
@@ -90,7 +90,7 @@ export function DatasetPanel({ project }: { project: DapProject }) {
                         key={c}
                         className={cn(
                           "whitespace-nowrap px-2.5 py-1.5 font-mono text-[11.5px]",
-                          missing ? "bg-rose-50/70 font-bold text-rose-400" : "text-ink-2"
+                          missing ? "bg-danger-bg/70 font-bold text-danger-text" : "text-ink-2"
                         )}
                       >
                         {missing ? "—" : String(v)}
@@ -103,7 +103,7 @@ export function DatasetPanel({ project }: { project: DapProject }) {
           </table>
         </div>
         {!showAllRows && table.rows.length > 8 ? (
-          <button onClick={() => setShowAllRows(true)} className="mt-2.5 text-[12px] font-semibold text-teal-700 hover:underline">
+          <button onClick={() => setShowAllRows(true)} className="mt-2.5 text-[12px] font-semibold text-viz-10 hover:underline">
             Show 50 rows
           </button>
         ) : null}
@@ -135,10 +135,10 @@ export function DatasetPanel({ project }: { project: DapProject }) {
               {profile.columnProfiles.map((cp) => (
                 <tr key={cp.column} className="border-b border-border-subtle/60 last:border-0">
                   <td className="whitespace-nowrap px-3 py-2 font-mono font-medium text-ink">{cp.column}</td>
-                  <td className={cn("px-3 py-2 font-mono", cp.missing > 0 ? "font-semibold text-amber-700" : "text-ink-3")}>
+                  <td className={cn("px-3 py-2 font-mono", cp.missing > 0 ? "font-semibold text-warning-text" : "text-ink-3")}>
                     {cp.missing.toLocaleString()}
                   </td>
-                  <td className={cn("px-3 py-2 font-mono", cp.missingPct > 1 ? "font-semibold text-amber-700" : "text-ink-3")}>
+                  <td className={cn("px-3 py-2 font-mono", cp.missingPct > 1 ? "font-semibold text-warning-text" : "text-ink-3")}>
                     {cp.missingPct}%
                   </td>
                   <td className="px-3 py-2 font-mono text-ink-3">{cp.unique.toLocaleString()}</td>
@@ -167,7 +167,7 @@ function StatCard({ label, value, tone = "ok" }: { label: string; value: string;
   return (
     <div className="rounded-xl border border-border-subtle bg-card p-4">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">{label}</p>
-      <p className={cn("mt-1 font-mono text-lg font-bold", tone === "warn" ? "text-amber-700" : "text-ink")}>{value}</p>
+      <p className={cn("mt-1 font-mono text-lg font-bold", tone === "warn" ? "text-warning-text" : "text-ink")}>{value}</p>
     </div>
   );
 }

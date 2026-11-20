@@ -18,7 +18,7 @@ export function SchoolView({ slug, navigate }: { slug: string; navigate: (hash: 
     return (
       <div className="rounded-xl border bg-card p-8 text-center">
         <p className="font-semibold">Unknown school &quot;{slug}&quot;</p>
-        <button onClick={() => navigate("#/")} className="mt-2 text-sm text-emerald-600 hover:underline">
+        <button onClick={() => navigate("#/")} className="mt-2 text-sm text-success-text hover:underline">
           Back to the academy home
         </button>
       </div>
@@ -86,12 +86,12 @@ export function SchoolView({ slug, navigate }: { slug: string; navigate: (hash: 
                         : `Requires: ${s.prerequisites.map((p) => curriculum.subject(p).code).join(", ")}`}
                     </span>
                     {!masteredHere && unmet.length > 0 && (
-                      <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400">
+                      <span className="flex items-center gap-1 text-danger-text">
                         <Lock className="h-3 w-3" />
                         {unmet.length} unmet
                       </span>
                     )}
-                    {masteredHere && <span className="ml-auto font-medium text-emerald-600 dark:text-emerald-400">Mastered — unlocks dependents</span>}
+                    {masteredHere && <span className="ml-auto font-medium text-success-text">Mastered — unlocks dependents</span>}
                   </div>
                 </CardContent>
               </button>

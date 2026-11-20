@@ -112,7 +112,7 @@ export function DiagnosticView({ course, navigate }: { course: MathCourse; navig
                 }}
                 className="flex w-full items-start gap-3 rounded-lg border border-border bg-background px-4 py-3 text-left text-sm leading-relaxed transition-colors hover:border-violet-400 hover:bg-violet-50/50 dark:hover:bg-violet-950/20"
               >
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/40 text-[10px] font-bold">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-muted-foreground/40 text-[11px] font-bold">
                   {String.fromCharCode(65 + oi)}
                 </span>
                 <span className="text-foreground/90">{opt}</span>
@@ -190,7 +190,7 @@ export function DiagnosticView({ course, navigate }: { course: MathCourse; navig
                 <span className="w-28 shrink-0 text-sm font-medium text-foreground">Part {p.letter} · {p.title}</span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                   <div
-                    className={cn("h-full transition-all", pct !== null && pct >= 80 ? "bg-emerald-500" : "bg-amber-500")}
+                    className={cn("h-full transition-all", pct !== null && pct >= 80 ? "bg-success-text" : "bg-warning-text")}
                     style={{ width: `${pct ?? 0}%` }}
                   />
                 </div>
@@ -210,11 +210,11 @@ export function DiagnosticView({ course, navigate }: { course: MathCourse; navig
 
       {/* revision plan */}
       {r.revisionLessonIds.length > 0 && (
-        <div className="rounded-xl border border-amber-300/70 bg-amber-50/40 p-5 dark:border-amber-900/50 dark:bg-amber-950/15 sm:p-6">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-amber-800 dark:text-amber-300">
+        <div className="rounded-xl border border-warning-border/70 bg-warning-bg/40 p-5 sm:p-6">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-warning-text">
             <RefreshCcw className="h-4 w-4" /> Your revision list ({r.revisionLessonIds.length} lessons, dependency-ordered)
           </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-amber-800/80 dark:text-amber-200/70">
+          <p className="mt-1.5 text-xs leading-relaxed text-warning-text/80">
             Every question you missed (or skipped) maps to one lesson; each brings its own prerequisites along, so
             this list never asks you to revise something before its own foundation.
           </p>
@@ -226,11 +226,11 @@ export function DiagnosticView({ course, navigate }: { course: MathCourse; navig
               return (
                 <li key={slug}>
                   <button type="button" onClick={() => navigate(`#/math/lesson/${slug}`)}
-                    className="flex w-full items-center gap-3 rounded-lg border border-amber-200/70 bg-background/70 px-3 py-2 text-left text-xs hover:border-amber-400 dark:border-amber-900/40">
-                    <span className="font-mono font-bold text-amber-700 dark:text-amber-300">{String(i + 1).padStart(2, "0")}</span>
-                    <span className="font-mono text-[10px] text-muted-foreground">{part.letter}</span>
+                    className="flex w-full items-center gap-3 rounded-lg border border-warning-border/70 bg-background/70 px-3 py-2 text-left text-xs hover:border-warning-text">
+                    <span className="font-mono font-bold text-warning-text">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-[11px] text-muted-foreground">{part.letter}</span>
                     <span className="min-w-0 flex-1 truncate font-medium text-foreground/90">{lesson.title}</span>
-                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-warning-text" />
                   </button>
                 </li>
               );

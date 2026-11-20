@@ -61,10 +61,10 @@ export function SqlHomeView({
   return (
     <div className="space-y-10">
       {/* hero */}
-      <section className="overflow-hidden rounded-2xl border bg-gradient-to-br from-sky-50 via-card to-emerald-50/50 p-6 dark:from-sky-950/40 dark:via-card dark:to-emerald-950/20 sm:p-8">
+      <section className="overflow-hidden rounded-2xl border bg-gradient-to-br from-blue-50 via-card to-blue-500/25 p-6 dark:from-blue-950/40 dark:via-card dark:to-blue-500/15 sm:p-8">
         <div className="flex flex-wrap items-start gap-6">
           <div className="min-w-0 flex-1">
-            <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+            <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
               <Database className="h-3.5 w-3.5" />
               {course.level}
             </p>
@@ -80,14 +80,14 @@ export function SqlHomeView({
                 <button
                   type="button"
                   onClick={() => navigate(`#/sql/lesson/${nextLesson.slug}`)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-6 py-3 text-sm font-semibold text-white hover:bg-sky-700"
+                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700"
                 >
                   {doneLessons > 0 ? "Continue learning" : "Start the course"}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               ) : (
                 realParts.length > 0 && (
-                  <span className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-6 py-3 text-sm font-semibold text-white">
+                  <span className="inline-flex items-center gap-2 rounded-lg bg-success-text px-6 py-3 text-sm font-semibold text-white">
                     <CheckCircle2 className="h-4 w-4" /> Every lesson complete
                   </span>
                 )
@@ -95,7 +95,7 @@ export function SqlHomeView({
               <button
                 type="button"
                 onClick={() => navigate("#/sql/lab")}
-                className="inline-flex items-center gap-2 rounded-lg border border-sky-300 bg-background px-5 py-3 text-sm font-semibold text-sky-800 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:hover:bg-sky-950/40"
+                className="inline-flex items-center gap-2 rounded-lg border border-blue-300 bg-background px-5 py-3 text-sm font-semibold text-blue-800 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950/40"
               >
                 <Play className="h-4 w-4" />
                 Open the SQL Lab
@@ -109,7 +109,7 @@ export function SqlHomeView({
               </p>
               <p className="mt-1 text-3xl font-black text-foreground">{pct}%</p>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-sky-600 transition-all" style={{ width: `${pct}%` }} />
+                <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${pct}%` }} />
               </div>
               <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
                 <li className="flex items-center gap-2">
@@ -155,7 +155,7 @@ export function SqlHomeView({
                   "group flex items-start gap-4 rounded-xl border bg-card p-4 text-left transition-colors sm:p-5",
                   isStub
                     ? "border-dashed opacity-75"
-                    : "hover:border-sky-400 hover:bg-muted/30"
+                    : "hover:border-blue-400 hover:bg-muted/30"
                 )}
               >
                 <span
@@ -163,18 +163,18 @@ export function SqlHomeView({
                     "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-black",
                     isStub
                       ? "bg-muted text-muted-foreground"
-                      : "bg-sky-600 text-white"
+                      : "bg-blue-600 text-white"
                   )}
                 >
                   {part.letter}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-foreground group-hover:text-sky-700 dark:group-hover:text-sky-400">
+                    <span className="font-semibold text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-400">
                       {part.title}
                     </span>
                     {isStub && (
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                         coming soon
                       </span>
                     )}
@@ -197,7 +197,7 @@ export function SqlHomeView({
                         {part.lessons.reduce((n, l) => n + l.minutes, 0)} min
                       </span>
                       {partPct > 0 && (
-                        <span className="font-semibold text-sky-700 dark:text-sky-400">{partPct}%</span>
+                        <span className="font-semibold text-blue-700 dark:text-blue-400">{partPct}%</span>
                       )}
                     </span>
                   )}
@@ -219,11 +219,11 @@ export function SqlHomeView({
               key={d.id}
               type="button"
               onClick={() => navigate(`#/sql/lab?db=${d.id}`)}
-              className="group rounded-xl border bg-card p-4 text-left transition-colors hover:border-sky-400 hover:bg-muted/30"
+              className="group rounded-xl border bg-card p-4 text-left transition-colors hover:border-blue-400 hover:bg-muted/30"
             >
               <div className="mb-1.5 flex items-center gap-2">
-                <Database className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-                <span className="font-semibold text-foreground group-hover:text-sky-700 dark:group-hover:text-sky-400">
+                <Database className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                <span className="font-semibold text-foreground group-hover:text-blue-700 dark:group-hover:text-blue-400">
                   {d.name}
                 </span>
               </div>
@@ -235,7 +235,7 @@ export function SqlHomeView({
           ))}
         </div>
         <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
           Every query runs on a private, in-memory copy of these databases inside your own browser
           (real PostgreSQL compiled to WebAssembly). Resetting is one click; nothing you do can ever
           reach a production system — there is none connected.
@@ -259,7 +259,7 @@ export function SqlHomeView({
                   key={c.id}
                   type="button"
                   onClick={() => navigate(`#/sql/case/${c.id}`)}
-                  className="group rounded-xl border bg-card p-4 text-left transition-colors hover:border-sky-400 hover:bg-muted/30"
+                  className="group rounded-xl border bg-card p-4 text-left transition-colors hover:border-blue-400 hover:bg-muted/30"
                 >
                   <div className="mb-1 flex items-center gap-2">
                     <Beaker className="h-4 w-4 text-violet-600 dark:text-violet-400" />
@@ -284,7 +284,7 @@ export function SqlHomeView({
       {/* audience */}
       <section className="rounded-xl border bg-muted/30 p-5">
         <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
-          <GraduationCap className="h-5 w-5 text-sky-600" />
+          <GraduationCap className="h-5 w-5 text-blue-600" />
           Who this is for
         </h2>
         <p className="mt-2 text-[15px] leading-7 text-foreground/85">{course.audience}</p>

@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Image 1: Yes.** Bottom-left corner: a dark charcoal/black circular badge with a white letter \"N\", overlapping the code card's left edge, next to green \"machine-verified\" text with a check-circle icon.\n\n**Image 2: No.** Only circular outline icons next to menu items (Home, Career Centre) — no floating badge, avatar, or chip element present.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795172950,
+  "id": "20261120190906ff486e39f1de4966",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261120190906ff486e39f1de4966",
+  "usage": {
+    "completion_tokens": 84,
+    "completion_tokens_details": {
+      "reasoning_tokens": 83
+    },
+    "prompt_tokens": 881,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 965
+  }
+}

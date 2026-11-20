@@ -56,19 +56,19 @@ export function PlacementHub({ navigate, initialGoal }: { navigate: (hash: strin
               score: `${PLACEMENT_MASTERY_SCORE}%+`,
               title: "Waived",
               text: "The subject is marked mastered; everything that depends on it unlocks.",
-              tone: "border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/30",
+              tone: "border-success-border bg-success-bg/50",
             },
             {
               score: `${PLACEMENT_ACCELERATED_SCORE}–${PLACEMENT_MASTERY_SCORE - 1}%`,
               title: "Advanced standing",
               text: "Skip module 1 — start the subject at module 2.",
-              tone: "border-sky-200 bg-sky-50/50 dark:border-sky-900 dark:bg-sky-950/30",
+              tone: "border-blue-200 bg-blue-50/50 dark:border-blue-900 dark:bg-blue-950/30",
             },
             {
               score: `< ${PLACEMENT_ACCELERATED_SCORE}%`,
               title: "Study it",
               text: "No skip — start the subject from lesson one. Nothing is lost.",
-              tone: "border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/30",
+              tone: "border-warning-border bg-warning-bg/50",
             },
           ].map((r) => (
             <Card key={r.title} className={`py-4 ${r.tone}`}>
@@ -192,9 +192,9 @@ export function PlacementHub({ navigate, initialGoal }: { navigate: (hash: strin
                       variant="secondary"
                       className={
                         outcome === "mastered"
-                          ? "border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                          ? "border-transparent bg-success-bg text-success-text"
                           : outcome === "accelerated"
-                            ? "border-transparent bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300"
+                            ? "border-transparent bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
                             : ""
                       }
                     >
@@ -225,7 +225,7 @@ export function PlacementTest({ slug, navigate }: { slug: string; navigate: (has
     return (
       <div className="rounded-xl border bg-card p-8 text-center">
         <p className="font-semibold">No placement test for &quot;{slug}&quot;</p>
-        <button onClick={() => navigate("#/placement")} className="mt-2 text-sm text-emerald-600 hover:underline">
+        <button onClick={() => navigate("#/placement")} className="mt-2 text-sm text-success-text hover:underline">
           Back to the placement hub
         </button>
       </div>
@@ -265,10 +265,10 @@ export function PlacementTest({ slug, navigate }: { slug: string; navigate: (has
         <Card
           className={`py-5 ${
             outcome === "mastered"
-              ? "border-emerald-200 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/30"
+              ? "border-success-border bg-success-bg/50"
               : outcome === "accelerated"
-                ? "border-sky-200 bg-sky-50/50 dark:border-sky-900 dark:bg-sky-950/30"
-                : "border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/30"
+                ? "border-blue-200 bg-blue-50/50 dark:border-blue-900 dark:bg-blue-950/30"
+                : "border-warning-border bg-warning-bg/50"
           }`}
         >
           <CardHeader className="px-4">
@@ -331,9 +331,9 @@ export function PlacementTest({ slug, navigate }: { slug: string; navigate: (has
                         key={oi}
                         className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${
                           isCorrect
-                            ? "border-emerald-400 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40"
+                            ? "border-success-text bg-success-bg"
                             : isWrongPick
-                              ? "border-rose-400 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40"
+                              ? "border-danger-text bg-danger-bg"
                               : "hover:bg-muted/50"
                         }`}
                       >
@@ -341,8 +341,8 @@ export function PlacementTest({ slug, navigate }: { slug: string; navigate: (has
                         <Label htmlFor={`${q.id}-${oi}`} className="flex-1 cursor-pointer font-normal">
                           {opt}
                         </Label>
-                        {isCorrect && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />}
-                        {isWrongPick && <XCircle className="h-4 w-4 shrink-0 text-rose-600" />}
+                        {isCorrect && <CheckCircle2 className="h-4 w-4 shrink-0 text-success-text" />}
+                        {isWrongPick && <XCircle className="h-4 w-4 shrink-0 text-danger-text" />}
                       </div>
                     );
                   })}
@@ -355,7 +355,7 @@ export function PlacementTest({ slug, navigate }: { slug: string; navigate: (has
       </section>
 
       {!submitted && (
-        <div className="sticky bottom-4 rounded-xl border bg-card/95 p-3 shadow-lg backdrop-blur">
+        <div className="sticky bottom-4 rounded-xl border bg-card/95 p-3 shadow-e3 backdrop-blur">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
               {answered} of {bank.length} answered

@@ -81,7 +81,7 @@ export function ClassicalQuiz({
                     >
                       <span
                         className={cn(
-                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border font-mono text-[10.5px] font-bold",
+                          "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-bold",
                           done && o.correct ? "border-success-text text-success-text" : done && isChosen ? "border-danger-text text-danger-text" : "border-border-strong text-ink-3"
                         )}
                       >

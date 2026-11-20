@@ -212,7 +212,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 const selectCls =
-  "w-full rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-sm text-ink-2 focus:border-teal-500 focus:outline-none";
+  "w-full rounded-md border border-border-subtle bg-surface px-2.5 py-1.5 text-sm text-ink-2 focus:border-ring focus:outline-none";
 
 function ConfigPanel({
   ds,
@@ -237,7 +237,7 @@ function ConfigPanel({
               className={cn(
                 "flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-left text-xs font-medium transition-colors",
                 cfg.type === type
-                  ? "border-teal-600 bg-teal-500/10 text-teal-700 dark:text-teal-300 dark:text-teal-300"
+                  ? "border-viz-10 bg-viz-10/10 text-viz-10"
                   : "border-border-subtle bg-surface text-ink-2 hover:border-border hover:bg-surface-subtle",
               )}
             >
@@ -307,7 +307,7 @@ function ConfigPanel({
               max={30}
               value={cfg.bins}
               onChange={(e) => onChange({ bins: Number(e.target.value) })}
-              className="mt-1 w-full accent-teal-600"
+              className="mt-1 w-full accent-viz-10"
             />
           </label>
         ) : null}
@@ -320,18 +320,18 @@ function ConfigPanel({
               max={12}
               value={cfg.topN}
               onChange={(e) => onChange({ topN: Number(e.target.value) })}
-              className="mt-1 w-full accent-teal-600"
+              className="mt-1 w-full accent-viz-10"
             />
           </label>
         ) : null}
         {isBarFamily ? (
           <label className="flex items-center gap-2 text-xs text-ink-2">
-            <input type="checkbox" checked={cfg.sortDesc} onChange={(e) => onChange({ sortDesc: e.target.checked })} className="accent-teal-600" />
+            <input type="checkbox" checked={cfg.sortDesc} onChange={(e) => onChange({ sortDesc: e.target.checked })} className="accent-viz-10" />
             Sort categories by value (descending)
           </label>
         ) : null}
         <label className="mt-2 flex items-center gap-2 text-xs text-ink-2">
-          <input type="checkbox" checked={!cfg.yFromZero} onChange={(e) => onChange({ yFromZero: !e.target.checked })} className="accent-teal-600" />
+          <input type="checkbox" checked={!cfg.yFromZero} onChange={(e) => onChange({ yFromZero: !e.target.checked })} className="accent-viz-10" />
           Truncate y-axis (careful — often misleading!)
         </label>
       </Section>
@@ -343,7 +343,7 @@ function ConfigPanel({
               onClick={() => onChange({ palette: p })}
               className={cn(
                 "rounded-md border p-1.5 transition-colors",
-                cfg.palette === p ? "border-teal-600 bg-teal-500/10" : "border-border-subtle hover:border-border",
+                cfg.palette === p ? "border-viz-10 bg-viz-10/10" : "border-border-subtle hover:border-border",
               )}
               title={p}
             >
@@ -364,11 +364,11 @@ function ConfigPanel({
         </div>
         <div className="mt-2 flex flex-col gap-1">
           <label className="flex items-center gap-2 text-xs text-ink-2">
-            <input type="checkbox" checked={cfg.showLegend} onChange={(e) => onChange({ showLegend: e.target.checked })} className="accent-teal-600" />
+            <input type="checkbox" checked={cfg.showLegend} onChange={(e) => onChange({ showLegend: e.target.checked })} className="accent-viz-10" />
             Show legend
           </label>
           <label className="flex items-center gap-2 text-xs text-ink-2">
-            <input type="checkbox" checked={cfg.showValues} onChange={(e) => onChange({ showValues: e.target.checked })} className="accent-teal-600" />
+            <input type="checkbox" checked={cfg.showValues} onChange={(e) => onChange({ showValues: e.target.checked })} className="accent-viz-10" />
             Show value labels
           </label>
         </div>
@@ -429,7 +429,7 @@ export function VizPlayground() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
       <header className="mb-6">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-700 dark:text-teal-300">Learning Laboratory</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-viz-10">Learning Laboratory</p>
         <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">The Chart Playground</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-2">
           Pick a dataset or upload a CSV, choose a chart type, then bend every encoding decision —
@@ -449,7 +449,7 @@ export function VizPlayground() {
               onClick={() => setMode(m)}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                mode === m ? "bg-teal-700 text-white" : "bg-surface-inset text-ink-2 hover:bg-slate-200",
+                mode === m ? "bg-viz-10 text-ink-inverse" : "bg-surface-inset text-ink-2 hover:bg-surface-inset",
               )}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -464,7 +464,7 @@ export function VizPlayground() {
       ) : (
         <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
           {/* left: dataset + config */}
-          <aside className="h-fit rounded-xl border border-border-subtle bg-surface shadow-sm lg:sticky lg:top-4">
+          <aside className="h-fit rounded-xl border border-border-subtle bg-surface shadow-e1 lg:sticky lg:top-4">
             <div className="border-b border-border-subtle p-4">
               <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-3">Dataset</p>
               <select className={selectCls} value={dsId} onChange={(e) => setDataset(e.target.value)}>
@@ -477,7 +477,7 @@ export function VizPlayground() {
               <p className="mt-2 text-xs leading-relaxed text-ink-3">{ds.description}</p>
               <button
                 onClick={() => fileRef.current?.click()}
-                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border px-3 py-2 text-xs font-semibold text-ink-2 transition-colors hover:border-teal-500 hover:text-teal-700 dark:text-teal-300"
+                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border px-3 py-2 text-xs font-semibold text-ink-2 transition-colors hover:border-viz-10/60 hover:text-viz-10"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Upload CSV
@@ -493,7 +493,7 @@ export function VizPlayground() {
                   e.target.value = "";
                 }}
               />
-              {uploadError ? <p className="mt-2 text-xs text-red-600">{uploadError}</p> : null}
+              {uploadError ? <p className="mt-2 text-xs text-danger-text">{uploadError}</p> : null}
             </div>
             {mode === "build" ? (
               <ConfigPanel ds={ds} cfg={cfgA} onChange={(patch) => setCfgA((c) => ({ ...c, ...patch }))} />
@@ -505,17 +505,17 @@ export function VizPlayground() {
           {/* right: charts */}
           <div>
             {mode === "build" ? (
-              <div className="rounded-xl border border-border-subtle bg-surface p-5 shadow-sm">
+              <div className="rounded-xl border border-border-subtle bg-surface p-5 shadow-e1">
                 <ChartRenderer spec={specA} />
               </div>
             ) : (
               <div className="grid gap-5 xl:grid-cols-2">
-                <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
-                  <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">Chart A — configure on the left</p>
+                <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
+                  <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-viz-10">Chart A — configure on the left</p>
                   <ChartRenderer spec={specA} />
                 </div>
-                <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
-                  <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-orange-600">Chart B — configure on the left</p>
+                <div className="rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
+                  <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-gold-600">Chart B — configure on the left</p>
                   <ChartRenderer spec={specB} />
                 </div>
                 <p className="text-xs leading-relaxed text-ink-3 xl:col-span-2">
@@ -559,11 +559,11 @@ function InterpretMode() {
         <p className="text-xs font-semibold text-ink-3">
           Drill {idx + 1} of {INTERPRETATION_DRILLS.length}
         </p>
-        <p className="text-xs font-semibold text-teal-700 dark:text-teal-300">
+        <p className="text-xs font-semibold text-viz-10">
           {score.right}/{score.total} correct
         </p>
       </div>
-      <div className="rounded-xl border border-border-subtle bg-surface p-5 shadow-sm">
+      <div className="rounded-xl border border-border-subtle bg-surface p-5 shadow-e1">
         <p className="mb-4 text-center text-sm font-semibold text-ink">{drill.prompt}</p>
         <ChartRenderer spec={drill.chart} />
         <div className="mt-5 space-y-2">
@@ -577,9 +577,9 @@ function InterpretMode() {
                 disabled={reveal}
                 className={cn(
                   "w-full rounded-lg border px-4 py-2.5 text-left text-sm transition-colors",
-                  !reveal && "border-border-subtle hover:border-teal-500 hover:bg-teal-500/10/50",
-                  reveal && o.correct && "border-green-600 bg-green-50 text-green-900",
-                  reveal && !o.correct && isPicked && "border-red-400 bg-red-50 text-red-900",
+                  !reveal && "border-border-subtle hover:border-viz-10/60 hover:bg-viz-10/10",
+                  reveal && o.correct && "border-success-text bg-success-bg text-success-text",
+                  reveal && !o.correct && isPicked && "border-danger-text bg-danger-bg text-danger-text",
                   reveal && !o.correct && !isPicked && "border-border-subtle opacity-60",
                 )}
               >
@@ -598,7 +598,7 @@ function InterpretMode() {
             </p>
             <button
               onClick={next}
-              className="mt-3 rounded-full bg-teal-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
+              className="mt-3 rounded-full bg-viz-10 px-4 py-1.5 text-xs font-semibold text-ink-inverse hover:bg-viz-10/85"
             >
               Next drill →
             </button>

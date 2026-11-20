@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "Yes — all 10 school names fit on one line, including J \"Classical AI\" (single line, no wrap). Subtext lines (\"6 subjects · 52 lessons\") also clean.\n\nMinor issues: column spacing between left/right school lists is slightly uneven (G column wider); right \"WHERE TO BEGIN\" panel feels a bit sparse next to dense list. Nothing blocking.\n\n**8/10**",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795172337,
+  "id": "20261120185854644e78153c6b463c",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261120185854644e78153c6b463c",
+  "usage": {
+    "completion_tokens": 84,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1770,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1854
+  }
+}

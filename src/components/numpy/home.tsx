@@ -85,7 +85,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
           <button
             type="button"
             onClick={() => navigate(nextLesson ? `#/numpy/lesson/${nextLesson.lesson.slug}` : "#/numpy/lesson/a-01")}
-            className="inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-6 py-3 text-sm font-semibold text-white hover:bg-cyan-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-cyan-700 px-6 py-3 text-sm font-semibold text-white hover:bg-cyan-800"
           >
             {doneCount === 0 ? (
               <>
@@ -126,7 +126,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
           <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
             {stats.map((s) => (
               <div key={s.label} className="rounded-lg bg-muted/40 p-3 text-center">
-                <s.icon className="mx-auto mb-1.5 h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+                <s.icon className="mx-auto mb-1.5 h-4 w-4 text-cyan-700 dark:text-cyan-300" />
                 <p className="text-xl font-bold text-foreground">{s.value}</p>
                 <p className="text-[11px] leading-tight text-muted-foreground">{s.label}</p>
               </div>
@@ -166,7 +166,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
                 key={part.letter}
                 type="button"
                 onClick={() => navigate(`#/numpy/part/${part.letter}`)}
-                className="group relative overflow-hidden rounded-xl border bg-card p-5 text-left transition-all hover:border-cyan-400 hover:shadow-md"
+                className="group relative overflow-hidden rounded-xl border bg-card p-5 text-left transition-all hover:border-cyan-400 hover:shadow-e2"
               >
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -174,7 +174,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
                       className={cn(
                         "flex h-10 w-10 items-center justify-center rounded-xl text-lg font-black",
                         pct === 100
-                          ? "bg-cyan-600 text-white"
+                          ? "bg-cyan-700 text-white"
                           : "bg-muted text-foreground group-hover:bg-cyan-100 group-hover:text-cyan-800 dark:group-hover:bg-cyan-950 dark:group-hover:text-cyan-300"
                       )}
                     >
@@ -185,7 +185,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
                       <p className="text-xs text-muted-foreground">{part.tagline}</p>
                     </div>
                   </div>
-                  {pct === 100 && <CheckCircle2 className="h-5 w-5 shrink-0 text-cyan-600" />}
+                  {pct === 100 && <CheckCircle2 className="h-5 w-5 shrink-0 text-cyan-700" />}
                 </div>
 
                 <p className="mb-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{part.description}</p>
@@ -216,7 +216,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
                     {assessment ? `assessment ${assessment.score}/${assessment.total}` : "8-question assessment"}
                   </span>
                   {projectsDone[part.letter] && (
-                    <span className="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-400">
+                    <span className="inline-flex items-center gap-1 text-cyan-700 dark:text-cyan-300">
                       <Hammer className="h-3.5 w-3.5" /> project done
                     </span>
                   )}
@@ -263,7 +263,7 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
             },
           ].map((f) => (
             <div key={f.title} className="rounded-xl border bg-card p-5">
-              <f.icon className="mb-3 h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+              <f.icon className="mb-3 h-5 w-5 text-cyan-700 dark:text-cyan-300" />
               <h3 className="mb-1.5 text-sm font-bold text-foreground">{f.title}</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">{f.text}</p>
             </div>

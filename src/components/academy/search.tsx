@@ -174,7 +174,7 @@ export function SearchPalette({
   let lastGroup = "";
 
   return createPortal(
-    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="Search the academy">
+    <div className="fixed inset-0 z-(--dv-z-top)" role="dialog" aria-modal="true" aria-label="Search the academy">
       {/* backdrop */}
       <button
         aria-label="Close search"
@@ -198,7 +198,7 @@ export function SearchPalette({
               className="h-12 w-full bg-transparent text-[15px] text-ink placeholder:text-ink-3 focus:outline-none"
               aria-label="Search query"
             />
-            <kbd className="hidden shrink-0 items-center gap-0.5 rounded border border-border px-1.5 py-0.5 font-mono text-[10px] text-ink-3 sm:flex">
+            <kbd className="hidden shrink-0 items-center gap-0.5 rounded border border-border px-1.5 py-0.5 font-mono text-[11px] text-ink-3 sm:flex">
               ESC
             </kbd>
           </div>
@@ -273,7 +273,7 @@ export function SearchTrigger({ onClick }: { onClick: () => void }) {
     >
       <Search className="h-4 w-4 shrink-0" />
       <span className="hidden 2xl:inline">Search…</span>
-      <kbd className="ml-auto hidden items-center gap-0.5 rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-3 2xl:flex">
+      <kbd className="ml-auto hidden items-center gap-0.5 rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink-3 2xl:flex">
         ⌘K
       </kbd>
     </button>

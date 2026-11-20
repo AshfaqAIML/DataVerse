@@ -44,7 +44,7 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
       )}
     >
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-        <span className={cn("rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider", tier.cls)}>
+        <span className={cn("rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider", tier.cls)}>
           {tier.label}
         </span>
         <p className="min-w-0 flex-1 text-[13.5px] font-medium text-ink">{exercise.title}</p>
@@ -71,7 +71,7 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
           </p>
           <div className="flex flex-wrap gap-1.5">
             {exercise.concepts.map((c) => (
-              <span key={c} className="rounded-full border border-border-subtle px-2 py-0.5 font-mono text-[10px] text-ink-3">
+              <span key={c} className="rounded-full border border-border-subtle px-2 py-0.5 font-mono text-[11px] text-ink-3">
                 {c}
               </span>
             ))}

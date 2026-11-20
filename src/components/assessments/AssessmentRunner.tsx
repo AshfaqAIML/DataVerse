@@ -262,7 +262,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
   if (!quiz) {
     return (
       <div className="mx-auto max-w-xl rounded-2xl border bg-card p-8 text-center">
-        <AlertTriangle className="mx-auto h-8 w-8 text-amber-500" />
+        <AlertTriangle className="mx-auto h-8 w-8 text-warning-text" />
         <p className="mt-3 text-[15px] font-semibold text-ink">{error ?? "Assessment not found"}</p>
         <Button variant="outline" className="mt-4" onClick={() => navigate("#/assessments")}>
           <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to the Assessment Center
@@ -321,7 +321,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
   if (phase.stage === "limit") {
     return (
       <div className="mx-auto max-w-xl rounded-2xl border border-border-subtle bg-surface p-8 text-center shadow-e1">
-        <ListChecks className="mx-auto h-8 w-8 text-amber-500" />
+        <ListChecks className="mx-auto h-8 w-8 text-warning-text" />
         <h1 className="t-sub mt-3 text-ink">Attempt limit reached</h1>
         <p className="t-body mt-2">
           This assessment allows {quiz.maxAttempts} graded attempt{quiz.maxAttempts === 1 ? "" : "s"} and you have used
@@ -345,16 +345,16 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
           <div className={cn("px-6 py-5", isFinal && "bg-gradient-to-br from-violet-500/10 to-transparent")}>
             <div className="flex items-center gap-2">
               {isFinal ? (
-                <span className="inline-flex items-center gap-1 rounded-md bg-violet-500/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-300">
+                <span className="inline-flex items-center gap-1 rounded-md bg-violet-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-300">
                   <GraduationCap className="h-3 w-3" /> Final examination
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-primary">
+                <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-primary">
                   <FileCheck2 className="h-3 w-3" /> Checkpoint
                 </span>
               )}
               {quiz.timeLimitMinutes && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                <span className="inline-flex items-center gap-1 rounded-md bg-warning-text/15 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-warning-text">
                   <Timer className="h-3 w-3" /> Timed · {quiz.timeLimitMinutes} min
                 </span>
               )}
@@ -376,7 +376,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
           </div>
           <div className="px-6 py-5">
             {quiz.timeLimitMinutes && (
-              <p className="mb-3 flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-[13px] text-amber-700 dark:text-amber-300">
+              <p className="mb-3 flex items-start gap-2 rounded-xl border border-warning-text/30 bg-warning-text/10 px-4 py-2.5 text-[13px] text-warning-text">
                 <Timer className="mt-0.5 h-4 w-4 shrink-0" />
                 The clock starts the moment you begin and auto-submits at zero. Answer order is yours to choose.
               </p>
@@ -420,7 +420,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
               <span
                 className={cn(
                   "tabular inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13.5px] font-bold",
-                  secondsLeft < 60 ? "bg-rose-500/15 text-rose-600 dark:text-rose-300" : "bg-surface-subtle text-ink"
+                  secondsLeft < 60 ? "bg-danger-text/15 text-danger-text" : "bg-surface-subtle text-ink"
                 )}
               >
                 <Clock className="h-4 w-4" />
@@ -542,7 +542,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
             </Button>
           )}
         </div>
-        {error && <p className="rounded-xl border border-rose-300/50 bg-rose-50 px-4 py-2.5 text-[13px] text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">{error}</p>}
+        {error && <p className="rounded-xl border border-danger-border/50 bg-danger-bg px-4 py-2.5 text-[13px] text-danger-text">{error}</p>}
       </div>
     );
   }
@@ -560,10 +560,10 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
         <section
           className={cn(
             "overflow-hidden rounded-2xl border shadow-e2",
-            g.passed ? "border-emerald-400/40" : "border-amber-400/40"
+            g.passed ? "border-success-text/40" : "border-warning-text/40"
           )}
         >
-          <div className={cn("flex flex-col items-center gap-4 px-6 py-7 sm:flex-row sm:px-8", g.passed ? "bg-emerald-400/10" : "bg-amber-400/10")}>
+          <div className={cn("flex flex-col items-center gap-4 px-6 py-7 sm:flex-row sm:px-8", g.passed ? "bg-success-text/10" : "bg-warning-text/10")}>
             <div
               className="relative flex h-24 w-24 items-center justify-center rounded-full"
               style={{
@@ -579,11 +579,11 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
               <p className="flex items-center justify-center gap-2 text-[18px] font-bold text-ink sm:justify-start">
                 {g.passed ? (
                   <>
-                    <CheckCircle2 className="h-5 w-5 text-emerald-500" /> Passed — {g.correctCount} of {g.totalQuestions} correct
+                    <CheckCircle2 className="h-5 w-5 text-success-text" /> Passed — {g.correctCount} of {g.totalQuestions} correct
                   </>
                 ) : (
                   <>
-                    <XCircle className="h-5 w-5 text-amber-500" /> {quiz.passingScore}% needed — you scored {Math.round(g.score)}%
+                    <XCircle className="h-5 w-5 text-warning-text" /> {quiz.passingScore}% needed — you scored {Math.round(g.score)}%
                   </>
                 )}
               </p>
@@ -614,7 +614,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
                 key={q.id}
                 className={cn(
                   "rounded-2xl border bg-surface p-5 shadow-e1",
-                  correct ? "border-emerald-400/35" : "border-amber-400/35"
+                  correct ? "border-success-text/35" : "border-warning-text/35"
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -623,7 +623,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
                     {q.prompt}
                   </p>
                   {graded && (
-                    <span className={cn("tabular shrink-0 rounded-md px-2 py-0.5 text-[11.5px] font-bold", correct ? "bg-emerald-400/15 text-emerald-600 dark:text-emerald-400" : "bg-amber-400/15 text-amber-600 dark:text-amber-400")}>
+                    <span className={cn("tabular shrink-0 rounded-md px-2 py-0.5 text-[11.5px] font-bold", correct ? "bg-success-text/15 text-success-text" : "bg-warning-text/15 text-warning-text")}>
                       {graded.pointsEarned}/{graded.pointsPossible}
                     </span>
                   )}
@@ -636,7 +636,7 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
                         <span className="t-meta block">Your answer</span>
                         <span className="font-mono text-ink">{answer.text || "(blank)"}</span>
                       </p>
-                      <p className={cn("rounded-lg border px-3 py-2 text-[13px]", correct ? "border-emerald-400/30 bg-emerald-400/10" : "border-border-subtle bg-surface-subtle/60")}>
+                      <p className={cn("rounded-lg border px-3 py-2 text-[13px]", correct ? "border-success-text/30 bg-success-text/10" : "border-border-subtle bg-surface-subtle/60")}>
                         <span className="t-meta block">Accepted answer</span>
                         <span className="font-mono text-ink">{q.options.find((o) => o.isCorrect)?.text ?? "—"}</span>
                       </p>
@@ -651,16 +651,16 @@ export function AssessmentRunner({ quizId, navigate }: { quizId: string; navigat
                           className={cn(
                             "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-[13.5px]",
                             isKey
-                              ? "border-emerald-400/40 bg-emerald-400/10"
+                              ? "border-success-text/40 bg-success-text/10"
                               : chosen
-                                ? "border-rose-400/40 bg-rose-400/10"
+                                ? "border-danger-text/40 bg-danger-text/10"
                                 : "border-border-subtle bg-surface-subtle/40"
                           )}
                         >
                           {isKey ? (
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
                           ) : chosen ? (
-                            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+                            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger-text" />
                           ) : (
                             <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full border border-border-strong" />
                           )}

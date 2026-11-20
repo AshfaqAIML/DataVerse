@@ -126,6 +126,21 @@ function relTime(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
+/** Defensive week padding — the API already returns all 7 days, but the chart
+ *  must never render as a lone bar: merge by label and fill any missing day
+ *  with zeros so every weekday keeps its slot on the axis. */
+function padWeek(rows: Array<{ date: string; label: string; lessons: number; exercises: number; quizzes: number }>) {
+  const order = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const byLabel = new Map(rows.map((r) => [r.label, r]));
+  return order.map((label, i) => {
+    const found = byLabel.get(label);
+    if (found) return found;
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    return { date: d.toISOString().slice(0, 10), label, lessons: 0, exercises: 0, quizzes: 0 };
+  });
+}
+
 async function api<T>(path: string, init?: RequestInit): Promise<T | null> {
   try {
     const res = await fetch(path, { cache: "no-store", ...init });
@@ -357,7 +372,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
               {me?.user.headline || "Every run, quiz and lesson — tracked honestly. Here is where you stand."}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[12.5px] font-semibold text-amber-600 dark:text-amber-400">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-warning-text/30 bg-warning-text/10 px-3 py-1 text-[12.5px] font-semibold text-warning-text">
                 <Flame className="h-3.5 w-3.5" />
                 {dash?.dayStreak ?? 0}-day streak
               </span>
@@ -366,7 +381,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                 {overview?.xp ?? 0} XP
               </span>
               {(overview?.certificates ?? 0) > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[12.5px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-success-text/30 bg-success-text/10 px-3 py-1 text-[12.5px] font-semibold text-success-text">
                   <GraduationCap className="h-3.5 w-3.5" />
                   {overview?.certificates} certificate{overview?.certificates === 1 ? "" : "s"}
                 </span>
@@ -420,7 +435,9 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
           />
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={dash?.weeklyActivity ?? []} margin={{ top: 8, right: 4, bottom: 0, left: -22 }} barCategoryGap="28%">
+              {/* Pad to the full week so the chart never renders as a lone bar —
+                  days with zero activity still show a baseline tick. */}
+              <BarChart data={padWeek(dash?.weeklyActivity ?? [])} margin={{ top: 8, right: 4, bottom: 0, left: -22 }} barCategoryGap="28%">
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="color-mix(in srgb, var(--dv-ink) 8%, transparent)" />
                 <XAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--dv-ink-3)" }} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "var(--dv-ink-3)" }} axisLine={false} tickLine={false} />
@@ -430,7 +447,20 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                     borderRadius: 12, border: "1px solid var(--dv-border-subtle)", background: "var(--dv-surface)",
                     fontSize: 12.5, boxShadow: "var(--dv-e2)",
                   }}
-                  formatter={(value: number | string, name: string) => [value, name === "lessons" ? "Lessons" : name === "exercises" ? "Exercises" : "Quizzes"]}
+                  formatter={(value: number | string, name: string) => {
+                    if (name === "baseline") return null as unknown as [string, string];
+                    return [value, name === "lessons" ? "Lessons" : name === "exercises" ? "Exercises" : "Quizzes"];
+                  }}
+                />
+                {/* Baseline slot inside the same stack — empty days keep a
+                    faint rounded tick; active days render it at 0 height. */}
+                <Bar
+                  dataKey={(d) => { const r = d as { lessons: number; exercises: number; quizzes: number }; return r.lessons + r.exercises + r.quizzes > 0 ? 0 : 0.9; }}
+                  stackId="a"
+                  fill="color-mix(in srgb, var(--dv-ink) 6%, transparent)"
+                  isAnimationActive={false}
+                  radius={[4, 4, 0, 0]}
+                  name="baseline"
                 />
                 <Bar dataKey="lessons" stackId="a" fill="var(--dv-primary)" radius={[0, 0, 0, 0]} />
                 <Bar dataKey="exercises" stackId="a" fill="var(--dv-viz-5)" radius={[0, 0, 0, 0]} />
@@ -463,7 +493,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                   <>
                     Goal reached
                     <span className="ml-1.5 font-normal text-ink-3">
-                      · {(dash?.today.total ?? 0)} of {dailyGoal} activities
+                      · {dash?.today.total ?? 0} activities today
                     </span>
                   </>
                 ) : (
@@ -510,7 +540,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
             </div>
           </div>
           {goalPct >= 100 && (
-            <p className="mt-3 rounded-lg bg-emerald-400/10 px-3 py-2 text-[12.5px] font-medium text-emerald-600 dark:text-emerald-400">
+            <p className="mt-3 rounded-lg bg-success-text/10 px-3 py-2 text-[12.5px] font-medium text-success-text">
               <CheckCircle2 className="mr-1.5 inline h-3.5 w-3.5" />
               Goal reached today — every extra activity is a bonus.
             </p>
@@ -639,7 +669,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                       className={cn(
                         "tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
                         pct >= 100
-                          ? "bg-emerald-500 text-white"
+                          ? "bg-success-text text-white"
                           : enrolled
                             ? "bg-primary text-primary-foreground"
                             : "border border-border-strong bg-surface text-ink-3"
@@ -652,7 +682,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                       <p className="t-meta truncate">{slot.course.subject.title}{enrolled ? ` · ${Math.round(pct)}% complete` : " · not enrolled yet"}</p>
                     </div>
                     {pct >= 100 ? (
-                      <Trophy className="h-4 w-4 shrink-0 text-emerald-500" aria-label="Completed" />
+                      <Trophy className="h-4 w-4 shrink-0 text-success-text" aria-label="Completed" />
                     ) : enrolled ? (
                       <span className="tabular shrink-0 text-[12px] font-semibold text-ink-2">{Math.round(pct)}%</span>
                     ) : (
@@ -681,7 +711,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                   key={r.lessonId}
                   type="button"
                   onClick={() => navigate(`#/study/${r.lessonId}`)}
-                  className="dv-card-hover w-full rounded-xl border border-amber-400/25 bg-amber-400/5 px-3.5 py-2.5 text-left hover:border-amber-400/50"
+                  className="dv-card-hover w-full rounded-xl border border-warning-text/25 bg-warning-text/5 px-3.5 py-2.5 text-left hover:border-warning-text/50"
                 >
                   <p className="truncate text-[13px] font-semibold text-ink">{r.lessonTitle}</p>
                   <p className="t-caption mt-0.5">{r.reason}</p>
@@ -701,9 +731,9 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
               <span
                 key={a.id}
                 title={`${a.title} — ${a.description} (+${a.points} XP)`}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-warning-text/30 bg-warning-text/10"
               >
-                <Star className="h-4.5 w-4.5 text-amber-500" />
+                <Star className="h-4.5 w-4.5 text-warning-text" />
               </span>
             ))}
             {unlockedAch.length === 0 && (
@@ -748,10 +778,10 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                   <span
                     className={cn(
                       "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
-                      a.kind === "lesson" && "bg-emerald-400/12 text-emerald-600 dark:text-emerald-400",
+                      a.kind === "lesson" && "bg-success-text/12 text-success-text",
                       a.kind === "exercise" && "bg-indigo-400/12 text-indigo-600 dark:text-indigo-300",
                       a.kind === "quiz" && "bg-violet-400/12 text-violet-600 dark:text-violet-300",
-                      a.kind === "achievement" && "bg-amber-400/12 text-amber-600 dark:text-amber-400"
+                      a.kind === "achievement" && "bg-warning-text/12 text-warning-text"
                     )}
                   >
                     {a.kind === "lesson" && <BookOpen className="h-4 w-4" />}

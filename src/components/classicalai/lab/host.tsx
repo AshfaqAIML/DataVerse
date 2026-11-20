@@ -224,7 +224,7 @@ function LabOverview({ navigate }: { navigate: (hash: string) => void }) {
                   </div>
                   <p className="t-item mt-4 text-ink group-hover:text-viz-3">{l.name}</p>
                   <p className="t-caption mt-1.5 flex-1">{l.desc}</p>
-                  <p className="mt-4 flex items-center gap-1.5 border-t border-border-subtle pt-3 font-mono text-[10.5px] uppercase tracking-wider text-ink-3">
+                  <p className="mt-4 flex items-center gap-1.5 border-t border-border-subtle pt-3 font-mono text-[11px] uppercase tracking-wider text-ink-3">
                     <FlaskConical className="h-3.5 w-3.5" />
                     genuine algorithm · step-by-step
                   </p>

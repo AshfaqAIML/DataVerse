@@ -405,7 +405,7 @@ export function PlanningLab() {
                 <span
                   key={s}
                   className={cn(
-                    "rounded px-1.5 py-0.5 font-mono text-[10.5px]",
+                    "rounded px-1.5 py-0.5 font-mono text-[11px]",
                     goal.includes(s) ? "bg-success-bg text-success-text" : "bg-surface-subtle text-ink-2"
                   )}
                 >

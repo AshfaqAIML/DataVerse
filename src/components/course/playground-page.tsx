@@ -22,7 +22,7 @@ export function PlaygroundView() {
     <div className="space-y-6">
       <header className="space-y-3">
         <div className="flex items-center gap-2.5">
-          <Terminal className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
+          <Terminal className="h-6 w-6 text-success-text" />
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Python playground</h1>
         </div>
         <p className="max-w-2xl text-[15px] leading-7 text-muted-foreground">

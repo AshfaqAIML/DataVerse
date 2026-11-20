@@ -42,7 +42,7 @@ export function QuizCard({ questions, storagePrefix }: { questions: QuizQuestion
         return (
           <div key={q.id} className="rounded-xl border bg-card p-4 sm:p-5">
             <p className="mb-4 text-[15px] font-semibold leading-relaxed text-foreground">
-              <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+              <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-success-bg text-xs font-bold text-success-text">
                 {qi + 1}
               </span>
               <InlineText text={q.prompt} />
@@ -62,15 +62,15 @@ export function QuizCard({ questions, storagePrefix }: { questions: QuizQuestion
                     }}
                     className={cn(
                       "flex w-full items-start gap-3 rounded-lg border px-3.5 py-3 text-left text-sm leading-relaxed transition-colors",
-                      !answered && "hover:border-emerald-400 hover:bg-muted/40",
-                      answered && isCorrect && "border-emerald-400 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40",
-                      answered && isChosen && !isCorrect && "border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40",
+                      !answered && "hover:border-success-text hover:bg-muted/40",
+                      answered && isCorrect && "border-success-text bg-success-bg",
+                      answered && isChosen && !isCorrect && "border-danger-border bg-danger-bg",
                       answered && !isChosen && !isCorrect && "border-border opacity-60",
                       !answered && "border-border bg-background"
                     )}
                   >
-                    {answered && isCorrect && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />}
-                    {answered && !isCorrect && isChosen && <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />}
+                    {answered && isCorrect && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />}
+                    {answered && !isCorrect && isChosen && <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger-text" />}
                     <span className="text-foreground/90">{opt.text}</span>
                   </button>
                 );
@@ -145,15 +145,15 @@ export function AssessmentPanel({
           className={cn(
             "rounded-xl border p-6 text-center",
             passed
-              ? "border-emerald-300 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40"
-              : "border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40"
+              ? "border-success-border bg-success-bg"
+              : "border-warning-border bg-warning-bg"
           )}
         >
-          <Award className={cn("mx-auto mb-3 h-10 w-10", passed ? "text-emerald-600" : "text-amber-600")} />
+          <Award className={cn("mx-auto mb-3 h-10 w-10", passed ? "text-success-text" : "text-warning-text")} />
           <p className="text-3xl font-bold text-foreground">
             {score}/{questions.length}
           </p>
-          <p className={cn("mt-1 text-sm font-semibold", passed ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>
+          <p className={cn("mt-1 text-sm font-semibold", passed ? "text-success-text" : "text-warning-text")}>
             {passed ? "Passed — 80% or better." : "Not yet passed — 80% is the goal."}
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
@@ -178,9 +178,9 @@ export function AssessmentPanel({
             <div key={q.id} className="rounded-xl border bg-card p-4 sm:p-5">
               <div className="mb-3 flex items-start gap-2.5">
                 {correct ? (
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-text" />
                 ) : (
-                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
+                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger-text" />
                 )}
                 <p className="text-[15px] font-semibold leading-relaxed text-foreground">
                   {qi + 1}. <InlineText text={q.prompt} />
@@ -218,7 +218,7 @@ export function AssessmentPanel({
       {questions.map((q, qi) => (
         <div key={q.id} className="rounded-xl border bg-card p-4 sm:p-5">
           <p className="mb-4 text-[15px] font-semibold leading-relaxed text-foreground">
-            <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+            <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-success-bg text-xs font-bold text-success-text">
               {qi + 1}
             </span>
             <InlineText text={q.prompt} />
@@ -232,14 +232,14 @@ export function AssessmentPanel({
                 className={cn(
                   "flex w-full items-start gap-3 rounded-lg border px-3.5 py-3 text-left text-sm leading-relaxed transition-colors",
                   answers[q.id] === oi
-                    ? "border-emerald-500 bg-emerald-50 font-medium dark:border-emerald-700 dark:bg-emerald-950/40"
-                    : "border-border bg-background hover:border-emerald-300 hover:bg-muted/40"
+                    ? "border-success-text bg-success-bg font-medium"
+                    : "border-border bg-background hover:border-success-border hover:bg-muted/40"
                 )}
               >
                 <span
                   className={cn(
                     "mt-0.5 flex h-4 w-4 shrink-0 rounded-full border-2",
-                    answers[q.id] === oi ? "border-emerald-600 bg-emerald-600" : "border-muted-foreground/40"
+                    answers[q.id] === oi ? "border-success-text bg-success-text" : "border-muted-foreground/40"
                   )}
                 />
                 <span className="text-foreground/90">{opt.text}</span>
@@ -254,7 +254,7 @@ export function AssessmentPanel({
         onClick={submit}
         className={cn(
           "inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold text-white transition-colors",
-          allAnswered ? "bg-emerald-600 hover:bg-emerald-700" : "cursor-not-allowed bg-muted text-muted-foreground"
+          allAnswered ? "bg-success-text hover:bg-success-text" : "cursor-not-allowed bg-muted text-muted-foreground"
         )}
       >
         <CheckCircle2 className="h-4 w-4" />

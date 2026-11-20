@@ -62,13 +62,13 @@ export function NumpyQuizCard({ questions, storagePrefix }: { questions: QuizQue
                       "flex w-full items-start gap-3 rounded-lg border px-3.5 py-3 text-left text-sm leading-relaxed transition-colors",
                       !answered && "hover:border-cyan-400 hover:bg-muted/40",
                       answered && isCorrect && "border-cyan-400 bg-cyan-50 dark:border-cyan-800 dark:bg-cyan-950/40",
-                      answered && isChosen && !isCorrect && "border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40",
+                      answered && isChosen && !isCorrect && "border-danger-border bg-danger-bg",
                       answered && !isChosen && !isCorrect && "border-border opacity-60",
                       !answered && "border-border bg-background"
                     )}
                   >
-                    {answered && isCorrect && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" />}
-                    {answered && !isCorrect && isChosen && <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />}
+                    {answered && isCorrect && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-300" />}
+                    {answered && !isCorrect && isChosen && <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger-text" />}
                     <span className="text-foreground/90">{opt.text}</span>
                   </button>
                 );
@@ -144,14 +144,14 @@ export function NumpyAssessmentPanel({
             "rounded-xl border p-6 text-center",
             passed
               ? "border-cyan-300 bg-cyan-50 dark:border-cyan-900 dark:bg-cyan-950/40"
-              : "border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40"
+              : "border-warning-border bg-warning-bg"
           )}
         >
-          <Award className={cn("mx-auto mb-3 h-10 w-10", passed ? "text-cyan-600" : "text-amber-600")} />
+          <Award className={cn("mx-auto mb-3 h-10 w-10", passed ? "text-cyan-700" : "text-warning-text")} />
           <p className="text-3xl font-bold text-foreground">
             {score}/{questions.length}
           </p>
-          <p className={cn("mt-1 text-sm font-semibold", passed ? "text-cyan-700 dark:text-cyan-400" : "text-amber-700 dark:text-amber-400")}>
+          <p className={cn("mt-1 text-sm font-semibold", passed ? "text-cyan-700 dark:text-cyan-400" : "text-warning-text")}>
             {passed ? "Passed — 80% or better." : "Not yet passed — 80% is the goal."}
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
@@ -176,9 +176,9 @@ export function NumpyAssessmentPanel({
             <div key={q.id} className="rounded-xl border bg-card p-4 sm:p-5">
               <div className="mb-3 flex items-start gap-2.5">
                 {correct ? (
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-cyan-600" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-cyan-700" />
                 ) : (
-                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
+                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger-text" />
                 )}
                 <p className="text-[15px] font-semibold leading-relaxed text-foreground">
                   {qi + 1}. <InlineText text={q.prompt} />
@@ -252,7 +252,7 @@ export function NumpyAssessmentPanel({
         onClick={submit}
         className={cn(
           "inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold text-white transition-colors",
-          allAnswered ? "bg-cyan-600 hover:bg-cyan-700" : "cursor-not-allowed bg-muted text-muted-foreground"
+          allAnswered ? "bg-cyan-600 hover:bg-cyan-800" : "cursor-not-allowed bg-muted text-muted-foreground"
         )}
       >
         <CheckCircle2 className="h-4 w-4" />

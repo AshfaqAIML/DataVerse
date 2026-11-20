@@ -174,7 +174,7 @@ export function EvaluationView({ project }: { project: DapProject }) {
                 value={githubUrl}
                 onChange={(e) => { setGithubUrl(e.target.value); setGithubState("idle"); }}
                 placeholder="https://github.com/username/project-analysis"
-                className="h-10 flex-1 rounded-lg border border-border-subtle bg-card px-3 text-sm text-ink placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                className="h-10 flex-1 rounded-lg border border-border-subtle bg-card px-3 text-sm text-ink placeholder:text-ink-3 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30"
               />
               <button
                 onClick={fetchGithub}
@@ -186,7 +186,7 @@ export function EvaluationView({ project }: { project: DapProject }) {
               </button>
             </div>
             {githubMsg ? (
-              <p className={cn("mt-1.5 text-[12.5px]", githubState === "error" ? "text-rose-700" : "text-teal-700")}>{githubMsg}</p>
+              <p className={cn("mt-1.5 text-[12.5px]", githubState === "error" ? "text-danger-text" : "text-viz-10")}>{githubMsg}</p>
             ) : null}
           </div>
 
@@ -200,7 +200,7 @@ export function EvaluationView({ project }: { project: DapProject }) {
             </p>
             <button
               onClick={() => fileInput.current?.click()}
-              className="mt-1.5 inline-flex items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-card px-4 py-2.5 text-[13px] font-semibold text-ink-2 transition-colors hover:border-teal-400 hover:text-teal-700"
+              className="mt-1.5 inline-flex items-center gap-2 rounded-lg border border-dashed border-border-strong bg-card px-4 py-2.5 text-[13px] font-semibold text-ink-2 transition-colors hover:border-viz-10/60 hover:text-viz-10"
             >
               <Upload className="h-4 w-4" /> Choose files
             </button>
@@ -210,9 +210,9 @@ export function EvaluationView({ project }: { project: DapProject }) {
                 {uploaded.map((f, i) => (
                   <li key={i} className="flex items-center justify-between rounded-lg border border-border-subtle bg-card px-3 py-1.5">
                     <span className="flex items-center gap-2 font-mono text-[12px] text-ink-2">
-                      <FileCode2 className="h-3.5 w-3.5 text-teal-700" /> {f.name}
+                      <FileCode2 className="h-3.5 w-3.5 text-viz-10" /> {f.name}
                     </span>
-                    <button onClick={() => setUploaded((prev) => prev.filter((_, j) => j !== i))} className="text-ink-3 hover:text-rose-700" aria-label={`Remove ${f.name}`}>
+                    <button onClick={() => setUploaded((prev) => prev.filter((_, j) => j !== i))} className="text-ink-3 hover:text-danger-text" aria-label={`Remove ${f.name}`}>
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </li>
@@ -235,7 +235,7 @@ export function EvaluationView({ project }: { project: DapProject }) {
               onChange={(e) => setNotes(e.target.value)}
               rows={4}
               placeholder="e.g. We found churn concentrated in the first 90 days (23% vs 9% overall), driven by low usage hours in month 1…"
-              className="mt-1.5 w-full rounded-lg border border-border-subtle bg-card px-3 py-2 text-[13px] leading-relaxed text-ink placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+              className="mt-1.5 w-full rounded-lg border border-border-subtle bg-card px-3 py-2 text-[13px] leading-relaxed text-ink placeholder:text-ink-3 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30"
             />
           </div>
 
@@ -251,10 +251,10 @@ export function EvaluationView({ project }: { project: DapProject }) {
                     onClick={() => setDeliverables((prev) => { const n = new Set(prev); if (n.has(d)) n.delete(d); else n.add(d); return n; })}
                     className={cn(
                       "rounded-lg border px-3 py-2 text-left text-[12.5px] leading-snug transition-colors",
-                      on ? "border-teal-300 bg-teal-50/70 text-teal-900" : "border-border-subtle bg-card text-ink-2 hover:border-teal-300"
+                      on ? "border-viz-10/50 bg-viz-10/10 text-ink" : "border-border-subtle bg-card text-ink-2 hover:border-viz-10/50"
                     )}
                   >
-                    {on ? <CheckCircle2 className="mr-1.5 inline h-3.5 w-3.5" /> : <span className="mr-1.5 inline-block h-3.5 w-3.5 rounded border border-slate-300 align-middle" />}
+                    {on ? <CheckCircle2 className="mr-1.5 inline h-3.5 w-3.5" /> : <span className="mr-1.5 inline-block h-3.5 w-3.5 rounded border border-border-strong align-middle" />}
                     {d}
                   </button>
                 );
@@ -278,7 +278,7 @@ export function EvaluationView({ project }: { project: DapProject }) {
                   <span className="text-[13.5px] font-semibold text-ink">{RUBRIC_META[d].label}</span>
                   <span className="ml-2 font-mono text-[11px] text-ink-3">{Math.round(RUBRIC_META[d].weight * 100)}% of grade</span>
                 </div>
-                <span className="font-mono text-[13px] font-bold text-teal-800">{scores[d]}/5</span>
+                <span className="font-mono text-[13px] font-bold text-viz-10">{scores[d]}/5</span>
               </div>
               <p className="mt-0.5 text-[12px] text-ink-3">{RUBRIC_META[d].blurb}</p>
               <div className="mt-2 flex flex-wrap gap-1">
@@ -290,8 +290,8 @@ export function EvaluationView({ project }: { project: DapProject }) {
                     className={cn(
                       "rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
                       scores[d] === a.v
-                        ? "border-teal-600 bg-teal-700 text-white"
-                        : "border-slate-200 bg-white text-slate-600 hover:border-teal-400"
+                        ? "border-viz-10 bg-viz-10 text-ink-inverse"
+                        : "border-border-subtle bg-surface text-ink-2 hover:border-viz-10/60"
                     )}
                   >
                     {a.label}
@@ -312,12 +312,12 @@ export function EvaluationView({ project }: { project: DapProject }) {
               ? "Evidence attached — the review will analyse your files and notes against the six dimensions."
               : "Attach a GitHub link, upload files or write your key findings first: the review's depth depends on the evidence it can read."}
           </p>
-          {error ? <p className="mt-1 text-[12.5px] text-rose-700">{error}</p> : null}
+          {error ? <p className="mt-1 text-[12.5px] text-danger-text">{error}</p> : null}
         </div>
         <button
           onClick={requestReview}
           disabled={reviewBusy || !hasEvidence}
-          className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-full bg-viz-10 px-5 py-2.5 text-sm font-semibold text-ink-inverse shadow-e1 transition-colors hover:bg-viz-10/85 disabled:opacity-50"
         >
           {reviewBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           {reviewBusy ? "Reviewing…" : "Request review"}
@@ -352,7 +352,7 @@ export function EvaluationView({ project }: { project: DapProject }) {
                   <button
                     onClick={() => setReview(null)}
                     aria-label="Clear shown review"
-                    className="text-ink-3 hover:text-rose-700"
+                    className="text-ink-3 hover:text-danger-text"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -369,13 +369,13 @@ export function EvaluationView({ project }: { project: DapProject }) {
 /* ----------------------------------------------------------- review report */
 
 const BAND_TONE: Record<string, string> = {
-  Distinction: "border-teal-300 bg-teal-50",
-  Merit: "border-emerald-300 bg-emerald-50",
-  Pass: "border-amber-300 bg-amber-50",
+  Distinction: "border-viz-10/50 bg-viz-10/10",
+  Merit: "border-success-border bg-success-bg/70",
+  Pass: "border-warning-border bg-warning-bg/70",
 };
 
 function ReviewReport({ review }: { review: StoredSubmission["review"] }) {
-  const tone = BAND_TONE[review.band.split(" —")[0]] ?? "border-slate-300 bg-slate-50";
+  const tone = BAND_TONE[review.band.split(" —")[0]] ?? "border-border bg-surface-subtle";
   return (
     <section className={cn("rounded-xl border p-5", tone)}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -411,7 +411,7 @@ function ReviewReport({ review }: { review: StoredSubmission["review"] }) {
           <div key={d.dimension} className="rounded-lg border border-border-subtle bg-card p-3.5">
             <div className="flex items-baseline justify-between">
               <span className="text-[13px] font-semibold text-ink">{d.label}</span>
-              <span className="font-mono text-[12px] font-bold text-teal-800">
+              <span className="font-mono text-[12px] font-bold text-viz-10">
                 {d.score}/5{d.score !== d.score ? "" : ""}
               </span>
             </div>
@@ -429,16 +429,16 @@ function ReviewReport({ review }: { review: StoredSubmission["review"] }) {
 
       {/* strengths / developments */}
       <div className="mt-5 grid gap-3 md:grid-cols-2">
-        <div className="rounded-lg border border-teal-200 bg-card p-4">
-          <p className="text-[12px] font-bold uppercase tracking-wide text-teal-800">Strengths</p>
+        <div className="rounded-lg border border-success-border bg-card p-4">
+          <p className="text-[12px] font-bold uppercase tracking-wide text-success-text">Strengths</p>
           <ul className="mt-1.5 space-y-1.5">
             {review.strengths.map((s, i) => (
               <li key={i} className="text-[12.5px] leading-relaxed text-ink-2">✓ {s}</li>
             ))}
           </ul>
         </div>
-        <div className="rounded-lg border border-amber-200 bg-card p-4">
-          <p className="text-[12px] font-bold uppercase tracking-wide text-amber-800">Development actions</p>
+        <div className="rounded-lg border border-warning-border bg-card p-4">
+          <p className="text-[12px] font-bold uppercase tracking-wide text-warning-text">Development actions</p>
           <ul className="mt-1.5 space-y-1.5">
             {review.developments.map((d, i) => (
               <li key={i} className="text-[12.5px] leading-relaxed text-ink-2">
@@ -450,7 +450,7 @@ function ReviewReport({ review }: { review: StoredSubmission["review"] }) {
       </div>
 
       <p className="mt-4 flex items-start gap-2 rounded-lg bg-surface-inset px-3.5 py-2.5 text-[13px] font-medium text-ink">
-        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-viz-10" />
         {review.nextStep}
       </p>
     </section>

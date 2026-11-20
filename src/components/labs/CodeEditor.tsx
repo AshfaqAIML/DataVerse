@@ -79,15 +79,15 @@ export function CodeEditor({
       python(),
       themeComp.of(oneDark),
       EditorView.theme({
-        "&": { height: "100%", fontSize: "13px", backgroundColor: "#0b0b10" },
+        "&": { height: "100%", fontSize: "13px", backgroundColor: "var(--dv-editor-bg)" },
         ".cm-scroller": {
           fontFamily: "var(--font-mono, ui-monospace, monospace)",
           overflow: "auto",
           lineHeight: "1.65",
         },
-        ".cm-gutters": { backgroundColor: "#0b0b10", border: "none", color: "#52525b" },
+        ".cm-gutters": { backgroundColor: "var(--dv-editor-bg)", border: "none", color: "var(--dv-editor-gutter)" },
         ".cm-activeLine": { backgroundColor: "rgba(255,255,255,0.04)" },
-        ".cm-activeLineGutter": { backgroundColor: "rgba(255,255,255,0.06)", color: "#e4e4e7" },
+        ".cm-activeLineGutter": { backgroundColor: "rgba(255,255,255,0.06)", color: "var(--dv-editor-ink)" },
         ".cm-content": { paddingBlock: "12px" },
       }),
       EditorView.updateListener.of((update) => {
@@ -124,7 +124,7 @@ export function CodeEditor({
   return (
     <div
       ref={hostRef}
-      className="overflow-hidden rounded-lg border border-zinc-800/80 bg-[#0b0b10]"
+      className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg"
       style={{ height }}
     />
   );

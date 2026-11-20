@@ -78,18 +78,18 @@ export function InlineText({ text, className }: { text: string; className?: stri
 const CALLOUT_STYLES = {
   tip: {
     icon: Lightbulb,
-    wrapper: "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/30",
-    iconClass: "text-emerald-600 dark:text-emerald-400",
+    wrapper: "border-success-border bg-success-bg/70",
+    iconClass: "text-success-text",
   },
   warning: {
     icon: AlertTriangle,
-    wrapper: "border-amber-200 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/30",
-    iconClass: "text-amber-600 dark:text-amber-400",
+    wrapper: "border-warning-border bg-warning-bg/70",
+    iconClass: "text-warning-text",
   },
   info: {
     icon: Info,
-    wrapper: "border-sky-200 bg-sky-50/70 dark:border-sky-900/60 dark:bg-sky-950/30",
-    iconClass: "text-sky-600 dark:text-sky-400",
+    wrapper: "border-blue-200 bg-blue-50/70 dark:border-blue-900/60 dark:bg-blue-950/30",
+    iconClass: "text-blue-600 dark:text-blue-400",
   },
   analogy: {
     icon: Sparkles,
@@ -103,14 +103,14 @@ const CALLOUT_STYLES = {
 function VerifiedResult({ result }: { result: SqlResult }) {
   const hasRows = result.rows.length > 0;
   return (
-    <div className="space-y-1.5 rounded-lg border border-l-2 border-l-emerald-500 bg-muted/50 px-4 py-3">
+    <div className="space-y-1.5 rounded-lg border border-l-2 border-l-success-text bg-muted/50 px-4 py-3">
       <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-muted-foreground">
-        <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+        <span className="inline-flex items-center gap-1 text-success-text">
           <CheckCircle2 className="h-3.5 w-3.5" />
           Real result — verified by executing this SQL on real PostgreSQL
         </span>
         {result.command && !hasRows && (
-          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10.5px] text-foreground/80">
+          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground/80">
             {result.command}
           </span>
         )}
@@ -225,9 +225,9 @@ export function MiniLab({
   };
 
   return (
-    <div className="space-y-2.5 rounded-xl border border-sky-200 bg-sky-50/40 p-4 dark:border-sky-900/60 dark:bg-sky-950/20 sm:p-5">
+    <div className="space-y-2.5 rounded-xl border border-blue-200 bg-blue-50/40 p-4 dark:border-blue-900/60 dark:bg-blue-950/20 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
           <Flame className="h-3.5 w-3.5" />
           Lab — run it yourself
         </span>
@@ -238,7 +238,7 @@ export function MiniLab({
           </span>
         )}
         {passed && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-success-text">
             <CheckCircle2 className="h-3.5 w-3.5" /> ran successfully
           </span>
         )}
@@ -255,11 +255,11 @@ export function MiniLab({
           type="button"
           onClick={() => void run()}
           disabled={running}
-          className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
           <Play className="h-3.5 w-3.5" />
           {running ? "Running..." : "Run"}
-          <kbd className="ml-0.5 hidden rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-mono sm:inline">Ctrl+↵</kbd>
+          <kbd className="ml-0.5 hidden rounded bg-white/20 px-1.5 py-0.5 text-[11px] font-mono sm:inline">Ctrl+↵</kbd>
         </button>
         <button
           type="button"
@@ -280,7 +280,7 @@ export function MiniLab({
         )}
       </div>
       {engine.engineError && (
-        <p className="rounded-lg border border-l-4 border-l-amber-500 bg-amber-50/70 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+        <p className="rounded-lg border border-l-4 border-l-warning-text bg-warning-bg/70 px-3 py-2 text-xs leading-relaxed text-warning-text">
           {engine.engineError}
         </p>
       )}
@@ -323,7 +323,7 @@ export function BlockView({ block }: { block: Block }) {
     case "heading":
       return (
         <h3 className="!mt-10 flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground">
-          <span className="h-5 w-1 rounded-full bg-sky-500" />
+          <span className="h-5 w-1 rounded-full bg-blue-500" />
           {block.text}
         </h3>
       );
@@ -337,33 +337,33 @@ export function BlockView({ block }: { block: Block }) {
               {block.title}
             </figcaption>
           )}
-          <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950">
+          <div className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
             {(block.title || isPsql) && (
-              <div className="flex items-center gap-2 border-b border-zinc-800 px-3 py-1.5">
-                <Terminal className="h-3.5 w-3.5 text-zinc-500" />
-                <span className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+              <div className="flex items-center gap-2 border-b border-editor-border bg-editor-chrome px-3 py-1.5">
+                <Terminal className="h-3.5 w-3.5 text-editor-ink/60" />
+                <span className="text-[11px] font-medium uppercase tracking-wide text-editor-ink/60">
                   {isPsql ? "psql session — lines after = are PostgreSQL's answers" : "SQL"}
                 </span>
                 {block.dataset && (
-                  <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-zinc-400">
+                  <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-editor-ink/70">
                     <Database className="h-3 w-3" />
                     {datasetName(block.dataset)}
                   </span>
                 )}
               </div>
             )}
-            <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-zinc-100">
+            <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
               {block.code.trimEnd()}
             </pre>
           </div>
 
           {block.expectError && (
-            <div className="rounded-lg border border-l-2 border-l-red-500 bg-red-50/60 px-4 py-3 dark:bg-red-950/30">
-              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-400">
+            <div className="rounded-lg border border-l-2 border-l-danger-text bg-danger-bg/60 px-4 py-3">
+              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-danger-text">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 This statement deliberately fails — the real error is:
               </div>
-              <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-red-700 dark:text-red-300">
+              <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-danger-text">
                 {`ERROR:  ${block.expectError}`}
               </pre>
             </div>
@@ -463,14 +463,14 @@ export function BlockView({ block }: { block: Block }) {
         <div className="space-y-2.5">
           {block.title && (
             <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <ListOrdered className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+              <ListOrdered className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               {block.title}
             </p>
           )}
           <ol className="space-y-3">
             {block.items.map((item, i) => (
               <li key={i} className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
                   {i + 1}
                 </span>
                 <p className="text-[15px] leading-7 text-foreground/90">

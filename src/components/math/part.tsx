@@ -132,13 +132,13 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
                   type="button"
                   onClick={() => navigate(`#/math/lesson/${lesson.slug}`)}
                   className={cn(
-                    "flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-sm sm:p-5",
-                    isDone && "border-emerald-300/80 dark:border-emerald-800/60"
+                    "flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-e1 sm:p-5",
+                    isDone && "border-success-border/80"
                   )}
                 >
                   <span className={cn(
                     "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold",
-                    isDone ? "bg-emerald-600 text-white" : "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300"
+                    isDone ? "bg-success-text text-white" : "bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300"
                   )}>
                     {isDone ? <CheckCircle2 className="h-5 w-5" /> : i + 1}
                   </span>
@@ -157,7 +157,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
                     </div>
                   </div>
                   {!readiness.ready && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-warning-border bg-warning-bg px-2 py-1 text-[11px] font-semibold text-warning-text">
                       <Lock className="h-3 w-3" /> {unmetCount} prereq{unmetCount > 1 ? "s" : ""}
                     </span>
                   )}
@@ -207,7 +207,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
                 <ol className="mt-2 space-y-1.5">
                   {part.workshop.steps.map((s, i) => (
                     <li key={i} className="flex gap-2 text-sm leading-relaxed text-foreground/90">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-[10px] font-bold text-violet-800 dark:bg-violet-950 dark:text-violet-300">{i + 1}</span>
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-800 dark:bg-violet-950 dark:text-violet-300">{i + 1}</span>
                       <InlineText text={s} />
                     </li>
                   ))}
@@ -223,7 +223,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
                 onClick={() => markWorkshop(part.letter, !workshopsDone[part.letter])}
                 className={cn(
                   "rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white transition-colors",
-                  workshopsDone[part.letter] ? "bg-emerald-700 hover:bg-emerald-800" : "bg-violet-600 hover:bg-violet-700"
+                  workshopsDone[part.letter] ? "bg-success-text hover:bg-success-text" : "bg-violet-600 hover:bg-violet-700"
                 )}
               >
                 {workshopsDone[part.letter] ? "Completed — undo" : "Mark complete"}
@@ -252,7 +252,7 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
         <div className="space-y-4">
           {radar.length === 0 ? (
             <div className="rounded-xl border bg-card p-6 text-center">
-              <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500" />
+              <CheckCircle2 className="mx-auto h-8 w-8 text-success-text" />
               <p className="mt-2 text-sm font-semibold text-foreground">Nothing flagged in this part</p>
               <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
                 The radar watches your lesson quizzes and your prerequisites. Miss a question or skip a foundation,
@@ -261,11 +261,11 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
             </div>
           ) : (
             <>
-              <div className="rounded-xl border border-amber-300/70 bg-amber-50/50 p-5 dark:border-amber-900/50 dark:bg-amber-950/15">
-                <h2 className="flex items-center gap-2 text-sm font-bold text-amber-800 dark:text-amber-300">
+              <div className="rounded-xl border border-warning-border/70 bg-warning-bg/50 p-5">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-warning-text">
                   <RefreshCcw className="h-4 w-4" /> Revise in this order
                 </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-amber-800/80 dark:text-amber-200/70">
+                <p className="mt-1.5 text-xs leading-relaxed text-warning-text/80">
                   Dependencies first, always — that is what keeps revision from becoming frustration.
                 </p>
               </div>
@@ -275,16 +275,16 @@ export function MathPartView({ course, part, navigate }: { course: MathCourse; p
                     <button
                       type="button"
                       onClick={() => navigate(`#/math/lesson/${r.lessonId}`)}
-                      className="flex w-full items-start gap-3.5 rounded-xl border border-amber-200/80 bg-card p-4 text-left transition-colors hover:border-amber-400 dark:border-amber-900/50"
+                      className="flex w-full items-start gap-3.5 rounded-xl border border-warning-border/80 bg-card p-4 text-left transition-colors hover:border-warning-text"
                     >
-                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">{i + 1}</span>
+                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-warning-bg text-xs font-bold text-warning-text">{i + 1}</span>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-foreground">
                           <span className="font-mono text-[11px] text-muted-foreground">{r.lessonId.toUpperCase()}</span> · {r.title}
                         </p>
                         <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{r.reason}</p>
                       </div>
-                      <ArrowRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-amber-500" />
+                      <ArrowRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-warning-text" />
                     </button>
                   </li>
                 ))}

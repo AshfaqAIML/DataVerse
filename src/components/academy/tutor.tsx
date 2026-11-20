@@ -78,13 +78,13 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
     }
   };
   return (
-    <div className="group relative my-3 overflow-hidden rounded-xl border border-zinc-800">
-      <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900 px-3.5 py-1.5">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-wide text-zinc-400">{language || "code"}</span>
+    <div className="group relative my-3 overflow-hidden rounded-xl border border-editor-border">
+      <div className="flex items-center justify-between border-b border-editor-border bg-editor-chrome px-3.5 py-1.5">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-wide text-editor-ink/70">{language || "code"}</span>
         <button
           type="button"
           onClick={() => void copy()}
-          className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200"
+          className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-editor-ink/70 transition-colors hover:bg-editor-border/60 hover:text-editor-ink"
         >
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
           {copied ? "Copied" : "Copy"}
@@ -93,7 +93,7 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
       <SyntaxHighlighter
         language={language || "python"}
         style={oneDark}
-        customStyle={{ margin: 0, padding: "12px 14px", fontSize: "12.5px", background: "#0b0b10" }}
+        customStyle={{ margin: 0, padding: "12px 14px", fontSize: "12.5px", background: "var(--dv-editor-bg)" }}
         codeTagProps={{ style: { fontFamily: "var(--font-mono, ui-monospace, monospace)" } }}
       >
         {code}
@@ -483,7 +483,7 @@ export function TutorView() {
             </p>
           </div>
           {degraded && (
-            <span className="ml-auto rounded-lg bg-amber-400/10 px-2.5 py-1 text-[11.5px] font-medium text-amber-600 dark:text-amber-400">
+            <span className="ml-auto rounded-lg bg-warning-text/10 px-2.5 py-1 text-[11.5px] font-medium text-warning-text">
               tutor service busy — message saved
             </span>
           )}

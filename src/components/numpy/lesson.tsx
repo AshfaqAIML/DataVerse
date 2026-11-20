@@ -32,7 +32,7 @@ import { NumpyQuizCard } from "./quiz";
 function SectionTitle({ icon: Icon, children }: { icon: typeof Target; children: React.ReactNode }) {
   return (
     <h2 className="flex items-center gap-2.5 border-t pt-8 text-lg font-bold tracking-tight text-foreground">
-      <Icon className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+      <Icon className="h-5 w-5 text-cyan-700 dark:text-cyan-300" />
       {children}
     </h2>
   );
@@ -59,7 +59,7 @@ export function NumpyLessonView({
     return (
       <div className="rounded-xl border bg-card p-8 text-center">
         <p className="text-lg font-semibold text-foreground">Lesson not found</p>
-        <button onClick={() => navigate("#/numpy")} className="mt-3 text-sm font-medium text-cyan-600 hover:underline">
+        <button onClick={() => navigate("#/numpy")} className="mt-3 text-sm font-medium text-cyan-700 hover:underline">
           Back to the NumPy course home
         </button>
       </div>
@@ -116,7 +116,7 @@ export function NumpyLessonView({
         <ul className="space-y-1.5">
           {lesson.objectives.map((obj, i) => (
             <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-foreground/90">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-300" />
               <InlineText text={obj} />
             </li>
           ))}
@@ -155,9 +155,9 @@ export function NumpyLessonView({
         <SectionTitle icon={AlertTriangle}>Common mistakes (and how to fix them)</SectionTitle>
         <div className="space-y-3">
           {lesson.mistakes.map((m, i) => (
-            <div key={i} className="rounded-xl border border-amber-200/70 bg-amber-50/40 p-4 dark:border-amber-900/50 dark:bg-amber-950/20">
+            <div key={i} className="rounded-xl border border-warning-border/70 bg-warning-bg/40 p-4">
               <p className="mb-2 text-sm font-semibold text-foreground">
-                <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-200 text-[11px] font-bold text-amber-900 dark:bg-amber-900 dark:text-amber-200">
+                <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-warning-bg text-[11px] font-bold text-warning-text">
                   {i + 1}
                 </span>
                 {m.mistake}
@@ -181,7 +181,7 @@ export function NumpyLessonView({
         <ul className="space-y-2 rounded-xl border bg-card p-5">
           {lesson.takeaways.map((t, i) => (
             <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-foreground/90">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-300" />
               <InlineText text={t} />
             </li>
           ))}
@@ -204,7 +204,7 @@ export function NumpyLessonView({
               "inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors",
               done
                 ? "border border-cyan-300 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/40 dark:text-cyan-300"
-                : "bg-cyan-600 text-white hover:bg-cyan-700"
+                : "bg-cyan-700 text-white hover:bg-cyan-800"
             )}
           >
             <CheckCircle2 className="h-4 w-4" />

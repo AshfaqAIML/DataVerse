@@ -498,7 +498,7 @@ export function SearchLab() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-[12.5px]">
             <thead>
-              <tr className="border-b border-border-subtle text-left font-mono text-[10px] uppercase tracking-wider text-ink-3">
+              <tr className="border-b border-border-subtle text-left font-mono text-[11px] uppercase tracking-wider text-ink-3">
                 <th className="py-2 pr-3">algorithm</th>
                 <th className="py-2 pr-3">path</th>
                 <th className="py-2 pr-3">cost</th>

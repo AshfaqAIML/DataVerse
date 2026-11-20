@@ -40,7 +40,7 @@ export function SqlQuizCard({
           {answeredCount}/{questions.length} answered
         </p>
         {answeredCount === questions.length && (
-          <span className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1 text-sm font-medium text-success-text">
             <Award className="h-4 w-4" /> knowledge check complete
           </span>
         )}
@@ -51,7 +51,7 @@ export function SqlQuizCard({
         return (
           <div key={q.id} className="rounded-xl border bg-card p-4 sm:p-5">
             <p className="mb-4 text-[15px] font-semibold leading-relaxed text-foreground">
-              <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+              <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
                 {qi + 1}
               </span>
               <InlineText text={q.prompt} />
@@ -71,28 +71,28 @@ export function SqlQuizCard({
                     }}
                     className={cn(
                       "flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-sm leading-relaxed transition-colors",
-                      !answered && "hover:border-sky-400 hover:bg-sky-50/50 dark:hover:bg-sky-950/20",
-                      answered && isCorrect && "border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30",
-                      answered && !isCorrect && isChosen && "border-red-300 bg-red-50/60 dark:border-red-900 dark:bg-red-950/30",
+                      !answered && "hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/20",
+                      answered && isCorrect && "border-success-border bg-success-bg/70",
+                      answered && !isCorrect && isChosen && "border-danger-border bg-danger-bg/60",
                       answered && !isCorrect && !isChosen && "opacity-60",
-                      !answered && isChosen && "border-sky-400"
+                      !answered && isChosen && "border-blue-400"
                     )}
                   >
                     {answered ? (
                       isCorrect ? (
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
                       ) : isChosen ? (
-                        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+                        <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger-text" />
                       ) : (
                         <span className="mt-0.5 h-4 w-4 shrink-0 rounded-full border border-muted-foreground/40" />
                       )
                     ) : (
-                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-muted-foreground/50 text-[10px] font-bold text-muted-foreground">
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-muted-foreground/50 text-[11px] font-bold text-muted-foreground">
                         {String.fromCharCode(65 + oi)}
                       </span>
                     )}
                     <span>
-                      <span className={cn("block", answered && isCorrect && "font-semibold text-emerald-800 dark:text-emerald-300")}>
+                      <span className={cn("block", answered && isCorrect && "font-semibold text-success-text")}>
                         <InlineText text={opt.text} />
                       </span>
                       {answered && (
@@ -159,11 +159,11 @@ export function SqlAssessmentPanel({
           className={cn(
             "rounded-xl border p-6 text-center",
             passed
-              ? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30"
-              : "border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30"
+              ? "border-success-border bg-success-bg/70"
+              : "border-warning-border bg-warning-bg/70"
           )}
         >
-          <Award className={cn("mx-auto h-10 w-10", passed ? "text-emerald-600" : "text-amber-600")} />
+          <Award className={cn("mx-auto h-10 w-10", passed ? "text-success-text" : "text-warning-text")} />
           <p className="mt-2 text-3xl font-black text-foreground">
             {score}/{questions.length}
           </p>
@@ -194,7 +194,7 @@ export function SqlAssessmentPanel({
                 <p
                   className={cn(
                     "text-sm font-medium",
-                    correct ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
+                    correct ? "text-success-text" : "text-danger-text"
                   )}
                 >
                   Your answer: {pick !== undefined ? q.options[pick].text : "(skipped)"}{" "}
@@ -226,7 +226,7 @@ export function SqlAssessmentPanel({
         return (
           <div key={q.id} className="rounded-xl border bg-card p-4 sm:p-5">
             <p className="mb-4 text-[15px] font-semibold leading-relaxed text-foreground">
-              <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-sky-100 text-xs font-bold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+              <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
                 {i + 1}
               </span>
               <InlineText text={q.prompt} />
@@ -238,17 +238,17 @@ export function SqlAssessmentPanel({
                   type="button"
                   onClick={() => setAnswers((a) => ({ ...a, [q.id]: oi }))}
                   className={cn(
-                    "flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-sm leading-relaxed transition-colors hover:border-sky-400",
+                    "flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left text-sm leading-relaxed transition-colors hover:border-blue-400",
                     pick === oi
-                      ? "border-sky-500 bg-sky-50/70 dark:bg-sky-950/30"
+                      ? "border-blue-500 bg-blue-50/70 dark:bg-blue-950/30"
                       : "hover:bg-muted/30"
                   )}
                 >
                   <span
                     className={cn(
-                      "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold",
+                      "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold",
                       pick === oi
-                        ? "border-sky-600 bg-sky-600 text-white"
+                        ? "border-blue-600 bg-blue-600 text-white"
                         : "border-muted-foreground/50 text-muted-foreground"
                     )}
                   >
@@ -265,7 +265,7 @@ export function SqlAssessmentPanel({
         type="button"
         onClick={submit}
         disabled={!allAnswered}
-        className="w-full rounded-lg bg-sky-600 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+        className="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
       >
         {allAnswered ? `Submit — grade my ${questions.length} answers` : `Answer all ${questions.length} questions to submit`}
       </button>

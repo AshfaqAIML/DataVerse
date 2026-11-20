@@ -1,0 +1,827 @@
+     1→"use client";
+     2→
+     3→/**
+     4→ * Academy home — the entrance to a serious international learning
+     5→ * institution. Fourteen composed sections (hero → footer):
+     6→ *
+     7→ *   1  Hero — mission, CTAs, animated artwork over a brand wash
+     8→ *   2  Introduction — what the academy is, honestly (real registry numbers)
+     9→ *   3  Learning schools — the ten schools
+    10→ *   4  Career learning paths — the staged roadmaps
+    11→ *   5  Featured programmes — the five interactive courses
+    12→ *   6  Classical AI introduction — school J, the symbolic half
+    13→ *   7  Mathematics and statistics — schools B + C
+    14→ *   8  Programming and data science — schools A + E
+    15→ *   9  Interactive learning laboratories — the engines in the browser
+    16→ *   10 AI personal tutor — Ada
+    17→ *   11 Practical project learning — the build-to-learn record
+    18→ *   12 Career development — the graduation arc
+    19→ *   13 Final call to action
+    20→ *   14 Professional footer (SiteFooter, in the shell)
+    21→ *
+    22→ * Typography carries the hierarchy; color is restrained; every number,
+    23→ * subject, project and destination is real registry data.
+    24→ */
+    25→import { useMemo } from "react";
+    26→import {
+    27→  ArrowRight,
+    28→  Cpu,
+    29→  BarChart3,
+    30→  BookOpen,
+    31→  CheckCircle2,
+    32→  Compass,
+    33→  Database,
+    34→  FlaskConical,
+    35→  GraduationCap,
+    36→  Grid3x3,
+    37→  Map,
+    38→  MessagesSquare,
+    39→  Play,
+    40→  Sigma,
+    41→  Terminal,
+    42→} from "lucide-react";
+    43→import { cn } from "@/lib/utils";
+    44→import { Reveal } from "./motion";
+    45→import { curriculum } from "@/lib/curriculum/data";
+    46→import { DATA_SCIENTIST_ROADMAP } from "@/lib/curriculum/data/roadmaps";
+    47→import { useStudentState } from "@/lib/academy/student";
+    48→import { SchoolIcon, formatHours } from "./shared";
+    49→import { PROGRAMMES } from "./programmes";
+    50→import {
+    51→  AdaArt,
+    52→  CodeCardArt,
+    53→  CompassArt,
+    54→  DistributionArt,
+    55→  HeroArtwork,
+    56→  ProjectArt,
+    57→  RoadmapArt,
+    58→  SearchTreeArt,
+    59→} from "./artwork";
+    60→
+    61→const PROGRAMME_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+    62→  book: BookOpen,
+    63→  database: Database,
+    64→  sigma: Sigma,
+    65→  grid: Grid3x3,
+    66→  chart: BarChart3,
+    67→  cpu: Cpu,
+    68→  code: Terminal,
+    69→};
+    70→
+    71→export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) {
+    72→  const state = useStudentState();
+    73→  const manifest = curriculum.stats();
+    74→
+    75→  const actions = useMemo(() => curriculum.nextActions(state, DATA_SCIENTIST_ROADMAP.stages.flatMap((s) => s.subjects)), [state]);
+    76→  const registryProjectCount = useMemo(
+    77→    () => curriculum.registry.subjects.reduce((n, s) => n + s.projects.length, 0),
+    78→    []
+    79→  );
+    80→
+    81→  const classical = curriculum.registry.schools.find((s) => s.slug === "classical-ai")!;
+    82→  const classicalSubjects = curriculum.registry.subjects.filter((s) => s.school === "J");
+    83→
+    84→  const schoolsByCode = (code: string) => curriculum.registry.subjects.filter((s) => s.school === code);
+    85→  const roadmapSubjects = DATA_SCIENTIST_ROADMAP.stages.flatMap((s) => s.subjects).length;
+    86→
+    87→  /** Real registry stats for the paired-school art captions. */
+    88→  const pairStats = (a: string, b: string) => {
+    89→    const sa = manifest.bySchool[a];
+    90→    const sb = manifest.bySchool[b];
+    91→    return {
+    92→      subjects: sa.subjects + sb.subjects,
+    93→      lessons: sa.lessons + sb.lessons,
+    94→      hours: formatHours(sa.hours + sb.hours),
+    95→    };
+    96→  };
+    97→  const mathAndStats = pairStats("B", "C");
+    98→  const progAndDs = pairStats("A", "E");
+    99→  const careerSchool = pairStats("I", "I");
+   100→
+   101→  const primaryCta = actions.resume
+   102→    ? { label: "Continue learning", hash: `#/subject/${actions.resume.slug}` }
+   103→    : { label: "Start learning", hash: "#/course" };
+   104→
+   105→  return (
+   106→    <div className="min-w-0">
+   107→      {/* ============================================================ 1 · HERO */}
+   108→      <section className="dv-wash dv-aurora relative overflow-hidden border-b border-border-subtle">
+   109→        <div className="dv-grid-texture absolute inset-0" aria-hidden="true" />
+   110→        <div className="dv-container relative pb-14 pt-12 sm:pb-16 sm:pt-16 lg:pb-20 lg:pt-16">
+   111→        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6">
+   112→          <div className="min-w-0 dv-rise">
+   113→            <p className="eyebrow text-indigo-700 dark:text-indigo-300">DataVerse Academy</p>
+   114→            <h1 className="t-hero mt-4 text-ink">
+   115→              Learn the <em className="dv-gradient-text font-display italic">Foundations</em>.
+   116→              Master the <em className="dv-gradient-text font-display italic">Intelligence</em>.
+   117→              Build the <em className="dv-gradient-text font-display italic">Future</em>.
+   118→            </h1>
+   119→            <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-ink-2 sm:text-base">
+   120→              From programming and mathematics to classical artificial intelligence, data science and
+   121→              machine learning — develop real skills through structured learning, interactive
+   122→              laboratories and practical projects.
+   123→            </p>
+   124→            <div className="mt-8 flex flex-wrap items-center gap-3">
+   125→              <button
+   126→                type="button"
+   127→                onClick={() => navigate(primaryCta.hash)}
+   128→                className="flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-e2 dv-lift hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-e3"
+   129→              >
+   130→                {actions.resume ? <Play className="h-4 w-4" /> : <GraduationCap className="h-4 w-4" />}
+   131→                {primaryCta.label}
+   132→              </button>
+   133→              <button
+   134→                type="button"
+   135→                onClick={() => navigate("#/explore")}
+   136→                className="flex h-11 items-center gap-2 rounded-lg border border-border bg-surface px-5 text-sm font-medium text-ink shadow-e1 dv-lift hover:-translate-y-0.5 hover:border-border-strong hover:shadow-e2"
+   137→              >
+   138→                <Compass className="h-4 w-4 text-ink-3" />
+   139→                Explore courses
+   140→              </button>
+   141→            </div>
+   142→            <p className="mt-5 grid grid-cols-1 gap-x-5 gap-y-1.5 text-xs text-ink-3 sm:grid-cols-3">
+   143→              <span className="flex items-center gap-1.5 leading-snug">
+   144→                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success-text" />
+   145→                Every output machine-verified
+   146→              </span>
+   147→              <span className="flex items-center gap-1.5 leading-snug">
+   148→                <FlaskConical className="h-3.5 w-3.5 shrink-0 text-primary" />
+   149→                Labs run in your browser
+   150→              </span>
+   151→              <span className="flex items-center gap-1.5 leading-snug">
+   152→                <Map className="h-3.5 w-3.5 shrink-0 text-ink-3" />
+   153→                Ten staged schools · {manifest.subjects} subjects
+   154→              </span>
+   155→            </p>
+   156→          </div>
+   157→          <div className="min-w-0 dv-rise dv-delay-2 mx-auto w-full max-w-md pr-2 lg:max-w-[33rem]">
+   158→            <HeroArtwork className="h-auto w-full" />
+   159→          </div>
+   160→        </div>
+   161→
+   162→        {/* returning learners: the honest next step, right where the eye lands */}
+   163→        {actions.resume && (
+   164→          <div className="relative mt-8">
+   165→            <button
+   166→              type="button"
+   167→              onClick={() => navigate(`#/subject/${actions.resume!.slug}`)}
+   168→              className="group flex w-full items-center justify-between gap-4 rounded-xl border border-indigo-200 bg-surface/80 px-5 py-3.5 text-left shadow-e1 backdrop-blur-sm dv-lift hover:shadow-e2 dark:border-indigo-800 dark:bg-surface/70"
+   169→            >
+   170→              <div className="min-w-0">
+   171→                <p className="eyebrow text-primary">Pick up where you left off</p>
+   172→                <p className="mt-1 truncate text-[15px] font-medium text-ink">
+   173→                  {curriculum.subject(actions.resume.slug).title}
+   174→                  <span className="tabular ml-2 text-sm font-normal text-ink-3">
+   175→                    {actions.resume.lessonsCompleted}/{actions.resume.lessonsTotal} lessons
+   176→                  </span>
+   177→                </p>
+   178→              </div>
+   179→              <span className="flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-e1 transition-colors duration-150 group-hover:bg-primary-hover">
+   180→                <Play className="h-3.5 w-3.5" /> Resume
+   181→              </span>
+   182→            </button>
+   183→          </div>
+   184→        )}
+   185→        </div>
+   186→      </section>
+   187→
+   188→      {/* ================================================ 2 · INTRODUCTION */}
+   189→      <Reveal as="section" className="dv-container dv-section">
+   190→        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
+   191→          <div className="min-w-0">
+   192→            <p className="eyebrow">The institution</p>
+   193→            <h2 className="t-section mt-2 text-ink">
+   194→              An academy built the honest way
+   195→            </h2>
+   196→            <p className="t-lede mt-4">
+   197→              DataVerse Academy is a complete, dependency-honest curriculum: mathematics and
+   198→              statistics always arrive before the machine learning that needs them, and nothing
+   199→              unlocks before you are ready for it.
+   200→            </p>
+   201→            <p className="t-body mt-4">
+   202→              Every program output you will ever see on this platform was executed by a real
+   203→              engine and verified before it reached the page. The engines themselves — Python,
+   204→              NumPy, PostgreSQL — run locally in your browser, so practice is safe, instant and
+   205→              private. And if you already know a subject, a placement test lets you prove it and
+   206→              move on.
+   207→            </p>
+   208→          </div>
+   209→          <div className="min-w-0 grid grid-cols-2 gap-x-8 gap-y-8 self-center border-y border-border-subtle py-8 sm:grid-cols-2 lg:border-0 lg:py-0">
+   210→            {[
+   211→              { value: String(curriculum.registry.schools.length), label: "Learning schools" },
+   212→              { value: String(manifest.subjects), label: "Prerequisite-mapped subjects" },
+   213→              { value: manifest.lessons.toLocaleString(), label: "Lessons in the registry" },
+   214→              { value: `${manifest.totalHours.toLocaleString()} h`, label: "Estimated study time" },
+   215→            ].map((s) => (
+   216→              <div key={s.label}>
+   217→                <p className="tabular font-display text-4xl font-medium leading-none text-ink">{s.value}</p>
+   218→                <p className="t-caption mt-2">{s.label}</p>
+   219→              </div>
+   220→            ))}
+   221→          </div>
+   222→        </div>
+   223→      </Reveal>
+   224→
+   225→      {/* ============================================== 3 · LEARNING SCHOOLS */}
+   226→      <Reveal as="section" className="dv-band border-y border-border-subtle dv-section">
+   227→        <div className="dv-container">
+   228→          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+   229→            <div className="min-w-0">
+   230→              <p className="eyebrow">The curriculum</p>
+   231→              <h2 className="t-section mt-2 text-ink">Ten learning schools</h2>
+   232→              <p className="t-caption mt-1.5 max-w-xl">
+   233→                From first tools to classical AI — each school is a coherent discipline, and the
+   234→                dependency graph between subjects keeps the order honest.
+   235→              </p>
+   236→            </div>
+   237→            <button type="button" onClick={() => navigate("#/explore")} className="link-dv w-fit text-sm">
+   238→              Browse every subject →
+   239→            </button>
+   240→          </div>
+   241→          <div className="mt-8 grid gap-x-10 gap-y-1 sm:grid-cols-2">
+   242→            {curriculum.registry.schools.map((school) => {
+   243→              const stats = manifest.bySchool[school.code];
+   244→              return (
+   245→                <button
+   246→                  key={school.code}
+   247→                  type="button"
+   248→                  onClick={() => navigate(`#/school/${school.slug}`)}
+   249→                  className="group flex items-start gap-3.5 rounded-lg px-3 py-3 text-left transition-colors duration-150 hover:bg-surface"
+   250→                >
+   251→                  <span
+   252→                    className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+   253→                    style={{
+   254→                      backgroundColor: `color-mix(in srgb, ${school.color} 12%, transparent)`,
+   255→                      color: school.color,
+   256→                    }}
+   257→                  >
+   258→                    <SchoolIcon name={school.icon} className="h-[18px] w-[18px]" />
+   259→                  </span>
+   260→                  <div className="min-w-0">
+   261→                    <p className="text-[15px] font-medium leading-tight text-ink group-hover:text-primary">
+   262→                      <span className="mr-1.5 font-mono text-xs font-normal text-ink-3">{school.code}</span>
+   263→                      {school.name}
+   264→                    </p>
+   265→                    <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-ink-3">{school.tagline}</p>
+   266→                    <p className="tabular mt-1.5 text-xs text-ink-3">
+   267→                      {stats.subjects} subjects · {stats.lessons} lessons
+   268→                    </p>
+   269→                  </div>
+   270→                </button>
+   271→              );
+   272→            })}
+   273→          </div>
+   274→        </div>
+   275→      </Reveal>
+   276→
+   277→      {/* ========================================== 4 · CAREER LEARNING PATHS */}
+   278→      <Reveal as="section" className="dv-container dv-section">
+   279→        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+   280→          <div className="min-w-0">
+   281→            <p className="eyebrow">Guided journeys</p>
+   282→            <h2 className="t-section mt-2 text-ink">Career learning paths</h2>
+   283→            <p className="t-lede mt-4">
+   284→              The recommended Data Scientist path sequences {roadmapSubjects} subjects into ten
+   285→              dependency-honest stages — you always arrive prepared, never ahead of yourself.
+   286→            </p>
+   287→            <div className="mt-6 flex flex-wrap gap-2">
+   288→              {DATA_SCIENTIST_ROADMAP.stages.map((st, i) => (
+   289→                <span
+   290→                  key={st.title}
+   291→                  className="tabular rounded-full border border-border-subtle bg-surface-subtle px-3 py-1 text-xs font-medium text-ink-2"
+   292→                >
+   293→                  {i + 1} · {st.title}
+   294→                </span>
+   295→              ))}
+   296→            </div>
+   297→            <div className="mt-7 flex flex-wrap gap-3">
+   298→              <button
+   299→                type="button"
+   300→                onClick={() => navigate("#/roadmap")}
+   301→                className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-e1 transition-colors duration-150 hover:bg-primary-hover"
+   302→              >
+   303→                <Map className="h-4 w-4" />
+   304→                Open the roadmaps
+   305→              </button>
+   306→              <button
+   307→                type="button"
+   308→                onClick={() => navigate("#/placement")}
+   309→                className="flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-e1 transition-colors duration-150 hover:bg-surface-subtle"
+   310→              >
+   311→                Test out of what you know
+   312→              </button>
+   313→            </div>
+   314→          </div>
+   315→          <div className="min-w-0 space-y-4">
+   316→            <RoadmapArt className="w-full" />
+   317→            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+   318→              {curriculum.registry.roadmaps.map((r) => (
+   319→                <div key={r.slug} className="rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
+   320→                  <p className="t-item text-ink">{r.title}</p>
+   321→                  <p className="t-caption mt-1 line-clamp-2">{r.audience}</p>
+   322→                  <p className="tabular mt-2.5 text-xs text-ink-3">
+   323→                    {r.stages.length} stages · {r.stages.flatMap((s) => s.subjects).length} subjects
+   324→                  </p>
+   325→                </div>
+   326→              ))}
+   327→            </div>
+   328→          </div>
+   329→        </div>
+   330→      </Reveal>
+   331→
+   332→      {/* ============================================ 5 · FEATURED PROGRAMMES */}
+   333→      <Reveal as="section" className="dv-band border-y border-border-subtle dv-section">
+   334→        <div className="dv-container">
+   335→          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+   336→            <div className="min-w-0">
+   337→              <p className="eyebrow">The programmes</p>
+   338→              <h2 className="t-section mt-2 text-ink">{PROGRAMMES.length} interactive programmes</h2>
+   339→              <p className="t-caption mt-1.5 max-w-xl">
+   340→                Authored end to end — lessons, tiered exercises, chapter assessments and a project
+   341→                in every part. Every claimed output verified on the real engine.
+   342→              </p>
+   343→            </div>
+   344→            <button type="button" onClick={() => navigate("#/explore")} className="link-dv w-fit text-sm">
+   345→              Explore the catalogue →
+   346→            </button>
+   347→          </div>
+   348→          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+   349→            {PROGRAMMES.map((p, i) => {
+   350→              const Icon = PROGRAMME_ICONS[p.icon];
+   351→              return (
+   352→                <button
+   353→                  key={p.slug}
+   354→                  type="button"
+   355→                  onClick={() => navigate(p.hash)}
+   356→                  className={cn(
+   357→                    "group relative flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface p-5 text-left shadow-e1 dv-lift hover:-translate-y-0.5 hover:shadow-e2",
+   358→                    i === 0 && "sm:col-span-2 lg:col-span-1 lg:row-span-1"
+   359→                  )}
+   360→                >
+   361→                  <span
+   362→                    className="absolute inset-x-0 top-0 h-0.5"
+   363→                    style={{ background: `linear-gradient(to right, ${p.hue}, transparent 72%)` }}
+   364→                  />
+   365→                  <div className="flex items-center justify-between">
+   366→                    <span
+   367→                      className="flex h-10 w-10 items-center justify-center rounded-lg"
+   368→                      style={{ backgroundColor: `color-mix(in srgb, ${p.hue} 12%, transparent)` }}
+   369→                    >
+   370→                      <Icon className="h-5 w-5" />
+   371→                    </span>
+   372→                    <ArrowRight className="h-4 w-4 text-ink-3 opacity-0 dv-lift group-hover:translate-x-0.5 group-hover:opacity-100" />
+   373→                  </div>
+   374→                  <p className="t-item mt-4 text-ink group-hover:text-primary">{p.title}</p>
+   375→                  <p className="t-caption mt-1.5 line-clamp-2 flex-1">{p.subtitle}</p>
+   376→                  <p className="tabular mt-4 flex flex-wrap gap-x-2 text-xs text-ink-3">
+   377→                    <span>{p.lessons} lessons</span>
+   378→                    <span>· {Number.isInteger(p.hours) ? p.hours : p.hours.toFixed(1)} h</span>
+   379→                    <span>· {p.engine}</span>
+   380→                  </p>
+   381→                </button>
+   382→              );
+   383→            })}
+   384→            {/* the catalogue tile — a real destination, completing the grid */}
+   385→            <button
+   386→              type="button"
+   387→              onClick={() => navigate("#/explore")}
+   388→              className="group relative flex flex-col overflow-hidden rounded-xl border border-dashed border-border-strong bg-surface-subtle/50 p-5 text-left dv-lift hover:-translate-y-0.5 hover:border-primary/60 hover:bg-accent"
+   389→            >
+   390→              <div className="flex items-center justify-between">
+   391→                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface shadow-e1">
+   392→                  <Compass className="h-5 w-5 text-primary" />
+   393→                </span>
+   394→                <ArrowRight className="h-4 w-4 text-ink-3 dv-lift group-hover:translate-x-0.5 group-hover:opacity-100" />
+   395→              </div>
+   396→              <p className="t-item mt-4 text-ink group-hover:text-primary">Explore the full catalogue</p>
+   397→              <p className="t-caption mt-1.5 line-clamp-2 flex-1">
+   398→                Ten schools and every subject in the registry, with placement tests to test out of what you already know.
+   399→              </p>
+   400→              <p className="tabular mt-4 flex flex-wrap gap-x-2 text-xs text-ink-3">
+   401→                <span>{manifest.subjects} subjects</span>
+   402→                <span>· {manifest.projects} projects</span>
+   403→                <span>· placement ready</span>
+   404→              </p>
+   405→            </button>
+   406→          </div>
+   407→        </div>
+   408→      </Reveal>
+   409→
+   410→      {/* ========================================== 6 · CLASSICAL AI (SCHOOL J) */}
+   411→      <Reveal as="section" className="dv-container dv-section">
+   412→        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+   413→          <div className="min-w-0">
+   414→            <p className="eyebrow" style={{ color: classical.color }}>
+   415→              School {classical.code} · {classical.name}
+   416→            </p>
+   417→            <h2 className="t-section mt-2 text-ink">The symbolic half of intelligence</h2>
+   418→            <p className="t-lede mt-4">
+   419→              Before neural networks, AI was search, logic and planning — and it still powers the
+   420→              systems that must explain themselves. This school teaches classical AI the honest
+   421→              way: every algorithm implemented by hand at least once.
+   422→            </p>
+   423→            <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
+   424→              {classicalSubjects.map((s) => (
+   425→                <button
+   426→                  key={s.slug}
+   427→                  type="button"
+   428→                  onClick={() => navigate(`#/subject/${s.slug}`)}
+   429→                  className="group flex items-start gap-2.5 rounded-lg border border-border-subtle bg-surface px-3.5 py-2.5 text-left shadow-e1 dv-lift hover:-translate-y-0.5 hover:shadow-e2"
+   430→                >
+   431→                  <span className="mt-0.5 font-mono text-[11px] text-ink-3">{s.code}</span>
+   432→                  <span className="line-clamp-2 min-w-0 flex-1 text-[13px] font-medium leading-snug text-ink group-hover:text-primary">
+   433→                    {s.title}
+   434→                  </span>
+   435→                  <span className="tabular mt-0.5 shrink-0 text-[11px] text-ink-3">{formatHours(curriculum.hours(s.slug))}</span>
+   436→                </button>
+   437→              ))}
+   438→            </div>
+   439→            <button
+   440→              type="button"
+   441→              onClick={() => navigate("#/school/classical-ai")}
+   442→              className="mt-6 flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-e1 transition-colors duration-150 hover:bg-primary-hover"
+   443→            >
+   444→              Enter the Classical AI school
+   445→              <ArrowRight className="h-4 w-4" />
+   446→            </button>
+   447→          </div>
+   448→          <div className="min-w-0 dv-band rounded-2xl p-6 sm:p-8">
+   449→            <SearchTreeArt className="mx-auto w-full max-w-sm" />
+   450→          </div>
+   451→        </div>
+   452→      </Reveal>
+   453→
+   454→      {/* ================================= 7 · MATHEMATICS AND STATISTICS (B+C) */}
+   455→      <Reveal as="section" className="dv-band border-y border-border-subtle dv-section">
+   456→        <div className="dv-container grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+   457→          <div className="min-w-0 order-2 flex flex-col rounded-2xl bg-surface p-6 shadow-e1 sm:p-8 lg:order-1">
+   458→            <DistributionArt className="mx-auto w-full max-w-sm" />
+   459→            <div className="mt-5 border-t border-border-subtle pt-4">
+   460→              <p className="text-center font-mono text-[11px] tracking-wide text-ink-3">
+   461→                Schools B + C · {mathAndStats.subjects} subjects · {mathAndStats.lessons} lessons · {mathAndStats.hours}
+   462→              </p>
+   463→              <p className="mt-1.5 text-center text-xs leading-relaxed text-ink-3">
+   464→                Hand calculation before libraries — the distribution above is derived, not plotted.
+   465→              </p>
+   466→            </div>
+   467→          </div>
+   468→          <div className="min-w-0 order-1 lg:order-2">
+   469→            <p className="eyebrow">Schools B + C</p>
+   470→            <h2 className="t-section mt-2 text-ink">Mathematics and statistics</h2>
+   471→            <p className="t-lede mt-4">
+   472→              The mathematics you skipped in school, rebuilt for data work — then the statistics
+   473→              that turn numbers into defensible conclusions. Hand calculations before libraries,
+   474→              always.
+   475→            </p>
+   476→            <div className="mt-6 space-y-2">
+   477→              {[...schoolsByCode("B"), ...schoolsByCode("C")].slice(0, 6).map((s) => (
+   478→                <button
+   479→                  key={s.slug}
+   480→                  type="button"
+   481→                  onClick={() => navigate(`#/subject/${s.slug}`)}
+   482→                  className="group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors duration-150 hover:bg-surface"
+   483→                >
+   484→                  <span className="font-mono text-[11px] text-ink-3">{s.code}</span>
+   485→                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink group-hover:text-primary">
+   486→                    {s.title}
+   487→                  </span>
+   488→                  <span className="tabular shrink-0 text-xs text-ink-3">{formatHours(curriculum.hours(s.slug))}</span>
+   489→                </button>
+   490→              ))}
+   491→            </div>
+   492→            <div className="mt-6 flex flex-wrap gap-3">
+   493→              <button
+   494→                type="button"
+   495→                onClick={() => navigate("#/math")}
+   496→                className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-e1 transition-colors duration-150 hover:bg-primary-hover"
+   497→              >
+   498→                <Sigma className="h-4 w-4" />
+   499→                The Mathematics course
+   500→              </button>
+   501→              <button
+   502→                type="button"
+   503→                onClick={() => navigate("#/stats")}
+   504→                className="flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-e1 transition-colors duration-150 hover:bg-surface-subtle"
+   505→              >
+   506→                <BarChart3 className="h-4 w-4 text-ink-3" />
+   507→                The Statistics course
+   508→              </button>
+   509→            </div>
+   510→          </div>
+   511→        </div>
+   512→      </Reveal>
+   513→
+   514→      {/* ============================ 8 · PROGRAMMING AND DATA SCIENCE (A + E) */}
+   515→      <Reveal as="section" className="dv-container dv-section">
+   516→        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+   517→          <div className="min-w-0">
+   518→            <p className="eyebrow">Schools A + E</p>
+   519→            <h2 className="t-section mt-2 text-ink">Programming and data science</h2>
+   520→            <p className="t-lede mt-4">
+   521→              Start with the tools every data workflow is built on — Python, SQL, Git, notebooks —
+   522→              then the scientific stack that makes Python a data power tool. From zero to
+   523→              professional, one verified program at a time.
+   524→            </p>
+   525→            <div className="mt-6 space-y-2">
+   526→              {[...schoolsByCode("A"), ...schoolsByCode("E")].slice(0, 6).map((s) => (
+   527→                <button
+   528→                  key={s.slug}
+   529→                  type="button"
+   530→                  onClick={() => navigate(`#/subject/${s.slug}`)}
+   531→                  className="group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors duration-150 hover:bg-surface-subtle"
+   532→                >
+   533→                  <span className="font-mono text-[11px] text-ink-3">{s.code}</span>
+   534→                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink group-hover:text-primary">
+   535→                    {s.title}
+   536→                  </span>
+   537→                  <span className="tabular shrink-0 text-xs text-ink-3">{formatHours(curriculum.hours(s.slug))}</span>
+   538→                </button>
+   539→              ))}
+   540→            </div>
+   541→            <div className="mt-6 flex flex-wrap gap-3">
+   542→              <button
+   543→                type="button"
+   544→                onClick={() => navigate("#/course")}
+   545→                className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-e1 transition-colors duration-150 hover:bg-primary-hover"
+   546→              >
+   547→                <BookOpen className="h-4 w-4" />
+   548→                Start with Python
+   549→              </button>
+   550→              <button
+   551→                type="button"
+   552→                onClick={() => navigate("#/numpy")}
+   553→                className="flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-e1 transition-colors duration-150 hover:bg-surface-subtle"
+   554→              >
+   555→                <Grid3x3 className="h-4 w-4 text-ink-3" />
+   556→                The NumPy course
+   557→              </button>
+   558→            </div>
+   559→          </div>
+   560→          <div className="min-w-0 dv-band flex flex-col rounded-2xl p-6 sm:p-8">
+   561→            <CodeCardArt className="mx-auto w-full max-w-sm" />
+   562→            <div className="mt-5 border-t border-border-subtle pt-4">
+   563→              <p className="text-center font-mono text-[11px] tracking-wide text-ink-3">
+   564→                Schools A + E · {progAndDs.subjects} subjects · {progAndDs.lessons} lessons · {progAndDs.hours}
+   565→              </p>
+   566→              <p className="mt-1.5 text-center text-xs leading-relaxed text-ink-3">
+   567→                The first program of the Python course — executed and verified before it reached this page.
+   568→              </p>
+   569→            </div>
+   570→          </div>
+   571→        </div>
+   572→      </Reveal>
+   573→
+   574→      {/* ============================== 9 · INTERACTIVE LEARNING LABORATORIES */}
+   575→      <Reveal as="section" className="dv-band border-y border-border-subtle dv-section">
+   576→        <div className="dv-container">
+   577→          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+   578→            <div className="min-w-0">
+   579→              <p className="eyebrow">Practice, safely</p>
+   580→              <h2 className="t-section mt-2 text-ink">Interactive learning laboratories</h2>
+   581→              <p className="t-caption mt-1.5 max-w-xl">
+   582→                Real engines, compiled to WebAssembly and running locally — nothing you write here
+   583→                can touch a production system, and nothing is simulated.
+   584→              </p>
+   585→            </div>
+   586→          </div>
+   587→          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+   588→            {[
+   589→              {
+   590→                hash: "#/playground",
+   591→                title: "Python Playground",
+   592→                desc: "A complete CPython build — write, run and experiment instantly.",
+   593→                engine: "CPython · WebAssembly",
+   594→                icon: Terminal,
+   595→                hue: "var(--dv-viz-1)",
+   596→              },
+   597→              {
+   598→                hash: "#/sql/lab",
+   599→                title: "SQL Laboratory",
+   600→                desc: "Free-form queries against six realistic PostgreSQL databases.",
+   601→                engine: "PostgreSQL 18 · PGlite",
+   602→                icon: Database,
+   603→                hue: "var(--dv-viz-7)",
+   604→              },
+   605→              {
+   606→                hash: "#/numpy/playground",
+   607→                title: "NumPy Playground",
+   608→                desc: "The array sandbox with every course example, editable.",
+   609→                engine: "NumPy · WebAssembly",
+   610→                icon: Grid3x3,
+   611→                hue: "var(--dv-viz-5)",
+   612→              },
+   613→              {
+   614→                hash: "#/math/diagnostic",
+   615→                title: "Mathematics Diagnostic",
+   616→                desc: "A placement diagnostic that finds your exact starting level.",
+   617→                engine: "Interactive · in-browser",
+   618→                icon: Sigma,
+   619→                hue: "var(--dv-viz-2)",
+   620→              },
+   621→            ].map((lab) => {
+   622→              const Icon = lab.icon;
+   623→              return (
+   624→                <button
+   625→                  key={lab.hash}
+   626→                  type="button"
+   627→                  onClick={() => navigate(lab.hash)}
+   628→                  className="group flex flex-col rounded-xl border border-border-subtle bg-surface p-5 text-left shadow-e1 dv-lift hover:-translate-y-0.5 hover:shadow-e2"
+   629→                >
+   630→                  <span
+   631→                    className="flex h-10 w-10 items-center justify-center rounded-lg"
+   632→                    style={{ backgroundColor: `color-mix(in srgb, ${lab.hue} 12%, transparent)` }}
+   633→                  >
+   634→                    <Icon className="h-5 w-5" />
+   635→                  </span>
+   636→                  <p className="t-item mt-4 text-ink group-hover:text-primary">{lab.title}</p>
+   637→                  <p className="t-caption mt-1.5 flex-1">{lab.desc}</p>
+   638→                  <p className="mt-3 font-mono text-[11px] text-ink-3">{lab.engine}</p>
+   639→                </button>
+   640→              );
+   641→            })}
+   642→          </div>
+   643→        </div>
+   644→      </Reveal>
+   645→
+   646→      {/* ================================================== 10 · AI TUTOR */}
+   647→      <Reveal as="section" className="dv-container dv-section">
+   648→        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
+   649→          <div className="min-w-0 order-2 lg:order-1">
+   650→            <p className="eyebrow">Personal guidance</p>
+   651→            <h2 className="t-section mt-2 text-ink">The AI personal tutor</h2>
+   652→            <p className="t-lede mt-4">
+   653→              Ada is your patient, lesson-grounded tutor. Her teaching contract is Socratic: she
+   654→              guides with questions, breaks problems into smaller steps, and never hands over a
+   655→              quiz answer or an exercise solution.
+   656→            </p>
+   657→            <ul className="mt-5 space-y-2.5">
+   658→              {[
+   659→                "Answers stay on-syllabus — grounded in the lesson you are studying",
+   660→                "Replies end with exactly one concrete next step",
+   661→                "Conversations are saved to your academy account",
+   662→              ].map((line) => (
+   663→                <li key={line} className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-2">
+   664→                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
+   665→                  {line}
+   666→                </li>
+   667→              ))}
+   668→            </ul>
+   669→            <button
+   670→              type="button"
+   671→              onClick={() => navigate("#/tutor")}
+   672→              className="mt-7 flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-e1 transition-colors duration-150 hover:bg-primary-hover"
+   673→            >
+   674→              <MessagesSquare className="h-4 w-4" />
+   675→              Meet Ada
+   676→            </button>
+   677→          </div>
+   678→          <div className="min-w-0 order-1 dv-band rounded-2xl p-6 sm:p-8 lg:order-2">
+   679→            <AdaArt className="mx-auto w-full max-w-sm" />
+   680→          </div>
+   681→        </div>
+   682→      </Reveal>
+   683→
+   684→      {/* ============================================ 11 · PROJECT LEARNING */}
+   685→      <Reveal as="section" className="dv-band border-y border-border-subtle dv-section">
+   686→        <div className="dv-container grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+   687→          <div className="min-w-0">
+   688→            <p className="eyebrow">Learn by building</p>
+   689→            <h2 className="t-section mt-2 text-ink">Practical project learning</h2>
+   690→            <p className="t-lede mt-4">
+   691→              Knowledge becomes a skill the first time you build something that runs. Every part of
+   692→              every interactive course closes with a project — and the wider curriculum defines{" "}
+   693→              {registryProjectCount} more, from guided first builds to capstone work scored like a
+   694→              hiring panel.
+   695→            </p>
+   696→            <div className="mt-6 grid grid-cols-3 gap-4 border-y border-border-subtle py-5">
+   697→              {[
+   698→                { value: String(PROGRAMMES.reduce((n, p) => n + p.partProjects, 0)), label: "course part-projects" },
+   699→                { value: String(registryProjectCount), label: "registry projects" },
+   700→                { value: "3 tiers", label: "guided · independent · capstone" },
+   701→              ].map((s) => (
+   702→                <div key={s.label}>
+   703→                  <p className="tabular font-display text-2xl font-medium text-ink">{s.value}</p>
+   704→                  <p className="t-caption mt-1">{s.label}</p>
+   705→                </div>
+   706→              ))}
+   707→            </div>
+   708→            <div className="mt-6 flex flex-wrap gap-3">
+   709→              <button
+   710→                type="button"
+   711→                onClick={() => navigate("#/projects")}
+   712→                className="flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-e1 transition-colors duration-150 hover:bg-primary-hover"
+   713→              >
+   714→                <FlaskConical className="h-4 w-4" />
+   715→                Browse the projects
+   716→              </button>
+   717→              <button
+   718→                type="button"
+   719→                onClick={() => navigate("#/sql/cases")}
+   720→                className="flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-ink shadow-e1 transition-colors duration-150 hover:bg-surface-subtle"
+   721→              >
+   722→                Open the case studies
+   723→              </button>
+   724→            </div>
+   725→          </div>
+   726→          <div className="min-w-0 rounded-2xl bg-surface p-6 shadow-e1 sm:p-8">
+   727→            <ProjectArt className="mx-auto w-full max-w-sm" />
+   728→            <div className="mt-5 border-t border-border-subtle pt-4">
+   729→              <p className="text-center font-mono text-[11px] tracking-wide text-ink-3">
+   730→                scored like a hiring panel — rubric, deliverables, reviewer feedback
+   731→              </p>
+   732→            </div>
+   733→          </div>
+   734→        </div>
+   735→      </Reveal>
+   736→
+   737→      {/* ============================================ 12 · CAREER DEVELOPMENT */}
+   738→      <Reveal as="section" className="dv-container dv-section">
+   739→        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1fr] lg:gap-16">
+   740→          <div className="min-w-0">
+   741→            <p className="eyebrow">School I · the finish</p>
+   742→            <h2 className="t-section mt-2 text-ink">Career development</h2>
+   743→            <p className="t-lede mt-4">
+   744→              The academy ends with a portfolio, not a certificate of attendance. The Career
+   745→              Development school turns finished coursework into GitHub presence, a resume that
+   746→              survives the sixty-second scan, interview readiness and a graduation capstone.
+   747→            </p>
+   748→            <div className="mt-6 flex flex-wrap gap-2">
+   749→              {["Portfolio", "Presence", "Resume", "Interviews", "Capstone"].map((step, i) => (
+   750→                <span
+   751→                  key={step}
+   752→                  className="tabular rounded-full border border-border-subtle bg-surface-subtle px-3 py-1 text-xs font-medium text-ink-2"
+   753→                >
+   754→                  {i + 1} · {step}
+   755→                </span>
+   756→              ))}
+   757→            </div>
+   758→            <button
+   759→              type="button"
+   760→              onClick={() => navigate("#/career")}
+   761→              className="mt-7 flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-e1 transition-colors duration-150 hover:bg-primary-hover"
+   762→            >
+   763→              <Compass className="h-4 w-4" />
+   764→              Open the Career Centre
+   765→            </button>
+   766→          </div>
+   767→          <div className="min-w-0 dv-band flex flex-col rounded-2xl p-6 sm:p-8">
+   768→            <CompassArt className="mx-auto w-full max-w-xs" />
+   769→            <div className="mt-5 border-t border-border-subtle pt-4">
+   770→              <p className="text-center font-mono text-[11px] tracking-wide text-ink-3">
+   771→                School I · {careerSchool.subjects} subjects · {careerSchool.lessons} lessons · {careerSchool.hours}
+   772→              </p>
+   773→              <p className="mt-1.5 text-center text-xs leading-relaxed text-ink-3">
+   774→                The graduation arc — from first repository to signed offer.
+   775→              </p>
+   776→            </div>
+   777→          </div>
+   778→        </div>
+   779→      </Reveal>
+   780→
+   781→      {/* ================================================== 13 · FINAL CTA */}
+   782→      <Reveal as="section" className="dv-container pb-16">
+   783→        <div className="dv-panel-indigo relative overflow-hidden rounded-2xl px-6 py-14 text-center sm:px-12 sm:py-16">
+   784→          <div
+   785→            className="pointer-events-none absolute inset-0 opacity-40"
+   786→            style={{
+   787→              backgroundImage:
+   788→                "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
+   789→              backgroundSize: "44px 44px",
+   790→              maskImage: "radial-gradient(32rem 20rem at 50% 40%, black, transparent 75%)",
+   791→              WebkitMaskImage: "radial-gradient(32rem 20rem at 50% 40%, black, transparent 75%)",
+   792→            }}
+   793→            aria-hidden="true"
+   794→          />
+   795→          <p className="relative eyebrow text-white/60">The first step</p>
+   796→          <h2 className="t-display relative mx-auto mt-3 max-w-xl">
+   797→            {actions.resume ? "Your next lesson is waiting." : "Begin with the first lesson."}
+   798→          </h2>
+   799→          <p className="relative mx-auto mt-4 max-w-md text-sm leading-relaxed text-white/70">
+   800→            {actions.resume
+   801→              ? "Pick up exactly where you left off — the path remembers your place and your prerequisites."
+   802→              : "Ten schools, five interactive programmes and a staged path from your first line of code to shipped data-science work."}
+   803→          </p>
+   804→          <div className="relative mt-8 flex flex-wrap justify-center gap-3">
+   805→            <button
+   806→              type="button"
+   807→              onClick={() => navigate(primaryCta.hash)}
+   808→              className="flex h-11 items-center gap-2 rounded-lg bg-white px-5 text-sm font-medium text-indigo-950 shadow-e2 dv-lift hover:-translate-y-0.5 hover:bg-white/90"
+   809→            >
+   810→              {actions.resume ? <Play className="h-4 w-4" /> : <GraduationCap className="h-4 w-4" />}
+   811→              {primaryCta.label}
+   812→            </button>
+   813→            <button
+   814→              type="button"
+   815→              onClick={() => navigate("#/explore")}
+   816→              className="flex h-11 items-center gap-2 rounded-lg border border-white/25 px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-white/10"
+   817→            >
+   818→              <Compass className="h-4 w-4" />
+   819→              Explore courses
+   820→            </button>
+   821→          </div>
+   822→        </div>
+   823→      </Reveal>
+   824→    </div>
+   825→  );
+   826→}
+   827→

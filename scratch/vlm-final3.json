@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Genuine defects**\n\n1. **Roadmap stepper clipping** — Stage 3 (\"Data Bootstrapping\") is cut off at the top of segment 2; the stepper continues from segment 1's overflow, suggesting a scroll/viewport flaw in the two-column layout.\n2. **Empty column imbalance** — Right column of the schools section ends after two roadmap cards, leaving a large void of whitespace beside stages 3–10; left column is cramped (10 tight rows) while the right is sparse — asymmetric rhythm.\n3. **Card text truncation inconsistency** — Course-card descriptions use inconsistent ellipsis cutoffs (\"a min…\", \"case studi…\", \"you already…\"); no uniform line clamp.\n4. **Top cards clipped mid-bleed** — The row above \"Mathematics for Data Science\" is sliced with no bottom padding visible, and cards in segment 4's top row are similarly cut at a random line.\n5. **Icon mismatch** — Same Σ and terminal icons reused for distinct items (Python Playground, Maths Diagnostic, programme cards), weakening visual differentiation.\n6. **Final CTA missing** — Segment 4 ends at \"Test out of what you know\" with no closing CTA/footer visible; hero's \"Start learning\" promise isn't re-anchored.\n7. **Registry stat vs. content mismatch risk** — \"132 projects\" appears in both hero registry and catalogue card, but \"10 stages · 68 subjects\" vs \"83 subjects\" totals could confuse; minor data-hierarchy inconsistency in the stepper cards.\n\n**Score: 7.5/10** — Strong typography and restraint, undermined by clipped sections and column imbalance.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795173699,
+  "id": "2026112019213378e368e877ab43d7",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "2026112019213378e368e877ab43d7",
+  "usage": {
+    "completion_tokens": 346,
+    "completion_tokens_details": {
+      "reasoning_tokens": 345
+    },
+    "prompt_tokens": 5502,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 5848
+  }
+}

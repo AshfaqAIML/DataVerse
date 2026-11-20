@@ -39,7 +39,7 @@ export function DapWorkspace({ projectId, navigate }: { projectId: string; navig
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center">
         <p className="text-lg font-semibold text-foreground">Project not found: {projectId}</p>
-        <button onClick={() => navigate("#/dap")} className="mt-3 text-sm font-semibold text-teal-700 hover:underline">
+        <button onClick={() => navigate("#/dap")} className="mt-3 text-sm font-semibold text-viz-10 hover:underline">
           ← Back to the Project Academy
         </button>
       </div>
@@ -54,7 +54,7 @@ export function DapWorkspace({ projectId, navigate }: { projectId: string; navig
       {/* ------------------------------------------------------------ header */}
       <button
         onClick={() => navigate("#/dap")}
-        className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-500 transition-colors hover:text-teal-700"
+        className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-3 transition-colors hover:text-viz-10"
       >
         <ArrowLeft className="h-3.5 w-3.5" /> Project Academy
       </button>
@@ -65,13 +65,13 @@ export function DapWorkspace({ projectId, navigate }: { projectId: string; navig
             <CategoryIcon name={cat.icon} className="h-5 w-5" />
           </span>
           <div>
-            <p className="font-mono text-[11px] font-bold tracking-wide text-slate-400">
+            <p className="font-mono text-[11px] font-bold tracking-wide text-ink-3">
               {project.code} · {cat.name}
             </p>
-            <h1 className="mt-0.5 font-serif text-3xl font-semibold leading-tight text-slate-900">
+            <h1 className="mt-0.5 font-serif text-3xl font-semibold leading-tight text-ink">
               {project.title}
             </h1>
-            <p className="mt-1.5 max-w-2xl text-[13.5px] leading-relaxed text-slate-600">{project.subtitle}</p>
+            <p className="mt-1.5 max-w-2xl text-[13.5px] leading-relaxed text-ink-2">{project.subtitle}</p>
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <DifficultyBadge level={project.difficulty} />
               <Chip>~{project.hours} hours</Chip>
@@ -112,7 +112,7 @@ export function DapWorkspace({ projectId, navigate }: { projectId: string; navig
               className={cn(
                 "relative flex items-center gap-1.5 rounded-t-lg px-3.5 py-2.5 text-[13px] font-semibold transition-colors",
                 tab === t.id
-                  ? "text-ink after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-teal-700"
+                  ? "text-ink after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-viz-10"
                   : "text-ink-3 hover:bg-accent hover:text-ink"
               )}
             >
@@ -154,23 +154,23 @@ function ModeCard({
       className={cn(
         "rounded-xl border p-4 text-left transition-all",
         active
-          ? "border-teal-500 bg-teal-50/60 shadow-sm"
-          : "border-border-subtle bg-card hover:border-teal-300"
+          ? "border-viz-10 bg-viz-10/10 shadow-e1"
+          : "border-border-subtle bg-card hover:border-viz-10/50"
       )}
     >
       <div className="flex items-center justify-between">
-        <span className={cn("font-serif text-[15px] font-semibold", active ? "text-teal-900" : "text-ink")}>{title}</span>
+        <span className={cn("font-serif text-[15px] font-semibold", active ? "text-viz-10" : "text-ink")}>{title}</span>
         <span
           className={cn(
             "flex h-4 w-4 items-center justify-center rounded-full border",
-            active ? "border-teal-600 bg-teal-600" : "border-slate-300 bg-white"
+            active ? "border-viz-10 bg-viz-10" : "border-border-strong bg-surface"
           )}
           aria-hidden="true"
         >
-          {active ? <span className="h-1.5 w-1.5 rounded-full bg-white" /> : null}
+          {active ? <span className="h-1.5 w-1.5 rounded-full bg-ink-inverse" /> : null}
         </span>
       </div>
-      <p className="mt-1 text-[12.5px] leading-relaxed text-slate-600">{desc}</p>
+      <p className="mt-1 text-[12.5px] leading-relaxed text-ink-2">{desc}</p>
     </button>
   );
 }

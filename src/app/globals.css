@@ -138,6 +138,22 @@
   --color-teal-800: var(--dv-teal-800);
   --color-teal-900: var(--dv-teal-900);
   --color-teal-950: var(--dv-teal-950);
+
+  /* NumPy school identity · Array Cyan — a full ramp anchored at viz-5
+     (#0E8FA8), so every cyan-* utility across the NumPy course paints from
+     the platform palette. Steps 300–500 lift one notch in the dark, matching
+     the indigo/blue/violet brand-ramp behaviour. */
+  --color-cyan-50: var(--dv-cyan-50);
+  --color-cyan-100: var(--dv-cyan-100);
+  --color-cyan-200: var(--dv-cyan-200);
+  --color-cyan-300: var(--dv-cyan-300);
+  --color-cyan-400: var(--dv-cyan-400);
+  --color-cyan-500: var(--dv-cyan-500);
+  --color-cyan-600: var(--dv-cyan-600);
+  --color-cyan-700: var(--dv-cyan-700);
+  --color-cyan-800: var(--dv-cyan-800);
+  --color-cyan-900: var(--dv-cyan-900);
+  --color-cyan-950: var(--dv-cyan-950);
   --color-gold-100: var(--dv-gold-100);
   --color-gold-200: var(--dv-gold-200);
   --color-gold-300: var(--dv-gold-300);
@@ -169,7 +185,7 @@
   /* ---- shadcn component slots ---- */
   --color-card: var(--dv-surface);
   --color-card-foreground: var(--dv-ink);
-  --color-popover: var(--dv-surface);
+  --color-popover: var(--dv-surface-raised);
   --color-popover-foreground: var(--dv-ink);
   --color-primary: var(--dv-primary);
   --color-primary-foreground: var(--dv-ink-inverse);
@@ -203,6 +219,10 @@
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-reading: "Newsreader", Georgia, serif;
   --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  /* The generic `font-serif` utility aliases the display register, so no
+     view can accidentally fall back to the OS serif (Georgia) and drift
+     off the platform's typographic voice. */
+  --font-serif: var(--font-display);
 
   /* ---- radii (one scale, everywhere) ---- */
   --radius-sm: 6px;
@@ -223,10 +243,14 @@
 
   /* ---- editor (always-dark IDE surface) ---- */
   --color-editor-bg: var(--dv-editor-bg);
+  --color-editor-chrome: var(--dv-editor-chrome);
   --color-editor-border: var(--dv-editor-border);
   --color-editor-dot: var(--dv-editor-dot);
   --color-editor-gutter: var(--dv-editor-gutter);
   --color-editor-ink: var(--dv-editor-ink);
+  --color-editor-ok: var(--dv-editor-ok);
+  --color-editor-warn: var(--dv-editor-warn);
+  --color-editor-err: var(--dv-editor-err);
 
   /* ---- semantic state tints (callouts / feedback) ---- */
   --color-success-text: var(--dv-success-text);
@@ -252,6 +276,7 @@
   /* Neutrals · Paper & Ink */
   --dv-canvas: #FAF9F7;
   --dv-surface: #FFFFFF;
+  --dv-surface-raised: #FFFFFF; /* floating panels: elevation by shadow in daylight */
   --dv-surface-subtle: #F4F3EE;
   --dv-surface-inset: #ECEAE2;
   --dv-border-subtle: #E8E6DE;
@@ -317,6 +342,19 @@
   --dv-teal-800: #154A45;
   --dv-teal-900: #103835;
   --dv-teal-950: #092522;
+
+  /* NumPy school · Array Cyan — anchored at viz-5, harmonized with the brand */
+  --dv-cyan-50: #E9F7F9;
+  --dv-cyan-100: #CBEFF3;
+  --dv-cyan-200: #A3E2EB;
+  --dv-cyan-300: #6FCFDE;
+  --dv-cyan-400: #3FB8CC;
+  --dv-cyan-500: #17A3BB;
+  --dv-cyan-600: #0E8FA8;  /* = --dv-viz-5, the NumPy identity */
+  --dv-cyan-700: #0C7488;
+  --dv-cyan-800: #0A5A6B;
+  --dv-cyan-900: #084757;
+  --dv-cyan-950: #052E3A;
   --dv-gold-100: #F5EAD0;
   --dv-gold-200: #EAD3A0;
   --dv-gold-300: #DDB970;
@@ -365,20 +403,37 @@
 
   /* Editor — the always-dark IDE surface (SQL Lab console, editor chrome).
      Constant across themes by design: a real editor pane reads as an editor
-     in daylight too. Undefined in .dark on purpose (values carry over). */
+     in daylight too. Undefined in .dark on purpose (values carry over).
+     Vocabulary: bg (pane) · chrome (titlebar strip) · border · dot (traffic
+     lights) · gutter (line numbers) · ink (code text). */
   --dv-editor-bg: #0C0E13;
+  --dv-editor-chrome: #161926;
   --dv-editor-border: #232833;
   --dv-editor-dot: #2F3542;
   --dv-editor-gutter: #52525B;
   --dv-editor-ink: #E4E4E7;
+  /* State text for the IDE surface — constant (the pane is always dark),
+     tuned for contrast on --dv-editor-bg, not for page surfaces. */
+  --dv-editor-ok: #57C88F;
+  --dv-editor-warn: #E0B25E;
+  --dv-editor-err: #EF8073;
 
   /* Layout */
   --dv-width-content: 72rem;   /* 1152px — main column */
   --dv-width-prose: 68ch;      /* lesson reading measure */
   --dv-width-narrow: 44rem;    /* forms, sign-in, focused moments */
+  --dv-width-sidebar: 17.5rem; /* catalogue / course side rail */
+  --dv-gutter-page: 1.25rem;   /* page margin-inline (mobile-first; 1.5rem ≥ sm) */
   --dv-space-section: clamp(3.5rem, 7vw, 6rem);
   --dv-space-group: 1.75rem;
   --dv-nav-height: 4rem;
+
+  /* Layering — the platform's one stacking ladder.
+     Tailwind's own z-0…z-50 covers content, sticky chrome and Radix
+     portals; these two rungs sit above every portal for hand-rolled
+     full-screen moments. Reference as z-(--dv-z-modal) / z-(--dv-z-top). */
+  --dv-z-modal: 60; /* full-screen sheets: mobile course contents, lesson tools */
+  --dv-z-top: 70;   /* auth dialog, command search — nothing sits above */
 
   /* Legacy shadcn slots kept for ui/* compatibility */
   --radius: 10px;
@@ -400,6 +455,7 @@
 .dark {
   --dv-canvas: #0B0D14;
   --dv-surface: #10131D;
+  --dv-surface-raised: #161B2B; /* popovers/menus/tooltips — a step above cards */
   --dv-surface-subtle: #161A27;
   --dv-surface-inset: #1C2130;
   --dv-border-subtle: #232938;
@@ -420,6 +476,9 @@
   --dv-violet-300: #CCB7EE;
   --dv-violet-400: #B395E4;
   --dv-violet-500: #9B7BDB;
+  --dv-cyan-300: #7FD9E7;
+  --dv-cyan-400: #52C4D6;
+  --dv-cyan-500: #2BAEC2;
 
   /* Roles */
   --dv-primary: var(--dv-indigo-400);
@@ -594,12 +653,6 @@
     line-height: 1.4;
     color: var(--dv-ink-3);
   }
-  /* Mathematical notation — Newsreader italic register */
-  .t-math {
-    font-family: var(--font-reading);
-    font-style: italic;
-    font-size: 1.0625rem;
-  }
 }
 
 /* ==========================================================================
@@ -645,15 +698,6 @@
     border: 1px solid var(--dv-border-subtle);
     border-radius: var(--radius-lg, 14px);
   }
-  /* Terminal well — code output panes */
-  .terminal-well {
-    background: var(--dv-surface-inset);
-    border: 1px solid var(--dv-border-subtle);
-    border-radius: var(--radius-lg, 14px);
-  }
-  .dark .terminal-well {
-    background: var(--dv-surface-subtle);
-  }
   /* Brand link treatment */
   .link-dv {
     color: var(--dv-link);
@@ -663,16 +707,6 @@
   }
   .link-dv:hover {
     text-decoration-thickness: 2px;
-  }
-  /* Hairline rule used between editorial sections */
-  .rule-subtle {
-    border-color: var(--dv-border-subtle);
-  }
-  /* Smooth, calm transitions on interactive surfaces */
-  .transition-dv {
-    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-    transition-duration: 140ms;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
@@ -711,8 +745,6 @@
   .dv-delay-1 { animation-delay: 0.08s; }
   .dv-delay-2 { animation-delay: 0.18s; }
   .dv-delay-3 { animation-delay: 0.3s; }
-  .dv-delay-4 { animation-delay: 0.45s; }
-  .dv-delay-5 { animation-delay: 0.6s; }
 }
 
 /* ==========================================================================
@@ -1294,19 +1326,6 @@
   }
   .dv-card-topline:hover::before { opacity: 1; }
 
-  /* Professional separator — a hairline that dissolves at both ends */
-  .dv-sep {
-    height: 1px;
-    border: none;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--dv-border) 18%,
-      var(--dv-border) 82%,
-      transparent
-    );
-  }
-
   /* Ambient light — one very slow drifting glow behind hero moments */
   .dv-aurora { position: relative; }
   .dv-aurora::before {
@@ -1481,5 +1500,19 @@
   .dv-menu[data-closing="true"],
   .dv-sheet[data-closing="true"] {
     animation: none !important;
+  }
+}
+
+/* Print & PDF export — scroll-reveal sections must never export invisible. */
+@media print {
+  .dv-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .dv-header,
+  .dv-sheet,
+  footer {
+    display: none !important;
   }
 }

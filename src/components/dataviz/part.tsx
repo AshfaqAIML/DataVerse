@@ -28,7 +28,7 @@ export function DataVizPartView({
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8 sm:px-6">
       <nav className="mb-4 flex items-center gap-1.5 text-xs text-ink-3">
-        <button className="hover:text-teal-700 dark:text-teal-300" onClick={() => navigate("#/viz")}>
+        <button className="hover:text-viz-10" onClick={() => navigate("#/viz")}>
           Data Visualization
         </button>
         <ChevronRight className="h-3 w-3" />
@@ -37,7 +37,7 @@ export function DataVizPartView({
 
       <header className="mb-6">
         <div className="flex items-baseline gap-3">
-          <span className="font-serif text-5xl font-bold text-teal-700 dark:text-teal-300/25">{part.letter}</span>
+          <span className="font-serif text-5xl font-bold text-viz-10 dark:text-viz-10/25">{part.letter}</span>
           <div>
             <h1 className="font-serif text-3xl font-semibold text-ink">{part.title}</h1>
             <p className="mt-1 text-sm text-ink-3">{part.tagline}</p>
@@ -63,7 +63,7 @@ export function DataVizPartView({
             onClick={() => setTab(t)}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-              tab === t ? "bg-teal-700 text-white" : "bg-surface-inset text-ink-2 hover:bg-slate-200",
+              tab === t ? "bg-viz-10 text-ink-inverse" : "bg-surface-inset text-ink-2 hover:bg-surface-inset",
             )}
           >
             <Icon className="h-3.5 w-3.5" />
@@ -80,10 +80,10 @@ export function DataVizPartView({
               <p className="mb-3 text-xs text-ink-3">{mod.summary}</p>
               <div className="space-y-3">
                 {mod.chapters.map((ch) => (
-                  <div key={ch.title} className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">{ch.title}</p>
+                  <div key={ch.title} className="rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-viz-10">{ch.title}</p>
                     <p className="mb-2 text-xs text-ink-3">{ch.focus}</p>
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-border-subtle">
                       {ch.lessons.map((l) => (
                         <button
                           key={l.slug}
@@ -91,7 +91,7 @@ export function DataVizPartView({
                           className="group flex w-full items-center justify-between gap-3 py-2.5 text-left"
                         >
                           <span>
-                            <span className="text-sm font-semibold text-ink group-hover:text-teal-700 dark:text-teal-300">
+                            <span className="text-sm font-semibold text-ink group-hover:text-viz-10">
                               <span className="mr-2 font-mono text-xs text-ink-3">{l.slug}</span>
                               {l.title}
                             </span>
@@ -115,7 +115,7 @@ export function DataVizPartView({
       {tab === "exercises" ? (
         <div className="space-y-3">
           {part.exercises.map((ex) => (
-            <div key={ex.id} className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
+            <div key={ex.id} className="rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
               <p className="text-[11px] font-bold uppercase tracking-wider text-ink-3">
                 {ex.id} · {ex.tier}
               </p>
@@ -134,7 +134,7 @@ export function DataVizPartView({
       {tab === "assessment" ? (
         <div className="space-y-3">
           {part.assessment.map((q, qi) => (
-            <details key={q.id} className="rounded-xl border border-border-subtle bg-surface p-4 shadow-sm">
+            <details key={q.id} className="rounded-xl border border-border-subtle bg-surface p-4 shadow-e1">
               <summary className="cursor-pointer text-sm font-semibold text-ink">
                 {qi + 1}. {q.prompt}
               </summary>
@@ -144,12 +144,12 @@ export function DataVizPartView({
                     key={o.text}
                     className={cn(
                       "rounded-md px-3 py-2 text-xs",
-                      o.correct ? "bg-green-50 font-semibold text-green-800" : "text-ink-2",
+                      o.correct ? "bg-success-bg font-semibold text-success-text" : "text-ink-2",
                     )}
                   >
                     {o.correct ? <CheckCircle2 className="mr-1.5 inline h-3.5 w-3.5" /> : null}
                     {o.text}
-                    {o.correct ? <span className="mt-1 block font-normal text-green-700">{o.feedback}</span> : null}
+                    {o.correct ? <span className="mt-1 block font-normal text-success-text">{o.feedback}</span> : null}
                   </p>
                 ))}
                 <p className="mt-2 rounded-md bg-surface-subtle px-3 py-2 text-xs leading-relaxed text-ink-2">
@@ -162,8 +162,8 @@ export function DataVizPartView({
       ) : null}
 
       {tab === "project" ? (
-        <div className="rounded-xl border border-border-subtle bg-surface p-5 shadow-sm">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-orange-600">Part project</p>
+        <div className="rounded-xl border border-border-subtle bg-surface p-5 shadow-e1">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-gold-600">Part project</p>
           <h3 className="mt-1 font-serif text-xl font-semibold text-ink">{part.project.title}</h3>
           <p className="mt-2 text-sm leading-relaxed text-ink-2">{part.project.brief}</p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -172,7 +172,7 @@ export function DataVizPartView({
               <ul className="mt-1.5 space-y-1.5">
                 {part.project.requirements.map((r) => (
                   <li key={r} className="flex gap-2 text-xs leading-relaxed text-ink-2">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-300" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-viz-10" />
                     {r}
                   </li>
                 ))}

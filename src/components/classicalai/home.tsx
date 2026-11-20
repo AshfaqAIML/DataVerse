@@ -103,7 +103,7 @@ export function ClassicalCourseHome({
                     <span className="text-[16px] font-semibold text-ink group-hover:text-primary">{part.title}</span>
                     <ArrowRight className="h-3.5 w-3.5 text-ink-3 transition-transform group-hover:translate-x-0.5" />
                   </button>
-                  <p className="tabular mt-0.5 flex flex-wrap gap-x-3 font-mono text-[10.5px] text-ink-3">
+                  <p className="tabular mt-0.5 flex flex-wrap gap-x-3 font-mono text-[11px] text-ink-3">
                     <span>{subject.code} · {subject.code === "J1" ? "the foundation" : "registry subject " + subject.code}</span>
                     <span>{partFlat.length} lessons · {formatHours(partMinutes / 60)}</span>
                     <span>{part.modules.length} modules · {part.exercises.length} exercises</span>
@@ -144,7 +144,7 @@ export function ClassicalCourseHome({
                             <span className={cn("min-w-0 flex-1 truncate text-[13px]", isDone ? "text-ink-3" : "text-ink-2 group-hover:text-ink")}>
                               {l.title}
                             </span>
-                            <span className="tabular shrink-0 font-mono text-[10px] text-ink-3">{l.minutes}m</span>
+                            <span className="tabular shrink-0 font-mono text-[11px] text-ink-3">{l.minutes}m</span>
                           </button>
                         );
                       })}

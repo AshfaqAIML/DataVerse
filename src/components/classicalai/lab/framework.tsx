@@ -173,7 +173,7 @@ export function ExecutionControls({ stepper, countLabel }: { stepper: Stepper<La
       </div>
       {/* the progress rail doubles as a scrubber */}
       <div className="mt-2.5 flex items-center gap-2.5">
-        <span className="tabular shrink-0 font-mono text-[10.5px] text-ink-3">
+        <span className="tabular shrink-0 font-mono text-[11px] text-ink-3">
           {countLabel ?? "step"} {index + 1}/{total}
         </span>
         <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-surface-inset">
@@ -229,7 +229,7 @@ export function StepNarration({ step }: { step: LabStep }) {
   return (
     <div className="flex items-start gap-3 rounded-xl border border-border-subtle bg-surface px-4 py-3 shadow-e1">
       {step.phase && (
-        <span className="mt-0.5 shrink-0 rounded-md bg-[color-mix(in_srgb,var(--dv-viz-3)_14%,transparent)] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-viz-3">
+        <span className="mt-0.5 shrink-0 rounded-md bg-[color-mix(in_srgb,var(--dv-viz-3)_14%,transparent)] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-viz-3">
           {step.phase}
         </span>
       )}
@@ -390,7 +390,7 @@ export function Insights({ items }: { items: string[] }) {
       <ul className="space-y-2.5">
         {items.map((t, i) => (
           <li key={i} className="flex gap-2.5 text-[13px] leading-relaxed text-ink-2">
-            <span className="tabular mt-0.5 shrink-0 font-mono text-[10px] font-bold text-viz-3">{String(i + 1).padStart(2, "0")}</span>
+            <span className="tabular mt-0.5 shrink-0 font-mono text-[11px] font-bold text-viz-3">{String(i + 1).padStart(2, "0")}</span>
             <span>{t}</span>
           </li>
         ))}

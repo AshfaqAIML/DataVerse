@@ -102,7 +102,7 @@ export function ClassicalPartView({
                             </span>
                             <span className="block truncate text-[11.5px] text-ink-3">{l.summary}</span>
                           </span>
-                          <span className="tabular shrink-0 text-right font-mono text-[10px] text-ink-3">
+                          <span className="tabular shrink-0 text-right font-mono text-[11px] text-ink-3">
                             <span className="block">{String(num).padStart(2, "0")}</span>
                             <span className="block">{l.minutes} min</span>
                           </span>
@@ -143,7 +143,7 @@ export function ClassicalPartView({
           <div className="flex flex-wrap items-center gap-2.5 border-b border-viz-3/20 bg-[color-mix(in_srgb,var(--dv-viz-3)_7%,var(--dv-surface))] px-5 py-3.5">
             <FolderGit2 className="h-4.5 w-4.5 text-viz-3" />
             <p className="text-[15px] font-semibold text-ink">{part.project.title}</p>
-            <span className="ml-auto rounded-full border border-viz-3/40 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-viz-3">
+            <span className="ml-auto rounded-full border border-viz-3/40 px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-viz-3">
               {subject.projects[0]?.tier ?? "guided"} tier
             </span>
           </div>
@@ -154,7 +154,7 @@ export function ClassicalPartView({
               <p className="dv-kicker mt-4">Concepts applied</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {part.project.concepts.map((c) => (
-                  <span key={c} className="rounded-full border border-border-subtle bg-surface-subtle/60 px-2 py-0.5 font-mono text-[10.5px] text-ink-2">
+                  <span key={c} className="rounded-full border border-border-subtle bg-surface-subtle/60 px-2 py-0.5 font-mono text-[11px] text-ink-2">
                     {c}
                   </span>
                 ))}

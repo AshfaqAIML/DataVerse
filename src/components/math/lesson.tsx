@@ -156,14 +156,14 @@ export function MathLessonView({ course, slug, navigate }: { course: MathCourse;
         </div>
 
         {!readiness.ready && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 dark:border-amber-900 dark:bg-amber-950/20">
-            <p className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
+          <div className="rounded-xl border border-warning-border bg-warning-bg/70 p-4">
+            <p className="flex items-center gap-2 text-sm font-semibold text-warning-text">
               <AlertTriangle className="h-4 w-4" /> Before this lesson — you can read on, but these foundations will make it easier:
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {readiness.unmet.map((l) => (
                 <button key={l.slug} onClick={() => navigate(`#/math/lesson/${l.slug}`)}
-                  className="rounded-full border border-amber-400/70 bg-background px-3 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/40">
+                  className="rounded-full border border-warning-text/70 bg-background px-3 py-1 text-xs font-medium text-warning-text hover:bg-warning-bg">
                   {l.slug.toUpperCase()} · {l.title}
                 </button>
               ))}
@@ -274,7 +274,7 @@ export function MathLessonView({ course, slug, navigate }: { course: MathCourse;
                   </li>
                 ))}
               </ol>
-              <p className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+              <p className="mt-3 text-sm font-semibold text-success-text">
                 Answer: <span className="font-normal">{ex.answer}</span>
               </p>
               {ex.check && (
@@ -283,7 +283,7 @@ export function MathLessonView({ course, slug, navigate }: { course: MathCourse;
                     Verify it with Python (real output)
                   </summary>
                   <pre className="custom-scroll mt-2 overflow-x-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed text-foreground">{ex.check.code}</pre>
-                  <pre className="custom-scroll mt-1 overflow-x-auto rounded-lg border border-emerald-300/50 bg-emerald-50/40 p-3 font-mono text-xs leading-relaxed text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-300">{ex.check.output}</pre>
+                  <pre className="custom-scroll mt-1 overflow-x-auto rounded-lg border border-success-border/50 bg-success-bg/40 p-3 font-mono text-xs leading-relaxed text-success-text">{ex.check.output}</pre>
                   {ex.check.note && <p className="mt-1 text-xs text-muted-foreground">{ex.check.note}</p>}
                 </details>
               )}
@@ -301,10 +301,10 @@ export function MathLessonView({ course, slug, navigate }: { course: MathCourse;
             program (run it yourself below — the shown output is machine-verified)
           </div>
           <pre className="custom-scroll overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-foreground">{lesson.programming.code}</pre>
-          <div className="border-t border-emerald-300/40 bg-emerald-50/40 px-4 py-2 text-xs font-semibold text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300">
+          <div className="border-t border-success-border/40 bg-success-bg/40 px-4 py-2 text-xs font-semibold text-success-text">
             output (produced by actually running it)
           </div>
-          <pre className="custom-scroll overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-emerald-800 dark:text-emerald-300">{lesson.programming.output}</pre>
+          <pre className="custom-scroll overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-success-text">{lesson.programming.output}</pre>
         </div>
         {lesson.programming.explanation.length > 0 && (
           <ul className="mt-3 space-y-1.5">
@@ -322,7 +322,7 @@ export function MathLessonView({ course, slug, navigate }: { course: MathCourse;
       </section>
 
       {/* ---------------- 8. ML connection ---------------- */}
-      <section className="rounded-xl border border-rose-200/70 bg-rose-50/40 p-5 dark:border-rose-900/50 dark:bg-rose-950/15 sm:p-6">
+      <section className="rounded-xl border border-danger-border/70 bg-danger-bg/40 p-5 sm:p-6">
         <StepTitle n={8} icon={Cpu}>{lesson.mlConnection.title}</StepTitle>
         <div className="mt-2 space-y-3 text-[15px] leading-8 text-foreground/90">
           {lesson.mlConnection.body.map((p, i) => (
@@ -331,9 +331,9 @@ export function MathLessonView({ course, slug, navigate }: { course: MathCourse;
         </div>
         {lesson.mlConnection.usedBy.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-rose-700 dark:text-rose-300">Used by:</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-danger-text">Used by:</span>
             {lesson.mlConnection.usedBy.map((u) => (
-              <span key={u} className="rounded-full border border-rose-300/70 bg-background px-2.5 py-0.5 text-xs font-medium text-rose-800 dark:border-rose-800/70 dark:text-rose-300">
+              <span key={u} className="rounded-full border border-danger-border/70 bg-background px-2.5 py-0.5 text-xs font-medium text-danger-text">
                 {u}
               </span>
             ))}
@@ -344,18 +344,18 @@ export function MathLessonView({ course, slug, navigate }: { course: MathCourse;
       {/* ---------------- misconceptions ---------------- */}
       <section>
         <div className="flex items-center gap-2.5 border-t pt-8">
-          <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+          <AlertTriangle className="h-5 w-5 text-warning-text" />
           <h2 className="text-lg font-bold tracking-tight text-foreground">Common traps — and the way out</h2>
         </div>
         <div className="mt-3 space-y-3">
           {lesson.misconceptions.map((m, i) => (
-            <div key={i} className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-4 dark:border-amber-900/50 dark:bg-amber-950/15">
-              <p className="flex items-start gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+            <div key={i} className="rounded-xl border border-warning-border/80 bg-warning-bg/40 p-4">
+              <p className="flex items-start gap-2 text-sm font-semibold text-warning-text">
                 <XCircle className="mt-0.5 h-4 w-4 shrink-0" /> “{m.myth}”
               </p>
               <p className="mt-1.5 pl-6 text-sm leading-relaxed text-muted-foreground">It feels right because {m.why}.</p>
               <p className="mt-1.5 flex items-start gap-2 pl-6 text-sm leading-relaxed text-foreground/90">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> {m.reality}
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-text" /> {m.reality}
               </p>
             </div>
           ))}
@@ -371,9 +371,9 @@ export function MathLessonView({ course, slug, navigate }: { course: MathCourse;
               <div className="flex flex-wrap items-center gap-2">
                 <span className={cn(
                   "rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide",
-                  ex.tier === "beginner" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" :
-                  ex.tier === "intermediate" ? "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300" :
-                  "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                  ex.tier === "beginner" ? "bg-success-bg text-success-text" :
+                  ex.tier === "intermediate" ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300" :
+                  "bg-danger-bg text-danger-text"
                 )}>{ex.tier}</span>
                 <h3 className="text-sm font-bold text-foreground">Exercise {i + 1}: {ex.title}</h3>
               </div>
@@ -415,14 +415,14 @@ export function MathLessonView({ course, slug, navigate }: { course: MathCourse;
                         </li>
                       ))}
                     </ol>
-                    <p className="mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                    <p className="mt-2 text-sm font-semibold text-success-text">
                       Answer: <span className="font-normal">{ex.solution.answer}</span>
                     </p>
                     {ex.solution.check && (
                       <details className="mt-2">
                         <summary className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">Python check (verified output)</summary>
                         <pre className="custom-scroll mt-2 overflow-x-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs text-foreground">{ex.solution.check.code}</pre>
-                        <pre className="custom-scroll mt-1 overflow-x-auto rounded-lg border border-emerald-300/50 bg-emerald-50/40 p-3 font-mono text-xs text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-300">{ex.solution.check.output}</pre>
+                        <pre className="custom-scroll mt-1 overflow-x-auto rounded-lg border border-success-border/50 bg-success-bg/40 p-3 font-mono text-xs text-success-text">{ex.solution.check.output}</pre>
                       </details>
                     )}
                   </div>
@@ -478,7 +478,7 @@ export function MathLessonView({ course, slug, navigate }: { course: MathCourse;
           onClick={() => markLesson(slug, !done)}
           className={cn(
             "inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-colors",
-            done ? "bg-emerald-700 hover:bg-emerald-800" : "bg-violet-600 hover:bg-violet-700"
+            done ? "bg-success-text hover:bg-success-text" : "bg-violet-600 hover:bg-violet-700"
           )}
         >
           <CheckCircle2 className="h-4 w-4" />

@@ -50,15 +50,17 @@ import {
 // shared bits
 // ---------------------------------------------------------------------------
 
+/* Categorical group colors — the platform's data-viz palette (viz-1..8),
+   tinted with alpha so they sit on any surface in either theme. */
 const GROUP_COLORS = [
-  "bg-cyan-100 border-cyan-400 dark:bg-cyan-950/70 dark:border-cyan-700",
-  "bg-violet-100 border-violet-400 dark:bg-violet-950/70 dark:border-violet-700",
-  "bg-amber-100 border-amber-400 dark:bg-amber-950/70 dark:border-amber-700",
-  "bg-rose-100 border-rose-400 dark:bg-rose-950/70 dark:border-rose-700",
-  "bg-emerald-100 border-emerald-400 dark:bg-emerald-950/70 dark:border-emerald-700",
-  "bg-sky-100 border-sky-400 dark:bg-sky-950/70 dark:border-sky-700",
-  "bg-orange-100 border-orange-400 dark:bg-orange-950/70 dark:border-orange-700",
-  "bg-lime-100 border-lime-400 dark:bg-lime-950/70 dark:border-lime-700",
+  "bg-viz-1/15 border-viz-1/50",
+  "bg-viz-2/15 border-viz-2/50",
+  "bg-viz-4/15 border-viz-4/50",
+  "bg-viz-9/15 border-viz-9/50",
+  "bg-viz-6/15 border-viz-6/50",
+  "bg-viz-7/15 border-viz-7/50",
+  "bg-viz-8/15 border-viz-8/50",
+  "bg-viz-3/15 border-viz-3/50",
 ];
 
 function Chip({
@@ -80,7 +82,7 @@ function Chip({
         "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
         mono && "font-mono",
         active
-          ? "border-cyan-500 bg-cyan-50 text-cyan-900 shadow-sm dark:border-cyan-500 dark:bg-cyan-950/60 dark:text-cyan-200"
+          ? "border-cyan-500 bg-cyan-50 text-cyan-900 shadow-e1 dark:border-cyan-500 dark:bg-cyan-950/60 dark:text-cyan-200"
           : "border-border bg-background text-muted-foreground hover:border-cyan-300 hover:text-foreground dark:hover:border-cyan-700"
       )}
     >
@@ -122,7 +124,7 @@ function ArrayGrid({ grid, selected, groups, tintRows, tintCols, showFlat, rowLa
             <div
               key={c}
               className={cn(
-                "flex flex-col items-center justify-end text-[10px] font-semibold text-muted-foreground",
+                "flex flex-col items-center justify-end text-[11px] font-semibold text-muted-foreground",
                 compact ? "w-9" : "w-12"
               )}
             >
@@ -135,7 +137,7 @@ function ArrayGrid({ grid, selected, groups, tintRows, tintCols, showFlat, rowLa
         <div key={r} className="flex items-center">
           {/* row index + optional semantic label */}
           <div className={cn("shrink-0 pr-1.5 text-right", compact ? "w-8" : "w-16")}>
-            <span className="text-[10px] font-semibold text-muted-foreground">
+            <span className="text-[11px] font-semibold text-muted-foreground">
               {rowLabels ? rowLabels[r] : String(r)}
             </span>
           </div>
@@ -581,7 +583,7 @@ function BroadcastOperand({
       <div className="rounded-lg border bg-muted/20 p-2.5">
         <ArrayGrid grid={grid} compact />
       </div>
-      {stretchNote && <p className="max-w-44 text-center text-[11px] leading-snug text-amber-700 dark:text-amber-400">{stretchNote}</p>}
+      {stretchNote && <p className="max-w-44 text-center text-[11px] leading-snug text-warning-text">{stretchNote}</p>}
     </div>
   );
 }
@@ -623,11 +625,11 @@ function ShapeChecker() {
             enter shapes like <span className="font-mono">3, 1</span> (1–3 dims, each 1–8)
           </span>
         ) : verdict.ok ? (
-          <span className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 font-mono text-sm font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+          <span className="rounded-lg border border-success-border bg-success-bg px-3 py-2 font-mono text-sm font-semibold text-success-text">
             {formatShape(verdict.result ?? [])}
           </span>
         ) : (
-          <span className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 font-mono text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+          <span className="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 font-mono text-xs text-danger-text">
             ValueError
           </span>
         )}
@@ -646,7 +648,7 @@ function ShapeChecker() {
             </thead>
             <tbody className="font-mono">
               {verdict.dims.map((d) => (
-                <tr key={d.fromRight} className={cn("border-t border-border/60", d.rule === "incompatible" && "bg-red-50/60 dark:bg-red-950/20")}>
+                <tr key={d.fromRight} className={cn("border-t border-border/60", d.rule === "incompatible" && "bg-danger-bg/60")}>
                   <td className="py-1.5 pr-3">{d.fromRight}</td>
                   <td className="py-1.5 pr-3">{d.a}</td>
                   <td className="py-1.5 pr-3">{d.b}</td>
@@ -666,7 +668,7 @@ function ShapeChecker() {
         </div>
       )}
       {verdict && !verdict.ok && (
-        <p className="rounded-lg border border-l-2 border-l-red-500 bg-red-50/60 px-3 py-2 font-mono text-[11px] leading-relaxed text-red-700 dark:bg-red-950/30 dark:text-red-300">
+        <p className="rounded-lg border border-l-2 border-l-danger-text bg-danger-bg/60 px-3 py-2 font-mono text-[11px] leading-relaxed text-danger-text">
           {verdict.reason}
         </p>
       )}
@@ -732,7 +734,7 @@ function BroadcastMode({ block }: { block: ArrayVizBlock }) {
             {result ? (
               <ArrayGrid grid={result} compact />
             ) : (
-              <p className="p-4 font-mono text-xs text-red-600">shapes do not broadcast</p>
+              <p className="p-4 font-mono text-xs text-danger-text">shapes do not broadcast</p>
             )}
           </div>
         </div>
@@ -771,7 +773,7 @@ export function ArrayViz({ block }: { block: ArrayVizBlock }) {
   return (
     <figure className="space-y-3">
       <figcaption className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        <Grid3x3 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+        <Grid3x3 className="h-3.5 w-3.5 text-cyan-700 dark:text-cyan-300" />
         Interactive — {block.title}
       </figcaption>
       <div className="rounded-xl border border-cyan-200 bg-cyan-50/30 p-4 dark:border-cyan-900/60 dark:bg-cyan-950/20 sm:p-5">

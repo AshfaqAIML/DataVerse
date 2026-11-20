@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Verification findings:**\n\n**(a) Weekly bar chart — mostly OK, one bug.** All 7 weekday labels (Sun–Sat) and faint gray tracks are present. However, the Fri bar (the stacked lesson/exercise/quiz bar) overflows its track — it extends above the track top toward the 16 gridline area and appears wider than the other tracks. Empty days render correctly as faint rounded tracks.\n\n**(b) Today's goal card copy — defect.** The heading reads \"**Goal reached · 14 activities today (goal 2)**\" with \"Goal reached today — every extra activity is a bonus.\" below a 100% ring. \"goal 2\" is confusing/awkward phrasing — presumably meant as \"daily target: 2\", but it reads nonsensically as written. Also the hero overlaps this: the greeting/summary text is cut off by the nav bar (\"7-day streak\" and \"135 XP\" badges are partially hidden behind the sticky navigation).\n\n**(c) Other layout defects:**\n- **Hero vs. navbar overlap:** the sticky nav crosses through the greeting card, clipping the streak/XP badges and the \"Continue learning\" card text (\"picking up where you left off\" is truncated).\n- A stray dark circular \"N\" floating button on the left edge, mid-page, unanchored to any layout context.\n- Otherwise, cards are well-aligned; stats row, roadmap, achievements, and activity feed look clean.\n\n**Summary:** 2 clear functional/visual bugs (Fri bar overflow, hero–nav overlap/clipping) + 1 copy issue (\"goal 2\") + 1 stray element (N button).",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795164307,
+  "id": "20261120164456e62131b949ba4f17",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261120164456e62131b949ba4f17",
+  "usage": {
+    "completion_tokens": 345,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 4863,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 5208
+  }
+}

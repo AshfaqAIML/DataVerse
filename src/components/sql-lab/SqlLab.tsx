@@ -153,7 +153,7 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
       {/* header */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-600 text-white">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
             <Database className="h-5 w-5" />
           </span>
           <div>
@@ -170,7 +170,7 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
             className={cn(
               "inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
               showHistory
-                ? "border-sky-400 bg-sky-50 text-sky-800 dark:border-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
+                ? "border-blue-400 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
                 : "border-border bg-background text-muted-foreground hover:text-foreground"
             )}
           >
@@ -190,11 +190,11 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
             type="button"
             onClick={() => void run()}
             disabled={running}
-            className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-5 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
           >
             <Play className="h-4 w-4" />
             {running ? "Running..." : "Run"}
-            <kbd className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-mono sm:inline">Ctrl+↵</kbd>
+            <kbd className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-[11px] font-mono sm:inline">Ctrl+↵</kbd>
           </button>
         </div>
       </div>
@@ -219,11 +219,11 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
                     className={cn(
                       "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
                       dataset === d.id
-                        ? "bg-sky-50 font-semibold text-sky-800 dark:bg-sky-950/50 dark:text-sky-300"
+                        ? "bg-blue-50 font-semibold text-blue-800 dark:bg-blue-950/50 dark:text-blue-300"
                         : "text-foreground/85 hover:bg-muted/50"
                     )}
                   >
-                    <Database className={cn("h-4 w-4 shrink-0", dataset === d.id ? "text-sky-600 dark:text-sky-400" : "text-muted-foreground")} />
+                    <Database className={cn("h-4 w-4 shrink-0", dataset === d.id ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground")} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{d.name}</span>
                       <span className="block truncate text-[11px] font-normal text-muted-foreground">{d.domain}</span>
@@ -242,9 +242,9 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
             <SchemaExplorer schema={schema} onPreview={(t) => void openPreview(t)} datasetId={dataset} />
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-3 dark:border-emerald-900/60 dark:bg-emerald-950/25">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <p className="text-[11.5px] leading-relaxed text-emerald-900 dark:text-emerald-200">
+          <div className="flex items-start gap-2 rounded-xl border border-success-border bg-success-bg/60 px-3 py-3">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
+            <p className="text-[11.5px] leading-relaxed text-success-text">
               <span className="font-semibold">Isolated by design.</span> Your queries run against a
               private, in-memory copy of this sample database inside your own browser. No server, no
               shared state, nothing to break — and no production system is ever reachable.
@@ -323,7 +323,7 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
                     setHistory([]);
                     localStorage.removeItem(HISTORY_KEY);
                   }}
-                  className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-red-600"
+                  className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-danger-text"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Clear
@@ -348,14 +348,14 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
                         <span
                           className={cn(
                             "mt-1 h-2 w-2 shrink-0 rounded-full",
-                            h.ok ? "bg-emerald-500" : "bg-red-500"
+                            h.ok ? "bg-success-text" : "bg-danger-text"
                           )}
                         />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-mono text-[12px] text-foreground/85">
                             {h.sql.replace(/\s+/g, " ").slice(0, 110)}
                           </span>
-                          <span className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
+                          <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                             <Clock className="h-3 w-3" />
                             {new Date(h.at).toLocaleString()}
                             <span className="font-mono">{h.dataset}</span>

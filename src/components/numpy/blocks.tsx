@@ -97,7 +97,7 @@ function VerifiedOutput({ output }: { output: string }) {
   return (
     <div className="rounded-lg border border-l-2 border-l-cyan-500 bg-muted/50 px-4 py-3">
       <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-        <CheckCircle2 className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+        <CheckCircle2 className="h-3.5 w-3.5 text-cyan-700 dark:text-cyan-300" />
         Real output — verified by actually running this example
       </div>
       <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-foreground">{output}</pre>
@@ -114,7 +114,7 @@ function FunctionDocCard({ block: doc }: { block: FunctionDocBlock }) {
       {/* header */}
       <header className="border-b border-cyan-100 bg-cyan-50/60 px-5 py-4 dark:border-cyan-900/60 dark:bg-cyan-950/30">
         <div className="flex flex-wrap items-center gap-2">
-          <BookText className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+          <BookText className="h-4 w-4 text-cyan-700 dark:text-cyan-300" />
           <span className="text-[11px] font-bold uppercase tracking-widest text-cyan-700 dark:text-cyan-400">
             Function reference
           </span>
@@ -129,8 +129,8 @@ function FunctionDocCard({ block: doc }: { block: FunctionDocBlock }) {
           <p className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
             <Terminal className="h-3.5 w-3.5" /> Syntax
           </p>
-          <div className="overflow-x-auto rounded-lg border bg-zinc-950 px-4 py-3">
-            <pre className="font-mono text-[13px] leading-relaxed text-cyan-200">{doc.signature}</pre>
+          <div className="overflow-x-auto rounded-lg border border-editor-border bg-editor-bg px-4 py-3">
+            <pre className="font-mono text-[13px] leading-relaxed text-editor-ink">{doc.signature}</pre>
           </div>
         </div>
 
@@ -172,7 +172,7 @@ function FunctionDocCard({ block: doc }: { block: FunctionDocBlock }) {
                         <td className="border-b border-border/60 px-3 py-2.5 font-mono text-[13px] font-semibold text-cyan-800 dark:text-cyan-300">
                           {p.name}
                           {p.required && (
-                            <span className="ml-1.5 rounded bg-cyan-100 px-1.5 py-0.5 text-[10px] font-bold text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300">
+                            <span className="ml-1.5 rounded bg-cyan-100 px-1.5 py-0.5 text-[11px] font-bold text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300">
                               required
                             </span>
                           )}
@@ -208,17 +208,17 @@ function FunctionDocCard({ block: doc }: { block: FunctionDocBlock }) {
             <Wrench className="h-3.5 w-3.5" /> Example
           </p>
           <div className="space-y-2.5">
-            <div className="overflow-hidden rounded-lg border bg-zinc-950">
-              <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-zinc-100">{doc.example.trimEnd()}</pre>
+            <div className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
+              <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">{doc.example.trimEnd()}</pre>
             </div>
             {doc.exampleOutput !== undefined && <VerifiedOutput output={doc.exampleOutput} />}
             {hasExampleError && (
-              <div className="rounded-lg border border-l-2 border-l-red-500 bg-red-50/60 px-4 py-3 dark:bg-red-950/30">
-                <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-400">
+              <div className="rounded-lg border border-l-2 border-l-danger-text bg-danger-bg/60 px-4 py-3">
+                <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-danger-text">
                   <AlertTriangle className="h-3.5 w-3.5" />
                   This example deliberately crashes — the real error is:
                 </div>
-                <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-red-700 dark:text-red-300">
+                <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-danger-text">
                   {doc.exampleExpectError}
                 </pre>
               </div>
@@ -229,12 +229,12 @@ function FunctionDocCard({ block: doc }: { block: FunctionDocBlock }) {
         {/* common mistakes */}
         {doc.commonMistakes.length > 0 && (
           <div>
-            <p className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+            <p className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-warning-text">
               <AlertTriangle className="h-3.5 w-3.5" /> Common mistakes
             </p>
             <div className="space-y-2.5">
               {doc.commonMistakes.map((m, i) => (
-                <div key={i} className="rounded-lg border border-amber-200/70 bg-amber-50/40 p-3.5 dark:border-amber-900/50 dark:bg-amber-950/20">
+                <div key={i} className="rounded-lg border border-warning-border/70 bg-warning-bg/40 p-3.5">
                   <p className="text-sm font-semibold text-foreground">{m.mistake}</p>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                     <span className="font-medium text-foreground/80">Why: </span>
@@ -280,7 +280,7 @@ function FunctionDocCard({ block: doc }: { block: FunctionDocBlock }) {
             <ul className="space-y-1.5">
               {doc.applications.map((a, i) => (
                 <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-foreground/90">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-300" />
                   <InlineText text={a} />
                 </li>
               ))}
@@ -290,8 +290,8 @@ function FunctionDocCard({ block: doc }: { block: FunctionDocBlock }) {
 
         {/* notes */}
         {doc.notes && (
-          <aside className="flex gap-3 rounded-lg border border-sky-200 bg-sky-50/60 px-4 py-3 dark:border-sky-900/60 dark:bg-sky-950/30">
-            <Info className="mt-0.5 h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
+          <aside className="flex gap-3 rounded-lg border border-blue-200 bg-blue-50/60 px-4 py-3 dark:border-blue-900/60 dark:bg-blue-950/30">
+            <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
             <p className="text-sm leading-relaxed text-foreground/85">
               <InlineText text={doc.notes} />
             </p>

@@ -97,7 +97,7 @@ export function UnitCircleLab() {
             <button type="button" onClick={() => setShowTan((t) => !t)}
               className={
                 "rounded border px-2 py-1 text-[11px] font-medium transition-colors " +
-                (showTan ? "border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300" : "border-border text-muted-foreground hover:text-foreground")
+                (showTan ? "border-warning-text bg-warning-bg text-warning-text" : "border-border text-muted-foreground hover:text-foreground")
               }>show tan</button>
           </div>
           <Readout items={[

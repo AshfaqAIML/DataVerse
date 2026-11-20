@@ -58,7 +58,7 @@ function CaseQuestionCard({
     <div
       className={cn(
         "rounded-xl border bg-card p-5 sm:p-6",
-        passed && "border-emerald-300 dark:border-emerald-800"
+        passed && "border-success-border"
       )}
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -67,7 +67,7 @@ function CaseQuestionCard({
         </span>
         <h3 className="text-lg font-bold text-foreground">{question.title}</h3>
         {passed && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-semibold text-success-text">
             <CheckCircle2 className="h-3 w-3" /> solved
           </span>
         )}
@@ -113,14 +113,14 @@ function CaseQuestionCard({
           className={cn(
             "mt-4 rounded-lg border p-4",
             verdict.pass
-              ? "border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30"
-              : "border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30"
+              ? "border-success-border bg-success-bg/70"
+              : "border-warning-border bg-warning-bg/70"
           )}
         >
           <p
             className={cn(
               "mb-2 text-sm font-bold",
-              verdict.pass ? "text-emerald-800 dark:text-emerald-300" : "text-amber-900 dark:text-amber-300"
+              verdict.pass ? "text-success-text" : "text-warning-text"
             )}
           >
             {verdict.pass ? "Correct — that is exactly what the business needed." : "Not quite yet"}
@@ -167,8 +167,8 @@ function CaseQuestionCard({
         </button>
         {showSolution && (
           <div className="mt-2 space-y-2">
-            <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950">
-              <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-zinc-100">
+            <div className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
+              <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
                 {question.solution.trimEnd()}
               </pre>
             </div>
@@ -235,15 +235,15 @@ export function SqlCaseView({
         </div>
 
         {study.context.length > 0 && (
-          <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-5 dark:border-sky-900/60 dark:bg-sky-950/20">
-            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-sky-800 dark:text-sky-300">
+          <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-5 dark:border-blue-900/60 dark:bg-blue-950/20">
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-blue-800 dark:text-blue-300">
               <Info className="h-4 w-4" />
               Know your data
             </p>
             <ul className="space-y-1.5">
               {study.context.map((c, i) => (
                 <li key={i} className="flex gap-2 text-sm leading-relaxed text-foreground/85">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
                   <InlineText text={c} />
                 </li>
               ))}
@@ -296,7 +296,7 @@ export function SqlCaseView({
         <button
           type="button"
           onClick={() => navigate("#/sql/lab")}
-          className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700"
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
         >
           Explore freely in the Lab
           <ArrowRight className="h-4 w-4" />

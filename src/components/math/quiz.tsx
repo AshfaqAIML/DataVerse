@@ -29,8 +29,8 @@ function OptionButton({
         "flex w-full items-start gap-3 rounded-lg border px-3.5 py-3 text-left text-sm leading-relaxed transition-colors",
         state === "idle" && "border-border bg-background hover:border-violet-400 hover:bg-muted/40",
         state === "chosen" && "border-violet-500 bg-violet-50 font-medium dark:border-violet-600 dark:bg-violet-950/40",
-        state === "correct" && "border-emerald-400 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40",
-        state === "wrong" && "border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40",
+        state === "correct" && "border-success-text bg-success-bg",
+        state === "wrong" && "border-danger-border bg-danger-bg",
         state === "dimmed" && "border-border opacity-60"
       )}
     >
@@ -63,7 +63,7 @@ export function MathQuizCard({ lesson }: { lesson: MathLesson }) {
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">{answered}/{lesson.quiz.length} answered</p>
         {answered === lesson.quiz.length && (
-          <p className={cn("text-sm font-semibold", correct === lesson.quiz.length ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400")}>
+          <p className={cn("text-sm font-semibold", correct === lesson.quiz.length ? "text-success-text" : "text-warning-text")}>
             {correct}/{lesson.quiz.length}
             {correct < lesson.quiz.length ? " — the misses below tell the revision radar where to send you" : " — clean sweep"}
           </p>
@@ -153,11 +153,11 @@ export function MathAssessmentPanel({ partLetter, questions }: { partLetter: str
       <div className="space-y-6">
         <div className={cn(
           "rounded-xl border p-6 text-center",
-          passed ? "border-emerald-300 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40" : "border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40"
+          passed ? "border-success-border bg-success-bg" : "border-warning-border bg-warning-bg"
         )}>
-          <Award className={cn("mx-auto mb-3 h-10 w-10", passed ? "text-emerald-600" : "text-amber-600")} />
+          <Award className={cn("mx-auto mb-3 h-10 w-10", passed ? "text-success-text" : "text-warning-text")} />
           <p className="text-3xl font-bold text-foreground">{score}/{questions.length}</p>
-          <p className={cn("mt-1 text-sm font-semibold", passed ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>
+          <p className={cn("mt-1 text-sm font-semibold", passed ? "text-success-text" : "text-warning-text")}>
             {passed ? "Passed — 80% or better." : "Not yet — 80% is the goal, and the revision radar knows the way."}
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
@@ -179,7 +179,7 @@ export function MathAssessmentPanel({ partLetter, questions }: { partLetter: str
           return (
             <div key={q.id} className="rounded-xl border bg-card p-4 sm:p-5">
               <div className="mb-3 flex items-start gap-2.5">
-                {correct ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />}
+                {correct ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-text" /> : <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger-text" />}
                 <p className="text-[15px] font-semibold leading-relaxed text-foreground">
                   {qi + 1}. <InlineText text={q.prompt} />
                 </p>

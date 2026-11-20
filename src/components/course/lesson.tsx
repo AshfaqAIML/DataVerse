@@ -30,7 +30,7 @@ import { QuizCard } from "./quiz";
 function SectionTitle({ icon: Icon, children }: { icon: typeof Target; children: React.ReactNode }) {
   return (
     <h2 className="flex items-center gap-2.5 border-t pt-8 text-lg font-bold tracking-tight text-foreground">
-      <Icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+      <Icon className="h-5 w-5 text-success-text" />
       {children}
     </h2>
   );
@@ -49,7 +49,7 @@ export function LessonView({ course, slug, navigate }: { course: Course; slug: s
     return (
       <div className="rounded-xl border bg-card p-8 text-center">
         <p className="text-lg font-semibold text-foreground">Lesson not found</p>
-        <button onClick={() => navigate("#/")} className="mt-3 text-sm font-medium text-emerald-600 hover:underline">
+        <button onClick={() => navigate("#/")} className="mt-3 text-sm font-medium text-success-text hover:underline">
           Back to the course home
         </button>
       </div>
@@ -79,14 +79,14 @@ export function LessonView({ course, slug, navigate }: { course: Course; slug: s
         </nav>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+          <span className="rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-bold text-success-text">
             {lesson.slug.toUpperCase()}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
             <Clock className="h-3 w-3" /> {lesson.minutes} min
           </span>
           {done && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-semibold text-success-text">
               <CheckCircle2 className="h-3 w-3" /> completed
             </span>
           )}
@@ -97,15 +97,15 @@ export function LessonView({ course, slug, navigate }: { course: Course; slug: s
       </header>
 
       {/* objectives */}
-      <section className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/20 sm:p-6">
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+      <section className="rounded-xl border border-success-border bg-success-bg/50 p-5 sm:p-6">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-success-text">
           <Target className="h-4 w-4" />
           What you will learn
         </h2>
         <ul className="space-y-1.5">
           {lesson.objectives.map((obj, i) => (
             <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-foreground/90">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
               <InlineText text={obj} />
             </li>
           ))}
@@ -129,10 +129,11 @@ export function LessonView({ course, slug, navigate }: { course: Course; slug: s
       {/* terminology */}
       <section className="space-y-4">
         <SectionTitle icon={BookOpen}>Important terminology</SectionTitle>
-        <dl className="grid gap-3 sm:grid-cols-2">
+        {/* Odd term counts orphan the last card — span it full-width instead. */}
+        <dl className={cn("grid gap-3 sm:grid-cols-2", lesson.terms.length % 2 === 1 && "[&>*:last-child]:sm:col-span-2")}>
           {lesson.terms.map((t, i) => (
             <div key={i} className="rounded-xl border bg-card p-4">
-              <dt className="mb-1 font-mono text-sm font-semibold text-emerald-700 dark:text-emerald-400">{t.term}</dt>
+              <dt className="mb-1 font-mono text-sm font-semibold text-success-text">{t.term}</dt>
               <dd className="text-sm leading-relaxed text-foreground/85">{t.definition}</dd>
             </div>
           ))}
@@ -144,9 +145,9 @@ export function LessonView({ course, slug, navigate }: { course: Course; slug: s
         <SectionTitle icon={AlertTriangle}>Common mistakes (and how to fix them)</SectionTitle>
         <div className="space-y-3">
           {lesson.mistakes.map((m, i) => (
-            <div key={i} className="rounded-xl border border-amber-200/70 bg-amber-50/40 p-4 dark:border-amber-900/50 dark:bg-amber-950/20">
+            <div key={i} className="rounded-xl border border-warning-border/70 bg-warning-bg/40 p-4">
               <p className="mb-2 text-sm font-semibold text-foreground">
-                <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-200 text-[11px] font-bold text-amber-900 dark:bg-amber-900 dark:text-amber-200">
+                <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-warning-bg text-[11px] font-bold text-warning-text">
                   {i + 1}
                 </span>
                 {m.mistake}
@@ -156,7 +157,7 @@ export function LessonView({ course, slug, navigate }: { course: Course; slug: s
                 <InlineText text={m.why} />
               </p>
               <p className="ml-6.5 mt-1 text-sm leading-relaxed text-foreground/90">
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400">The fix: </span>
+                <span className="font-semibold text-success-text">The fix: </span>
                 <InlineText text={m.fix} />
               </p>
             </div>
@@ -170,7 +171,7 @@ export function LessonView({ course, slug, navigate }: { course: Course; slug: s
         <ul className="space-y-2 rounded-xl border bg-card p-5">
           {lesson.takeaways.map((t, i) => (
             <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-foreground/90">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
               <InlineText text={t} />
             </li>
           ))}
@@ -192,8 +193,8 @@ export function LessonView({ course, slug, navigate }: { course: Course; slug: s
             className={cn(
               "inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors",
               done
-                ? "border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                : "bg-emerald-600 text-white hover:bg-emerald-700"
+                ? "border border-success-border bg-success-bg text-success-text hover:bg-success-bg"
+                : "bg-success-text text-white hover:bg-success-text"
             )}
           >
             <CheckCircle2 className="h-4 w-4" />

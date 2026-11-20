@@ -37,16 +37,16 @@ export function IndependentView({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border-2 border-dashed border-orange-300 bg-orange-50/40 p-5">
-        <p className="eyebrow text-orange-800">Independent mode</p>
-        <p className="mt-2 max-w-3xl text-[13.5px] leading-relaxed text-orange-950/90">
+      <div className="rounded-xl border-2 border-dashed border-warning-border bg-warning-bg/40 p-5">
+        <p className="eyebrow text-warning-text">Independent mode</p>
+        <p className="mt-2 max-w-3xl text-[13.5px] leading-relaxed text-ink-2">
           This is the portfolio path: from here on you get the business scenario, the dataset and the
           deliverables — no hints, no steps, no scaffolding. Every methodological choice (grain, cleaning
           policy, metrics, model) is yours to make and yours to defend in the evaluation. Work the way a
           hired analyst would: notebook first, cleaning log as you go, report at the end.
         </p>
         {priorSubs.length > 0 ? (
-          <p className="mt-2 text-[12.5px] font-medium text-orange-800">
+          <p className="mt-2 text-[12.5px] font-medium text-warning-text">
             You have {priorSubs.length} previous submission{priorSubs.length > 1 ? "s" : ""} on this project —
             a fresh independent run is the strongest portfolio piece.
           </p>
@@ -69,7 +69,7 @@ export function IndependentView({
           <p className="text-[13.5px] leading-relaxed text-ink-2">{project.datasetDescription}</p>
           <button
             onClick={() => downloadDataset(project, buildDataset(project))}
-            className="mt-3 inline-flex items-center gap-2 rounded-full bg-teal-700 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-teal-800"
+            className="mt-3 inline-flex items-center gap-2 rounded-full bg-viz-10 px-4 py-2 text-[13px] font-semibold text-ink-inverse transition-colors hover:bg-viz-10/85"
           >
             <Download className="h-4 w-4" /> Download {project.dataset.filename}
           </button>
@@ -86,13 +86,13 @@ export function IndependentView({
                   onClick={() => toggle(d)}
                   className={cn(
                     "flex w-full items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-left text-[13.5px] leading-relaxed transition-colors",
-                    on ? "border-teal-300 bg-teal-50/60 text-teal-900" : "border-border-subtle bg-card text-ink-2 hover:border-teal-300"
+                    on ? "border-viz-10/50 bg-viz-10/10 text-ink" : "border-border-subtle bg-card text-ink-2 hover:border-viz-10/50"
                   )}
                 >
                   {on ? (
-                    <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+                    <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-viz-10" />
                   ) : (
-                    <Square className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
+                    <Square className="mt-0.5 h-4 w-4 shrink-0 text-border-strong" />
                   )}
                   <span className={on ? "font-medium" : undefined}>{d}</span>
                 </button>
@@ -119,7 +119,7 @@ export function IndependentView({
         </div>
         <button
           onClick={onEvaluate}
-          className="inline-flex items-center gap-2 rounded-full bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800"
+          className="inline-flex items-center gap-2 rounded-full bg-viz-10 px-5 py-2.5 text-sm font-semibold text-ink-inverse shadow-e1 transition-colors hover:bg-viz-10/85"
         >
           Go to evaluation <ArrowRight className="h-4 w-4" />
         </button>

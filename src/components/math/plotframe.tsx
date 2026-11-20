@@ -58,7 +58,7 @@ export function PlotFrame({ xMin, xMax, yMin, yMax, height = 300, aspect = 4 / 3
     if (!isZero) {
       gridLines.push(
         <text key={`gxt${gx.toFixed(6)}`} x={toX(gx)} y={toY(Math.max(0, yMin)) + 14} textAnchor="middle"
-          className="fill-current text-[10.5px] opacity-60" >{fmtTick(gx)}</text>
+          className="fill-current text-[11px] opacity-60" >{fmtTick(gx)}</text>
       );
     }
   }
@@ -71,7 +71,7 @@ export function PlotFrame({ xMin, xMax, yMin, yMax, height = 300, aspect = 4 / 3
     if (!isZero) {
       gridLines.push(
         <text key={`gyt${gy.toFixed(6)}`} x={toX(Math.min(0, xMin)) - 6} y={toY(gy) + 4} textAnchor="end"
-          className="fill-current text-[10.5px] opacity-60">{fmtTick(gy)}</text>
+          className="fill-current text-[11px] opacity-60">{fmtTick(gy)}</text>
       );
     }
   }
@@ -157,7 +157,7 @@ export function LabShell({
   return (
     <figure className="overflow-hidden rounded-xl border border-violet-200/70 bg-card dark:border-violet-900/50">
       <figcaption className="flex items-center gap-2 border-b border-violet-200/60 bg-violet-50/60 px-4 py-2.5 dark:border-violet-900/50 dark:bg-violet-950/30">
-        <span className="inline-flex h-5 items-center rounded bg-violet-600 px-1.5 text-[10px] font-bold tracking-wide text-white">LAB</span>
+        <span className="inline-flex h-5 items-center rounded bg-violet-600 px-1.5 text-[11px] font-bold tracking-wide text-white">LAB</span>
         <span className="text-sm font-semibold text-foreground">{title}</span>
         {onReset && (
           <button type="button" onClick={onReset}
@@ -207,12 +207,12 @@ export function Readout({ items }: { items: { label: string; value: string; tone
           className={
             "rounded-lg border px-3 py-2 " +
             (it.tone === "good"
-              ? "border-emerald-300 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
+              ? "border-success-border bg-success-bg"
               : it.tone === "warn"
-                ? "border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
+                ? "border-warning-border bg-warning-bg"
                 : "border-border bg-muted/40")
           }>
-          <div className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">{it.label}</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{it.label}</div>
           <div className="mt-0.5 font-mono text-sm text-foreground">{it.value}</div>
         </div>
       ))}

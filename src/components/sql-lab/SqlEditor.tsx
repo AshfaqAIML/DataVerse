@@ -98,11 +98,11 @@ export function SqlEditor({
       sqlComp.of(schemaExtension),
       oneDark,
       EditorView.theme({
-        "&": { height: "100%", fontSize: "13px", backgroundColor: "#09090b" },
+        "&": { height: "100%", fontSize: "13px", backgroundColor: "var(--dv-editor-bg)" },
         ".cm-scroller": { fontFamily: "var(--font-mono, ui-monospace, monospace)", overflow: "auto" },
-        ".cm-gutters": { backgroundColor: "#09090b", border: "none", color: "#52525b" },
+        ".cm-gutters": { backgroundColor: "var(--dv-editor-bg)", border: "none", color: "var(--dv-editor-gutter)" },
         ".cm-activeLine": { backgroundColor: "rgba(255,255,255,0.04)" },
-        ".cm-activeLineGutter": { backgroundColor: "rgba(255,255,255,0.06)", color: "#e4e4e7" },
+        ".cm-activeLineGutter": { backgroundColor: "rgba(255,255,255,0.06)", color: "var(--dv-editor-ink)" },
       }),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
@@ -145,7 +145,7 @@ export function SqlEditor({
   return (
     <div
       ref={hostRef}
-      className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950"
+      className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg"
       style={{ height: pxHeight }}
     />
   );

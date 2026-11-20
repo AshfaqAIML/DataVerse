@@ -1,8 +1,8 @@
 # DESIGN_SYSTEM.md
 
 **Product:** DataVerse Academy — the zero-prerequisite data science & AI learning platform
-**Version:** 2.0.0 — **"Ink & Indigo"** (implemented system)
-**Date:** 2026-11-17
+**Version:** 2.1.0 — **"Ink & Indigo"** (implemented system)
+**Date:** 2026-11-20 (v2.1 — token completion & platform-wide style sweep: editor vocabulary, Array Cyan ramp, z-index ladder, semantic-state migration, font-loading optimization)
 **Supersedes:** v1.0.0 (the "Insight Teal" Phase-2 foundations draft)
 **Canonical token source:** `src/app/globals.css` — where this document and the code disagree, the code wins; file an issue and fix the doc.
 **Related:** `PRODUCT_REQUIREMENTS.md`, `SYSTEM_ARCHITECTURE.md`, `CURRICULUM_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md`, `SCREEN_DESIGNS.md`, `INTERACTION_SPECIFICATION.md`, `RESPONSIVE_BEHAVIOUR.md`, `STYLE-SWEEP-BLUEPRINT.md` (the v1→v2 migration spec)
@@ -97,7 +97,8 @@ Warm gray with a faint stone undertone — paper, not blue-white clinical.
 | Token | Value | Role |
 |---|---|---|
 | `--dv-canvas` | `#FAF9F7` | Page background |
-| `--dv-surface` | `#FFFFFF` | Cards, panels, popovers, dialogs |
+| `--dv-surface` | `#FFFFFF` | Cards, panels, dialogs |
+| `--dv-surface-raised` | `#FFFFFF` | Popovers, menus, tooltips (elevation by shadow in Daylight) |
 | `--dv-surface-subtle` | `#F4F3EE` | Nested surfaces, table stripes, menu hover |
 | `--dv-surface-inset` | `#ECEAE2` | Wells, terminal/code panes, input fills |
 | `--dv-border-subtle` | `#E8E6DE` | Hairlines, dividers |
@@ -115,7 +116,8 @@ Deep midnight — a night-sky observatory, not pure black — with muted navy la
 | Token | Value | Role |
 |---|---|---|
 | `--dv-canvas` | `#0B0D14` | Page background |
-| `--dv-surface` | `#10131D` | Cards, panels, popovers, dialogs |
+| `--dv-surface` | `#10131D` | Cards, panels, dialogs |
+| `--dv-surface-raised` | `#161B2B` | Popovers, menus, tooltips — a step above cards for floating depth |
 | `--dv-surface-subtle` | `#161A27` | Nested surfaces, menu hover |
 | `--dv-surface-inset` | `#1C2130` | Wells, terminal panes |
 | `--dv-border-subtle` | `#232938` | Hairlines |
@@ -150,9 +152,10 @@ The color of *action and progress*: primary buttons, active states, links, focus
 - **Archive Blue** (`--dv-blue-*`, `#EDF3FC` → `#152247`): information, secondary data, informational states. Pairs with indigo in charts and the hero wash.
 - **Manuscript Violet** (`--dv-violet-*`, `#F6F3FB` → `#2B1B45`; dark lifts 300–500 one step): mathematics, AI, *distinction* — used sparingly for moments that should feel set apart (math blocks, level-up panels, the violet wash layer).
 
-### 4.5 Categorical — Teal & Laurel Gold
+### 4.5 Categorical — Teal, Array Cyan & Laurel Gold
 
-- **Teal** (`--dv-teal-*`, `#E9F6F4` → `#092522`): data-analysis accents and charts (no longer the brand primary).
+- **Teal** (`--dv-teal-*`, `#E9F6F4` → `#092522`): data-analysis accents and charts (no longer the brand primary). The Data Analysis school's interactive identity is the single theme-aware `viz-10` token, not the raw ramp.
+- **Array Cyan** (`--dv-cyan-*`, `#E9F7F9` → `#052E3A`): the NumPy school's full ramp, anchored at `--dv-cyan-600 = #0E8FA8 = viz-5` and harmonized with the brand; steps 300–500 lift one step in the dark, matching the indigo/blue/violet ramps. Solid cyan buttons use the 700 step (5.45:1 with white text); 600 is the icon/large-element step.
 - **Laurel Gold** (`--dv-gold-100`–`700`, `#F5EAD0` → `#7C5614`): reserved exclusively for **achievement** — certificates, badges, milestones, waived-prerequisite credits. Gold never marks buttons or navigation; scarcity is what makes it meaningful. Small gold text uses `gold-700` (6.2:1); `gold-600` is large-text/icons only.
 
 ### 4.6 Semantic states
@@ -225,17 +228,21 @@ Bridged utilities: `hue-python`, `hue-sql`, `hue-math`, `hue-numpy`, `hue-ai`, `
 
 ### 4.9 Editor surface — the always-dark IDE
 
-Real editor panes (SQL Lab CodeMirror console, editor chrome) read as editors in Daylight too:
+Real editor panes (SQL Lab CodeMirror console, editor chrome, lesson code figures, lab consoles) read as editors in Daylight too. One vocabulary, six surface tokens plus a state trio:
 
 | Token | Value | Role |
 |---|---|---|
-| `--dv-editor-bg` | `#0C0E13` | Editor + chrome background |
+| `--dv-editor-bg` | `#0C0E13` | Editor pane background |
+| `--dv-editor-chrome` | `#161926` | Titlebar strips above the pane |
 | `--dv-editor-border` | `#232833` | Editor dividers |
 | `--dv-editor-dot` | `#2F3542` | Traffic dots, inactive chrome |
-| `--dv-editor-gutter` | `#52525B` | Gutter numerals, hints |
-| `--dv-editor-ink` | `#E4E4E7` | Active chrome labels |
+| `--dv-editor-gutter` | `#52525B` | Gutter numerals |
+| `--dv-editor-ink` | `#E4E4E7` | Code text, active chrome labels |
+| `--dv-editor-ok` | `#57C88F` | State text on the IDE surface (expected output) |
+| `--dv-editor-warn` | `#E0B25E` | State text on the IDE surface (warnings, actual output) |
+| `--dv-editor-err` | `#EF8073` | State text on the IDE surface (errors, tracebacks) |
 
-Constant across themes **by design**; defined once on `:root`. Lesson *code figures* are NOT editor surfaces — they use the theme-adaptive `terminal-well` (§13.7).
+Constant across themes **by design**; defined once on `:root`. Secondary IDE text uses opacity steps of ink (`text-editor-ink/70`, `/60`). State feedback on *page* surfaces uses the theme-aware `--dv-success-*` / `--dv-warning-*` / `--dv-danger-*` trios (§4.6) — never the editor trio, and vice versa.
 
 ### 4.10 Usage ratio
 
@@ -255,6 +262,8 @@ Constant across themes **by design**; defined once on `:root`. Lesson *code figu
 | **Code & data** | **JetBrains Mono** | 400–600 | Ligatures off; `font-mono`; fallback SFMono/Consolas |
 
 All self-hosted latin subsets in `public/fonts/` (`scripts/vendor-fonts.py` regenerates). `font-variant-numeric: tabular-nums` (`.tabular`) is **mandatory** on every stat, score, duration, count and table numeral.
+
+**Loading strategy:** only the two above-the-fold-critical faces — Inter (UI workhorse) and Fraunces (hero display) — are `<link rel="preload">`d in the root layout; Newsreader and JetBrains Mono swap in lazily (`font-display: swap`) as they are met after first paint. No `next/font/google` downloads remain: the generic `font-serif` utility aliases the display register (`--font-serif: var(--font-display)`), so no view can drift onto the OS serif stack.
 
 ### 5.2 The type register (utility classes in globals.css)
 
@@ -302,9 +311,11 @@ Tailwind's 4pt-base scale (0.5/1/2/3/4/5/6/8/10/12/16/24/32). Editorial rhythm t
 | `--dv-width-content` | 72rem (1152px) | `.dv-container` | Main column — every composed page |
 | `--dv-width-prose` | 68ch | `.reading` | Lesson reading measure |
 | `--dv-width-narrow` | 44rem | — | Forms, sign-in, focused moments |
+| `--dv-width-sidebar` | 17.5rem | — | Catalogue / course side rail |
+| `--dv-gutter-page` | 1.25rem | — | Page margin-inline, mobile-first |
 | `--dv-nav-height` | 4rem | — | Global header height |
 
-`.dv-container` gutters: 1.25rem mobile → 1.5rem ≥ 640px. Section alternation: quiet band (`.dv-band`) or hairline `border-t border-border-subtle`.
+`.dv-container` gutters: `--dv-gutter-page` (1.25rem) mobile → 1.5rem ≥ 640px. Section alternation: quiet band (`.dv-band`) or hairline `border-t border-border-subtle`.
 
 ### 6.3 Breakpoints (Tailwind standard)
 
@@ -353,7 +364,14 @@ Observatory: each level gains `inset 0 1px 0 rgba(255,255,255,.04–.06)` top hi
 
 ### 7.4 Z-index scale
 
-nav 300 · sticky 400 · dropdown 500 · overlay 600 · modal 700 · toast 800 · tooltip 900.
+One ladder for the whole platform. Tailwind's own numeric utilities cover the lower rungs (`z-0`…`z-50` — content, sticky chrome, Radix portals); two tokens sit above every portal for hand-rolled full-screen moments:
+
+| Token | Value | Utility | Usage |
+|---|---|---|---|
+| `--dv-z-modal` | 60 | `z-(--dv-z-modal)` | Full-screen sheets: mobile course contents, lesson tools |
+| `--dv-z-top` | 70 | `z-(--dv-z-top)` | Auth dialog, command search — nothing sits above |
+
+Never write arbitrary `z-[N]` values; step onto the ladder.
 
 ---
 

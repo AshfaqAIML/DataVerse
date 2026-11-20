@@ -31,15 +31,15 @@ import { PythonPlayground } from "@/components/playground/PythonPlayground";
 const TIER_META: Record<Difficulty, { label: string; className: string }> = {
   beginner: {
     label: "Beginner",
-    className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+    className: "bg-success-bg text-success-text",
   },
   intermediate: {
     label: "Intermediate",
-    className: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+    className: "bg-warning-bg text-warning-text",
   },
   advanced: {
     label: "Advanced",
-    className: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+    className: "bg-danger-bg text-danger-text",
   },
 };
 
@@ -55,7 +55,7 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
         <span className="font-mono text-xs font-bold text-muted-foreground">{exercise.id.toUpperCase()}</span>
         <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", tier.className)}>{tier.label}</span>
         {passed && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-semibold text-success-text">
             <CheckCircle2 className="h-3 w-3" /> solved
           </span>
         )}
@@ -104,8 +104,8 @@ function ExerciseCard({ exercise }: { exercise: Exercise }) {
             {showSolution ? "Hide the worked solution" : "Show the worked solution (try it yourself first)"}
           </button>
           {showSolution && (
-            <div className="mt-2 overflow-hidden rounded-lg border bg-zinc-950">
-              <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-zinc-100">
+            <div className="mt-2 overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
+              <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
                 {exercise.solution.trimEnd()}
               </pre>
             </div>
@@ -123,9 +123,9 @@ function ProjectPanel({ part }: { part: Part }) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/20 sm:p-6">
+      <div className="rounded-xl border border-success-border bg-success-bg/50 p-5 sm:p-6">
         <div className="mb-2 flex items-center gap-2">
-          <Rocket className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+          <Rocket className="h-5 w-5 text-success-text" />
           <h3 className="text-lg font-bold text-foreground">{project.title}</h3>
         </div>
         <p className="text-[15px] leading-7 text-foreground/90">
@@ -159,7 +159,7 @@ function ProjectPanel({ part }: { part: Part }) {
           <ol className="space-y-2.5">
             {project.steps.map((s, i) => (
               <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-foreground/90">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success-bg text-[11px] font-bold text-success-text">
                   {i + 1}
                 </span>
                 <InlineText text={s} />
@@ -191,8 +191,8 @@ function ProjectPanel({ part }: { part: Part }) {
           className={cn(
             "ml-auto inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors",
             done
-              ? "border border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-              : "bg-emerald-600 text-white hover:bg-emerald-700"
+              ? "border border-success-border bg-success-bg text-success-text"
+              : "bg-success-text text-white hover:bg-success-text"
           )}
         >
           <CheckCircle2 className="h-4 w-4" />
@@ -255,7 +255,7 @@ export function PartView({
         </nav>
 
         <div className="flex flex-wrap items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 text-xl font-black text-white">
+          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-success-text text-xl font-black text-white">
             {part.letter}
           </span>
           <div>
@@ -293,7 +293,7 @@ export function PartView({
           <button
             type="button"
             onClick={() => navigate(`#/lesson/${firstUndone.slug}`)}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-success-text px-5 py-2.5 text-sm font-semibold text-white hover:bg-success-text"
           >
             {doneCount === 0 ? "Start Part " + part.letter : "Continue"}
             <ArrowRight className="h-4 w-4" />
@@ -310,7 +310,7 @@ export function PartView({
             className={cn(
               "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               tab === t.id
-                ? "bg-background text-foreground shadow-sm"
+                ? "bg-background text-foreground shadow-e1"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -332,21 +332,21 @@ export function PartView({
                 <button
                   type="button"
                   onClick={() => navigate(`#/lesson/${lesson.slug}`)}
-                  className="group flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left transition-colors hover:border-emerald-400 hover:bg-muted/30 sm:p-5"
+                  className="group flex w-full items-start gap-4 rounded-xl border bg-card p-4 text-left transition-colors hover:border-success-text hover:bg-muted/30 sm:p-5"
                 >
                   <span
                     className={cn(
                       "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold",
                       isDone
-                        ? "bg-emerald-600 text-white"
-                        : "bg-muted text-muted-foreground group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:group-hover:bg-emerald-950 dark:group-hover:text-emerald-300"
+                        ? "bg-success-text text-white"
+                        : "bg-muted text-muted-foreground group-hover:bg-success-bg group-hover:text-success-text"
                     )}
                   >
                     {isDone ? <CheckCircle2 className="h-5 w-5" /> : String(i + 1).padStart(2, "0")}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="mb-0.5 flex flex-wrap items-center gap-2">
-                      <span className="text-[15px] font-semibold text-foreground group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
+                      <span className="text-[15px] font-semibold text-foreground group-hover:text-success-text">
                         {lesson.title}
                       </span>
                       <span className="font-mono text-[11px] text-muted-foreground">{lesson.slug}</span>
@@ -363,7 +363,7 @@ export function PartView({
                         </span>
                       )}
                       {lesson.blocks.some((b) => b.kind === "tryIt") && (
-                        <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                        <span className="rounded-md bg-success-bg px-1.5 py-0.5 text-[11px] font-medium text-success-text">
                           hands-on playground
                         </span>
                       )}

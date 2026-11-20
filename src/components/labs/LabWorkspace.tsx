@@ -144,7 +144,7 @@ function LabIcon({ name, className = "h-5 w-5" }: { name: string; className?: st
 
 function StdoutConsole({ stdout }: { stdout: string }) {
   return (
-    <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-zinc-100">
+    <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-editor-ink">
       {stdout.replace(/\n$/, "")}
     </pre>
   );
@@ -158,11 +158,11 @@ function TracebackPanel({ error }: { error: string }) {
   return (
     <div className="space-y-2">
       {frames.length > 0 && (
-        <pre className="overflow-x-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed text-zinc-400">
+        <pre className="overflow-x-auto whitespace-pre-wrap break-words font-mono text-[12px] leading-relaxed text-editor-ink/70">
           {frames.join("\n")}
         </pre>
       )}
-      <pre className="whitespace-pre-wrap break-words rounded-lg bg-rose-500/10 px-3 py-2 font-mono text-[13px] leading-relaxed text-rose-300">
+      <pre className="whitespace-pre-wrap break-words rounded-lg bg-editor-err/10 px-3 py-2 font-mono text-[13px] leading-relaxed text-editor-err">
         {lastLine}
       </pre>
     </div>
@@ -174,9 +174,9 @@ function FigureGallery({ images }: { images: string[] }) {
   return (
     <div className="space-y-3">
       {images.map((b64, i) => (
-        <figure key={i} className="overflow-hidden rounded-xl border border-zinc-800 bg-white">
+        <figure key={i} className="overflow-hidden rounded-xl border border-editor-border bg-white">
                     <img src={`data:image/png;base64,${b64}`} alt={`Figure ${i + 1} rendered by your code`} className="mx-auto block" />
-          <figcaption className="border-t border-zinc-200 bg-zinc-50 px-3 py-1.5 text-center text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+          <figcaption className="border-t border-border-subtle bg-surface-subtle px-3 py-1.5 text-center text-[11px] font-medium uppercase tracking-wide text-ink-3">
             Figure {i + 1} — rendered by matplotlib in your browser
           </figcaption>
         </figure>
@@ -189,14 +189,14 @@ function ExpectedVsActual({ expected, actual }: { expected: string; actual: stri
   return (
     <div className="grid gap-3 md:grid-cols-2">
       <div>
-        <p className="dv-kicker mb-1.5 text-emerald-600 dark:text-emerald-400">Expected</p>
-        <pre className="overflow-x-auto rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 font-mono text-[12.5px] leading-relaxed text-zinc-200">
+        <p className="dv-kicker mb-1.5 text-editor-ok">Expected</p>
+        <pre className="overflow-x-auto rounded-lg border border-editor-ok/25 bg-editor-ok/10 px-3 py-2 font-mono text-[12.5px] leading-relaxed text-editor-ink">
           {expected || "(no output)"}
         </pre>
       </div>
       <div>
-        <p className="dv-kicker mb-1.5 text-amber-600 dark:text-amber-400">Your output</p>
-        <pre className="overflow-x-auto rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 font-mono text-[12.5px] leading-relaxed text-zinc-200">
+        <p className="dv-kicker mb-1.5 text-editor-warn">Your output</p>
+        <pre className="overflow-x-auto rounded-lg border border-editor-warn/25 bg-editor-warn/10 px-3 py-2 font-mono text-[12.5px] leading-relaxed text-editor-ink">
           {actual || "(no output)"}
         </pre>
       </div>
@@ -206,7 +206,7 @@ function ExpectedVsActual({ expected, actual }: { expected: string; actual: stri
 
 function ConceptChip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-md border border-border-subtle bg-surface-subtle px-2 py-0.5 font-mono text-[10.5px] font-medium uppercase tracking-wide text-ink-3">
+    <span className="rounded-md border border-border-subtle bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide text-ink-3">
       {children}
     </span>
   );
@@ -452,7 +452,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
                   )}
                 >
                   {passed ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-text" />
                   ) : (
                     <Circle className="mt-0.5 h-4 w-4 shrink-0 text-ink-3/80" />
                   )}
@@ -493,7 +493,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
                   onClick={() => setHintOpen((v) => !v)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-subtle px-3 py-1.5 text-[12.5px] font-medium text-ink-2 transition-colors hover:border-border-strong"
                 >
-                  <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
+                  <Lightbulb className="h-3.5 w-3.5 text-warning-text" />
                   {hintOpen ? "Hide hint" : "Hint"}
                 </button>
                 {(progress[exercise.id]?.passed || showSolution) && (
@@ -509,8 +509,8 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
               </div>
 
               {hintOpen && (
-                <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-[13.5px] leading-relaxed text-ink-2">
-                  <Lightbulb className="mr-1.5 inline h-4 w-4 align-[-3px] text-amber-500" />
+                <p className="mt-3 rounded-xl border border-warning-border bg-warning-bg/60 px-4 py-3 text-[13.5px] leading-relaxed text-ink-2">
+                  <Lightbulb className="mr-1.5 inline h-4 w-4 align-[-3px] text-warning-text" />
                   {exercise.hint}
                 </p>
               )}
@@ -518,7 +518,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
               {(progress[exercise.id]?.passed || showSolution) && showSolution && (
                 <div className="mt-3">
                   <p className="dv-kicker mb-1.5">Reference solution</p>
-                  <pre className="overflow-x-auto rounded-xl border border-border-subtle bg-[#0b0b10] px-4 py-3 font-mono text-[12.5px] leading-relaxed text-zinc-200">
+                  <pre className="overflow-x-auto rounded-xl border border-editor-border bg-editor-bg px-4 py-3 font-mono text-[12.5px] leading-relaxed text-editor-ink">
                     {exercise.solution}
                   </pre>
                 </div>
@@ -624,7 +624,7 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
 
             {isSql && sqlError && (
               <section className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-e1">
-                <p className="dv-kicker mb-2 text-rose-500">PostgreSQL error</p>
+                <p className="dv-kicker mb-2 text-danger-text">PostgreSQL error</p>
                 <ErrorPanel error={sqlError} sql={code} />
               </section>
             )}
@@ -637,17 +637,17 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
             )}
 
             {!isSql && (runResult || engineError) && (
-              <section className="rounded-2xl border border-border-subtle bg-[#0b0b10] p-4 shadow-e1">
-                <p className="dv-kicker mb-3 text-zinc-400">Console</p>
+              <section className="rounded-2xl border border-editor-border bg-editor-bg p-4 shadow-e1">
+                <p className="dv-kicker mb-3 text-editor-ink/70">Console</p>
                 {engineError && (
-                  <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[13px] text-amber-200">
+                  <p className="rounded-lg border border-editor-warn/40 bg-editor-warn/10 px-3 py-2 text-[13px] text-editor-warn">
                     {engineError}
                   </p>
                 )}
                 {runResult?.stdout && <StdoutConsole stdout={runResult.stdout} />}
                 {runResult?.error && <TracebackPanel error={runResult.error} />}
                 {runResult && !runResult.stdout && !runResult.error && (
-                  <p className="text-[13px] text-zinc-400">
+                  <p className="text-[13px] text-editor-ink/70">
                     Program finished with no output — check that you called print().
                   </p>
                 )}
@@ -665,19 +665,19 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
                 className={cn(
                   "rounded-2xl border p-4 shadow-e1",
                   checked.passed
-                    ? "border-emerald-400/40 bg-emerald-400/10"
-                    : "border-amber-400/40 bg-amber-400/10"
+                    ? "border-success-text/40 bg-success-text/10"
+                    : "border-warning-text/40 bg-warning-text/10"
                 )}
               >
                 <p className="flex items-center gap-2 text-[14px] font-semibold text-ink">
                   {checked.passed ? (
                     <>
-                      <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                      <CheckCircle2 className="h-5 w-5 text-success-text" />
                       Tests passed — solved
                     </>
                   ) : (
                     <>
-                      <XCircle className="h-5 w-5 text-amber-500" />
+                      <XCircle className="h-5 w-5 text-warning-text" />
                       Not quite yet
                     </>
                   )}

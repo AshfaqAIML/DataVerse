@@ -45,20 +45,20 @@ export function ProjectsView({ navigate }: { navigate: (hash: string) => void })
       <button
         type="button"
         onClick={() => navigate("#/dap")}
-        className="group flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-dashed border-teal-400/70 bg-teal-50/50 p-5 text-left transition-all hover:border-teal-500 hover:bg-teal-50"
+        className="group flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-dashed border-viz-10/60 bg-viz-10/10 p-5 text-left transition-all hover:border-viz-10 hover:bg-viz-10/15"
       >
         <span className="min-w-0">
-          <span className="eyebrow text-teal-800">New · full engagements</span>
-          <span className="mt-1 block font-serif text-lg font-semibold text-teal-950">
+          <span className="eyebrow text-viz-10">New · full engagements</span>
+          <span className="mt-1 block font-serif text-lg font-semibold text-ink">
             The Data Analyst Project Academy
           </span>
-          <span className="mt-1 block max-w-2xl text-[13px] leading-relaxed text-teal-900/80">
+          <span className="mt-1 block max-w-2xl text-[13px] leading-relaxed text-ink-2">
             36 end-to-end analytics projects across 12 industries — realistic datasets with seeded quality
             defects, guided or independent modes, GitHub/file submissions and instructor-grade evaluation on
             six dimensions.
           </span>
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-transform group-hover:-translate-y-0.5">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-viz-10 px-4 py-2 text-[13px] font-semibold text-ink-inverse shadow-e1 transition-transform group-hover:-translate-y-0.5">
           Open the academy <ArrowUpRight className="h-4 w-4" />
         </span>
       </button>
@@ -95,7 +95,7 @@ export function ProjectsView({ navigate }: { navigate: (hash: string) => void })
               </div>
               <p className="t-item mt-3.5 text-ink">{project.title}</p>
               <p className="mt-1.5 line-clamp-3 flex-1 text-[13px] leading-relaxed text-ink-3">{project.brief}</p>
-              <p className="mt-3 truncate font-mono text-[10.5px] text-ink-3">{project.tools.join(" · ")}</p>
+              <p className="mt-3 truncate font-mono text-[11px] text-ink-3">{project.tools.join(" · ")}</p>
               <div className="mt-3.5 flex items-center justify-between border-t border-border-subtle pt-3">
                 <span className="tabular flex items-center gap-1.5 text-[11.5px] text-ink-3">
                   <Wrench className="h-3.5 w-3.5" />

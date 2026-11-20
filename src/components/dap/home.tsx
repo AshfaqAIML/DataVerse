@@ -56,17 +56,17 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
       {/* ------------------------------------------------------------- hero */}
       <header className="mb-12">
         <p className="eyebrow">DataVerse Academy · The Project Academy</p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold leading-tight text-slate-900 sm:text-5xl">
+        <h1 className="mt-2 font-serif text-4xl font-semibold leading-tight text-ink sm:text-5xl">
           The Data Analyst Project Academy
         </h1>
-        <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-slate-600">
+        <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-ink-2">
           Thirty-six full analytics engagements across twelve industries — from a grocery store&apos;s
           till data to portfolio risk, pay equity and growth accounting. Every project is a complete
           engagement: business background, problem statement, a realistic dataset with seeded quality
           defects, guided steps or independent work, and an instructor-grade evaluation on six
           dimensions. Build the portfolio; earn the feedback.
         </p>
-        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[13px] font-medium text-slate-500">
+        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[13px] font-medium text-ink-3">
           <span>{DAP_STATS.projects} projects · {DAP_STATS.categories} categories</span>
           <span>{DAP_STATS.beginner} beginner · {DAP_STATS.intermediate} intermediate · {DAP_STATS.advanced} advanced</span>
           <span>~{DAP_STATS.hours} hours of analysis · {DAP_STATS.guidedSteps} guided steps</span>
@@ -76,27 +76,27 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
       {/* ------------------------------------------------------ how it works */}
       <div className="mb-12 grid gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-border-subtle bg-card p-5">
-          <GraduationCap className="h-5 w-5 text-teal-700" />
-          <h2 className="mt-2 font-serif text-lg font-semibold text-slate-900">Guided mode</h2>
-          <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-600">
+          <GraduationCap className="h-5 w-5 text-viz-10" />
+          <h2 className="mt-2 font-serif text-lg font-semibold text-ink">Guided mode</h2>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">
             Step-by-step instructions through the full analysis — quality audit, cleaning, EDA,
             statistics, charts, findings, recommendations and report — with three-level
             progressive hints per step: a nudge, an approach, and a worked sketch.
           </p>
         </div>
         <div className="rounded-xl border border-border-subtle bg-card p-5">
-          <FlaskConical className="h-5 w-5 text-orange-700" />
-          <h2 className="mt-2 font-serif text-lg font-semibold text-slate-900">Independent mode</h2>
-          <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-600">
+          <FlaskConical className="h-5 w-5 text-gold-600" />
+          <h2 className="mt-2 font-serif text-lg font-semibold text-ink">Independent mode</h2>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">
             The business problem and the dataset — nothing else. You make every methodological
             choice, deliver against a checklist, and hold yourself to the guardrails a real
             stakeholder would set. This is the portfolio piece.
           </p>
         </div>
         <div className="rounded-xl border border-border-subtle bg-card p-5">
-          <Target className="h-5 w-5 text-rose-700" />
-          <h2 className="mt-2 font-serif text-lg font-semibold text-slate-900">Instructor evaluation</h2>
-          <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-600">
+          <Target className="h-5 w-5 text-viz-4" />
+          <h2 className="mt-2 font-serif text-lg font-semibold text-ink">Instructor evaluation</h2>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">
             Submit a GitHub link or your project files. The six-dimension rubric — correctness,
             code quality, reasoning, visualization, interpretation, recommendations — meets an
             evidence-based review of your actual code: strengths, gaps, actions, and a next step.
@@ -108,9 +108,9 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">The catalogue</p>
-          <h2 className="mt-1 font-serif text-2xl font-semibold text-slate-900">Choose your engagement</h2>
+          <h2 className="mt-1 font-serif text-2xl font-semibold text-ink">Choose your engagement</h2>
         </div>
-        <div className="flex items-center gap-2 text-[12px] font-medium text-slate-500">
+        <div className="flex items-center gap-2 text-[12px] font-medium text-ink-3">
           <span>{started.size > 0 ? `${started.size} project${started.size > 1 ? "s" : ""} started` : "No projects started yet"}</span>
         </div>
       </div>
@@ -118,13 +118,13 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
       {/* filters */}
       <div className="mb-6 space-y-3">
         <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search projects, tools, skills…"
             aria-label="Search projects"
-            className="h-10 w-full rounded-lg border border-border-subtle bg-card pl-9 pr-3 text-sm text-ink placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+            className="h-10 w-full rounded-lg border border-border-subtle bg-card pl-9 pr-3 text-sm text-ink placeholder:text-ink-3 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30"
           />
         </div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Category filter">
@@ -144,7 +144,7 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
             </FilterChip>
           ))}
           {DIFFICULTIES.filter((d) => difficulty === "all" || d === difficulty).length === 0 ? null : (
-            <span className="ml-1 self-center text-[12px] text-slate-500">
+            <span className="ml-1 self-center text-[12px] text-ink-3">
               {projects.length} project{projects.length === 1 ? "" : "s"}
             </span>
           )}
@@ -161,7 +161,7 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
             <button
               key={p.id}
               onClick={() => navigate(`#/dap/project/${p.id}`)}
-              className="group flex flex-col rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-teal-400 hover:shadow-md"
+              className="group dv-card-hover flex flex-col rounded-xl border border-border-subtle bg-surface p-5 text-left shadow-e1 hover:border-viz-10/60"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -169,32 +169,32 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
                     <CategoryIcon name={cat.icon} className="h-4.5 w-4.5" />
                   </span>
                   <div>
-                    <p className="font-mono text-[11px] font-bold tracking-wide text-slate-400">{p.code} · {cat.name}</p>
-                    <h3 className="font-serif text-[17px] font-semibold leading-snug text-slate-900 group-hover:text-teal-800">
+                    <p className="font-mono text-[11px] font-bold tracking-wide text-ink-3">{p.code} · {cat.name}</p>
+                    <h3 className="font-serif text-[17px] font-semibold leading-snug text-ink group-hover:text-viz-10">
                       {p.title}
                     </h3>
                   </div>
                 </div>
                 <DifficultyBadge level={p.difficulty} />
               </div>
-              <p className="mt-2.5 line-clamp-2 text-[13.5px] leading-relaxed text-slate-600">{p.subtitle}</p>
+              <p className="mt-2.5 line-clamp-2 text-[13.5px] leading-relaxed text-ink-2">{p.subtitle}</p>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 <Chip><Clock className="mr-1 h-3 w-3" />~{p.hours}h</Chip>
                 {p.tools.slice(0, 3).map((t) => (
                   <Chip key={t}>{t}</Chip>
                 ))}
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                <span className="text-[12px] font-medium text-slate-500">
+              <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3">
+                <span className="text-[12px] font-medium text-ink-3">
                   {steps > 0 || subs > 0 ? (
-                    <span className="text-teal-700">
+                    <span className="text-viz-10">
                       {subs > 0 ? `${subs} submission${subs > 1 ? "s" : ""} reviewed` : `${steps}/${p.guidedSteps.length} steps done`}
                     </span>
                   ) : (
                     `${p.dataset.rows.toLocaleString()} rows · ${p.dataDictionary.length} columns`
                   )}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-teal-700">
+                <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-viz-10">
                   Open project <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </div>
@@ -204,11 +204,11 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
       </div>
 
       {projects.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center">
-          <p className="text-sm font-medium text-slate-600">No projects match those filters.</p>
+        <div className="rounded-xl border border-dashed border-border-strong p-10 text-center">
+          <p className="text-sm font-medium text-ink-2">No projects match those filters.</p>
           <button
             onClick={() => { setQuery(""); setCategory("all"); setDifficulty("all"); }}
-            className="mt-2 text-sm font-semibold text-teal-700 hover:underline"
+            className="mt-2 text-sm font-semibold text-viz-10 hover:underline"
           >
             Clear filters
           </button>
@@ -237,10 +237,10 @@ function FilterChip({
       className={cn(
         "rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors",
         active
-          ? "border-teal-600 bg-teal-700 text-white"
+          ? "border-viz-10 bg-viz-10 text-ink-inverse"
           : subtle
-            ? "border-slate-200 bg-white text-slate-600 hover:border-teal-400 hover:text-teal-700"
-            : "border-slate-200 bg-white text-slate-600 hover:border-teal-400 hover:text-teal-700"
+            ? "border-border-subtle bg-surface text-ink-2 hover:border-viz-10/60 hover:text-viz-10"
+            : "border-border-subtle bg-surface text-ink-2 hover:border-viz-10/60 hover:text-viz-10"
       )}
     >
       {children}

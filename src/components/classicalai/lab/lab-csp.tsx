@@ -413,17 +413,17 @@ export function CspLab() {
                   <div key={v} className={cn("flex items-center gap-2 rounded-md px-1.5 py-1", step.current === v && "bg-[color-mix(in_srgb,var(--dv-viz-3)_12%,transparent)]")}>
                     <span className="w-10 shrink-0 font-mono text-[11px] font-semibold text-ink">{v}</span>
                     {assigned !== undefined ? (
-                      <span className="rounded bg-viz-3 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-white">
+                      <span className="rounded bg-viz-3 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white">
                         {problem === "map" ? ["red", "blue", "green", "gold"][assigned] : problem === "sudoku" ? assigned + 1 : `r${assigned + 1}`}
                       </span>
                     ) : (
                       <span className="flex gap-1">
                         {dom.map((d) => (
-                          <span key={d} className="tabular rounded border border-border-subtle px-1 font-mono text-[10px] text-ink-3">
+                          <span key={d} className="tabular rounded border border-border-subtle px-1 font-mono text-[11px] text-ink-3">
                             {problem === "map" ? ["r", "b", "g", "y"][d] : problem === "sudoku" ? d + 1 : d + 1}
                           </span>
                         ))}
-                        {dom.length === 0 && <span className="font-mono text-[10px] text-danger-text">∅ wiped</span>}
+                        {dom.length === 0 && <span className="font-mono text-[11px] text-danger-text">∅ wiped</span>}
                       </span>
                     )}
                   </div>
@@ -476,7 +476,7 @@ export function CspLab() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-[12.5px]">
             <thead>
-              <tr className="border-b border-border-subtle text-left font-mono text-[10px] uppercase tracking-wider text-ink-3">
+              <tr className="border-b border-border-subtle text-left font-mono text-[11px] uppercase tracking-wider text-ink-3">
                 <th className="py-2 pr-3">configuration</th>
                 <th className="py-2 pr-3">solved</th>
                 <th className="py-2 pr-3">assignments</th>

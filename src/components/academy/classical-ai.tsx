@@ -667,7 +667,7 @@ export function ClassicalAIView({ navigate }: { navigate: (hash: string) => void
                   </span>
                   <span className="ml-2 font-mono text-[11px] text-ink-3">astar.py · Python playground</span>
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-wider" style={{ color: school.color }}>
+                <span className="font-mono text-[11px] uppercase tracking-wider" style={{ color: school.color }}>
                   school J · search
                 </span>
               </div>
@@ -725,7 +725,7 @@ export function ClassicalAIView({ navigate }: { navigate: (hash: string) => void
                   </span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-ink-3 transition-transform duration-150 group-hover/meta:-translate-y-0.5 group-hover/meta:translate-x-0.5" />
                 </button>
-                <p className="mt-1.5 truncate font-mono text-[10.5px] text-ink-3">{p.tools.join(" · ")}</p>
+                <p className="mt-1.5 truncate font-mono text-[11px] text-ink-3">{p.tools.join(" · ")}</p>
               </div>
             </div>
           ))}
@@ -752,7 +752,7 @@ export function ClassicalAIView({ navigate }: { navigate: (hash: string) => void
                 className="group flex items-start gap-3 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-surface"
               >
                 <span
-                  className="mt-0.5 flex h-5 w-9 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-semibold"
+                  className="mt-0.5 flex h-5 w-9 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold"
                   style={{ backgroundColor: `color-mix(in srgb, ${school.color} 12%, transparent)`, color: school.color }}
                 >
                   {code}
@@ -1066,7 +1066,7 @@ function MapNodeCard({
       >
         {node.code}
       </span>
-      <span className="mt-1.5 line-clamp-2 min-w-0 text-[10px] font-medium leading-tight text-ink">
+      <span className="mt-1.5 line-clamp-2 min-w-0 text-[11px] font-medium leading-tight text-ink">
         {node.label}
       </span>
       <span className="tabular mt-1 flex items-center gap-1 text-[9px] text-ink-3">
@@ -1165,7 +1165,7 @@ function SubjectCard({
               className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface-subtle/50 px-3 py-2"
             >
               <span className="min-w-0 truncate text-xs font-medium text-ink">{m.title}</span>
-              <span className="tabular shrink-0 text-[10.5px] text-ink-3">
+              <span className="tabular shrink-0 text-[11px] text-ink-3">
                 {m.chapters.length}ch ·{" "}
                 {m.chapters.reduce((n, c) => n + c.lessons.length, 0)}les
               </span>

@@ -111,7 +111,7 @@ export function RoadmapView({ navigate, initialRoadmap }: { navigate: (hash: str
             <Card key={stage.index} className={`overflow-hidden py-0 ${stageMastered ? "opacity-70" : ""}`}>
               <CardContent className="p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-success-text text-xs font-bold text-white">
                     {stage.index}
                   </span>
                   <p className="font-semibold">{stage.title}</p>

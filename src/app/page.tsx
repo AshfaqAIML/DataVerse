@@ -56,6 +56,7 @@ import { SubjectView } from "@/components/academy/subject";
 import { RoadmapView } from "@/components/academy/roadmap";
 import { PlacementHub, PlacementTest } from "@/components/academy/placement";
 import { SiteHeader, SiteFooter, type ShellRoute } from "@/components/academy/shell";
+import { PlatformGuide, TermsOfUse, PrivacyNotice } from "@/components/academy/institution";
 import { LabsHub } from "@/components/labs/LabsHub";
 import { LabWorkspace } from "@/components/labs/LabWorkspace";
 import { StudentDashboard } from "@/components/dashboard/StudentDashboard";
@@ -137,7 +138,10 @@ type Route =
   | { view: "viz-lesson"; slug: string }
   | { view: "viz-playground" }
   | { view: "dap-home" }
-  | { view: "dap-project"; id: string };
+  | { view: "dap-project"; id: string }
+  | { view: "docs" }
+  | { view: "terms" }
+  | { view: "privacy" };
 
 function parseHash(hash: string): Route {
   const clean = hash.replace(/^#\/?/, "");
@@ -284,6 +288,13 @@ function parseHash(hash: string): Route {
       return arg ? { view: "lesson", slug: decodeURIComponent(arg).toLowerCase() } : { view: "course" };
     case "playground":
       return { view: "playground" };
+    case "docs":
+    case "guide":
+      return { view: "docs" };
+    case "terms":
+      return { view: "terms" };
+    case "privacy":
+      return { view: "privacy" };
     default:
       return { view: "academy" };
   }
@@ -352,17 +363,18 @@ export default function Page() {
         ? "projects"
       : route.view === "academy" || route.view === "school" || route.view === "subject"
         || route.view === "placement-hub" || route.view === "placement-test" ? "academy"
-      : route.view === "dashboard" ? "academy"
+      : route.view === "dashboard" ? "dashboard"
       : route.view === "assessments" || route.view === "assessment" || route.view === "challenge" ? "assessments"
-      : route.view === "study" ? "academy"
+      : route.view === "study" ? "lesson"
       : route.view === "lab" ? "playground"
       : route.view === "explore" ? "explore"
       : route.view === "projects" ? "projects"
       : route.view === "career" ? "career"
       : route.view === "tutor" ? "tutor"
       : route.view === "roadmap" ? "roadmap"
-      : route.view === "labs" ? "playground"
+      : route.view === "labs" ? "labs"
       : route.view === "playground" ? "playground"
+      : route.view === "docs" || route.view === "terms" || route.view === "privacy" ? "platform"
       : route.view === "course" || route.view === "part" || route.view === "lesson" ? "course"
       : "academy";
 
@@ -416,8 +428,8 @@ export default function Page() {
               <DataVizPartView course={DATA_VIZ_COURSE} part={vizPart} navigate={navigate} />
             ) : (
               <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-                <p className="text-sm text-slate-500">Part {route.letter} of the Data Visualization course is not published yet.</p>
-                <button onClick={() => navigate("#/viz")} className="mt-3 text-sm font-semibold text-teal-700">
+                <p className="text-sm text-ink-3">Part {route.letter} of the Data Visualization course is not published yet.</p>
+                <button onClick={() => navigate("#/viz")} className="mt-3 text-sm font-semibold text-viz-10">
                   ← Back to the course
                 </button>
               </div>
@@ -451,6 +463,12 @@ export default function Page() {
           {route.view === "dap-home" && <DapHome navigate={navigate} />}
 
           {route.view === "dap-project" && <DapWorkspace projectId={route.id} navigate={navigate} />}
+
+          {route.view === "docs" && <PlatformGuide navigate={navigate} />}
+
+          {route.view === "terms" && <TermsOfUse navigate={navigate} />}
+
+          {route.view === "privacy" && <PrivacyNotice navigate={navigate} />}
 
           {route.view === "explore" && <ExploreView navigate={navigate} />}
 

@@ -146,8 +146,8 @@ export function PythonPlayground({
           className={cn(
             "flex items-start gap-2 rounded-md border px-3 py-2 text-sm font-medium",
             result.checked.passed
-              ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300"
-              : "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300"
+              ? "border-success-border bg-success-bg text-success-text"
+              : "border-warning-border bg-warning-bg text-warning-text"
           )}
         >
           {result.checked.passed ? (
@@ -187,7 +187,7 @@ export function PythonPlayground({
       parts.push(
         <pre
           key="error"
-          className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-red-600 dark:text-red-400"
+          className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-danger-text"
         >
           {result.error.replace(/\n$/, "")}
         </pre>
@@ -204,9 +204,9 @@ export function PythonPlayground({
   }, [ranOnce, result]);
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+    <div className="overflow-hidden rounded-xl border bg-card shadow-e1">
       <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-3 py-2">
-        <Terminal className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+        <Terminal className="h-4 w-4 text-success-text" />
         <span className="mr-auto text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {engineLabel ?? "Python playground"} — runs in your browser
         </span>
@@ -215,7 +215,7 @@ export function PythonPlayground({
           size="sm"
           onClick={() => void doRun()}
           disabled={busy}
-          className="h-8 bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500"
+          className="h-8 bg-success-text text-white hover:bg-success-text dark:text-white"
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -244,7 +244,7 @@ export function PythonPlayground({
       </div>
 
       {engineError && (
-        <div className="border-t border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-300">
+        <div className="border-t border-warning-border bg-warning-bg px-4 py-2.5 text-sm font-medium text-warning-text">
           <XCircle className="mr-2 inline h-4 w-4 align-[-3px]" />
           {engineError} Reload the page and try again — your code is kept.
         </div>

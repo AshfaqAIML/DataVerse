@@ -241,7 +241,7 @@ export function OutputBlock({
         error ? "border-l-danger-border bg-danger-bg/40" : "border-l-success-border bg-surface-inset/60"
       )}
     >
-      <div className="mb-1.5 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">
+      <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3">
         {error ? (
           <>
             <span className="h-1.5 w-1.5 rounded-full bg-danger-border" />

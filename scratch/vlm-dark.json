@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**1) Contrast/legibility (WCAG)**\n- Hero eyebrow \"THE DATA-SCIENCE INSTITUTION\" and footer microcopy (\"Every output machine-verified\", etc.) appear ~#8a8fa8 on near-black — borderline; small/uppercase text needs ≥4.5:1. Likely ~3:1. **Fail-ish.**\n- Meta lines in cards (\"80 lessons · 20 h\", \"browser · Python\", roadmap stage stats \"6 subjects · 118.5 h\") are small (~11px) with low-contrast gray on dark card — hard read.\n- Chat preview: \"Ada YOUR TUTOR\" label, \"Next step — review Aggregations…\" line, and bottom footnote \"How Ada teaches…\" are dim gray, small — below AA.\n- Body copy (gray paragraphs) is fine; headings fine; white text on indigo buttons fine.\n- \"Meet Ada\" CTA contrast ok; \"Free with every account\" small gray — borderline.\n- Project card badges (Guided/Independent/Capstone): yellow-olive text on dark pill — Independent badge contrast marginal.\n\n**2) Broken/invisible elements**\n- Arc diagram behind hero cards is nearly invisible (extremely low opacity dots/arc) — reads as noise, not decoration with purpose.\n- Hero math card (mentioned in spec) doesn't appear — only terminal + registry visible; may be hidden/off-canvas.\n- Roadmap stepper (segment 2) is cut mid-list: stage 3 card absent from view; connecting line between numbered circles is missing — items float.\n- Stats panel (indigo) partially cut: \"10 Learning schools\" + \"83…\" — clipped at section edge, looks broken in capture; also stat labels right-aligned far from numbers creates orphan layout.\n- Large empty vertical gap between roadmap section end and \"5 interactive programmes\" — feels like missing content.\n- Section 2 header (\"THE PROGRAMMES\") sits alone with big top padding; card grid bottom row clipped.\n\n**3) Polish**\n- Terminal card floats far right with dead space between it and registry card — composition unbalanced.\n- Hyphenation/line-break issues: course descriptions end with orphan ellipses (\"a min…\", \"study:…\", \"interactive…\") — clamp feels abrupt; fix with more room or better truncation.\n- Inconsistent card radius/borders between programme cards (one has gradient top border, others don't) and project cards.\n- Indigo stats section bg vs page bg nearly same value — separation only via thin border; consider stronger banding.\n- \"Explore the full catalogue →\" and \"The project record →\" duplicated link pattern at different vertical offsets — align to heading baseline.\n- Chat bubble user message uses gray pill vs tutor purple pill — hierarchy unclear; also mixed inline-code styling (`GROUP BY`, `WHERE`) vs italic (*Aggregations*) inconsistent.\n- Floating \"N\" avatar bottom-left of hero unexplained.\n\n**4) Ratings**\n- Contrast/legibility: **6/10** — solid headings, but meta/footnote text fails small-size contrast.\n- Broken/invisible: **5/10** — invisible arc, likely missing math card, clipped stats/stepper, dead gaps.\n- Polish: **6/10** — good type system overall; truncation ellipses, spacing gaps, inconsistent card treatments drag it down.\n- Overall: **6/10**",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795172387,
+  "id": "202611201859297a01a46c613046c1",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611201859297a01a46c613046c1",
+  "usage": {
+    "completion_tokens": 709,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 3997,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 4706
+  }
+}

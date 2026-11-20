@@ -28,7 +28,7 @@ export function NumpyPlaygroundView() {
     <div className="space-y-6">
       <header className="space-y-3">
         <div className="flex items-center gap-2.5">
-          <Grid3x3 className="h-6 w-6 text-cyan-600 dark:text-cyan-400" />
+          <Grid3x3 className="h-6 w-6 text-cyan-700 dark:text-cyan-300" />
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">NumPy playground</h1>
         </div>
         <p className="max-w-2xl text-[15px] leading-7 text-muted-foreground">

@@ -76,7 +76,7 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
           <button
             type="button"
             onClick={() => navigate(placed ? `#/math/lesson/${placed.lessonId}` : "#/math/diagnostic")}
-            className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-violet-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-e1 transition-colors hover:bg-violet-700"
           >
             {placed ? <ArrowRight className="h-4 w-4" /> : <ClipboardCheck className="h-4 w-4" />}
             {placed ? `Continue — start at ${placed.lessonId.toUpperCase()}` : "Take the diagnostic first (10 min)"}
@@ -99,7 +99,7 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
       <section className="grid gap-5 lg:grid-cols-2">
         <div className={cn(
           "rounded-xl border p-5 sm:p-6",
-          placed ? "border-emerald-300/70 bg-emerald-50/40 dark:border-emerald-900/50 dark:bg-emerald-950/15" : "border-violet-300/70 bg-violet-50/40 dark:border-violet-900/50 dark:bg-violet-950/15"
+          placed ? "border-success-border/70 bg-success-bg/40" : "border-violet-300/70 bg-violet-50/40 dark:border-violet-900/50 dark:bg-violet-950/15"
         )}>
           <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-foreground">
             <Compass className="h-4 w-4" /> Your placement
@@ -117,8 +117,8 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
                   return (
                     <span key={p.letter} className={cn(
                       "rounded-full border px-2.5 py-1 text-xs font-medium",
-                      pct !== null && pct >= 80 ? "border-emerald-400/70 bg-background text-emerald-700 dark:border-emerald-800 dark:text-emerald-300" :
-                      pct !== null ? "border-amber-400/70 bg-background text-amber-700 dark:border-amber-800 dark:text-amber-300" :
+                      pct !== null && pct >= 80 ? "border-success-text/70 bg-background text-success-text" :
+                      pct !== null ? "border-warning-text/70 bg-background text-warning-text" :
                       "border-border bg-background text-muted-foreground"
                     )}>
                       Part {p.letter}: {pct === null ? "—" : `${pct}%`}
@@ -162,15 +162,15 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
             </div>
           ) : (
             <div className="mt-3 space-y-2">
-              <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+              <p className="text-sm font-semibold text-warning-text">
                 {uniqueRadar.length} lesson{uniqueRadar.length > 1 ? "s" : ""} to revisit:
               </p>
               <ol className="space-y-1.5">
                 {uniqueRadar.slice(0, 6).map((r) => (
                   <li key={r.lessonId}>
                     <button type="button" onClick={() => navigate(`#/math/lesson/${r.lessonId}`)}
-                      className="w-full rounded-lg border border-amber-200/70 bg-amber-50/40 px-3 py-2 text-left text-xs leading-relaxed text-foreground/90 hover:border-amber-400 dark:border-amber-900/50 dark:bg-amber-950/15">
-                      <span className="font-mono font-bold text-amber-700 dark:text-amber-300">{r.lessonId.toUpperCase()}</span>{" "}
+                      className="w-full rounded-lg border border-warning-border/70 bg-warning-bg/40 px-3 py-2 text-left text-xs leading-relaxed text-foreground/90 hover:border-warning-text">
+                      <span className="font-mono font-bold text-warning-text">{r.lessonId.toUpperCase()}</span>{" "}
                       {r.title} — <span className="text-muted-foreground">{r.reason}</span>
                     </button>
                   </li>
@@ -227,8 +227,8 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
                 type="button"
                 onClick={() => navigate(`#/math/part/${part.letter}`)}
                 className={cn(
-                  "group rounded-xl border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-md",
-                  done === part.lessons.length && "border-emerald-300 dark:border-emerald-800"
+                  "group rounded-xl border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:border-violet-400 hover:shadow-e2",
+                  done === part.lessons.length && "border-success-border"
                 )}
               >
                 <div className="flex items-center gap-2.5">
@@ -239,16 +239,16 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
                     <h3 className="truncate text-[15px] font-bold text-foreground">{part.title}</h3>
                     <p className="text-xs text-muted-foreground">{part.tagline}</p>
                   </div>
-                  {done === part.lessons.length && <CheckCircle2 className="ml-auto h-5 w-5 shrink-0 text-emerald-500" />}
+                  {done === part.lessons.length && <CheckCircle2 className="ml-auto h-5 w-5 shrink-0 text-success-text" />}
                   {done !== part.lessons.length && cleared && (
-                    <span className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">DIAG CLEARED</span>
+                    <span className="ml-auto rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-bold text-success-text">DIAG CLEARED</span>
                   )}
                 </div>
                 <p className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{part.description}</p>
                 <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1"><BookOpen className="h-3.5 w-3.5" /> {part.lessons.length} lessons</span>
                   <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> ~{Math.round(part.lessons.reduce((s, l) => s + l.minutes, 0) / 60)}h</span>
-                  {pi === 0 && <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-violet-500">start here</span>}
+                  {pi === 0 && <span className="ml-auto text-[11px] font-semibold uppercase tracking-wide text-violet-500">start here</span>}
                 </div>
                 <div className="mt-2.5 flex items-center gap-2">
                   <progress value={done} max={part.lessons.length} className="h-1.5 flex-1 accent-violet-600" />

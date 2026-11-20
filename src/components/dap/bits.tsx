@@ -28,9 +28,9 @@ export function CategoryIcon({ name, className }: { name: string; className?: st
 /* ----------------------------------------------------------------- badges */
 
 const DIFF_STYLE: Record<Difficulty, string> = {
-  beginner: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  intermediate: "bg-amber-50 text-amber-800 border-amber-200",
-  advanced: "bg-rose-50 text-rose-800 border-rose-200",
+  beginner: "bg-success-bg text-success-text border-success-border",
+  intermediate: "bg-warning-bg text-warning-text border-warning-border",
+  advanced: "bg-danger-bg text-danger-text border-danger-border",
 };
 
 const DIFF_LABEL: Record<Difficulty, string> = {
@@ -148,7 +148,7 @@ export function Collapse({
     <div
       className={cn(
         "overflow-hidden rounded-lg border",
-        tone === "warning" ? "border-amber-300 bg-amber-50/50" : "border-border-subtle bg-surface-subtle/50"
+        tone === "warning" ? "border-warning-border bg-warning-bg/50" : "border-border-subtle bg-surface-subtle/50"
       )}
     >
       <button

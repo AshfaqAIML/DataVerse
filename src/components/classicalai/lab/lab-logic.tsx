@@ -593,7 +593,7 @@ function TruthTable() {
             right={
               <span
                 className={cn(
-                  "rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wider",
+                  "rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider",
                   model.verdict === "tautology" && "bg-success-bg text-success-text",
                   model.verdict === "contradiction" && "bg-danger-bg text-danger-text",
                   model.verdict === "contingent" && "bg-info-bg text-info-text"
@@ -744,7 +744,7 @@ function EntailTable({ arg }: { arg: { premises: string[]; conclusion: string } 
         right={
           <span
             className={cn(
-              "rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wider",
+              "rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider",
               model.valid ? "bg-success-bg text-success-text" : "bg-danger-bg text-danger-text"
             )}
           >

@@ -92,7 +92,7 @@ function KindBadge({ kind, timed }: { kind: string; timed: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wide",
+        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide",
         isFinal
           ? "bg-violet-500/12 text-violet-600 dark:text-violet-300"
           : "bg-primary/10 text-primary"
@@ -254,7 +254,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
                     </div>
                     <div className="mt-2 flex items-center justify-between">
                       {a.stats.attempts > 0 ? (
-                        <span className={cn("inline-flex items-center gap-1.5 text-[12.5px] font-semibold", a.stats.passed ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400")}>
+                        <span className={cn("inline-flex items-center gap-1.5 text-[12.5px] font-semibold", a.stats.passed ? "text-success-text" : "text-warning-text")}>
                           {a.stats.passed ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Star className="h-3.5 w-3.5" />}
                           best {Math.round(a.stats.best ?? 0)}%{a.stats.passed ? " · passed" : ""}
                         </span>
@@ -277,7 +277,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
                   className="dv-card-topline dv-lift group flex flex-col rounded-2xl border border-border-subtle bg-surface p-4 text-left shadow-e1 hover:-translate-y-0.5 hover:shadow-e2"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/12 px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/12 px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-300">
                       <Code2 className="h-3 w-3" /> Coding challenge
                     </span>
                     <span className="t-meta truncate">{c.moduleTitle}</span>
@@ -292,7 +292,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
                   </div>
                   <div className="mt-2 flex items-center justify-between">
                     {c.stats.attempts > 0 ? (
-                      <span className={cn("inline-flex items-center gap-1.5 text-[12.5px] font-semibold", c.stats.bestStatus === "PASSED" ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400")}>
+                      <span className={cn("inline-flex items-center gap-1.5 text-[12.5px] font-semibold", c.stats.bestStatus === "PASSED" ? "text-success-text" : "text-warning-text")}>
                         {c.stats.bestStatus === "PASSED" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Star className="h-3.5 w-3.5" />}
                         {c.stats.bestStatus === "PASSED" ? "all tests green" : `best ${Math.round(c.stats.best ?? 0)}%`}
                       </span>
@@ -329,7 +329,7 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
               onClick={() => navigate(`#/lab/sql?ex=${i}`)}
               className="dv-card-topline dv-lift group flex flex-col rounded-2xl border border-border-subtle bg-surface p-4 text-left shadow-e1 hover:-translate-y-0.5 hover:shadow-e2"
             >
-              <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[color-mix(in_srgb,var(--dv-viz-7)_12%,transparent)] px-2 py-0.5 font-mono text-[10.5px] font-semibold uppercase tracking-wide text-[color:var(--dv-viz-7)]">
+              <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[color-mix(in_srgb,var(--dv-viz-7)_12%,transparent)] px-2 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wide text-[color:var(--dv-viz-7)]">
                 <Database className="h-3 w-3" /> SQL challenge
               </span>
               <p className="mt-2.5 text-[14.5px] font-semibold leading-snug text-ink group-hover:text-primary">{c.title}</p>

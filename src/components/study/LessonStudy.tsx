@@ -161,7 +161,7 @@ export function LessonStudy({ lessonId, navigate }: { lessonId: string; navigate
             <span className="tabular inline-flex items-center gap-1"><FileCheck2 className="h-3.5 w-3.5" />best quiz {Math.round(payload.progress.quizBestScore)}%</span>
           )}
           {completed && (
-            <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1 font-semibold text-success-text">
               <CheckCircle2 className="h-3.5 w-3.5" /> completed
             </span>
           )}
@@ -181,14 +181,14 @@ export function LessonStudy({ lessonId, navigate }: { lessonId: string; navigate
             </div>
           </div>
           {s.codeExamples.map((c) => (
-            <div key={c.id} className="mt-4 overflow-hidden rounded-xl border border-zinc-800">
-              <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900 px-3.5 py-1.5">
-                <span className="font-mono text-[11px] uppercase tracking-wide text-zinc-400">
+            <div key={c.id} className="mt-4 overflow-hidden rounded-xl border border-editor-border">
+              <div className="flex items-center justify-between border-b border-editor-border bg-editor-chrome px-3.5 py-1.5">
+                <span className="font-mono text-[11px] uppercase tracking-wide text-editor-ink/70">
                   {c.filename ?? c.language}
                 </span>
               </div>
-              <pre className="overflow-x-auto bg-[#0b0b10] px-4 py-3 font-mono text-[12.5px] leading-relaxed text-zinc-200">{c.code}</pre>
-              {c.explanation && <p className="border-t border-zinc-800 bg-zinc-900/50 px-3.5 py-2 text-[12.5px] leading-relaxed text-zinc-300">{c.explanation}</p>}
+              <pre className="overflow-x-auto bg-editor-bg px-4 py-3 font-mono text-[12.5px] leading-relaxed text-editor-ink">{c.code}</pre>
+              {c.explanation && <p className="border-t border-editor-border bg-editor-chrome/60 px-3.5 py-2 text-[12.5px] leading-relaxed text-editor-ink/80">{c.explanation}</p>}
             </div>
           ))}
         </section>
@@ -244,7 +244,7 @@ export function LessonStudy({ lessonId, navigate }: { lessonId: string; navigate
       <div className="sticky bottom-4 z-20 rounded-2xl border border-border-subtle bg-surface/95 p-3 shadow-e3 backdrop-blur">
         <div className="flex flex-wrap items-center gap-3">
           {completed ? (
-            <p className="flex items-center gap-2 text-[13.5px] font-semibold text-emerald-600 dark:text-emerald-400">
+            <p className="flex items-center gap-2 text-[13.5px] font-semibold text-success-text">
               <CheckCircle2 className="h-5 w-5" /> Completed — progress recorded
             </p>
           ) : (

@@ -203,7 +203,7 @@ export function SearchTreeViz({ block }: { block: SearchTreeBlock }) {
       title={block.title}
       caption={block.caption}
       meta={
-        <span className="font-mono text-[10.5px] text-ink-3">
+        <span className="font-mono text-[11px] text-ink-3">
           {block.legend ?? "g = cost so far · h = estimate to go"}
         </span>
       }
@@ -421,7 +421,7 @@ export function ConstraintGraphViz({ block }: { block: ConstraintGraphBlock }) {
       title={block.title}
       caption={block.caption}
       meta={
-        <span className="flex flex-wrap items-center gap-3 font-mono text-[10.5px] text-ink-3">
+        <span className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-ink-3">
           <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[var(--dv-viz-3)]" />current</span>
           <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[var(--dv-success-text)]" />assigned</span>
           <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[var(--dv-danger-border)]" />domain wiped</span>
@@ -658,7 +658,7 @@ export function GameTreeViz({ block }: { block: GameTreeBlock }) {
       title={block.title}
       caption={block.caption}
       meta={
-        <span className="flex flex-wrap items-center gap-3 text-[10.5px] text-ink-3">
+        <span className="flex flex-wrap items-center gap-3 text-[11px] text-ink-3">
           <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[var(--dv-viz-3)]" />MAX</span>
           <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[var(--dv-violet-500)]" />MIN</span>
           <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-[var(--dv-blue-500)]" />chance</span>
@@ -811,7 +811,7 @@ export function InferenceChainViz({ block }: { block: InferenceChainBlock }) {
       title={block.title}
       caption={block.caption}
       meta={
-        <span className="rounded-full border border-border-subtle bg-surface-subtle/60 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-3">
+        <span className="rounded-full border border-border-subtle bg-surface-subtle/60 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-ink-3">
           {backward ? "backward chaining · goal-driven" : "forward chaining · data-driven"}
         </span>
       }
@@ -976,7 +976,7 @@ export function BayesNetViz({ block }: { block: BayesNetBlock }) {
                 <p className="border-b border-border-subtle bg-surface-subtle/60 px-3 py-1.5 font-mono text-[11px] font-semibold text-ink">
                   P({n.label} {n.parents.length ? `| ${n.parents.join(", ")}` : ""})
                 </p>
-                <table className="w-full font-mono text-[10.5px]">
+                <table className="w-full font-mono text-[11px]">
                   <thead>
                     <tr className="border-b border-border-subtle text-ink-3">
                       {n.parents.length > 0 && <th className="px-2.5 py-1 text-left font-medium">given</th>}
@@ -1077,7 +1077,7 @@ export function PlanningGraphViz({ block }: { block: PlanningGraphBlock }) {
       caption={block.caption}
       meta={
         block.leveledOff ? (
-          <span className="rounded-full border border-viz-3/40 bg-[color-mix(in_srgb,var(--dv-viz-3)_10%,var(--dv-surface))] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-ink-2">
+          <span className="rounded-full border border-viz-3/40 bg-[color-mix(in_srgb,var(--dv-viz-3)_10%,var(--dv-surface))] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ink-2">
             leveled off
           </span>
         ) : undefined

@@ -87,7 +87,7 @@ export function TangentExplorer() {
           <button type="button" onClick={() => setShowDeriv((v) => !v)}
             className={
               "ml-auto rounded-md border px-3 py-1.5 text-xs font-medium transition-colors " +
-              (showDeriv ? "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300" : "border-border text-muted-foreground hover:text-foreground")
+              (showDeriv ? "border-success-text bg-success-bg text-success-text" : "border-border text-muted-foreground hover:text-foreground")
             }>
             {showDeriv ? "Hide f′ curve" : "Show f′ curve"}
           </button>
@@ -412,7 +412,7 @@ export function GradientDescentLab() {
           <button type="button" onClick={() => setRunning((r) => !r)}
             className={
               "rounded-md px-4 py-1.5 text-xs font-bold text-white transition-colors " +
-              (running ? "bg-red-600 hover:bg-red-700" : "bg-emerald-600 hover:bg-emerald-700")
+              (running ? "bg-danger-text hover:bg-danger-text" : "bg-success-text hover:bg-success-text")
             }>
             {running ? "Stop" : "Run"}
           </button>

@@ -73,18 +73,18 @@ export function InlineText({ text, className }: { text: string; className?: stri
 const CALLOUT_STYLES = {
   tip: {
     icon: Lightbulb,
-    wrapper: "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/30",
-    iconClass: "text-emerald-600 dark:text-emerald-400",
+    wrapper: "border-success-border bg-success-bg/70",
+    iconClass: "text-success-text",
   },
   warning: {
     icon: AlertTriangle,
-    wrapper: "border-amber-200 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/30",
-    iconClass: "text-amber-600 dark:text-amber-400",
+    wrapper: "border-warning-border bg-warning-bg/70",
+    iconClass: "text-warning-text",
   },
   info: {
     icon: Info,
-    wrapper: "border-sky-200 bg-sky-50/70 dark:border-sky-900/60 dark:bg-sky-950/30",
-    iconClass: "text-sky-600 dark:text-sky-400",
+    wrapper: "border-blue-200 bg-blue-50/70 dark:border-blue-900/60 dark:bg-blue-950/30",
+    iconClass: "text-blue-600 dark:text-blue-400",
   },
   analogy: {
     icon: Sparkles,
@@ -95,9 +95,9 @@ const CALLOUT_STYLES = {
 
 function CodeOutput({ output, note }: { output: string; note?: string }) {
   return (
-    <div className="rounded-lg border border-l-2 border-l-emerald-500 bg-muted/50 px-4 py-3">
+    <div className="rounded-lg border border-l-2 border-l-success-text bg-muted/50 px-4 py-3">
       <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+        <CheckCircle2 className="h-3.5 w-3.5 text-success-text" />
         Real output — verified by actually running this code
       </div>
       <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-foreground">
@@ -147,12 +147,12 @@ function TryItBlock({ block, playgroundProps }: { block: Extract<Block, { kind: 
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-3 py-1 text-xs font-semibold text-success-text">
           <Flame className="h-3.5 w-3.5" />
           Try it yourself
         </span>
         {passed && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-success-text">
             <CheckCircle2 className="h-3.5 w-3.5" /> tried successfully
           </span>
         )}
@@ -214,7 +214,7 @@ export function BlockView({ block, playgroundProps }: { block: Block; playground
     case "heading":
       return (
         <h3 className="!mt-10 flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground">
-          <span className="h-5 w-1 rounded-full bg-emerald-500" />
+          <span className="h-5 w-1 rounded-full bg-success-text" />
           {block.text}
         </h3>
       );
@@ -229,11 +229,11 @@ export function BlockView({ block, playgroundProps }: { block: Block; playground
               {block.title}
             </figcaption>
           )}
-          <div className="overflow-hidden rounded-lg border bg-zinc-950">
+          <div className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
             {(block.title || isRepl || isBash) && (
-              <div className="flex items-center gap-2 border-b border-zinc-800 px-3 py-1.5">
-                <Terminal className="h-3.5 w-3.5 text-zinc-500" />
-                <span className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">
+              <div className="flex items-center gap-2 border-b border-editor-border bg-editor-chrome px-3 py-1.5">
+                <Terminal className="h-3.5 w-3.5 text-editor-ink/60" />
+                <span className="text-[11px] font-medium uppercase tracking-wide text-editor-ink/60">
                   {isRepl
                     ? "REPL session — lines after >>> are Python's answers"
                     : isBash
@@ -242,18 +242,18 @@ export function BlockView({ block, playgroundProps }: { block: Block; playground
                 </span>
               </div>
             )}
-            <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-zinc-100">
+            <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">
               {block.code.trimEnd()}
             </pre>
           </div>
 
           {block.expectError && !block.output && (
-            <div className="rounded-lg border border-l-2 border-l-red-500 bg-red-50/60 px-4 py-3 dark:bg-red-950/30">
-              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-400">
+            <div className="rounded-lg border border-l-2 border-l-danger-text bg-danger-bg/60 px-4 py-3">
+              <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-danger-text">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 This code deliberately crashes — the real error is:
               </div>
-              <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-red-700 dark:text-red-300">
+              <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-danger-text">
                 {block.expectError}
               </pre>
             </div>
@@ -330,14 +330,14 @@ export function BlockView({ block, playgroundProps }: { block: Block; playground
         <div className="space-y-2.5">
           {block.title && (
             <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <ListOrdered className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <ListOrdered className="h-4 w-4 text-success-text" />
               {block.title}
             </p>
           )}
           <ol className="space-y-3">
             {block.items.map((item, i) => (
               <li key={i} className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success-bg text-xs font-bold text-success-text">
                   {i + 1}
                 </span>
                 <p className="text-[15px] leading-7 text-foreground/90">

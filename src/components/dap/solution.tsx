@@ -18,20 +18,20 @@ export function SolutionView({ project }: { project: DapProject }) {
 
   if (!revealed) {
     return (
-      <div className="rounded-xl border-2 border-dashed border-rose-300 bg-rose-50/30 p-8 text-center">
-        <EyeOff className="mx-auto h-6 w-6 text-rose-400" />
+      <div className="rounded-xl border-2 border-dashed border-danger-border bg-danger-bg/30 p-8 text-center">
+        <EyeOff className="mx-auto h-6 w-6 text-danger-text" />
         <h2 className="mt-3 font-serif text-xl font-semibold text-ink">The instructor&apos;s reference</h2>
         <p className="mx-auto mt-2 max-w-xl text-[13.5px] leading-relaxed text-ink-2">
           This is the full model answer: the seeded quality defects and their treatments, the EDA and statistical
           plan, the expected findings, the recommendations and the executive summary. It is deliberately locked —
           reading it before attempting the project converts learning into spoilers.
         </p>
-        <p className="mx-auto mt-2 max-w-xl text-[13px] font-medium text-rose-800">
+        <p className="mx-auto mt-2 max-w-xl text-[13px] font-medium text-danger-text">
           Attempt the project first (either mode). Reveal when you want to compare your work against the reference.
         </p>
         <button
           onClick={() => { if (confirm("Reveal the instructor reference? Come back after attempting the analysis — this is the model answer.")) revealSolution(project.id); }}
-          className="mt-4 inline-flex items-center gap-2 rounded-full border border-rose-400 bg-white px-5 py-2.5 text-[13px] font-semibold text-rose-800 transition-colors hover:bg-rose-50"
+          className="mt-4 inline-flex items-center gap-2 rounded-full border border-danger-border bg-surface px-5 py-2.5 text-[13px] font-semibold text-danger-text transition-colors hover:bg-danger-bg/60"
         >
           <Eye className="h-4 w-4" /> I&apos;ve attempted it — reveal the reference
         </button>
@@ -151,7 +151,7 @@ export function SolutionView({ project }: { project: DapProject }) {
       </SectionCard>
 
       <SectionCard title="Executive summary & report structure" step="H">
-        <p className="rounded-lg border-l-4 border-teal-600 bg-teal-50/50 px-3.5 py-3 text-[13.5px] leading-relaxed text-teal-950">
+        <p className="rounded-lg border-l-4 border-viz-10 bg-viz-10/10 px-3.5 py-3 text-[13.5px] leading-relaxed text-ink">
           {project.finalReport.executiveSummary}
         </p>
         <ol className="mt-3 space-y-1">
@@ -175,7 +175,7 @@ export function SolutionView({ project }: { project: DapProject }) {
                 <ul className="mt-1.5 space-y-1">
                   {checks.map((c, i) => (
                     <li key={i} className="flex gap-2 text-[12.5px] leading-relaxed text-ink-2">
-                      <span className="text-teal-700">✓</span>
+                      <span className="text-viz-10">✓</span>
                       {c}
                     </li>
                   ))}

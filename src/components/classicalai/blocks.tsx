@@ -66,7 +66,7 @@ function AlgorithmCard({ block }: { block: Extract<ClassicalBlock, { kind: "algo
         </span>
         <div className="min-w-0">
           <p className="text-[15px] font-semibold leading-tight text-ink">{block.name}</p>
-          <p className="font-mono text-[10.5px] uppercase tracking-wider text-ink-3">{block.family}</p>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-3">{block.family}</p>
         </div>
       </header>
       <div className="grid grid-cols-1 gap-x-8 gap-y-5 px-5 py-4 lg:grid-cols-2">
@@ -181,7 +181,7 @@ function PseudocodeView({ block }: { block: Extract<ClassicalBlock, { kind: "pse
               .filter(({ l }) => l.note)
               .map(({ l, i }) => (
                 <li key={i} className="flex gap-2.5 text-[12.5px] leading-relaxed text-ink-3">
-                  <span className="mt-0.5 shrink-0 font-mono text-[10.5px] font-bold text-viz-3">L{i + 1}</span>
+                  <span className="mt-0.5 shrink-0 font-mono text-[11px] font-bold text-viz-3">L{i + 1}</span>
                   <span>{l.note}</span>
                 </li>
               ))}
@@ -218,7 +218,7 @@ function PythonImplView({ block }: { block: Extract<ClassicalBlock, { kind: "pyt
           <ul className="space-y-2">
             {block.walkthrough.map((w, i) => (
               <li key={i} className="flex gap-3 text-[13.5px] leading-relaxed text-ink-2">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-inset font-mono text-[10.5px] font-bold text-ink-3">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-inset font-mono text-[11px] font-bold text-ink-3">
                   {i + 1}
                 </span>
                 <span><InlineText text={w} /></span>
@@ -399,7 +399,7 @@ function TruthTableView({ block }: { block: Extract<ClassicalBlock, { kind: "tru
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-subtle/60 px-4 py-2.5">
         <p className="text-[13px] font-semibold text-ink">{block.title}</p>
         {block.verdict && (
-          <span className={cn("rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold", VERDICT_STYLE[block.verdict])}>
+          <span className={cn("rounded-full border px-2.5 py-0.5 text-[11px] font-semibold", VERDICT_STYLE[block.verdict])}>
             {VERDICT_WORD[block.verdict]}
           </span>
         )}
@@ -421,7 +421,7 @@ function TruthTableView({ block }: { block: Extract<ClassicalBlock, { kind: "tru
               const marked = row.some((c) => typeof c === "object" && c.highlight);
               return (
                 <tr key={i} className={cn("border-b border-border-subtle/50 last:border-0", marked && "bg-[color-mix(in_srgb,var(--dv-viz-3)_8%,transparent)]")}>
-                  <td className="select-none px-2 py-1.5 text-right font-mono text-[10px] text-ink-3/80">{i + 1}</td>
+                  <td className="select-none px-2 py-1.5 text-right font-mono text-[11px] text-ink-3/80">{i + 1}</td>
                   {row.map((cell, j) => {
                     const v = typeof cell === "boolean" ? cell : cell.v;
                     const hi = typeof cell === "object" && cell.highlight;
@@ -514,7 +514,7 @@ function ExampleView({ block }: { block: Extract<ClassicalBlock, { kind: "exampl
         <ol className="mt-4 space-y-3.5 border-l border-border-subtle pl-5">
           {block.steps.map((s, i) => (
             <li key={i} className="relative">
-              <span className="absolute -left-[27px] flex h-5 w-5 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--dv-viz-3)_13%,transparent)] font-mono text-[10.5px] font-bold text-viz-3">
+              <span className="absolute -left-[27px] flex h-5 w-5 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--dv-viz-3)_13%,transparent)] font-mono text-[11px] font-bold text-viz-3">
                 {i + 1}
               </span>
               <p className="text-[13.5px] font-medium text-ink">{s.text}</p>
@@ -562,11 +562,11 @@ function ExerciseView({ block }: { block: Extract<ClassicalBlock, { kind: "exerc
       )}
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle bg-surface-subtle/50 px-4 py-2.5">
-        <span className="flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--dv-viz-3)_13%,transparent)] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-viz-3">
+        <span className="flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--dv-viz-3)_13%,transparent)] px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-viz-3">
           <ListChecks className="h-3.5 w-3.5" /> {KIND_LABEL[block.exerciseKind]}
         </span>
         {block.concepts.map((c) => (
-          <span key={c} className="rounded-full border border-border-subtle px-2 py-0.5 font-mono text-[10px] text-ink-3">
+          <span key={c} className="rounded-full border border-border-subtle px-2 py-0.5 font-mono text-[11px] text-ink-3">
             {c}
           </span>
         ))}
@@ -688,7 +688,7 @@ function ExerciseView({ block }: { block: Extract<ClassicalBlock, { kind: "exerc
               <FlaskConical className="h-3.5 w-3.5 text-viz-3" />
               <span className="font-mono text-[11px] font-medium text-ink-2">solve it in the browser</span>
               {block.expectedOutput && (
-                <span className="ml-auto font-mono text-[10px] text-ink-3">checked against the real output</span>
+                <span className="ml-auto font-mono text-[11px] text-ink-3">checked against the real output</span>
               )}
             </div>
             <div className="p-1">

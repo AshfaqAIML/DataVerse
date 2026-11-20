@@ -54,7 +54,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
     <div className="space-y-12">
       {/* hero */}
       <section className="space-y-6">
-        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300">
+        <div className="inline-flex items-center gap-2 rounded-full border border-success-border bg-success-bg px-3 py-1 text-xs font-semibold text-success-text">
           <Sparkles className="h-3.5 w-3.5" />
           Zero to advanced · every output verified by actually running the code
         </div>
@@ -73,7 +73,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
           <button
             type="button"
             onClick={() => navigate(nextLesson ? `#/lesson/${nextLesson.lesson.slug}` : "#/lesson/a-01")}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-6 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-success-text px-6 py-3 text-sm font-semibold text-white hover:bg-success-text"
           >
             {doneCount === 0 ? (
               <>
@@ -107,14 +107,14 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-emerald-500 transition-all"
+              className="h-full rounded-full bg-success-text transition-all"
               style={{ width: `${Math.max(overall, 2)}%` }}
             />
           </div>
           <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             {stats.map((s) => (
               <div key={s.label} className="rounded-lg bg-muted/40 p-3 text-center">
-                <s.icon className="mx-auto mb-1.5 h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <s.icon className="mx-auto mb-1.5 h-4 w-4 text-success-text" />
                 <p className="text-xl font-bold text-foreground">{s.value}</p>
                 <p className="text-[11px] leading-tight text-muted-foreground">{s.label}</p>
               </div>
@@ -146,7 +146,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
                 key={part.letter}
                 type="button"
                 onClick={() => navigate(`#/part/${part.letter}`)}
-                className="group relative overflow-hidden rounded-xl border bg-card p-5 text-left transition-all hover:border-emerald-400 hover:shadow-md"
+                className="group relative overflow-hidden rounded-xl border bg-card p-5 text-left transition-all hover:border-success-text hover:shadow-e2"
               >
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -154,8 +154,8 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
                       className={cn(
                         "flex h-10 w-10 items-center justify-center rounded-xl text-lg font-black",
                         pct === 100
-                          ? "bg-emerald-600 text-white"
-                          : "bg-muted text-foreground group-hover:bg-emerald-100 group-hover:text-emerald-800 dark:group-hover:bg-emerald-950 dark:group-hover:text-emerald-300"
+                          ? "bg-success-text text-white"
+                          : "bg-muted text-foreground group-hover:bg-success-bg group-hover:text-success-text"
                       )}
                     >
                       {part.letter}
@@ -165,7 +165,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
                       <p className="text-xs text-muted-foreground">{part.tagline}</p>
                     </div>
                   </div>
-                  {pct === 100 && <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />}
+                  {pct === 100 && <CheckCircle2 className="h-5 w-5 shrink-0 text-success-text" />}
                 </div>
 
                 <p className="mb-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{part.description}</p>
@@ -184,7 +184,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
                     {assessment ? `assessment ${assessment.score}/${assessment.total}` : "8-question assessment"}
                   </span>
                   {projectsDone[part.letter] && (
-                    <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                    <span className="inline-flex items-center gap-1 text-success-text">
                       <Hammer className="h-3.5 w-3.5" /> project done
                     </span>
                   )}
@@ -192,7 +192,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
 
                 <div className="flex items-center gap-3">
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(pct, 2)}%` }} />
+                    <div className="h-full rounded-full bg-success-text" style={{ width: `${Math.max(pct, 2)}%` }} />
                   </div>
                   <span className="text-xs font-semibold text-muted-foreground">
                     {partNext ? (partDone === 0 ? "Start" : `${partDone}/${part.lessons.length}`) : "Complete"}
@@ -231,7 +231,7 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
             },
           ].map((f) => (
             <div key={f.title} className="rounded-xl border bg-card p-5">
-              <f.icon className="mb-3 h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              <f.icon className="mb-3 h-5 w-5 text-success-text" />
               <h3 className="mb-1.5 text-sm font-bold text-foreground">{f.title}</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">{f.text}</p>
             </div>

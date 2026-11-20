@@ -320,8 +320,8 @@ export function ExpertLab() {
             <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
               {rules.map((r) => (
                 <div key={r.id} className="group flex items-start gap-2 rounded-lg border border-border-subtle bg-surface-subtle px-2.5 py-2">
-                  <span className="mt-0.5 shrink-0 rounded bg-viz-3 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">{r.label}</span>
-                  <p className="min-w-0 flex-1 font-mono text-[10.5px] leading-relaxed text-ink-2">
+                  <span className="mt-0.5 shrink-0 rounded bg-viz-3 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white">{r.label}</span>
+                  <p className="min-w-0 flex-1 font-mono text-[11px] leading-relaxed text-ink-2">
                     IF {r.if.join(" ∧ ")} <span className="text-viz-3">→</span> {r.then} <span className="text-ink-3">(CF {r.cf.toFixed(2)})</span>
                   </p>
                   <button
@@ -419,18 +419,18 @@ export function ExpertLab() {
                       active ? "border-viz-3 bg-[color-mix(in_srgb,var(--dv-viz-3)_10%,transparent)] shadow-e1" : "border-border-subtle bg-surface-subtle"
                     )}
                   >
-                    <span className="rounded bg-viz-3 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">{f.rule}</span>
+                    <span className="rounded bg-viz-3 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white">{f.rule}</span>
                     {f.from.map((c, k) => (
                       <span key={c} className="flex items-center gap-2">
-                        <span className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10.5px] text-ink-2">{c}</span>
+                        <span className="rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink-2">{c}</span>
                         {k < f.from.length - 1 && <span className="text-ink-3">∧</span>}
                       </span>
                     ))}
                     <span className="text-viz-3">→</span>
-                    <span className="rounded bg-[color-mix(in_srgb,var(--dv-viz-3)_14%,transparent)] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-viz-3">
+                    <span className="rounded bg-[color-mix(in_srgb,var(--dv-viz-3)_14%,transparent)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-viz-3">
                       {f.then}
                     </span>
-                    <span className="tabular ml-auto font-mono text-[10.5px] text-ink-3">CF {f.cf.toFixed(2)}</span>
+                    <span className="tabular ml-auto font-mono text-[11px] text-ink-3">CF {f.cf.toFixed(2)}</span>
                   </li>
                 );
               })}
@@ -489,7 +489,7 @@ export function ExpertLab() {
                   )}
                   style={{ marginLeft: `${Math.min(s.depth, 4) * 18}px` }}
                 >
-                  <span className="mt-0.5 shrink-0 font-mono text-[10px] text-ink-3">{s.phase}</span>
+                  <span className="mt-0.5 shrink-0 font-mono text-[11px] text-ink-3">{s.phase}</span>
                   <span className="min-w-0 flex-1 text-[12.5px] leading-relaxed text-ink-2">{s.note}</span>
                 </li>
               ))}

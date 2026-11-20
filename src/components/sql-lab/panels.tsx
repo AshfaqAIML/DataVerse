@@ -38,7 +38,7 @@ export function ResultGrid({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-muted-foreground">
-        <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+        <span className="inline-flex items-center gap-1 text-success-text">
           <CheckCircle2 className="h-3.5 w-3.5" />
           {result.command ? result.command.toUpperCase() : "OK"}
         </span>
@@ -118,12 +118,12 @@ export function ErrorPanel({ error, sql }: { error: SqlErrorView; sql?: string }
     }
   }
   return (
-    <div className="rounded-lg border border-l-2 border-l-red-500 bg-red-50/60 px-4 py-3 dark:bg-red-950/30">
-      <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-400">
+    <div className="rounded-lg border border-l-2 border-l-danger-text bg-danger-bg/60 px-4 py-3">
+      <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-danger-text">
         <AlertTriangle className="h-3.5 w-3.5" />
         PostgreSQL returned an error{error.code ? ` (${error.code})` : ""}
       </div>
-      <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-red-700 dark:text-red-300">
+      <pre className="whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-danger-text">
         {`ERROR:  ${error.message}`}
         {error.detail ? `\nDETAIL: ${error.detail}` : ""}
         {error.hint ? `\nHINT:  ${error.hint}` : ""}
@@ -145,7 +145,7 @@ function CaretBlock({ sql, position }: { sql: string; position: number }) {
     }
   }
   return (
-    <pre className="mt-2 overflow-x-auto rounded bg-red-100/60 px-3 py-2 font-mono text-[12px] leading-relaxed text-red-800 dark:bg-red-950/60 dark:text-red-300">
+    <pre className="mt-2 overflow-x-auto rounded bg-danger-bg/60 px-3 py-2 font-mono text-[12px] leading-relaxed text-danger-text">
       {lines.join("\n")}
     </pre>
   );
@@ -173,7 +173,7 @@ export function SchemaExplorer({
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 border-b px-3 py-2.5">
-        <Database className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
+        <Database className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
         <div className="relative flex-1">
           <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -216,11 +216,11 @@ export function SchemaExplorer({
                         !isOpen && "-rotate-90"
                       )}
                     />
-                    <Table2 className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                    <Table2 className="h-3.5 w-3.5 shrink-0 text-warning-text" />
                     <span className="truncate font-mono text-[12.5px] font-medium text-foreground">
                       {t.name}
                     </span>
-                    <span className="ml-auto shrink-0 rounded-full bg-muted px-1.5 text-[10px] font-semibold text-muted-foreground">
+                    <span className="ml-auto shrink-0 rounded-full bg-muted px-1.5 text-[11px] font-semibold text-muted-foreground">
                       {t.rowCount ?? "?"}
                     </span>
                   </button>
@@ -251,14 +251,14 @@ export function SchemaExplorer({
                         className="flex items-center gap-1.5 py-0.5"
                       >
                         {c.primaryKey ? (
-                          <KeyRound className="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" />
+                          <KeyRound className="h-3 w-3 shrink-0 text-warning-text" />
                         ) : c.references.length > 0 ? (
-                          <Link2 className="h-3 w-3 shrink-0 text-sky-600 dark:text-sky-400" />
+                          <Link2 className="h-3 w-3 shrink-0 text-blue-600 dark:text-blue-400" />
                         ) : (
                           <Hash className="h-3 w-3 shrink-0 text-muted-foreground/50" />
                         )}
                         <span className="truncate font-mono text-[11.5px] text-foreground/90">{c.name}</span>
-                        <span className="ml-auto shrink-0 font-mono text-[10px] text-muted-foreground">
+                        <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground">
                           {c.type.replace("character varying", "varchar").replace("timestamp without time zone", "timestamp")}
                         </span>
                       </li>
@@ -287,15 +287,15 @@ export function EngineStatusBanner({
 }) {
   if (error) {
     return (
-      <div className="flex items-start gap-2.5 rounded-lg border border-l-4 border-l-amber-500 bg-amber-50/70 px-4 py-3 dark:bg-amber-950/30">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+      <div className="flex items-start gap-2.5 rounded-lg border border-l-4 border-l-warning-text bg-warning-bg/70 px-4 py-3">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-text" />
         <div className="flex-1">
-          <p className="text-sm leading-relaxed text-amber-900 dark:text-amber-200">{error}</p>
+          <p className="text-sm leading-relaxed text-warning-text">{error}</p>
           {onReset && (
             <button
               type="button"
               onClick={onReset}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted/50 dark:border-amber-700"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-warning-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted/50"
             >
               <RefreshCw className="h-3 w-3" />
               Restart the engine
