@@ -1,0 +1,83 @@
+SUBJECT A5 - Programming Fundamentals (School A: Programming, foundation track)
+BLURB: The computer-science ideas under every language: memory, complexity, algorithms, and clean abstraction.
+PREREQ-HARD: ["python"]
+PREREQ-SOFT: ["jupyter-notebook"]
+OBJECTIVES:
+  - Explain how programs use memory and names at a mechanical level
+  - Reason about algorithm cost with Big-O intuition
+  - Implement and recognize core data structures and algorithms
+  - Design modular, testable code with clear abstractions
+OUTCOMES:
+  - A learner can predict how references and mutation affect a program
+  - A learner can estimate and compare the running time of two solutions
+  - A learner can implement searching, sorting, and recursion from scratch
+  - A learner can decompose a problem into functions and classes with single responsibilities
+EXERCISE KINDS: ["concept-check","predict-output","debug","calculation","write-code","parsons","design-review","case-analysis"]
+
+MODULE 1 - How Programs Work
+  SUMMARY: Values, memory, and the execution model — what the machine really does.
+  OUTCOMES: Explain where values live and how names point at them / Trace program execution precisely
+  CHAPTER 1.1 - Values and Memory (focus: Boxes, labels, and references)
+    L1. Names Bind to Objects [worked-example, 30 min] - See why two names can be one object — and how that causes surprise mutations.
+    L2. Mutability and Copies [code, 30 min] - Distinguish changing a thing from rebinding a name.
+  CHAPTER 1.2 - The Execution Model (focus: Call stacks and control flow, mechanically)
+    L3. The Call Stack [worked-example, 30 min] - Watch function calls stack up and unwind, frame by frame.
+    L4. Tracing Programs by Hand [guided-practice, 30 min] - Execute code on paper to build unshakeable mental models.
+  CHECKPOINT: 20 min, 12 questions, pass 80%
+
+MODULE 2 - Data Structures
+  SUMMARY: Arrays, stacks, queues, and hash tables — plus the cost vocabulary to compare them.
+  OUTCOMES: Choose structures by their strengths and costs / Explain growth rates in Big-O terms
+  CHAPTER 2.1 - Arrays and Lists (focus: Contiguous memory and indexed access)
+    L5. Arrays Under the Hood [concept, 30 min] - Understand why index access is instant and insertion is not.
+    L6. Dynamic Lists [concept, 30 min] - See how Python lists grow — and what append really costs.
+  CHAPTER 2.2 - Stacks and Queues (focus: Order discipline as a data structure)
+    L7. Stacks: LIFO [code, 30 min] - Build a stack and meet its classic uses: undo, parsing, backtracking.
+    L8. Queues: FIFO [code, 30 min] - Build a queue and see task scheduling and buffering everywhere.
+  CHAPTER 2.3 - Hash Tables (focus: Dictionaries, demystified)
+    L9. Hashing and Buckets [concept, 30 min] - Understand the trick behind O(1) lookup — and its fine print.
+    L10. Collisions and Load Factor [concept, 30 min] - Handle the messy reality every hash table must plan for.
+  CHAPTER 2.4 - Big-O Thinking (focus: A vocabulary for cost)
+    L11. Counting Operations [worked-example, 30 min] - Count steps as input grows and drop the constants.
+    L12. The Common Complexity Classes [concept, 30 min] - Recognize the big five shapes on sight — from code and from plots.
+  CHECKPOINT: 20 min, 12 questions, pass 80%
+
+MODULE 3 - Algorithms
+  SUMMARY: Searching, sorting, and recursion — the classics, implemented by you.
+  OUTCOMES: Implement and explain the canonical algorithms / Break problems down recursively
+  CHAPTER 3.1 - Searching (focus: Finding things, fast and slow)
+    L13. Linear Search [code, 25 min] - Implement the obvious solution and know exactly what it costs.
+    L14. Binary Search [code, 35 min] - Halve the problem every step — and handle the off-by-one demons.
+  CHAPTER 3.2 - Sorting (focus: Order out of chaos)
+    L15. Selection and Insertion Sort [code, 35 min] - Build two simple sorts and feel their quadratic cost.
+    L16. Merge Sort [code, 35 min] - Meet divide-and-conquer and the n log n breakthrough.
+    L17. Quicksort and Built-ins [worked-example, 30 min] - Understand quicksort's gamble and why you'll use the built-in sort.
+    L18. Sorting in Practice [code, 25 min] - Sort real records by multiple criteria with stable sorts.
+  CHAPTER 3.3 - Recursion (focus: Problems that contain themselves)
+    L19. Recursive Functions [code, 30 min] - Write functions that call themselves and always terminate.
+    L20. Recursion on Data [code, 30 min] - Walk nested data — the shape recursion was born for.
+    L21. Recursion vs Iteration [concept, 30 min] - Convert between recursive and iterative forms deliberately.
+  CHECKPOINT: 20 min, 12 questions, pass 80%
+
+MODULE 4 - Abstraction and Design
+  SUMMARY: From working code to well-designed code.
+  OUTCOMES: Design functions as contracts / Organize programs into cohesive modules
+  CHAPTER 4.1 - Functions as Contracts (focus: Signatures, preconditions, and single responsibility)
+    L22. Designing Good Signatures [concept, 30 min] - Design inputs and outputs a caller can trust at a glance.
+    L23. Single Responsibility [guided-practice, 30 min] - Spot functions that do too much and split them honestly.
+  CHAPTER 4.2 - Structure and Style (focus: Programs a teammate can read)
+    L24. Cohesion and Coupling [concept, 30 min] - Group what changes together and separate what doesn't.
+    L25. Readable Code Checklist [review, 30 min] - Apply the naming and layout conventions professionals expect.
+  CHECKPOINT: 20 min, 12 questions, pass 80%
+
+FINAL EXAM: Programming Fundamentals Assessment - 45 min, 28 questions, pass 80%
+PROJECT: Complexity Benchmark Lab (guided, ~4h)
+  BRIEF: Implement linear search, binary search, and two sorts — then measure real running times across input sizes and plot the growth curves.
+  DELIVERABLES: All four algorithms implemented and tested / Benchmark harness timing each across at least five input sizes / One chart comparing measured growth to Big-O predictions
+  RUBRIC: Correct results (verified against sorted built-ins) / Fair benchmarking (same inputs, repeated runs) / Written conclusion mapping measurements to theory
+  TOOLS: python, matplotlib
+PROJECT: Build a Data Structure Library (independent, ~6h)
+  BRIEF: Implement Stack, Queue, and a HashTable from scratch with a clean API, docstrings, and a test suite.
+  DELIVERABLES: Three classes with documented public methods / Test suite covering normal, edge, and error cases / Usage examples in the README
+  RUBRIC: Behavior matches Python's built-in equivalents where applicable / Hash table handles collisions correctly / API is consistent across the three structures
+  TOOLS: python, pytest

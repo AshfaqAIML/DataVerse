@@ -31,6 +31,7 @@
  *   #/sql…                 the SQL course, lab, case studies
  *   #/math…                the Mathematics course + diagnostic
  *   #/numpy…               the NumPy course + playground
+ *   #/git…                 the Git & GitHub course + final exam
  *
  * All curriculum structure is typed registry data — adding subjects or
  * lessons means adding data, never application code. Guest course progress
@@ -44,6 +45,7 @@ import { SQL_COURSE } from "@/content/sql";
 import { SQL_CASE_STUDIES } from "@/content/sql/case-studies";
 import { MATH_COURSE } from "@/content/math";
 import { NUMPY_COURSE } from "@/content/numpy";
+import { GIT_COURSE } from "@/content/git";
 import { CLASSICAL_AI_COURSE } from "@/content/classical-ai";
 import { AcademyHome } from "@/components/academy/home";
 import { ExploreView } from "@/components/academy/explore";
@@ -81,6 +83,10 @@ import { NumpyHomeView } from "@/components/numpy/home";
 import { NumpyPartView } from "@/components/numpy/part";
 import { NumpyLessonView } from "@/components/numpy/lesson";
 import { NumpyPlaygroundView } from "@/components/numpy/playground-page";
+import { GitHomeView } from "@/components/git/home";
+import { GitPartView } from "@/components/git/part";
+import { GitLessonView } from "@/components/git/lesson";
+import { GitExamView } from "@/components/git/exam";
 import { ClassicalCourseHome } from "@/components/classicalai/home";
 import { ClassicalPartView } from "@/components/classicalai/part";
 import { ClassicalLessonView } from "@/components/classicalai/lesson";
@@ -134,6 +140,10 @@ type Route =
   | { view: "numpy-part"; letter: string }
   | { view: "numpy-lesson"; slug: string }
   | { view: "numpy-playground" }
+  | { view: "git-home" }
+  | { view: "git-part"; letter: string }
+  | { view: "git-lesson"; slug: string }
+  | { view: "git-exam" }
   | { view: "viz-home" }
   | { view: "viz-part"; letter: string }
   | { view: "viz-lesson"; slug: string }
@@ -165,6 +175,22 @@ function parseHash(hash: string): Route {
         return subArg ? { view: "numpy-lesson", slug: subArg.toLowerCase() } : { view: "numpy-home" };
       default:
         return { view: "numpy-home" };
+    }
+  }
+  if (head === "git") {
+    const [sub, subArg] = pathPart.split("/").slice(1) as string[];
+    switch (sub) {
+      case undefined:
+      case "":
+        return { view: "git-home" };
+      case "part":
+        return subArg ? { view: "git-part", letter: subArg.toUpperCase() } : { view: "git-home" };
+      case "lesson":
+        return subArg ? { view: "git-lesson", slug: subArg.toLowerCase() } : { view: "git-home" };
+      case "exam":
+        return { view: "git-exam" };
+      default:
+        return { view: "git-home" };
     }
   }
   if (head === "math") {
@@ -368,6 +394,7 @@ export default function Page() {
   const sqlCase = route.view === "sql-case" ? SQL_CASE_STUDIES.find((c) => c.id === route.id) : undefined;
   const mathPart = route.view === "math-part" ? MATH_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const numpyPart = route.view === "numpy-part" ? NUMPY_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
+  const gitPart = route.view === "git-part" ? GIT_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const classicalPart =
     route.view === "classical-part" ? CLASSICAL_AI_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const vizPart =
@@ -379,6 +406,7 @@ export default function Page() {
       ? route.view === "sql-lab" ? "sql-lab" : "sql"
       : route.view.startsWith("math") ? "math"
       : route.view.startsWith("numpy") ? "numpy"
+      : route.view.startsWith("git") ? "git"
       : route.view.startsWith("classical")
         ? route.view === "classical-home" ? "course" : route.view === "classical-part" ? "part" : route.view === "classical-lab" ? "playground" : "lesson"
       : route.view.startsWith("viz")
@@ -490,13 +518,14 @@ export default function Page() {
             ))}
           </div>
         </main>
-      ) : route.view === "lesson" || route.view === "sql-lesson" || route.view === "math-lesson" || route.view === "numpy-lesson" ? (
+      ) : route.view === "lesson" || route.view === "sql-lesson" || route.view === "math-lesson" || route.view === "numpy-lesson" || route.view === "git-lesson" ? (
         <main className="flex-1">
           <div key={viewKey} className="dv-page">
             {route.view === "lesson" && <LessonView course={PYTHON_COURSE} slug={route.slug} navigate={navigate} />}
             {route.view === "sql-lesson" && <SqlLessonView course={SQL_COURSE} slug={route.slug} navigate={navigate} />}
             {route.view === "math-lesson" && <MathLessonView course={MATH_COURSE} slug={route.slug} navigate={navigate} />}
             {route.view === "numpy-lesson" && <NumpyLessonView course={NUMPY_COURSE} slug={route.slug} navigate={navigate} />}
+            {route.view === "git-lesson" && <GitLessonView course={GIT_COURSE} slug={route.slug} navigate={navigate} />}
           </div>
         </main>
       ) : (
@@ -602,6 +631,17 @@ export default function Page() {
             ) : (
               notFound(`Part ${route.letter} not found`, "Back to the NumPy course home", "#/numpy", "text-hue-numpy")
             ))}
+
+          {route.view === "git-home" && <GitHomeView course={GIT_COURSE} navigate={navigate} />}
+
+          {route.view === "git-part" &&
+            (gitPart ? (
+              <GitPartView course={GIT_COURSE} part={gitPart} navigate={navigate} />
+            ) : (
+              notFound(`Module ${route.letter} not found`, "Back to the Git & GitHub course home", "#/git", "text-hue-git")
+            ))}
+
+          {route.view === "git-exam" && <GitExamView course={GIT_COURSE} navigate={navigate} />}
 
           {route.view === "sql-home" && <SqlHomeView course={SQL_COURSE} cases={SQL_CASE_STUDIES} navigate={navigate} />}
 

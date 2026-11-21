@@ -167,6 +167,7 @@
   --color-hue-sql: var(--dv-viz-7);
   --color-hue-math: var(--dv-viz-2);
   --color-hue-numpy: var(--dv-viz-5);
+  --color-hue-git: var(--dv-viz-8);
   --color-hue-ai: var(--dv-viz-3);
   --color-hue-pandas: var(--dv-viz-6);
   --color-hue-ml: var(--dv-viz-4);

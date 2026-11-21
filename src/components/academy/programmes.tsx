@@ -11,6 +11,7 @@ import { SQL_COURSE } from "@/content/sql";
 import { allLessons as sqlAllLessons } from "@/lib/sqlcourse/types";
 import { NUMPY_COURSE } from "@/content/numpy";
 import { allNumpyLessons } from "@/lib/numpycourse/types";
+import { GIT_COURSE } from "@/content/git";
 import { MATH_COURSE } from "@/content/math";
 import { allMathLessons, mathCourseMinutes } from "@/lib/mathcourse/types";
 import { CLASSICAL_AI_COURSE } from "@/content/classical-ai";
@@ -24,6 +25,7 @@ function hoursOf(minutes: number) {
 const PYTHON_LESSONS = allLessons(PYTHON_COURSE);
 const SQL_LESSONS = sqlAllLessons(SQL_COURSE);
 const NUMPY_LESSONS = allNumpyLessons(NUMPY_COURSE);
+const GIT_LESSONS = allLessons(GIT_COURSE);
 const MATH_LESSONS = allMathLessons(MATH_COURSE);
 const CLASSICAL_LESSONS = allClassicalLessons(CLASSICAL_AI_COURSE);
 const MATH_MINUTES = mathCourseMinutes(MATH_COURSE);
@@ -37,7 +39,7 @@ export interface Programme {
   hours: number;
   engine: string;
   /** lucide icon key — rendered by the homepage's PROGRAMME_ICONS map. */
-  icon: "code" | "database" | "grid" | "sigma" | "cpu";
+  icon: "code" | "database" | "grid" | "sigma" | "cpu" | "git";
   hue: string;
   partProjects: number;
 }
@@ -83,6 +85,19 @@ export const PROGRAMMES: Programme[] = [
     partProjects: NUMPY_COURSE.parts.length,
   },
   {
+    slug: "git-github",
+    hash: "#/git",
+    title: "Git & GitHub: The Complete Course",
+    subtitle:
+      "Version control from zero — commits, branches, conflicts, remotes, pull requests — every terminal session executed for real.",
+    lessons: GIT_LESSONS.length,
+    hours: hoursOf(GIT_LESSONS.reduce((n, l) => n + l.lesson.minutes, 0)),
+    engine: "real terminal sessions",
+    icon: "git",
+    hue: "var(--dv-viz-8)",
+    partProjects: GIT_COURSE.parts.length,
+  },
+  {
     slug: "mathematics",
     hash: "#/math",
     title: "Mathematics for Data Science",
@@ -115,6 +130,7 @@ export const PROGRAMME_TOTALS = {
   exercises: PYTHON_COURSE.parts.reduce((n, p) => n + p.exercises.length, 0) +
     SQL_COURSE.parts.reduce((n, p) => n + p.exercises.length, 0) +
     NUMPY_COURSE.parts.reduce((n, p) => n + p.exercises.length, 0) +
+    GIT_COURSE.parts.reduce((n, p) => n + p.exercises.length, 0) +
     countClassicalExercises(CLASSICAL_AI_COURSE),
   partProjects: PROGRAMMES.reduce((n, p) => n + p.partProjects, 0),
 };

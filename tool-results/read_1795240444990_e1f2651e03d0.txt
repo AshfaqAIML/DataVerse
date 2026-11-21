@@ -1,0 +1,372 @@
+  1294→  exercises: [
+  1295→    // ----- beginner (recall / concept-check) -----
+  1296→    {
+  1297→      id: "a-b1",
+  1298→      tier: "beginner",
+  1299→      title: "Counters don't lie",
+  1300→      prompt:
+  1301→        "A notebook's cells, top to bottom, show execution counts In [5], In [3], In [7], In [2]. Question 1: In what order were these four cells actually run? Question 2: Which cell's output is the oldest on the page? Question 3: Name the single move that would reset all counters to a clean, honest sequence — and say what happens to kernel memory when you do it.",
+  1302→      hint: "The kernel counts every execution in one running tally; the page position of a cell has nothing to do with its count. The reset move is in the Kernel menu, and lesson a-02 says exactly what it does to memory.",
+  1303→      solution: `(1) Run order, oldest to newest: In [2] → In [3] → In [5] → In [7]
+  1304→    (the cell sitting FOURTH on the page ran second; position ≠ order).
+  1305→
+  1306→(2) The cell showing In [2] — the last cell on the page — holds the
+  1307→    oldest output of the four.
+  1308→
+  1309→(3) Restart (or Restart & Run All) resets the tally to zero and starts
+  1310→    counting from In [1] again. A restart EMPTIES kernel memory: every
+  1311→    variable, function and import dies. Restart & Run All then rebuilds
+  1312→    the notebook's state top to bottom, leaving counters that match the
+  1313→    page — the honest sequence.`,
+  1314→      concepts: ["execution count", "run order", "restart"],
+  1315→    },
+  1316→    {
+  1317→      id: "a-b2",
+  1318→      tier: "beginner",
+  1319→      title: "Print or Out?",
+  1320→      prompt:
+  1321→        "For each of the four cells below, say exactly what appears in the output area (and whether it carries an Out [n] label). Assume a fresh kernel and that each cell is run in order: (a) `print(7 * 6)` (b) `7 * 6` (c) `result = 7 * 6` (d) `result`",
+  1322→      hint: "Only two of the four produce an Out line. One produces nothing at all. Ask for each: does this cell print text, return a value as its last expression, or merely store one?",
+  1323→      solution: `(a) print(7 * 6)      → prints 42. Output text, NO Out label.
+  1324→(b) 7 * 6             → Out [2]: 42. The bare last expression's value
+  1325→                         is returned and labeled.
+  1326→(c) result = 7 * 6    → NOTHING. An assignment stores the value; it
+  1327→                         neither prints nor returns.
+  1328→(d) result            → Out [4]: 42. Now the stored value is the last
+  1329→                         expression, so it is echoed back.`,
+  1330→      concepts: ["print", "Out", "expression", "assignment"],
+  1331→    },
+  1332→    {
+  1333→      id: "a-b3",
+  1334→      tier: "beginner",
+  1335→      title: "Name that menu move",
+  1336→      prompt:
+  1337→        "Match each situation to the one kernel-menu move that fits it: (1) A cell has been spinning for ten minutes on a loop you meant to bound. (2) You want to test that your notebook runs from scratch before sharing it. (3) You finished for the day and want the kernel's memory released, not just the tab closed. (4) Results look subtly wrong and you suspect yesterday's stale variables. Moves: Interrupt / Restart & Run All / Shut Down Kernel / Restart Kernel (then re-run what you need).",
+  1338→      hint: "Only one move stops a single cell while preserving memory; only one empties memory AND rebuilds the notebook's state in one gesture; only one ends the process entirely.",
+  1339→      solution: `(1) Interrupt Kernel — stops the running cell; everything
+  1340→    defined so far survives.
+  1341→(2) Restart & Run All — the acceptance test: fresh memory, then the
+  1342→    whole notebook top to bottom.
+  1343→(3) Shut Down Kernel — closing the tab does NOT stop the kernel;
+  1344→    shutting it down releases its memory for real.
+  1345→(4) Restart Kernel — drains all stale state; then re-run the cells you
+  1346→    need (or Run All) and compare results. If the numbers changed,
+  1347→    stale state was the culprit.`,
+  1348→      concepts: ["interrupt", "restart", "shut down", "Run All"],
+  1349→    },
+  1350→    // ----- intermediate (application) -----
+  1351→    {
+  1352→      id: "a-i1",
+  1353→      tier: "intermediate",
+  1354→      title: "The half-restarted notebook",
+  1355→      prompt:
+  1356→        "A colleague sends you a notebook and the message \"cell 3 is broken\". You open it, run cell 3, and get: NameError: name 'rows' is not defined. Cells 1 and 2 (which load data into rows) sit above it, untouched. Diagnose what almost certainly happened, and write the two-step fix — plus the one habit that would have caught it before sending.",
+  1357→      hint: "The error means kernel memory is empty of rows. Who emptied it? Lesson a-02's lifecycle has a name for that. And lesson a-03 names the reflex that makes such files self-healing.",
+  1358→      solution: `Diagnosis: your colleague restarted the kernel (or opened the
+  1359→notebook fresh — a new kernel starts empty) and then ran cell 3
+  1360→ALONE, skipping the cells above it that build its dependencies.
+  1361→Nothing is broken: the notebook simply has a dependency cell 3 does
+  1362→not carry itself.
+  1363→
+  1364→Fix:
+  1365→  1. Run the notebook from the top (cell 1 defines the data loading,
+  1366→     cell 2 builds rows) — or in one gesture:
+  1367→  2. Kernel ▸ Restart & Run All.
+  1368→
+  1369→Habit: make Restart & Run All the last thing you do before saving or
+  1370→sharing any notebook. If the whole file runs clean on an empty kernel,
+  1371→no receiver can ever hit a "broken" cell of this kind.`,
+  1372→      concepts: ["NameError", "restart", "dependencies", "Run All"],
+  1373→    },
+  1374→    {
+  1375→      id: "a-i2",
+  1376→      tier: "intermediate",
+  1377→      title: "Reconstruct the session",
+  1378→      prompt:
+  1379→        "You inherit this notebook page (cells in page order, with their saved counters): cell P shows In [1] `data = load('week.csv')`; cell Q shows In [3] `data.append(next_week)`; cell R shows In [2] `print(len(data))` and printed 7; cell S shows In [4] `print(len(data))` and printed 8. Question 1: What run order do the counters prove? Question 2: Explain the two different numbers. Question 3: This notebook will produce a WRONG number under Run All tomorrow — which cell is the bomb, and what is the minimal repair?",
+  1380→      hint: "Sort by the counters, not the page. Then ask what Q does to the data R and S read — and what Run All does to Q every single time it runs.",
+  1381→      solution: `(1) Run order proven by counters: P (In [1]) → R (In [2]) →
+  1382→    Q (In [3]) → S (In [4]).
+  1383→
+  1384→(2) R printed 7 with the original week loaded. Q then appended
+  1385→    next_week's rows (7 + 1 = 8 records... strictly: whatever
+  1386→    next_week contains). S re-measured afterwards and printed 8.
+  1387→    Same cells, two answers — the mutation between them explains it.
+  1388→
+  1389→(3) The bomb is Q: under Run All, P → Q → R → S executes with the
+  1390→    append ALREADY applied, so R prints 8, not 7 — and every future
+  1391→    full run re-appends. Repair: make Q a full re-assignment that
+  1392→    states its own starting point (e.g. data = load('week.csv') +
+  1393→    load('next_week.csv') or data = base + extra), so running it
+  1394→    once or twice lands in the same place — idempotent. Then
+  1395→    Restart & Run All and check both prints.`,
+  1396→      concepts: ["run order", "mutation", "idempotence", "Run All"],
+  1397→    },
+  1398→    {
+  1399→      id: "a-i3",
+  1400→      tier: "intermediate",
+  1401→      title: "Narrate the gap",
+  1402→      prompt:
+  1403→        "Below is a notebook's code cells with all narration deleted. Write the markdown cells it needs — a title cell at top, and one narration cell per the question → approach → answer pattern taught in lesson a-04. Keep each cell to three sentences or fewer; use at least one heading, one list and one inline code mark.\n\nCell 1: `import csv` … `rows = list(csv.DictReader(open('temps.csv')))` … `print(len(rows), 'days')` → prints `7 days`. Cell 2: `highs = [int(r['high_c']) for r in rows]` … `print('mean', round(sum(highs)/len(highs), 1))` → prints `mean 20.9`. Cell 3: `hottest = max(rows, key=lambda r: int(r['high_c']))` … `print(hottest['date'])` → prints `2026-11-15`.",
+  1404→      hint: "Ask of each code cell: what question was it answering, and what would a stranger need above it to understand the why — and below it to understand the result? The pattern: question above the code, answer under the output.",
+  1405→      solution: `Title cell:
+  1406→  # One week of temperatures — first look
+  1407→  A first pass over temps.csv: seven days of readings, summarized
+  1408→  honestly before any conclusions.
+  1409→
+  1410→Before cell 1:
+  1411→  ## The data
+  1412→  *Question:* what exactly did we record, and how much of it?
+  1413→  Reading the CSV with Python's csv module; the first honest look
+  1414→  is always shape and size.
+  1415→
+  1416→After cell 1 / before cell 2:
+  1417→  Seven days of readings — small enough to eyeball, real enough
+  1418→  to summarize. Next question: how warm was the week, really?
+  1419→
+  1420→After cell 2 / before cell 3:
+  1421→  The mean high lands at 20.9 °C. One number can hide a lot —
+  1422→  the obvious follow-up: which day pulled the average around?
+  1423→
+  1424→After cell 3:
+  1425→  ## Answer
+  1426→  The hottest day was 2026-11-15 — the mean had a warm tail.
+  1427→  (Each cell: question above the code it justifies, plain-words
+  1428→  answer under the output it produced — quoting the real numbers.)`,
+  1429→      concepts: ["narration", "markdown", "question-approach-answer"],
+  1430→    },
+  1431→    // ----- advanced (transfer / design) -----
+  1432→    {
+  1433→      id: "a-a1",
+  1434→      tier: "advanced",
+  1435→      title: "The JSON on the slab",
+  1436→      prompt:
+  1437→        "Below is a real (slightly shortened) excerpt of a .ipynb file's JSON. Question 1: Which cell types does it contain, and how do you know? Question 2: One cell has `execution_count: null` — what does that tell you about the session this file came from? Question 3: A teammate says \"delete the outputs to make the file smaller\" — name the exact field that holds them and one honest risk of deleting.\n\nExcerpt: `{ \"cells\": [ { \"cell_type\": \"code\", \"execution_count\": null, \"outputs\": [], \"source\": [\"print('v1')\"] }, { \"cell_type\": \"markdown\", \"source\": [\"# Notes\"] } ] }`",
+  1438→      hint: "cell_type answers the first question. For the second: when does the kernel stamp a counter — and what does never-stamped mean? For the third, recall what travels inside outputs from lesson a-01.",
+  1439→      solution: `(1) One code cell (cell_type: "code") and one markdown cell
+  1440→    (cell_type: "markdown"). The code cell also carries the
+  1441→    execution_count and outputs fields; markdown cells do not.
+  1442→
+  1443→(2) execution_count: null means the kernel has NEVER run this cell —
+  1444→    not "run long ago": a run cell keeps its counter even after a
+  1445→    restart, because the counter is stored in the FILE at run time.
+  1446→    An empty outputs list agrees: nothing was ever captured. This
+  1447→    file came from a session where the code was typed (or edited)
+  1448→    and saved without ever being executed.
+  1449→
+  1450→(3) The outputs field — a list of output objects (stream text,
+  1451→    execute_result, display_data...). Deleting it makes the file
+  1452→    smaller and the diff cleaner, and it is standard practice before
+  1453→    committing. The honest risk: the notebook no longer shows its own
+  1454→    results, so a reader without the data/kernel cannot see what the
+  1455→    analysis produced. Clear outputs, run all, THEN judge what was
+  1456→    lost — and note the data files a re-run needs.`,
+  1457→      concepts: ["ipynb JSON", "execution_count", "outputs", "clear outputs"],
+  1458→    },
+  1459→    {
+  1460→      id: "a-a2",
+  1461→      tier: "advanced",
+  1462→      title: "Design review: the silent notebook",
+  1463→      prompt:
+  1464→        "You are reviewing a teammate's analysis notebook before a team decision. It has: no markdown cells at all; a cell near the bottom showing In [12] while the cells around it show In [3] and In [4]; a mid-notebook cell doing `results.append(new_row)`; and a chart as the final cell with no axis labels. Write the review: name each problem, the lesson that governs it, and the concrete fix — in the order you would raise them.",
+  1465→      hint: "Four findings, four lessons: narration (a-04), run order (a-03), idempotence (a-03), and chart labeling (b-02 previews it; readers must be able to trust what they see). Severity order: things that make results WRONG come before things that make them unclear.",
+  1466→      solution: `In the order I would raise them:
+  1467→
+  1468→1. WRONG-NUMBER RISK — the In [12] cell amid In [3]/In [4] counters:
+  1469→   the notebook's visible story does not match any real session; some
+  1470→   cells' outputs come from a different (later, driftier) run than
+  1471→   others'. Fix: Restart & Run All; if any output changes, the saved
+  1472→   numbers were never true. (Lesson a-03.)
+  1473→
+  1474→2. WRONG-NUMBER RISK — results.append(new_row) mid-notebook: not
+  1475→   idempotent; every full run grows the results again. Fix: replace
+  1476→   with a full re-assignment that states its own starting point.
+  1477→   (Lesson a-03.)
+  1478→
+  1479→3. TRUST — the chart has no axis labels: a reader cannot know what
+  1480→   is measured, in what units, over what. An unlabeled chart cannot
+  1481→   support a decision. Fix: title + axis labels, exactly as the
+  1482→   plotting lesson's checklist requires. (Lesson b-02's standard.)
+  1483→
+  1484→4. USABILITY — zero markdown cells: no question, no method, no
+  1485→   interpretation; the notebook cannot defend its own logic to a
+  1486→   reader. Fix: the question → approach → answer pattern between
+  1487→   cells, citing the actual numbers. (Lesson a-04.)
+  1488→
+  1489→Then the closing move: after the fixes, one more Restart & Run All —
+  1490→and the notebook goes to the meeting only if it survives.`,
+  1491→      concepts: ["design review", "run order", "idempotence", "narration", "labeled charts"],
+  1492→    },
+  1493→  ],
+  1494→  assessment: [
+  1495→    {
+  1496→      id: "a-as-1",
+  1497→      prompt: "What does a cell's execution count (the number in In [3]) record?",
+  1498→      options: [
+  1499→        { text: "The cell's position on the page", correct: false, feedback: "Position is visible without any counter; the number records something the page cannot show." },
+  1500→        { text: "How many times that specific cell has been run", correct: false, feedback: "Tempting, but a cell run twice shows its newest count, not a count of two — the tally belongs to the session, not the cell." },
+  1501→        { text: "This cell's turn in the kernel's session-wide tally of executions", correct: true, feedback: "Exactly: one running count for the whole session; a cell displays the tally value at the moment it ran." },
+  1502→        { text: "The number of kernels that have run this notebook", correct: false, feedback: "Kernel restarts reset the tally to zero; they do not accumulate." },
+  1503→      ],
+  1504→      explanation: "The counter is the kernel's session-wide diary entry number. That is why mismatched counters reveal a run order that differs from the page order.",
+  1505→    },
+  1506→    {
+  1507→      id: "a-as-2",
+  1508→      prompt: "Which statement about the kernel is true?",
+  1509→      options: [
+  1510→        { text: "The kernel is part of the notebook file and reloads when the file opens", correct: false, feedback: "The file stores code and captured outputs only; the kernel is a separate process started alongside." },
+  1511→        { text: "The kernel is a separate process whose memory holds everything your cells have defined", correct: true, feedback: "Right — a long-running Python process, and the reason state persists (and leaks) between cells." },
+  1512→        { text: "Each cell runs in its own fresh kernel", correct: false, feedback: "One kernel serves the whole notebook session; that shared memory is what makes cells a conversation." },
+  1513→        { text: "Closing the browser tab stops the kernel", correct: false, feedback: "The tab is just a window; the process runs until shut down (Running Sessions panel) or the server exits." },
+  1514→      ],
+  1515→      explanation: "Kernel = separate process + persistent memory. Everything else about notebook state (restarts, NameErrors, order-dependence) follows from that one fact.",
+  1516→    },
+  1517→    {
+  1518→      id: "a-as-3",
+  1519→      prompt: "You restart the kernel and run a cell that uses a variable defined two cells above. What is the result?",
+  1520→      options: [
+  1521→        { text: "The value from the saved output is reused", correct: false, feedback: "Saved outputs are frozen display text; they never re-enter memory." },
+  1522→        { text: "NameError — memory is empty until the defining cells run again", correct: true, feedback: "Correct — and the error is useful: it maps the cell's true dependency." },
+  1523→        { text: "The kernel automatically runs the cells above first", correct: false, feedback: "The kernel executes exactly what you ask; it never infers dependencies." },
+  1524→        { text: "The cell runs with the variable set to None", correct: false, feedback: "Python does not invent None for unknown names; it raises NameError." },
+  1525→      ],
+  1526→      explanation: "Restart empties memory; a dependent cell fails until its definers run. Run from the top — or Restart & Run All in one move.",
+  1527→    },
+  1528→    {
+  1529→      id: "a-as-4",
+  1530→      prompt: "Interrupt Kernel differs from Restart Kernel because interrupt…",
+  1531→      options: [
+  1532→        { text: "…stops the current cell while keeping every variable defined so far", correct: true, feedback: "Correct — the surgical move for a stuck cell; memory survives untouched." },
+  1533→        { text: "…clears memory but keeps the cell running", correct: false, feedback: "Backwards: restart clears memory; interrupt halts execution." },
+  1534→        { text: "…is just a slower restart", correct: false, feedback: "They differ in exactly the dimension that matters: what happens to state." },
+  1535→        { text: "…only works after the kernel has crashed", correct: false, feedback: "Interrupt is for a live-but-stuck kernel; a crashed kernel needs restarting." },
+  1536→      ],
+  1537→      explanation: "Interrupt = stop this cell, keep the world. Restart = new world. Choosing deliberately between them is kernel literacy.",
+  1538→    },
+  1539→    {
+  1540→      id: "a-as-5",
+  1541→      prompt: "A cell shows In [6] and prints Total: 100. The identical code in the identical position once printed Total: 60. The most likely cause is…",
+  1542→      options: [
+  1543→        { text: "Python's sum() changed between versions", correct: false, feedback: "sum() is stable; the inputs it read changed." },
+  1544→        { text: "Kernel state changed — something mutated the data between the two runs, and only the counters remember when", correct: true, feedback: "Right — same code, different memory. Reconstruct the run order from the counters and the mutation will surface." },
+  1545→        { text: "The notebook file duplicated the cell", correct: false, feedback: "Duplication would be visible on the page; this is invisible state, which is precisely the danger." },
+  1546→        { text: "A rounding difference", correct: false, feedback: "60 to 100 is no rounding effect." },
+  1547→      ],
+  1548→      explanation: "Identical code with different outputs means the inputs in kernel memory differ. Execution counts are the forensic trail.",
+  1549→    },
+  1550→    {
+  1551→      id: "a-as-6",
+  1552→      prompt: "Which cell is safe to run twice in a row (idempotent)?",
+  1553→      options: [
+  1554→        { text: "counts.append(max(counts))", correct: false, feedback: "Every run grows the list — the classic order-dependence." },
+  1555→        { text: "counts = compute_counts(reading)", correct: true, feedback: "Correct: full re-assignment rebuilds the same result from a fixed starting point, however many times it runs." },
+  1556→        { text: "total += 10", correct: false, feedback: "Each run adds ten more; twice is not once." },
+  1557→        { text: "open('log.txt', 'a').write('done')", correct: false, feedback: "Append-mode files accumulate; the second run writes a second line." },
+  1558→      ],
+  1559→      explanation: "Idempotence = same destination no matter how many times driven. Re-assignment qualifies; appends and accumulations do not.",
+  1560→    },
+  1561→    {
+  1562→      id: "a-as-7",
+  1563→      prompt: "By this course's standard, when is a notebook reproducible?",
+  1564→      options: [
+  1565→        { text: "When its saved outputs look correct", correct: false, feedback: "Saved outputs are one past session's photograph — possibly from a drifting run." },
+  1566→        { text: "When it ran correctly once, top to bottom, without a restart", correct: false, feedback: "Without a restart it ran on borrowed state; the file may not be self-sufficient." },
+  1567→        { text: "When a fresh kernel running it top to bottom reproduces its results", correct: true, feedback: "That is the definition in force — and Restart & Run All is the one-move test of it." },
+  1568→        { text: "When the author documents the correct cell order to use", correct: false, feedback: "A secret order is private state; teams cannot inherit your sequence." },
+  1569→      ],
+  1570→      explanation: "Reproducibility is a property of the file under one test: empty memory, page order, matching results.",
+  1571→    },
+  1572→    {
+  1573→      id: "a-as-8",
+  1574→      prompt: "In a markdown cell, what does `## Method` render as?",
+  1575→      options: [
+  1576→        { text: "A Python comment", correct: false, feedback: "Comments live in code cells; markdown has its own grammar." },
+  1577→        { text: "A second-level heading reading Method", correct: true, feedback: "Correct — two hashes, one heading level down from #." },
+  1578→        { text: "Bold text reading Method", correct: false, feedback: "Bold is **Method** — hashes make headings." },
+  1579→        { text: "Nothing until the kernel restarts", correct: false, feedback: "Markdown renders when its cell runs; the kernel state is irrelevant." },
+  1580→      ],
+  1581→      explanation: "# heads make headings — one # per level. The same characters in a code cell would mean something else entirely: cell type decides meaning.",
+  1582→    },
+  1583→    {
+  1584→      id: "a-as-9",
+  1585→      prompt: "Where does the interpretation of a result (what the output means for the question asked) belong?",
+  1586→      options: [
+  1587→        { text: "In the code, as comments", correct: false, feedback: "Comments explain mechanics to code readers; interpretation is narration and needs formatting and placement." },
+  1588→        { text: "In a markdown cell directly under the output it interprets", correct: true, feedback: "Correct — the question → approach → answer pattern: question above the code, answer under the output." },
+  1589→        { text: "In the notebook's file name", correct: false, feedback: "A name labels; it does not interpret." },
+  1590→        { text: "In a separate document, so the notebook stays clean", correct: false, feedback: "Separated narration rots: the file and the doc drift apart. The notebook's whole point is keeping them together." },
+  1591→      ],
+  1592→      explanation: "Interpretation lives under the result, citing the actual numbers — so the reasoning travels with the computation.",
+  1593→    },
+  1594→    {
+  1595→      id: "a-as-10",
+  1596→      prompt: "You embed an image with `![](chart.png)` and see a broken-image icon, but the file exists in a subfolder next to the notebook. The fix is…",
+  1597→      options: [
+  1598→        { text: "Rename the image to .jpg", correct: false, feedback: "Format is not the problem; the path is." },
+  1599→        { text: "Prefix the path with the subfolder: ![](figures/chart.png)", correct: true, feedback: "Correct — markdown paths are notebook-relative; a wrong path fails silently as a broken icon." },
+  1600→        { text: "Add ! before the brackets... again", correct: false, feedback: "The ! is already there and in the right place." },
+  1601→        { text: "Restart the kernel", correct: false, feedback: "Markdown rendering has nothing to do with kernel memory." },
+  1602→      ],
+  1603→      explanation: "Paths resolve from the notebook's folder. Silent broken icons mean path, not file — and no error will tell you, so check the path first.",
+  1604→    },
+  1605→    {
+  1606→      id: "a-as-11",
+  1607→      prompt: "For a table of summary numbers computed from your data, the honest approach is…",
+  1608→      options: [
+  1609→        { text: "Type the values into a markdown table", correct: false, feedback: "Typed tables risk transcription errors and go stale when data changes." },
+  1610→        { text: "Print rows with print() and aligned spaces", correct: false, feedback: "Fragile alignment, no structure — text where structure belongs." },
+  1611→        { text: "Build it from code via display(HTML(…)) so it regenerates with the data", correct: true, feedback: "Correct — computed tables are re-made on every run; that mechanism is what every data-table library uses." },
+  1612→        { text: "Screenshot the table and embed it", correct: false, feedback: "Pictures of numbers cannot be checked, copied, or regenerated." },
+  1613→      ],
+  1614→      explanation: "Computed tables stay true to the data. The display doorway shown in lesson a-05 is the same one the big libraries walk through.",
+  1615→    },
+  1616→    {
+  1617→      id: "a-as-12",
+  1618→      prompt: "In markdown, `$$ x = \\frac{a}{b} $$` versus `$ x = \\frac{a}{b} $` — what is the difference in rendering?",
+  1619→      options: [
+  1620→        { text: "Two dollars typeset a centered display equation on its own line; one dollar renders inline within the sentence", correct: true, feedback: "Correct — that is the whole dollar grammar: display versus inline." },
+  1621→        { text: "Two dollars executes the formula as Python", correct: false, feedback: "LaTeX is typeset, never executed." },
+  1622→        { text: "One dollar renders larger text", correct: false, feedback: "Sizing follows placement, not preference; inline math is sized to the sentence." },
+  1623→        { text: "There is no difference", correct: false, feedback: "Placement and sizing both change — visibly." },
+  1624→      ],
+  1625→      explanation: "Single dollars: inline math. Double dollars: display equations. MathJax renders both from the same LaTeX source.",
+  1626→    },
+  1627→  ],
+  1628→  project: {
+  1629→    title: "The Run-Order Repair Job",
+  1630→    brief:
+  1631→      "You inherit a small notebook that looks fine and quietly isn't — the exact situation lesson a-03 prepares you for. Cells sit out of their honest order, one mutation accumulates on every full run, and the saved outputs come from a drifting session. Your job: turn it into a notebook that passes Restart & Run All with a straight face — every counter matching the page, every number reproducible, and a short markdown note at the top explaining what you fixed and why. This is the same rescue every data team performs on inherited notebooks, practiced once end-to-end.",
+  1632→    requirements: [
+  1633→      "A notebook that runs top-to-bottom on a fresh kernel with zero errors — verified by one Restart & Run All from a cold start",
+  1634→      "No mutating cell in the linear path: any append-style change replaced by a full re-assignment that is safe to run twice",
+  1635→      "Execution counts after the final run read 1, 2, 3, … in page order — the page and the session tell one story",
+  1636→      "A markdown cell at the top: what was wrong, what you changed, and the evidence (before/after of the drifting number)",
+  1637→      "Clean file hygiene: a meaningful file name, the data file beside the notebook, no leftover dead cells",
+  1638→    ],
+  1639→    steps: [
+  1640→      "Build the broken original yourself (10 minutes): five cells in a scrambled order — load a small dataset, compute a total, mutate the data (append a row), print the total again, and one stray experiment cell with an inflated counter; run them in a drifting order so the saved outputs disagree.",
+  1641→      "Diagnose before touching anything: read only the execution counts and write down the true run order they prove; then read the code and mark every cell that mutates shared state.",
+  1642→      "Reorder into one straight line: imports and data loading first, then computation, then presentation; merge duplicates, delete the dead experiment.",
+  1643→      "Repair the mutation: replace the append with a full re-assignment that states its own starting point, so running it once equals running it twice.",
+  1644→      "Run the honesty test: Restart & Run All. Compare every output against what the drifting session showed — each difference is a bug found, and your evidence section material.",
+  1645→      "Write the top markdown note (question → approach → answer at notebook scale: what this notebook shows, what was wrong, what changed).",
+  1646→      "Repeat the test once more from cold, then save. The last thing your kernel ever does for this file is a clean, full, linear run.",
+  1647→    ],
+  1648→    starter: `# The inherited notebook, scrambled (rebuild as cells in this order)
+  1649→# Cell showing In [3]:  totals.append(week8)          <- mutation, mid-path
+  1650→# Cell showing In [1]:  rows = list(csv.DictReader(open('sales.csv')))
+  1651→# Cell showing In [5]:  print('stray experiment', 2**10)   <- dead weight
+  1652→# Cell showing In [2]:  totals = [sum(int(r['amount']) for r in rows)]
+  1653→# Cell showing In [4]:  print('latest total:', totals[-1])
+  1654→
+  1655→# Your deliverable: the same analysis, linear and re-runnable:
+  1656→#   rows = ...                      # load once, at the top
+  1657→#   totals = [...]                  # computed from rows, full re-assignment
+  1658→#   print(...)                      # presentation at the bottom
+  1659→# plus the markdown note explaining the rescue.`,
+  1660→    concepts: ["run order", "Restart & Run All", "idempotence", "narration", "file hygiene"],
+  1661→    extension:
+  1662→      "Turn your rescue into a one-page checklist a teammate could apply to any inherited notebook — five checks, in severity order, each with the evidence to look for (counters, mutations, labels, narration, cold run). Trade checklists with a peer and rescue each other's broken notebooks.",
+  1663→  },
+  1664→};
+  1665→

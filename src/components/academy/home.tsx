@@ -28,6 +28,7 @@ import {
   Database,
   FlaskConical,
   FolderGit2,
+  GitBranch,
   GraduationCap,
   Grid3x3,
   LineChart,
@@ -55,6 +56,7 @@ const PROGRAMME_ICONS: Record<string, React.ComponentType<{ className?: string }
   chart: LineChart,
   cpu: Compass,
   code: Terminal,
+  git: GitBranch,
 };
 
 const TIER_STYLE: Record<string, string> = {

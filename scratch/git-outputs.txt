@@ -1,0 +1,601 @@
+==================================================================
+ GIT COURSE OUTPUT VERIFICATION  —  git 2.47.3
+ every block below is a real executed session; compare verbatim
+==================================================================
+
+=== [L1] Life Without Version Control ============================
+=== L1: ls of the folder
+report.xlsx
+report_final.xlsx
+report_final_FINAL2.xlsx
+report_joan.xlsx
+=== L1: ls with the zips too
+analysis.zip
+analysis_v2.zip
+analysis_v2_NEW.zip
+report.xlsx
+report_final.xlsx
+report_final_FINAL2.xlsx
+report_joan.xlsx
+
+=== [L2] Repositories and the Staging Area ========================
+=== L2: git init -b main (in a folder called temp-analysis)
+Initialized empty Git repository in /tmp/gitcourse/temp-analysis/.git/
+=== L2: git status — fresh repo, one untracked file
+On branch main
+
+No commits yet
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	sales.csv
+
+nothing added to commit but untracked files present (use "git add" to track)
+=== L2: git add sales.csv, then git status — staged
+On branch main
+
+No commits yet
+
+Changes to be committed:
+  (use "git rm --cached <file>..." to unstage)
+	new file:   sales.csv
+
+=== L2: edit AFTER staging, then git status — both zones at once
+On branch main
+
+No commits yet
+
+Changes to be committed:
+  (use "git rm --cached <file>..." to unstage)
+	new file:   sales.csv
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   sales.csv
+
+=== L2: git diff (working directory vs staging)
+diff --git a/sales.csv b/sales.csv
+index 39f63e2..607ed6b 100644
+--- a/sales.csv
++++ b/sales.csv
+@@ -1,2 +1,3 @@
+ city,revenue
+ Osaka,41200
++Kyoto,28950
+=== L2: git diff --staged (staging vs last commit)
+diff --git a/sales.csv b/sales.csv
+new file mode 100644
+index 0000000..39f63e2
+--- /dev/null
++++ b/sales.csv
+@@ -0,0 +1,2 @@
++city,revenue
++Osaka,41200
+
+=== [L3] Your First Commits =======================================
+=== L3: git status — nothing staged yet
+?? README.md
+=== L3: git add README.md
+=== L3: git commit -m 'Start project: pollution monitoring notes'
+[main (root-commit) 8ed65ea] Start project: pollution monitoring notes
+ 1 file changed, 1 insertion(+)
+ create mode 100644 README.md
+=== L3: git commit -m 'Expand README with site list'
+[main 0e65dc2] Expand README with site list
+ 1 file changed, 2 insertions(+)
+=== L3: git commit -m 'Add sensor calibration notes'
+[main 45a8c88] Add sensor calibration notes
+ 1 file changed, 1 insertion(+)
+ create mode 100644 calibration.txt
+=== L3: git log --oneline
+45a8c88 Add sensor calibration notes
+0e65dc2 Expand README with site list
+8ed65ea Start project: pollution monitoring notes
+=== L3: git status — clean tree
+On branch main
+nothing to commit, working tree clean
+=== L3: .gitignore demo
+=== L3: git status --short with .gitignore present but not added
+ M calibration.txt
+?? .gitignore
+=== L3: after adding .gitignore, what changed?
+A  .gitignore
+ M calibration.txt
+
+=== [L4] log, diff, and show ======================================
+[main (root-commit) a97fe9f] Add first draft of revenue report
+ 1 file changed, 3 insertions(+)
+ create mode 100644 report.md
+[main 5eaad44] Replace draft paragraph with Q3 growth figure
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+[main b47040e] Add sources file
+ 1 file changed, 1 insertion(+)
+ create mode 100644 sources.txt
+=== L4: git log
+commit b47040e4486123328f65313983a3adda95c48dfa
+Author: Maya Chen <maya@example.com>
+Date:   Mon Nov 2 09:12:00 2026 +0000
+
+    Add sources file
+
+commit 5eaad44c9870617391566efd69738494f825cf0a
+Author: Maya Chen <maya@example.com>
+Date:   Mon Nov 2 09:05:00 2026 +0000
+
+    Replace draft paragraph with Q3 growth figure
+
+commit a97fe9f7d9aa90b034953295341110fbffa031d9
+Author: Maya Chen <maya@example.com>
+Date:   Mon Nov 2 09:00:00 2026 +0000
+
+    Add first draft of revenue report
+=== L4: git log --oneline
+b47040e Add sources file
+5eaad44 Replace draft paragraph with Q3 growth figure
+a97fe9f Add first draft of revenue report
+=== L4: git log --oneline --stat (last 2)
+b47040e Add sources file
+ sources.txt | 1 +
+ 1 file changed, 1 insertion(+)
+5eaad44 Replace draft paragraph with Q3 growth figure
+ report.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+=== L4: working-tree edit, then git diff
+diff --git a/sources.txt b/sources.txt
+index 2507276..b299341 100644
+--- a/sources.txt
++++ b/sources.txt
+@@ -1 +1,2 @@
+ sources.txt
++methodology.md
+=== L4: git diff --staged after adding the change
+diff --git a/sources.txt b/sources.txt
+index 2507276..b299341 100644
+--- a/sources.txt
++++ b/sources.txt
+@@ -1 +1,2 @@
+ sources.txt
++methodology.md
+=== L4: git show HEAD --stat
+commit b47040e4486123328f65313983a3adda95c48dfa
+Author: Maya Chen <maya@example.com>
+Date:   Mon Nov 2 09:12:00 2026 +0000
+
+    Add sources file
+
+ sources.txt | 1 +
+ 1 file changed, 1 insertion(+)
+=== L4: git show with a short hash (use full log first for the reader)
+b47040e Add sources file
+5eaad44 Replace draft paragraph with Q3 growth figure
+a97fe9f Add first draft of revenue report
+
+=== [L5] Amend and Restore ========================================
+[main (root-commit) 97ccb90] Add revenue query
+ 1 file changed, 2 insertions(+)
+ create mode 100644 query.sql
+=== L5: a typo commit message — fix with --amend
+[main 0f4795a] Ad revenue query with grouping
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+=== L5: spot the typo — now amend the message
+[main ffdece5] Add revenue query with grouping
+ Date: Mon Nov 2 09:05:00 2026 +0000
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+=== L5: git log --oneline after amend
+ffdece5 Add revenue query with grouping
+97ccb90 Add revenue query
+=== L5: git log -1 --stat
+commit ffdece559da912186b34608060911a24c9ec426e
+Author: Maya Chen <maya@example.com>
+Date:   Mon Nov 2 09:05:00 2026 +0000
+
+    Add revenue query with grouping
+
+ query.sql | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+=== L5: restore --staged — unstage a file
+=== L5: status first
+M  query.sql
+=== L5: git restore --staged query.sql, then status
+ M query.sql
+=== L5: git restore — discard a working-tree change
+ query.sql | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+=== L5: query.sql after restore
+SELECT city, SUM(revenue)
+FROM sales
+GROUP BY city;
+
+=== [L6] Reverting vs Resetting ===================================
+[main (root-commit) 9eea19c] Add load step
+ 1 file changed, 1 insertion(+)
+ create mode 100644 steps.md
+[main 1946d68] Add clean step
+ 1 file changed, 1 insertion(+)
+[main 2e8a70f] Add transform step
+ 1 file changed, 1 insertion(+)
+[main 2e414bf] Add export step
+ 1 file changed, 1 insertion(+)
+=== L6: the log so far
+2e414bf Add export step
+2e8a70f Add transform step
+1946d68 Add clean step
+9eea19c Add load step
+=== L6: git revert HEAD --no-edit (undo export)
+[main 0906847] Revert "Add export step"
+ Date: Tue Nov 3 10:08:00 2026 +0000
+ 1 file changed, 1 deletion(-)
+=== L6: git log --oneline after revert
+0906847 Revert "Add export step"
+2e414bf Add export step
+2e8a70f Add transform step
+1946d68 Add clean step
+9eea19c Add load step
+=== L6: steps.md after revert
+step 1: load
+step 2: clean
+step 3: transform (broken)
+=== L6: reset --soft demo (fresh mini repo)
+[main (root-commit) 8b8e7e7] Commit A
+ 1 file changed, 1 insertion(+)
+ create mode 100644 file.txt
+[main ff80c60] Commit B
+ 1 file changed, 1 insertion(+)
+[main e41e5e0] Commit C
+ 1 file changed, 1 insertion(+)
+[main 15d70c1] Commit D
+ 1 file changed, 1 insertion(+)
+=== L6: log before reset
+15d70c1 Commit D
+e41e5e0 Commit C
+ff80c60 Commit B
+8b8e7e7 Commit A
+=== L6: git reset --soft HEAD~1 (undo D: move branch, keep D's changes staged)
+=== L6: status after soft reset — D's changes wait in staging
+M  file.txt
+=== L6: log after soft reset
+e41e5e0 Commit C
+ff80c60 Commit B
+8b8e7e7 Commit A
+=== L6: git reset HEAD~1 (mixed: undo C too, keep changes but unstaged)
+Unstaged changes after reset:
+M	file.txt
+=== L6: status after mixed reset
+ M file.txt
+=== L6: git reset --hard HEAD~1 (hard: undo B too, throw the changes away)
+HEAD is now at 8b8e7e7 Commit A
+=== L6: status after hard reset
+=== L6: log after hard reset
+8b8e7e7 Commit A
+
+=== [L7] Creating and Switching Branches =========================
+[main (root-commit) 5ce2c7f] Add attendance notes
+ 1 file changed, 3 insertions(+)
+ create mode 100644 attendance.md
+=== L7: git branch (list — only main exists)
+* main
+=== L7: git switch -c add-peak-hours
+Switched to a new branch 'add-peak-hours'
+=== L7: git branch again
+* add-peak-hours
+  main
+=== L7: git branch weeknight-events (create without switching)
+=== L7: git branch (with *)
+* add-peak-hours
+  main
+  weeknight-events
+=== L7: work on add-peak-hours, then log --oneline --all
+[add-peak-hours bb2d023] Document weekend peak hours
+ 1 file changed, 2 insertions(+)
+bb2d023 Document weekend peak hours
+5ce2c7f Add attendance notes
+=== L7: git switch main, then cat the file (peak hours gone?)
+Switched to branch 'main'
+# Park attendance
+
+Monthly totals for 2026.
+=== L7: git switch - (back to previous branch)
+Switched to branch 'add-peak-hours'
+=== L7: git branch --list with the current marked
+* add-peak-hours
+  main
+  weeknight-events
+
+=== [L8] Merging Branches =========================================
+[main (root-commit) 1c2ef82] Add opening menu
+ 1 file changed, 3 insertions(+)
+ create mode 100644 menu.md
+=== L8: fast-forward merge — feature branch ahead of main
+Switched to a new branch 'add-tea'
+[add-tea 5729c4a] Add tea to the menu
+ 1 file changed, 1 insertion(+)
+=== L8: switch to main and look at the menu
+Switched to branch 'main'
+# Menu
+
+Coffee 3.50
+=== L8: git merge add-tea (fast-forward)
+Updating 1c2ef82..5729c4a
+Fast-forward
+ menu.md | 1 +
+ 1 file changed, 1 insertion(+)
+=== L8: git log --oneline --graph --all
+* 5729c4a Add tea to the menu
+* 1c2ef82 Add opening menu
+=== L8: menu after fast-forward
+# Menu
+
+Coffee 3.50
+Tea 2.80
+=== L8: a true merge commit — branch first, THEN main moves, then the branch commits
+Switched to a new branch 'add-sandwiches'
+Switched to branch 'main'
+[main 14a3359] Add loyalty card note
+ 1 file changed, 1 insertion(+)
+ create mode 100644 loyalty.md
+Switched to branch 'add-sandwiches'
+[add-sandwiches a69de5a] Add sandwiches to the menu
+ 1 file changed, 2 insertions(+)
+=== L8: the graph before merging — genuinely diverged
+* a69de5a Add sandwiches to the menu
+| * 14a3359 Add loyalty card note
+|/  
+* 5729c4a Add tea to the menu
+* 1c2ef82 Add opening menu
+=== L8: git merge add-sandwiches --no-edit (main has moved: true merge)
+Switched to branch 'main'
+Merge made by the 'ort' strategy.
+ menu.md | 2 ++
+ 1 file changed, 2 insertions(+)
+=== L8: git log --oneline --graph after the merge
+*   fa28859 Merge branch 'add-sandwiches'
+|\  
+| * a69de5a Add sandwiches to the menu
+* | 14a3359 Add loyalty card note
+|/  
+* 5729c4a Add tea to the menu
+* 1c2ef82 Add opening menu
+=== L8: menu.md after merge
+# Menu
+
+Coffee 3.50
+Tea 2.80
+
+Ham sandwich 4.90
+=== L8: --no-ff comparison (what the graph would look like)
+*   fa28859 Merge branch 'add-sandwiches'
+|\  
+| * a69de5a Add sandwiches to the menu
+* | 14a3359 Add loyalty card note
+|/  
+* 5729c4a Add tea to the menu
+* 1c2ef82 Add opening menu
+
+=== [L9] Resolving Conflicts ======================================
+[main (root-commit) e55551c] Add report settings
+ 1 file changed, 3 insertions(+)
+ create mode 100644 report.yaml
+=== L9: two branches change the same line
+Switched to a new branch 'move-cutoff'
+[move-cutoff 665fd13] Move cutoff to Monday
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+Switched to branch 'main'
+[main c0b538c] Move cutoff to Saturday
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+=== L9: git merge move-cutoff — conflict!
+Auto-merging report.yaml
+CONFLICT (content): Merge conflict in report.yaml
+Automatic merge failed; fix conflicts and then commit the result.
+=== L9: git status during the conflict
+On branch main
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+  (use "git merge --abort" to abort the merge)
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+	both modified:   report.yaml
+
+no changes added to commit (use "git add" and/or "git commit -a")
+=== L9: git diff shows both sides
+diff --cc report.yaml
+index 98e41d9,d95a01e..0000000
+--- a/report.yaml
++++ b/report.yaml
+@@@ -1,3 -1,3 +1,7 @@@
+  title: Weekly metrics
+++<<<<<<< HEAD
+ +cutoff: saturday
+++=======
++ cutoff: monday
+++>>>>>>> move-cutoff
+  owner: maya
+=== L9: the file with conflict markers
+title: Weekly metrics
+<<<<<<< HEAD
+cutoff: saturday
+=======
+cutoff: monday
+>>>>>>> move-cutoff
+owner: maya
+=== L9: resolve to monday, add, commit
+[main 645d947] Resolve cutoff conflict in favour of Monday
+=== L9: git log --oneline --graph after resolution
+*   645d947 Resolve cutoff conflict in favour of Monday
+|\  
+| * 665fd13 Move cutoff to Monday
+* | c0b538c Move cutoff to Saturday
+|/  
+* e55551c Add report settings
+=== L9: git status after resolution
+On branch main
+nothing to commit, working tree clean
+=== L9: git merge --abort demo (recreate the conflict first)
+Switched to a new branch 'price-change'
+[price-change ef44376] Set price to 10
+ 1 file changed, 1 insertion(+)
+ create mode 100644 pricing.txt
+Switched to branch 'main'
+[main 87836ff] Set price to 12
+ 1 file changed, 1 insertion(+)
+ create mode 100644 pricing.txt
+Auto-merging pricing.txt
+CONFLICT (add/add): Merge conflict in pricing.txt
+Automatic merge failed; fix conflicts and then commit the result.
+=== L9: aborting the merge returns to the clean pre-merge state
+On branch main
+nothing to commit, working tree clean
+=== L9: pricing.txt after abort
+price: 12
+
+=== [L10] clone, push, pull =======================================
+=== L10: what a bare repo looks like on disk (it IS the .git folder)
+HEAD
+branches
+config
+description
+hooks
+info
+objects
+refs
+=== L10: clone the empty central repo (a warning is expected)
+Cloning into 'maya-copy'...
+warning: You appear to have cloned an empty repository.
+done.
+=== L10: what did we get?
+origin	/tmp/gitcourse/remotes/project-central.git (fetch)
+origin	/tmp/gitcourse/remotes/project-central.git (push)
+=== L10: first work on the clone, then push
+[main (root-commit) 7294c11] Add project README
+ 1 file changed, 3 insertions(+)
+ create mode 100644 README.md
+=== L10: git push -u origin main
+To /tmp/gitcourse/remotes/project-central.git
+ * [new branch]      main -> main
+branch 'main' set up to track 'origin/main'.
+=== L10: a colleague clones the same central repo
+Cloning into 'joan-copy'...
+done.
+=== L10: Joan's clone has the README already
+# Project central
+
+Shared notes.
+=== L10: Joan pulls (up to date) — and pushes her own commit
+Already up to date.
+[main 8f19b9b] Add Joan onboarding notes
+ 1 file changed, 1 insertion(+)
+ create mode 100644 joan-notes.md
+To /tmp/gitcourse/remotes/project-central.git
+   7294c11..8f19b9b  main -> main
+=== L10: back in maya-copy — pull brings Joan's work down
+From /tmp/gitcourse/remotes/project-central
+   7294c11..8f19b9b  main       -> origin/main
+Updating 7294c11..8f19b9b
+Fast-forward
+ joan-notes.md | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 joan-notes.md
+README.md
+joan-notes.md
+=== L10: fetch vs pull — fetch shows what WOULD arrive
+Cloning into 'fetch-demo'...
+done.
+[main dae40cf] Append Maya follow-up note to README
+ 1 file changed, 1 insertion(+)
+To /tmp/gitcourse/remotes/project-central.git
+   8f19b9b..dae40cf  main -> main
+=== L10: git fetch, then git status (fetch alone changes nothing)
+From /tmp/gitcourse/remotes/project-central
+   8f19b9b..dae40cf  main       -> origin/main
+On branch main
+Your branch is behind 'origin/main' by 1 commit, and can be fast-forwarded.
+  (use "git pull" to update your local branch)
+
+nothing to commit, working tree clean
+=== L10: git log main..origin/main — commits that WOULD arrive
+dae40cf Append Maya follow-up note to README
+=== L10: git pull completes the update
+Updating 8f19b9b..dae40cf
+Fast-forward
+ README.md | 1 +
+ 1 file changed, 1 insertion(+)
+# Project central
+
+Shared notes.
+Maya: added after Joan
+
+=== [L11] Forks and Branch Conventions ===========================
+=== L11: git branch --list with conventions (from the branching demo)
+* add-peak-hours
+  main
+  weeknight-events
+=== L11: a naming-convention table lives in prose; here is a real branch list from a repo that follows it
+  chore/bump-numpy-2-1
+  docs/update-setup-guide
+  feat/search-filter
+  fix/null-dates-in-parser
+* main
+
+=== [L12] Pull Requests and Reviews ===============================
+[main (root-commit) f5a279e] Add seed data
+ 1 file changed, 1 insertion(+)
+ create mode 100644 data.txt
+=== L12: a reviewed PR flow on the command line — propose, review, merge
+Switched to a new branch 'feat/search-filter'
+[feat/search-filter 7cf2c1d] Add search filter helper
+ 1 file changed, 2 insertions(+)
+ create mode 100644 filter.py
+=== L12: compare branches before merging (what a PR shows as changed)
+Switched to branch 'main'
+7cf2c1d Add search filter helper
+=== L12: the diff a reviewer would read
+diff --git a/filter.py b/filter.py
+new file mode 100644
+index 0000000..1f007e0
+--- /dev/null
++++ b/filter.py
+@@ -0,0 +1,2 @@
++def search_filter(rows, term):
++    return [r for r in rows if term in r]
+=== L12: review applied — the author pushes a fix to the PR branch
+Switched to branch 'feat/search-filter'
+[feat/search-filter 64d4119] Make search case-insensitive per review
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+=== L12: the PR is approved — merge with --no-ff so history marks it
+Switched to branch 'main'
+Merge made by the 'ort' strategy.
+ filter.py | 4 ++++
+ 1 file changed, 4 insertions(+)
+ create mode 100644 filter.py
+=== L12: the merge is visible in history — like a merged PR
+*   8055369 Merge pull request #12: Add search filter helper
+|\  
+| * 64d4119 Make search case-insensitive per review
+| * 7cf2c1d Add search filter helper
+|/  
+* f5a279e Add seed data
+
+=== [L13] Issues and Project Workflow =============================
+[main (root-commit) 715c4a8] Add sales dashboard README
+ 1 file changed, 1 insertion(+)
+ create mode 100644 README.md
+=== L13: commits that reference issues (the #12 link)
+[fix/sales-typo e959968] Fix header typo
+ 1 file changed, 2 insertions(+)
+=== L13: git log --grep to find every commit tied to an issue
+e959968 Fix header typo
+=== L13: git log --grep by convention keyword
+e959968 Fix header typo
+=== L13: the closing commit in full
+commit e9599683f631ed2a5279af54a70a9bee5aa2fb34
+Author: Maya Chen <maya@example.com>
+Date:   Mon Nov 2 09:05:00 2026 +0000
+
+    Fix header typo
+    
+    Closes #12
+
+==================================================================
+ END OF TRANSCRIPT — content blocks must match these outputs
+==================================================================

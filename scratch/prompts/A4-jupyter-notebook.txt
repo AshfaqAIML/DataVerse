@@ -1,0 +1,43 @@
+SUBJECT A4 - Jupyter Notebook (School A: Programming, foundation track)
+BLURB: The data scientist's laboratory: mix code, results, and narrative in one reproducible document.
+PREREQ-HARD: ["python"]
+PREREQ-SOFT: []
+OBJECTIVES:
+  - Run and organize code in notebook cells with a live kernel
+  - Document analysis with markdown, math, and rich output
+  - Keep notebooks reproducible and shareable
+OUTCOMES:
+  - A learner can build a notebook that reads data, computes results, and explains each step
+  - A learner can restart-and-run-all a notebook to a clean, correct final state
+  - A learner can export and share a notebook as HTML or a committed repo file
+EXERCISE KINDS: ["concept-check","predict-output","debug","dataset-task","design-review"]
+
+MODULE 1 - The Notebook Environment
+  SUMMARY: Cells, kernels, and the run-order discipline that keeps you sane.
+  OUTCOMES: Execute code cell by cell with a live kernel / Explain results with markdown documentation
+  CHAPTER 1.1 - Cells and Kernels (focus: How a notebook breathes)
+    L1. Code Cells and Output [concept, 25 min] - Run code cell by cell and read execution counts as a history.
+    L2. The Kernel Lifecycle [code, 30 min] - Understand what lives in memory, why state leaks, and how to reset cleanly.
+    L3. Run Order Discipline [guided-practice, 30 min] - Avoid the classic trap: cells that only work in one secret order.
+  CHAPTER 1.2 - Markdown and Documentation (focus: Notebooks that explain themselves)
+    L4. Markdown Cells [code, 25 min] - Write headings, lists, links, and emphasis to narrate your work.
+    L5. Images, Tables, and Math [concept, 25 min] - Embed figures, tables, and equations alongside your code.
+  CHECKPOINT: 20 min, 12 questions, pass 80%
+
+MODULE 2 - Notebook Workflows
+  SUMMARY: Real data work: files, plots, and sharing finished analysis.
+  OUTCOMES: Move data in and out of notebooks / Share reproducible results with others
+  CHAPTER 2.1 - Data in Notebooks (focus: Getting real work done)
+    L6. Reading Files and Inspecting Data [code, 30 min] - Load a CSV with pure Python and take a first honest look.
+    L7. Plotting Inline [code, 30 min] - Render charts directly under the cells that make them.
+  CHAPTER 2.2 - Sharing and Reproducibility (focus: Finished analysis, ready for readers)
+    L8. Exporting to HTML and PDF [concept, 25 min] - Turn a notebook into a document anyone can open.
+    L9. Best Practices Checklist [review, 30 min] - Apply the checklist that separates reproducible notebooks from nightmares.
+  CHECKPOINT: 20 min, 12 questions, pass 80%
+
+FINAL EXAM: Jupyter End-of-Subject Assessment - 25 min, 16 questions, pass 80%
+PROJECT: Your Data Lab Notebook (guided, ~2h)
+  BRIEF: Build a small analysis notebook on a dataset of your choice: load it, compute three summary statistics, chart one of them, and narrate every step in markdown.
+  DELIVERABLES: Notebook runs top-to-bottom after Restart & Run All / At least one inline chart with labeled axes / Markdown narration between every code cell
+  RUBRIC: No hidden-state dependencies between cells / Conclusions reference the actual computed numbers / Clean file and folder naming
+  TOOLS: jupyter, python

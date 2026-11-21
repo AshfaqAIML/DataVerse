@@ -325,7 +325,7 @@ export type ShellRoute =
   | "academy" | "school" | "subject" | "roadmap" | "placement"
   | "explore" | "projects" | "career" | "tutor" | "assessments"
   | "course" | "part" | "lesson" | "playground"
-  | "sql" | "sql-lab" | "math" | "numpy" | "pandas" | "stats"
+  | "sql" | "sql-lab" | "math" | "numpy" | "git" | "pandas" | "stats"
   | "dashboard" | "labs" | "visuals" | "dap" | "platform";
 
 interface HeaderProps {
@@ -423,6 +423,7 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
       route === "visuals" ||
       route === "math" ||
       route === "numpy" ||
+      route === "git" ||
       route === "stats" ||
       route === "assessments" ||
       route === "tutor",

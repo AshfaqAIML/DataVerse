@@ -20,6 +20,7 @@ import { SQL_COURSE } from "@/content/sql";
 import { allLessons as sqlAllLessons, countLessons as sqlCountLessons } from "@/lib/sqlcourse/types";
 import { NUMPY_COURSE } from "@/content/numpy";
 import { allNumpyLessons, countNumpyLessons } from "@/lib/numpycourse/types";
+import { GIT_COURSE } from "@/content/git";
 import { CLASSICAL_AI_COURSE } from "@/content/classical-ai";
 import { allClassicalLessons, countClassicalLessons } from "@/lib/classicalai/types";
 import { DATA_VIZ_COURSE } from "@/content/dataviz";
@@ -29,6 +30,7 @@ import type { StudentState } from "@/lib/curriculum/types";
 import { useCourseProgress } from "@/lib/course/progress";
 import { useNumpyProgress } from "@/lib/numpycourse/progress";
 import { useClassicalProgress } from "@/lib/classicalai/progress";
+import { useGitProgress } from "@/lib/gitcourse/progress";
 import { useAcademy, type AcademySnapshot } from "./state";
 
 /** Per-subject bridging data for the Classical AI course (one part per subject). */
@@ -70,6 +72,12 @@ export const AUTHORED_COURSES: Record<string, { href: string; label: string; les
     label: "NumPy: The Complete Course",
     lessons: countNumpyLessons(NUMPY_COURSE),
     minutes: allNumpyLessons(NUMPY_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
+  },
+  "git-github": {
+    href: "#/git",
+    label: "Git & GitHub: The Complete Course",
+    lessons: countLessons(GIT_COURSE),
+    minutes: allLessons(GIT_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
   },
   ...classicalSubjectBridge(),
   ...vizSubjectBridge(),
@@ -150,6 +158,7 @@ export function studentState(
   courseLessonsDone: Record<string, true>,
   numpyLessonsDone: Record<string, true> = {},
   classicalLessonsDone: Record<string, true> = {},
+  gitLessonsDone: Record<string, true> = {},
 ): StudentState {
   const progress: StudentState["progress"] = {};
 
@@ -188,6 +197,18 @@ export function studentState(
     };
   }
 
+  // The git-github subject is mastered through its fully-authored course.
+  const GIT_COURSE_LESSONS = countLessons(GIT_COURSE);
+  const gitDone = allLessons(GIT_COURSE).filter((l) => gitLessonsDone[l.lesson.slug]).length;
+  if (gitDone > 0 && !progress["git-github"]) {
+    progress["git-github"] = {
+      lessonsCompleted: gitDone,
+      lessonsTotal: GIT_COURSE_LESSONS,
+      lastAccessedAt: academy.lastAccessedAt["git-github"],
+      completedAt: gitDone >= GIT_COURSE_LESSONS ? (academy.lastAccessedAt["git-github"] ?? null) : null,
+    };
+  }
+
   // The Classical AI school's six subjects, through the school's course.
   // Course parts stand in for their registry subjects: progress is the
   // course lessons completed, measured against the registry syllabus
@@ -215,8 +236,9 @@ export function useStudentState(): StudentState {
   const courseLessonsDone = useCourseProgress((s) => s.lessonsDone);
   const numpyLessonsDone = useNumpyProgress((s) => s.lessonsDone);
   const classicalLessonsDone = useClassicalProgress((s) => s.lessonsDone);
+  const gitLessonsDone = useGitProgress((s) => s.lessonsDone);
   return useMemo(
-    () => studentState(academy, courseLessonsDone, numpyLessonsDone, classicalLessonsDone),
-    [academy, courseLessonsDone, numpyLessonsDone, classicalLessonsDone],
+    () => studentState(academy, courseLessonsDone, numpyLessonsDone, classicalLessonsDone, gitLessonsDone),
+    [academy, courseLessonsDone, numpyLessonsDone, classicalLessonsDone, gitLessonsDone],
   );
 }

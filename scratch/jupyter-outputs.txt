@@ -1,0 +1,324 @@
+==================================================================
+ JUPYTER COURSE OUTPUT VERIFICATION — jupyter_client 8.8 / python3
+ every block below is a real executed session; compare verbatim
+==================================================================
+
+=== [a-01] Code Cells and Output — jupyter --version ==========
+$ jupyter --version
+Selected Jupyter core packages...
+IPython          : 9.12.0
+ipykernel        : 7.2.0
+ipywidgets       : not installed
+jupyter_client   : 8.8.0
+jupyter_core     : 5.9.1
+jupyter_server   : 2.17.0
+jupyterlab       : 4.5.2
+nbclient         : 0.10.4
+nbconvert        : 7.17.1
+nbformat         : 5.10.4
+notebook         : 7.5.2
+qtconsole        : not installed
+traitlets        : 5.14.3
+
+=== [a-01] first.ipynb — three code cells, executed in order ==
+--- code cell #1: In [1]: ------------------------
+print("Hello, notebook!")
+Hello, notebook!
+--- code cell #2: In [2]: ------------------------
+40 + 2
+Out [2]: 42
+--- code cell #3: In [3]: ------------------------
+"py" + "thon"
+Out [3]: 'python'
+
+=== [a-01] first.ipynb — the raw JSON (first 30 lines) ========
+{
+ "cells": [
+  {
+   "cell_type": "code",
+   "execution_count": 1,
+   "id": "7036fcdb",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Hello, notebook!\n"
+     ]
+    }
+   ],
+   "source": [
+    "print(\"Hello, notebook!\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 2,
+   "id": "4e9f8f45",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/plain": [
+       "42"
+
+=== [a-02] kernel.ipynb — state lives in the kernel, not the file 
+--- code cell #1: In [1]: ------------------------
+threshold = 18
+print('threshold set to', threshold)
+threshold set to 18
+--- code cell #2: In [2]: ------------------------
+daily_high = 21
+print('above threshold?', daily_high > threshold)
+above threshold? True
+--- code cell #3: In [3]: ------------------------
+import sys
+big = list(range(1_000_000))
+sys.getsizeof(big)
+Out [3]: 8000056
+
+=== [a-02] after a kernel restart: cell 2 alone — real NameError 
+daily_high = 21
+print('above threshold?', daily_high > threshold)
+[31m---------------------------------------------------------------------------[39m
+[31mNameError[39m                                 Traceback (most recent call last)
+[36mCell[39m[36m [39m[32mIn[1][39m[32m, line 2[39m
+[32m      1[39m daily_high = [32m21[39m
+[32m----> [39m[32m2[39m print([33m'above threshold?'[39m, daily_high > threshold)
+
+[31mNameError[39m: name 'threshold' is not defined
+
+=== [a-02] jupyter kernelspec list — the kernels installed here 
+$ jupyter kernelspec list
+Available kernels:
+  python3    /home/z/.venv/share/jupyter/kernels/python3
+
+=== [a-03] run-order.ipynb — the out-of-order trap, really executed 
+--- ran cell 1 → In [1]
+prices = [10, 20, 30]
+--- ran cell 2 → In [2]
+total = sum(prices)
+print('Total:', total)
+Total: 60
+--- ran cell 3 → In [3]
+prices.append(40)
+print('prices is now', prices)
+prices is now [10, 20, 30, 40]
+--- ran cell 2 AGAIN → In [4]
+total = sum(prices)
+print('Total:', total)
+Total: 100
+
+=== [a-03] the same notebook, Restart & Run All (fresh kernel, in order) 
+--- code cell #1: In [1]: ------------------------
+prices = [10, 20, 30]
+--- code cell #2: In [2]: ------------------------
+total = sum(prices)
+print('Total:', total)
+Total: 60
+--- code cell #3: In [3]: ------------------------
+prices.append(40)
+print('prices is now', prices)
+prices is now [10, 20, 30, 40]
+
+=== [a-04] notes.ipynb — a markdown cell, then nbconvert to HTML 
+--- markdown cell sources (as typed into the notebook)
+--- markdown cell #1 --------------------------------------
+# Field notes: city temperatures
+
+Tracking **daily highs** for one week in Kyoto.
+
+## Questions
+
+- Which day was hottest?
+- How far apart were the extremes?
+
+Data source: our own thermometer readings.
+--- markdown cell #2 --------------------------------------
+| day | high °C |
+|-----|---------|
+| Mon | 21 |
+| Tue | 24 |
+| Wed | 19 |
+$ jupyter nbconvert --to html notes.ipynb
+[NbConvertApp] Converting notebook notes.ipynb to html
+[NbConvertApp] Writing 277657 bytes to notes.html
+
+=== [a-04] the rendered HTML — real excerpt (heading, list, table) 
+<h1 id="Field-notes:-city-temperatures">Field notes: city temperatures<a class="anchor-link" href="#Field-notes:-city-temperatures">¶</a></h1>
+<li>Which day was hottest?</li>
+<th>day</th>
+
+=== [a-05] rich.ipynb — display() renders rich outputs ========
+(chart file created for real with matplotlib — the cell below loads it)
+--- code cell #1: In [1]: ------------------------
+from IPython.display import display, HTML
+display(HTML('<table><tr><th>Day</th><th>High</th></tr><tr><td>Mon</td><td>21</td></tr></table>'))
+Out [1]: <table><tr><th>Day</th><th>High</th></tr><tr><td>Mon</td><td>21</td></tr></table …
+--- cell 2 output: image/png (the picture renders inline; binary not shown)
+$ ls -la tiny-chart.png
+-rw-rw-r-- 1 z z 8026 Nov 21 05:29 tiny-chart.png
+
+=== [b-01] temps.csv — the practice dataset (created for the course) 
+date,high_c,low_c
+2026-11-09,21,12
+2026-11-10,24,14
+2026-11-11,19,11
+2026-11-12,17,10
+2026-11-13,18,11
+2026-11-14,22,13
+2026-11-15,25,15
+
+
+=== [b-01] the honest first look — a missing file, real error =
+open('missing.csv')
+[31m---------------------------------------------------------------------------[39m
+[31mFileNotFoundError[39m                         Traceback (most recent call last)
+[36mCell[39m[36m [39m[32mIn[1][39m[32m, line 1[39m
+[32m----> [39m[32m1[39m open([33m'missing.csv'[39m)
+
+[31mFileNotFoundError[39m: [Errno 2] No such file or directory: 'missing.csv'
+
+=== [b-01] explore.ipynb — read a CSV with pure Python ========
+--- code cell #1: In [1]: ------------------------
+import csv
+
+with open('temps.csv', newline='') as f:
+    reader = csv.DictReader(f)
+    rows = list(reader)
+
+print('columns:', reader.fieldnames)
+print('rows:', len(rows))
+print('first row:', rows[0])
+columns: ['date', 'high_c', 'low_c']
+rows: 7
+first row: {'date': '2026-11-09', 'high_c': '21', 'low_c': '12'}
+--- code cell #2: In [2]: ------------------------
+highs = [int(r['high_c']) for r in rows]
+print('highs:', highs)
+print('max high:', max(highs))
+print('min high:', min(highs))
+print('mean high:', round(sum(highs) / len(highs), 1))
+highs: [21, 24, 19, 17, 18, 22, 25]
+max high: 25
+min high: 17
+mean high: 20.9
+--- code cell #3: In [3]: ------------------------
+hottest = max(rows, key=lambda r: int(r['high_c']))
+coolest = min(rows, key=lambda r: int(r['low_c']))
+print('hottest day:', hottest['date'], 'at', hottest['high_c'], 'C')
+print('coolest night:', coolest['date'], 'at', coolest['low_c'], 'C')
+hottest day: 2026-11-15 at 25 C
+coolest night: 2026-11-12 at 10 C
+
+=== [b-02] plot.ipynb — matplotlib renders inline =============
+--- code cell #2: In [1]: ------------------------
+import csv
+import matplotlib.pyplot as plt
+
+with open('temps.csv', newline='') as f:
+    rows = list(csv.DictReader(f))
+days = [r['date'][8:] for r in rows]      # day-of-month
+highs = [int(r['high_c']) for r in rows]
+print('ready to plot', len(highs), 'days')
+ready to plot 7 days
+--- code cell #3: In [2]: ------------------------
+fig, ax = plt.subplots(figsize=(6, 3))
+ax.plot(days, highs, marker='o', color='#117488')
+ax.set_title('Daily high temperatures, Kyoto, Nov 2026')
+ax.set_xlabel('Day of month')
+ax.set_ylabel('High (°C)')
+fig.savefig('kyoto-highs.png', dpi=100)
+print('chart built; saved a copy as kyoto-highs.png')
+chart built; saved a copy as kyoto-highs.png
+[(image/png output — the picture renders inline in the notebook)]
+--- code cell #4: In [3]: ------------------------
+from IPython.display import Image
+Image(filename='kyoto-highs.png')
+[(image/png output — the picture renders inline in the notebook)]
+--- cell 4 output: image/png (the chart renders inline under the cell)
+$ ls -la kyoto-highs.png
+-rw-rw-r-- 1 z z 23991 Nov 21 05:29 kyoto-highs.png
+
+=== [b-03] export explore.ipynb to HTML — real nbconvert run ==
+$ jupyter nbconvert --to html explore.ipynb
+[NbConvertApp] Converting notebook explore.ipynb to html
+[NbConvertApp] Writing 283772 bytes to explore.html
+$ ls -la explore.html
+-rw-rw-r-- 1 z z 283777 Nov 21 05:29 explore.html
+
+=== [b-03] export to PDF without LaTeX installed — the real failure 
+$ jupyter nbconvert --to pdf explore.ipynb
+[NbConvertApp] Converting notebook explore.ipynb to pdf
+[NbConvertApp] Writing 24565 bytes to notebook.tex
+[NbConvertApp] Building PDF
+Traceback (most recent call last):
+  File "/home/z/.venv/bin/jupyter-nbconvert", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/jupyter_core/application.py", line 284, in launch_instance
+    super().launch_instance(argv=argv, **kwargs)
+  File "/home/z/.venv/lib/python3.12/site-packages/traitlets/config/application.py", line 1075, in launch_instance
+    app.start()
+  File "/home/z/.venv/lib/python3.12/site-packages/nbconvert/nbconvertapp.py", line 420, in start
+    self.convert_notebooks()
+  File "/home/z/.venv/lib/python3.12/site-packages/nbconvert/nbconvertapp.py", line 597, in convert_notebooks
+    self.convert_single_notebook(notebook_filename)
+  File "/home/z/.venv/lib/python3.12/site-packages/nbconvert/nbconvertapp.py", line 563, in convert_single_notebook
+    output, resources = self.export_single_notebook(
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/nbconvert/nbconvertapp.py", line 487, in export_single_notebook
+    output, resources = self.exporter.from_filename(
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/nbconvert/exporters/templateexporter.py", line 390, in from_filename
+    return super().from_filename(filename, resources, **kw)  # type:ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/nbconvert/exporters/exporter.py", line 201, in from_filename
+    return self.from_file(f, resources=resources, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/nbconvert/exporters/templateexporter.py", line 396, in from_file
+    return super().from_file(file_stream, resources, **kw)  # type:ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/nbconvert/exporters/exporter.py", line 220, in from_file
+    return self.from_notebook_node(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/nbconvert/exporters/pdf.py", line 197, in from_notebook_node
+    self.run_latex(tex_file)
+  File "/home/z/.venv/lib/python3.12/site-packages/nbconvert/exporters/pdf.py", line 166, in run_latex
+    return self.run_command(
+           ^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/nbconvert/exporters/pdf.py", line 120, in run_command
+    raise OSError(msg)
+OSError: xelatex not found on PATH, if you have not installed xelatex you may need to do so. Find further instructions at https://nbconvert.readthedocs.io/en/latest/install.html#installing-tex.
+(exit code 1)
+
+=== [b-03] export to a plain script — real nbconvert run ======
+$ jupyter nbconvert --to script explore.ipynb
+[NbConvertApp] Converting notebook explore.ipynb to script
+[NbConvertApp] Writing 626 bytes to explore.txt
+--- explore.txt (first 12 lines, as converted)
+import csv
+
+with open('temps.csv', newline='') as f:
+    reader = csv.DictReader(f)
+    rows = list(reader)
+
+print('columns:', reader.fieldnames)
+print('rows:', len(rows))
+print('first row:', rows[0])
+
+highs = [int(r['high_c']) for r in rows]
+print('highs:', highs)
+
+=== [b-03] execute a notebook headless — the reproducibility test 
+$ jupyter nbconvert --to notebook --execute --inplace plot.ipynb
+[NbConvertApp] Converting notebook plot.ipynb to notebook
+[NbConvertApp] Writing 68335 bytes to plot.ipynb
+$ jupyter nbconvert --clear-output --inplace notes.ipynb
+[NbConvertApp] Converting notebook notes.ipynb to notebook
+[NbConvertApp] Writing 672 bytes to notes.ipynb
+
+==================================================================
+END OF TRANSCRIPT — course content must match these outputs.
+==================================================================
