@@ -21,16 +21,24 @@ import { allLessons as sqlAllLessons, countLessons as sqlCountLessons } from "@/
 import { NUMPY_COURSE } from "@/content/numpy";
 import { allNumpyLessons, countNumpyLessons } from "@/lib/numpycourse/types";
 import { GIT_COURSE } from "@/content/git";
+import { JUPYTER_COURSE } from "@/content/jupyter";
+import { PROGFUND_COURSE } from "@/content/progfund";
 import { CLASSICAL_AI_COURSE } from "@/content/classical-ai";
 import { allClassicalLessons, countClassicalLessons } from "@/lib/classicalai/types";
 import { DATA_VIZ_COURSE } from "@/content/dataviz";
 import { allDataVizLessons } from "@/lib/dataviz/types";
+import { MATH_COURSE } from "@/content/math";
+import { allMathLessons } from "@/lib/mathcourse/types";
+import { STATS_COURSE } from "@/content/stats";
+import { allStatLessons } from "@/lib/statscourse/types";
 import { curriculum } from "@/lib/curriculum/data";
 import type { StudentState } from "@/lib/curriculum/types";
 import { useCourseProgress } from "@/lib/course/progress";
 import { useNumpyProgress } from "@/lib/numpycourse/progress";
 import { useClassicalProgress } from "@/lib/classicalai/progress";
 import { useGitProgress } from "@/lib/gitcourse/progress";
+import { useMathProgress } from "@/lib/mathcourse/progress";
+import { useStatsProgress } from "@/lib/statscourse/progress";
 import { useAcademy, type AcademySnapshot } from "./state";
 
 /** Per-subject bridging data for the Classical AI course (one part per subject). */
@@ -79,9 +87,75 @@ export const AUTHORED_COURSES: Record<string, { href: string; label: string; les
     lessons: countLessons(GIT_COURSE),
     minutes: allLessons(GIT_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
   },
+  "jupyter-notebook": {
+    href: "#/jupyter",
+    label: "Jupyter Notebook: The Complete Course",
+    lessons: allLessons(JUPYTER_COURSE).length,
+    minutes: allLessons(JUPYTER_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
+  },
+  "programming-fundamentals": {
+    href: "#/progfund",
+    label: "Programming Fundamentals: The Complete Course",
+    lessons: allLessons(PROGFUND_COURSE).length,
+    minutes: allLessons(PROGFUND_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
+  },
   ...classicalSubjectBridge(),
   ...vizSubjectBridge(),
+  ...mathSubjectBridge(),
+  ...statsSubjectBridge(),
 };
+
+/** Per-subject bridging data for the Statistics course (School C's eleven
+ * subjects, each mapped to the part that most advances it — the part's
+ * `subjects` field is the source of truth, verified by the verifier). */
+function statsSubjectBridge(): Record<string, { href: string; label: string; lessons: number; minutes: number }> {
+  const out: Record<string, { href: string; label: string; lessons: number; minutes: number }> = {};
+  for (const part of STATS_COURSE.parts) {
+    const lessons = allStatLessons({ ...STATS_COURSE, parts: [part] });
+    for (const subjectSlug of part.subjects) {
+      const subject = curriculum.getSubject(subjectSlug);
+      if (!subject) continue;
+      out[subjectSlug] = {
+        href: `#/stats/part/${part.letter}`,
+        label: `${STATS_COURSE.title} — Part ${part.letter}: ${part.title}`,
+        lessons: lessons.length,
+        minutes: lessons.reduce((n, l) => n + l.lesson.minutes, 0),
+      };
+    }
+  }
+  return out;
+}
+
+/** Per-subject bridging data for the Mathematics course (School B subjects mapped to the part that most advances them). */
+function mathSubjectBridge(): Record<string, { href: string; label: string; lessons: number; minutes: number }> {
+  const partFor: Record<string, string> = {
+    "arithmetic-foundations": "A", // numbers, fractions, decimals, ratios, proportions
+    "fractions-percentages": "A", // a-02 Fractions, a-03 Decimals, a-04 Percentages
+    "algebra-fundamentals": "B", // b-01 Variables, b-02 Expressions
+    "equations-inequalities": "B", // b-03..b-06 Equations through Quadratics
+    "functions-graphs": "B", // b-07..b-09 Functions, Graphs, Polynomials
+    "exponents-logarithms": "A", // a-07 Powers, a-08 Roots, a-09 Logarithms
+    "trigonometry": "E", // e-01 Basic Trigonometry
+    "vectors-matrices": "C", // c-01..c-09 vectors through inverses
+    "linear-algebra": "C", // the whole linear-algebra part, c-10..c-12 at its peak
+    "calculus": "D", // the full calculus arc
+    "optimization": "D", // d-10 Optimization, d-11 Gradient Descent
+  };
+  const out: Record<string, { href: string; label: string; lessons: number; minutes: number }> = {};
+  for (const [slug, letter] of Object.entries(partFor)) {
+    const part = MATH_COURSE.parts.find((p) => p.letter === letter);
+    const subject = curriculum.getSubject(slug);
+    if (!part || !subject) continue;
+    const lessons = allMathLessons({ ...MATH_COURSE, parts: [part] });
+    out[slug] = {
+      href: `#/math/part/${part.letter}`,
+      label: `${MATH_COURSE.title} — Part ${part.letter}: ${part.title}`,
+      lessons: lessons.length,
+      minutes: lessons.reduce((n, l) => n + l.lesson.minutes, 0),
+    };
+  }
+  return out;
+}
 
 /** Per-subject bridging data for the Data Visualization course (subjects mapped to the part that most advances them). */
 function vizSubjectBridge(): Record<string, { href: string; label: string; lessons: number; minutes: number }> {
@@ -145,6 +219,22 @@ export const DISPLAY_COURSES: Array<{ href: string; label: string; lessons: numb
         lessons: allDataVizLessons(DATA_VIZ_COURSE).length,
         minutes: allDataVizLessons(DATA_VIZ_COURSE).reduce((n, r) => n + r.lesson.minutes, 0),
       });
+    } else if (e.href.startsWith("#/math/part/")) {
+      out.push({
+        ...e,
+        href: "#/math",
+        label: MATH_COURSE.title,
+        lessons: allMathLessons(MATH_COURSE).length,
+        minutes: allMathLessons(MATH_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
+      });
+    } else if (e.href.startsWith("#/stats/part/")) {
+      out.push({
+        ...e,
+        href: "#/stats",
+        label: STATS_COURSE.title,
+        lessons: allStatLessons(STATS_COURSE).length,
+        minutes: allStatLessons(STATS_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
+      });
     } else {
       out.push(e);
     }
@@ -159,6 +249,8 @@ export function studentState(
   numpyLessonsDone: Record<string, true> = {},
   classicalLessonsDone: Record<string, true> = {},
   gitLessonsDone: Record<string, true> = {},
+  mathLessonsDone: Record<string, true> = {},
+  statsLessonsDone: Record<string, true> = {},
 ): StudentState {
   const progress: StudentState["progress"] = {};
 
@@ -227,6 +319,47 @@ export function studentState(
     }
   }
 
+  // The Mathematics school's eleven subjects, through the school's course.
+  // Course parts stand in for their registry subjects (the viz/classical
+  // pattern): progress is the bridged part's course lessons completed,
+  // measured against the registry syllabus total.
+  for (const [slug, entry] of Object.entries(mathSubjectBridge())) {
+    const letter = entry.href.slice("#/math/part/".length);
+    const part = MATH_COURSE.parts.find((p) => p.letter === letter);
+    if (!part) continue;
+    const partLessons = allMathLessons({ ...MATH_COURSE, parts: [part] });
+    const done = partLessons.filter((l) => mathLessonsDone[l.lesson.slug]).length;
+    if (done > 0) {
+      const total = curriculum.lessonCount(slug);
+      progress[slug] = {
+        lessonsCompleted: Math.min(done, total),
+        lessonsTotal: total,
+        lastAccessedAt: academy.lastAccessedAt[slug],
+        completedAt: done >= total ? (academy.lastAccessedAt[slug] ?? null) : null,
+      };
+    }
+  }
+
+  // The Statistics school's eleven subjects, through the school's course
+  // (the math bridge pattern): each part stands in for the subjects it
+  // advances; progress is the bridged part's course lessons completed,
+  // measured against the registry syllabus total.
+  for (const part of STATS_COURSE.parts) {
+    const partLessons = allStatLessons({ ...STATS_COURSE, parts: [part] });
+    const done = partLessons.filter((l) => statsLessonsDone[l.lesson.slug]).length;
+    if (done <= 0) continue;
+    for (const subjectSlug of part.subjects) {
+      if (!curriculum.getSubject(subjectSlug)) continue;
+      const total = curriculum.lessonCount(subjectSlug);
+      progress[subjectSlug] = {
+        lessonsCompleted: Math.min(done, total),
+        lessonsTotal: total,
+        lastAccessedAt: academy.lastAccessedAt[subjectSlug],
+        completedAt: done >= total ? (academy.lastAccessedAt[subjectSlug] ?? null) : null,
+      };
+    }
+  }
+
   return { progress, placement: academy.placementScores, waived: academy.waived };
 }
 
@@ -237,8 +370,10 @@ export function useStudentState(): StudentState {
   const numpyLessonsDone = useNumpyProgress((s) => s.lessonsDone);
   const classicalLessonsDone = useClassicalProgress((s) => s.lessonsDone);
   const gitLessonsDone = useGitProgress((s) => s.lessonsDone);
+  const mathLessonsDone = useMathProgress((s) => s.lessonsDone);
+  const statsLessonsDone = useStatsProgress((s) => s.lessonsDone);
   return useMemo(
-    () => studentState(academy, courseLessonsDone, numpyLessonsDone, classicalLessonsDone, gitLessonsDone),
-    [academy, courseLessonsDone, numpyLessonsDone, classicalLessonsDone, gitLessonsDone],
+    () => studentState(academy, courseLessonsDone, numpyLessonsDone, classicalLessonsDone, gitLessonsDone, mathLessonsDone, statsLessonsDone),
+    [academy, courseLessonsDone, numpyLessonsDone, classicalLessonsDone, gitLessonsDone, mathLessonsDone, statsLessonsDone],
   );
 }

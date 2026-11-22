@@ -46,7 +46,9 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
 }, {
   // CommonJS tooling scripts (audit harnesses, one-off verifiers under scripts/)
   // use require() by design — the ESM-only rule does not apply to them.
-  files: ["**/*.cjs"],
+  // The prompt-pack generators are Node-run CommonJS .js files (no package
+  // "type": "module"), so require() is the correct import form there too.
+  files: ["**/*.cjs", "scripts/generate-prompt-pack.js", "scripts/pack-helpers.js", "scripts/pack-prompt.js"],
   rules: {
     "@typescript-eslint/no-require-imports": "off",
   },
