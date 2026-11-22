@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "1) Yes — the card shows \"Python End-of-Subject Assessment\" with a description paragraph (thirty questions, 24/30 pass mark, etc.).\n2) Yes — a purple/indigo \"Preview the final exam\" button plus a tip line: \"Tip: finish every part assessment first...\"\n3) No obvious defects; layout, alignment, and text all render cleanly.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795265309,
+  "id": "20261121204827df8ed1cb4f0b4fa3",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261121204827df8ed1cb4f0b4fa3",
+  "usage": {
+    "completion_tokens": 82,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1822,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1904
+  }
+}

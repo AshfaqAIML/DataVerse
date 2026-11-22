@@ -61,9 +61,26 @@ const AUTHORED: Record<string, { course: string; note: string }> = {
   python: { course: "The Complete Python Programming Course (#/course)", note: "Parts A–J" },
   sql: { course: "The Complete SQL & PostgreSQL Course (#/sql)", note: "chapters + 6 case studies" },
   numpy: { course: "NumPy: The Complete Course (#/numpy)", note: "Parts A–J" },
+  "git-github": { course: "Git & GitHub: The Complete Course (#/git)", note: "2 modules + final exam" },
+  "jupyter-notebook": { course: "Jupyter Notebook: The Complete Course (#/jupyter)", note: "2 modules + final exam" },
+  "programming-fundamentals": { course: "Programming Fundamentals: The Complete Course (#/progfund)", note: "4 modules + final exam" },
 };
 for (const s of classicalSlugs) AUTHORED[s] = { course: `Classical AI course part (#/classical)`, note: "one part per subject" };
 for (const [s, letter] of Object.entries(vizBridge)) AUTHORED[s] = { course: `Data Visualization course part ${letter} (#/viz)`, note: "bridged to viz part" };
+const mathBridge: Record<string, string> = {
+  "arithmetic-foundations": "A",
+  "fractions-percentages": "A",
+  "algebra-fundamentals": "B",
+  "equations-inequalities": "B",
+  "functions-graphs": "B",
+  "exponents-logarithms": "A",
+  "trigonometry": "E",
+  "vectors-matrices": "C",
+  "linear-algebra": "C",
+  "calculus": "D",
+  "optimization": "D",
+};
+for (const [s, letter] of Object.entries(mathBridge)) AUTHORED[s] = { course: `Mathematics for Data Science course part ${letter} (#/math)`, note: "bridged to math part" };
 
 // math course: partially assembled — parts on disk vs assembled
 const mathAssembled = MATH_COURSE.parts.map((p: any) => p.title);

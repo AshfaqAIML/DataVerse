@@ -1,0 +1,4 @@
+study signal: d*sqrt(n/2) = 0.4*sqrt(100/2) = 2.83
+power at z* = 1.96: 80.7%
+power at z* = 2.24: 72.2%  (the stricter bar)
+n per group that restores 80% at z* = 2.24: 2*(2.24+0.84)^2/0.4^2 = 118.6 -> 119

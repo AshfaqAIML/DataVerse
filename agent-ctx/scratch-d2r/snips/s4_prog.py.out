@@ -1,0 +1,4 @@
+planning recipe for d = 0.5: n per group = 2*(1.96 + 0.84)^2/d^2 = 62.7
+n = 16 per group: false alarms 4.6%   power 29.5%
+n = 32 per group: false alarms 5.3%   power 50.8%
+n = 64 per group: false alarms 5.2%   power 81.3%

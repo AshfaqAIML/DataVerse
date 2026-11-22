@@ -4,7 +4,8 @@
  * Course progress — persisted to localStorage per course slug.
  *
  * Tracks: lessons completed, quiz answers, exercise checks (passed),
- * assessment scores, and project completion. Nothing leaves the browser.
+ * assessment scores, project completion and the end-of-subject final
+ * exam. Nothing leaves the browser.
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -28,12 +29,15 @@ interface CourseProgressState {
   exercisesPassed: Record<string, true>;
   assessments: Record<string, AssessmentState>;
   projectsDone: Record<string, true>;
+  /** The end-of-subject final exam (registry: 30 questions, pass 80%). */
+  finalExam: AssessmentState | null;
 
   markLesson: (slug: string, done: boolean) => void;
   recordQuizAnswer: (questionId: string, answer: QuizAnswer) => void;
   markExercisePassed: (exerciseId: string) => void;
   recordAssessment: (partLetter: string, state: AssessmentState) => void;
   markProject: (partLetter: string, done: boolean) => void;
+  recordFinalExam: (state: AssessmentState) => void;
   resetAll: () => void;
 }
 
@@ -47,6 +51,7 @@ export const useCourseProgress = create<CourseProgressState>()(
       exercisesPassed: {},
       assessments: {},
       projectsDone: {},
+      finalExam: null,
 
       markLesson: (slug, done) =>
         set((s) => {
@@ -79,6 +84,8 @@ export const useCourseProgress = create<CourseProgressState>()(
           return { projectsDone: next };
         }),
 
+      recordFinalExam: (state) => set({ finalExam: state }),
+
       resetAll: () =>
         set({
           lessonsDone: {},
@@ -86,6 +93,7 @@ export const useCourseProgress = create<CourseProgressState>()(
           exercisesPassed: {},
           assessments: {},
           projectsDone: {},
+          finalExam: null,
         }),
     }),
     { name: KEY }

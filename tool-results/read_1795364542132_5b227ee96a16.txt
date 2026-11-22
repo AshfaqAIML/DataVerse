@@ -1,0 +1,349 @@
+    29→    // =========================================================================
+    30→    // sd-01 — THE LOGIC OF HYPOTHESIS TESTING
+    31→    // =========================================================================
+    32→    {
+    33→      slug: "sd-01",
+    34→      title: "The Logic of Hypothesis Testing",
+    35→      minutes: 35,
+    36→      summary:
+    37→        "Statistics becomes a courtroom: a boring default stands until the evidence testifies past a bar fixed before the trial, and the verdict is 'the default doesn't survive' or 'not enough evidence' — never 'the default is proven'. The five steps, the t statistic as signal over noise, and α as the false-alarm budget committed in advance.",
+    38→      objectives: [
+    39→        "State the null as the boring default and the alternative as the claim that must earn its verdict — and say which side carries the burden of proof",
+    40→        "Assemble the one-sample t statistic, t = (x̄ − μ₀) ÷ (s ÷ √n), from Part C's pieces: estimate, distance from the claim, wobble in the denominator",
+    41→        "Walk the five steps in order — hypotheses, statistic, p-value, decision against α, report in context — and name which decisions precede the data",
+    42→        "Explain α as the false-alarm budget committed before the trial, and why picking the bar (or the direction) after peeking doubles the budget actually spent",
+    43→        "Read 'fail to reject' as 'not proven', never 'proven absent' — absence of evidence is not evidence of absence",
+    44→      ],
+    45→      prerequisites: ["sc-08"],
+    46→
+    47→      analogy: {
+    48→        scene:
+    49→          "Every trial in courtroom four opens the same way, whatever the charge. The defendant walks in wearing a presumption like a coat: innocent, and the prosecution must dislodge that presumption or it stands. The jury is never asked 'is he innocent?' — that question is not for sale. They are asked whether the evidence could plausibly have arrived if he were innocent, and nothing else. And the standard they apply — beyond reasonable doubt — was written into law long before this defendant was born: no judge waits until the verdict looks likely and then quietly lowers the bar, and a judge caught trying would be off the bench by Friday. When the jury returns, it has exactly two lines to choose from: guilty, or not guilty. No jury in the history of the building has been allowed to say 'innocent, and we can prove it' — the weak verdict means the case was too thin, not that the man is clean, and everyone in the room knows the difference.",
+    50→        bridge:
+    51→          "A hypothesis test is a trial for a claim about the world. The boring default — nothing changed, the coin is fair, the two means are equal — walks in wearing the presumption; the claim must testify through the data, past a bar fixed before anyone looked; and the verdict is 'the default doesn't survive this evidence' or 'not enough evidence', never 'the default is proven'. Part D is where statistics goes to court — this lesson is the rules of procedure, and they fit on one page: five steps, in the same order, every time.",
+    52→      },
+    53→
+    54→      intuition: [
+    55→        "Why does the boring default get the presumption? Because the world offers a limitless supply of claims — this button lifts sales, this diet adds years, this coin favours heads — and if every claim were believed until disproved, ordinary noise alone would stuff the world with phantom effects. Every delivery batch wobbles, every week of conversions swings, and some of those swings look like wins purely by luck. So the court starts every case from 'nothing going on' and makes the claimant bring evidence strong enough to dislodge it. This is not pessimism about new ideas; it is bookkeeping for a noisy world — the same reason sc-02 demanded a probability design before believing any poll: claim all you like, the burden is yours.",
+    56→        "Evidence is measured against wobble, not raw size. A platform that promises 30-minute evening deliveries and averages 32.6 minutes has broken its promise by 2.6 minutes — and whether that 2.6 means anything depends entirely on how much evening-to-evening swing the system has. On a Swiss-watch operation where nightly averages never stray more than half a minute, 2.6 minutes is a scandal; on a service that swings six minutes either way, it is a Tuesday. So the jury never asks 'how big is the discrepancy?' on its own — it asks 'how big is the discrepancy, measured in units of the system's own swing?' That is the move sa-09 made when it built z-scores: stop quoting raw distances, quote them in wobble units. sc-04 supplied the wobble of an average (SE = s ÷ √n), and sc-06 charged the honest price for guessing the spread from the sample itself: distances measured against a guessed spread follow the fat-tailed bell.",
+    57→        "The bar is set before the trial — that is the whole trick. 'Beyond reasonable doubt' is a budget for false convictions: roughly how often society tolerates convicting the innocent, decided in advance and written down. The statistical name is α, and 0.05 means: run this procedure on case after case where the boring default is true, and about one trial in twenty will convict anyway — a false alarm, priced and accepted in advance. Set the budget after seeing the evidence and you are no longer testing; you are negotiating with the data until it says what you already wanted. The small sibling of this sin is noticing which way the sample leaned and then deciding you 'only ever cared about that direction' — a one-sided question you did not ask when the case was opened. The advanced exercise prices that sin in simulation: the promised 5% budget gets spent as 10%.",
+    58→        "Two verdicts, honestly named. 'Guilty' — the boring default does not survive this evidence, the claim walks free with a finding. 'Not guilty' — the evidence did not clear the pre-set bar, which means the case was too thin, NOT that the default was vindicated. A small study fails to convict nearly everything brought before it, real effects included; absence of evidence is not evidence of absence, and the checkout example below fails to reject while its interval still allows a real improvement. Then the five steps, always in this order: state the pair of hypotheses; compute the distance-in-wobble statistic; price how extreme that distance is under the default; decide against the pre-set α; report the verdict in context — with the size, never the verdict alone. Steps 1 and 4's setup happen before the data exists; everything after is arithmetic that reaches the same answer in anyone's hands.",
+    59→      ],
+    60→
+    61→      terminology: [
+    62→        {
+    63→          term: "Null hypothesis",
+    64→          symbol: "H₀",
+    65→          plain: "The boring default: nothing changed, the coin is fair, the means are equal — what stands unless the data dislodge it.",
+    66→          formal:
+    67→            "The default hypothesis under test (μ = μ₀, no difference, no effect); assumed true for the purpose of the test and rejected only when the data would be too surprising under it. It gets the presumption; the burden of proof sits entirely on the alternative.",
+    68→        },
+    69→        {
+    70→          term: "Alternative hypothesis",
+    71→          symbol: "H₁",
+    72→          plain: "The claim that must earn its verdict: something is going on.",
+    73→          formal:
+    74→            "The hypothesis the test is designed to detect, stated as a complement of H₀: one-sided (μ > μ₀ or μ < μ₀) when the question names a direction, two-sided (μ ≠ μ₀) when it asks only 'changed?'. Fixed from the research question before the data, never chosen from the direction the sample leaned.",
+    75→        },
+    76→        {
+    77→          term: "Test statistic",
+    78→          symbol: "t = (x̄ − μ₀) ÷ (s ÷ √n)",
+    79→          plain: "Signal over noise: how many standard errors the sample average sits from the boring default.",
+    80→          formal:
+    81→            "A number computed from the sample that measures the distance between the data and the null in units of the estimate's own sampling wobble — a standardized distance, cousin of the z-score, with the spread estimated from the sample (sc-06's price: under H₀ it follows Student's t with n − 1 degrees of freedom).",
+    82→        },
+    83→        {
+    84→          term: "Significance level",
+    85→          symbol: "α",
+    86→          plain: "The false-alarm budget: how often you accept rejecting a default that is actually true, chosen before the data.",
+    87→          formal:
+    88→            "The pre-set maximum probability of a Type I error — rejecting a true H₀ — committed before data collection; conventionally 0.05, sometimes 0.01 or 0.10. In the courtroom: the standard of proof, written into law before any defendant walks in.",
+    89→        },
+    90→        {
+    91→          term: "Reject / fail to reject",
+    92→          plain: "The only two verdicts: the default doesn't survive the evidence, or the evidence wasn't strong enough — never 'the default is proven'.",
+    93→          formal:
+    94→            "The decision step: reject H₀ when the p-value ≤ α; otherwise retain H₀, which asserts insufficient evidence to dislodge the default — not the default's truth. 'Not guilty' is not 'innocent', and 'not significant' is not 'no effect'.",
+    95→        },
+    96→        {
+    97→          term: "One-sided vs two-sided test",
+    98→          plain: "'Did it get faster?' is one direction; 'did it change?' is either. The question decides, before the data.",
+    99→          formal:
+   100→            "A one-sided alternative concentrates all of α in one tail (H₁: μ > μ₀ or μ < μ₀); a two-sided alternative splits it across both (H₁: μ ≠ μ₀). The choice belongs to the research question, fixed in advance: switching after seeing the direction makes the two one-sided tests at 5% each into a single 10% false-alarm rule.",
+   101→        },
+   102→      ],
+   103→
+   104→      visuals: [
+   105→        {
+   106→          kind: "lab",
+   107→          lab: "hypothesis",
+   108→          title: "The hypothesis lab: build a test, watch the verdict",
+   109→        },
+   110→        {
+   111→          kind: "figure",
+   112→          spec: {
+   113→            svg: flowDiagram([
+   114→              "State the pair: H₀ the default, H₁ the claim",
+   115→              "Compute the statistic: signal over noise",
+   116→              "Price the surprise: the p-value under H₀",
+   117→              "Decide vs the pre-set α: reject / fail to reject",
+   118→              "Report in context: verdict + size + limits",
+   119→            ]),
+   120→            caption:
+   121→              "The five steps, in the order the courtroom demands. Everything about the QUESTION — the pair of hypotheses, the one- or two-sided direction, the α budget — is fixed before the data exists; from step 2 on, the procedure is arithmetic that would reach the same verdict in anyone's hands. The final box is the one teams skip: a verdict reported without its size and context is half a report (sd-04 completes it).",
+   122→            alt: "A vertical flow diagram of the five hypothesis-testing steps: state the null and alternative hypotheses; compute the test statistic as signal over noise; price how extreme the statistic is under the null; decide by comparing the p-value to the pre-set alpha; report the verdict in context with its size.",
+   123→          },
+   124→        },
+   125→      ],
+   126→
+   127→      derivation: {
+   128→        title: "The one-sample t, assembled from Part C's pieces",
+   129→        intro:
+   130→          "Nothing in today's statistic is new. Part C built every part of it — this derivation just bolts them together in the order the five steps demand, and names every bolt. By the end you will see that 'the test statistic' is three old friends standing on each other's shoulders.",
+   131→        steps: [
+   132→          {
+   133→            do: "Start from the boring default: a named value for the population average — the promise on the box, the spec, the status quo.",
+   134→            math: "H₀: μ = μ₀   vs   H₁: μ ≠ μ₀ (two-sided)",
+   135→            why: "The default must be a named number, because a distance needs a landmark to be measured from.",
+   136→          },
+   137→          {
+   138→            do: "Part C's first piece (sc-03): the sample average is the honest messenger — it aims at μ with wobble.",
+   139→            math: "x̄ = (x₁ + x₂ + … + xₙ) ÷ n   estimates μ",
+   140→            why: "The sampling distribution of the mean is the whole reason a handful of numbers can testify about a population.",
+   141→          },
+   142→          {
+   143→            do: "The raw distance: how far the messenger landed from the landmark.",
+   144→            math: "distance = x̄ − μ₀",
+   145→          },
+   146→          {
+   147→            do: "Part C's second piece (sc-04): the messenger's own wobble, SE = s ÷ √n — with s standing in for the unknown spread, sc-06's honest price.",
+   148→            math: "SE = s ÷ √n",
+   149→            why: "The √n shrinkage is the engine: more evidence, tighter aim. And because s is a guess from the same sample, the reference curve below must be the fat-tailed one.",
+   150→          },
+   151→          {
+   152→            do: "Standardize: express the distance in wobble units — the same move that built z-scores (sa-09), now with an estimated spread.",
+   153→            math: "t = (x̄ − μ₀) ÷ (s ÷ √n)   — signal over noise",
+   154→          },
+   155→          {
+   156→            do: "Name the reference curve (sc-06): when the boring default is true, this standardized distance follows the fat-tailed bell with n − 1 free swings.",
+   157→            math: "under H₀:  t ~ t(n − 1)",
+   158→            why: "This is what makes the statistic a witness rather than a number: step 3 of the five asks how rarely a t-distributed distance lands this far out — that rarity is the p-value, sd-02's whole subject.",
+   159→          },
+   160→        ],
+   161→        result:
+   162→          "t = (x̄ − μ₀) ÷ (s ÷ √n): how many standard errors the sample average sits from the boring default — distance measured in its own wobble, cousin of the z-score, priced by the fat-tailed bell. A big |t| means the messenger landed somewhere messengers rarely land under the default; how rarely is the next lesson's entire job.",
+   163→      },
+   164→
+   165→      examples: [
+   166→        {
+   167→          title: "Example 1 — Is the 30-minute promise being kept? (two-sided, reject)",
+   168→          problem:
+   169→            "A delivery platform's ads promise 'your order at the door in 30 minutes on average'. A secret shopper times 12 evening orders: 33, 31, 35, 30, 34, 32, 36, 29, 33, 31, 35, 32 minutes. Run the five steps at α = 0.05 and report honestly.",
+   170→          steps: [
+   171→            { do: "Step 1 — the pair, and the bar, before the data: the promise is the boring default; the consumer question is 'kept or broken?', which allows either direction — two-sided.", math: "H₀: μ = 30   vs   H₁: μ ≠ 30,   α = 0.05" },
+   172→            { do: "Step 2 — the statistic: centre, spread, wobble, then the distance in wobble units.", math: "x̄ = 32.58, s = 2.151 → SE = 2.151 ÷ √12 = 0.621 → t = (32.58 − 30) ÷ 0.621 = 4.16, df = 11" },
+   173→            { do: "Step 3 — price the surprise: how rarely does a t with 11 free swings land 4.16 standard errors from centre when the promise is true?", math: "p = 0.0016 (two-sided) — under a true 30-minute promise, a fluke this size occurs about once in 630 studies" },
+   174→            { do: "Step 4 — decide against the pre-set bar.", math: "0.0016 ≤ 0.05 → reject H₀" },
+   175→            { do: "Step 5 — report in context: the size rides with the verdict.", math: "evenings run 32.58 − 30 ≈ 2.6 min over promise; 95% fence [31.22, 33.95] excludes 30 entirely" },
+   176→          ],
+   177→          answer:
+   178→            "t = 4.16, df = 11, two-sided p = 0.0016: the boring default does not survive — evening deliveries genuinely average more than the promised 30 minutes, by about 2.6 minutes, and the fence [31.22, 33.95] never comes near 30. The honest report carries the size as well: 2.6 minutes on a 30-minute promise is a shortfall customers feel, not a rounding error — and sc-05's flag and sc-06's fence agree exactly, because a two-sided 5% test and a 95% interval are one machine in two costumes (the full costing of that shortfall is sd-04's business).",
+   179→          check: {
+   180→            code: "times = [33, 31, 35, 30, 34, 32, 36, 29, 33, 31, 35, 32]\nn = len(times)\nxbar = sum(times) / n\ns = (sum((x - xbar) ** 2 for x in times) / (n - 1)) ** 0.5\nse = s / n ** 0.5\nt = (xbar - 30) / se\nprint(f\"n = {n}, xbar = {xbar:.2f} min, s = {s:.4f}, SE = {se:.4f}\")\nprint(f\"t = ({xbar:.2f} - 30) / {se:.4f} = {t:.4f} with df = {n - 1}\")\nprint(f\"95% fence: {xbar:.2f} +- 2.201 x {se:.4f} = [{xbar - 2.201 * se:.2f}, {xbar + 2.201 * se:.2f}]\")\nprint(\"promised 30 min inside the fence?\", xbar - 2.201 * se <= 30 <= xbar + 2.201 * se)",
+   181→            output: "n = 12, xbar = 32.58 min, s = 2.1515, SE = 0.6211\nt = (32.58 - 30) / 0.6211 = 4.1595 with df = 11\n95% fence: 32.58 +- 2.201 x 0.6211 = [31.22, 33.95]\npromised 30 min inside the fence? False",
+   182→            note: "The flag and the fence agree, as they must: a two-sided 5% test rejects exactly when the claimed value falls outside the 95% interval built on the same data.",
+   183→          },
+   184→        },
+   185→        {
+   186→          title: "Example 2 — Did checkout get faster? (one-sided, fail to reject)",
+   187→          problem:
+   188→            "The old checkout averaged 4.2 minutes to purchase, known from years of logs. After a redesign, the team times 25 sessions: mean 3.9 minutes, sd 0.9 minutes. The test plan — written before any timing — commits to the one-sided question 'is the new flow faster?'. Run the five steps at α = 0.05 and report honestly.",
+   189→          steps: [
+   190→            { do: "Step 1 — the design fixed the direction when the plan was signed: 'faster?' is one-sided. 'Changed?' would have been two-sided; you cannot switch after the witness speaks.", math: "H₀: μ = 4.2   vs   H₁: μ < 4.2,   α = 0.05" },
+   191→            { do: "Step 2 — the statistic (dashboard summary form: n, mean, sd).", math: "SE = 0.9 ÷ √25 = 0.18 → t = (3.9 − 4.2) ÷ 0.18 = −1.67, df = 24" },
+   192→            { do: "Step 3 — the one-sided price: how rarely does t(24) land at −1.67 or below when nothing changed?", math: "p = 0.054 — a 1-in-18 fluke rate, and the bar was 1-in-20" },
+   193→            { do: "Step 4 — decide: the fluke rate missed the bar by a whisker.", math: "0.054 > 0.05 → fail to reject H₀" },
+   194→            { do: "Step 5 — report honestly: 'not proven faster' is the verdict; 'not faster' is not.", math: "95% interval for the change: [−0.67, +0.07] min" },
+   195→          ],
+   196→          answer:
+   197→            "t = −1.67, df = 24, one-sided p = 0.054: fail to reject — a 0.3-minute apparent improvement does not clear the 5% bar on 25 sessions. And the honest sentence runs both ways: the interval [−0.67, +0.07] still allows a real improvement of up to 0.67 minutes, so the study failed to decide, which is a fact about the study, not about the checkout. That 'too small to decide' is a design flaw you can price and fix in advance — sd-04's whole subject. One more honesty clause: this p missed 0.05 by 0.004, which is exactly why the bar must be fixed before the data — a team that lowers the bar to 0.06 after seeing 0.054 has not tested anything; it has negotiated.",
+   198→          check: {
+   199→            code: "import math\nn, xbar, s, mu0 = 25, 3.9, 0.9, 4.2\nse = s / math.sqrt(n)\nt = (xbar - mu0) / se\ndef p_one(t, df):  # P(T >= t) under sc-06's fat-tailed bell, tail measured by Simpson\n    c = math.gamma((df + 1) / 2) / (math.sqrt(df * math.pi) * math.gamma(df / 2))\n    f = lambda x: c * (1 + x * x / df) ** (-(df + 1) / 2)\n    w, m = 60.0, 6000\n    tot = f(t) + f(t + w)\n    for i in range(1, m):\n        tot += (4 if i % 2 else 2) * f(t + i * w / m)\n    return tot * (w / m) / 3\nprint(f\"SE = {s} / sqrt({n}) = {se:.4f}\")\nprint(f\"t = ({xbar} - {mu0}) / {se:.4f} = {t:.4f} with df = {n - 1}\")\nprint(f\"one-sided p = {p_one(abs(t), n - 1):.4f} vs alpha = 0.05 -> FAIL TO REJECT\")\nprint(f\"95% interval for the change: {(xbar - mu0):+.1f} +- 2.064 x {se:.4f} = [{(xbar - mu0) - 2.064 * se:+.3f}, {(xbar - mu0) + 2.064 * se:+.3f}] min\")",
+   200→            output: "SE = 0.9 / sqrt(25) = 0.1800\nt = (3.9 - 4.2) / 0.1800 = -1.6667 with df = 24\none-sided p = 0.0543 vs alpha = 0.05 -> FAIL TO REJECT\n95% interval for the change: -0.3 +- 2.064 x 0.1800 = [-0.672, +0.072] min",
+   201→            note: "The one-sided fence at α = 0.05 is t*(0.95, 24) = 1.711, and −1.667 does not clear it — the flag and the fence agree, and both leave the verdict honest: not proven.",
+   202→          },
+   203→        },
+   204→      ],
+   205→
+   206→      programming: {
+   207→        intro:
+   208→          "The five steps as a runnable ritual: one column of first-reply times, the support team's promise as the boring default, and the whole procedure printed in the order the court demands. The p-value is measured as a tail area under sc-06's fat-tailed bell rather than imported — if you can measure the area, you never have to trust a black box for it. Watch which lines execute before the data is even read: the pair, the direction, and the budget.",
+   209→        code: "import math\nfrom statistics import stdev\ndef p_two(t, df):  # a p-value IS a tail area under the fat-tailed bell (sd-02 dissects it)\n    c = math.gamma((df + 1) / 2) / (math.sqrt(df * math.pi) * math.gamma(df / 2))\n    g = lambda x: c * (1 + x * x / df) ** (-(df + 1) / 2)\n    return 2 * (g(t) + g(t + 60) + sum((4 if i % 2 else 2) * g(t + i * 60 / 6000) for i in range(1, 6000))) * (60 / 6000) / 3\nmu0, alpha = 60, 0.05  # the pair AND the budget are fixed BEFORE the data\nwaits = [58, 63, 71, 55, 67, 62, 75, 59, 64, 68, 61, 57]  # minutes to first reply\nn, xbar = len(waits), sum(waits) / len(waits)\nse = stdev(waits) / math.sqrt(n)  # the noise (sc-04)\nt = (xbar - mu0) / se  # signal over noise\np = p_two(abs(t), n - 1)  # price the surprise under the boring default\nprint(f\"step 1  hypotheses: H0: mu = {mu0} min vs H1: mu != {mu0} min (two-sided)\")\nprint(f\"step 2  statistic:  n = {n}, xbar = {xbar:.2f}, s = {stdev(waits):.3f}, SE = {se:.3f} -> t = {t:.3f} (df = {n - 1})\")\nprint(f\"step 3  p-value:    two-sided p = {p:.4f} under the boring default\")\nprint(f\"step 4  decision:   p = {p:.4f} vs alpha = {alpha} -> {'REJECT' if p <= alpha else 'FAIL TO REJECT'} H0\")\nprint(f\"step 5  report:     replies average {xbar - mu0:+.2f} min vs the promise, \"\n      f\"{'and the evidence clears the bar' if p <= alpha else 'a shortfall inside the swing of ordinary weeks'}\")",
+   210→        output: "step 1  hypotheses: H0: mu = 60 min vs H1: mu != 60 min (two-sided)\nstep 2  statistic:  n = 12, xbar = 63.33, s = 5.990, SE = 1.729 -> t = 1.928 (df = 11)\nstep 3  p-value:    two-sided p = 0.0801 under the boring default\nstep 4  decision:   p = 0.0801 vs alpha = 0.05 -> FAIL TO REJECT H0\nstep 5  report:     replies average +3.33 min vs the promise, a shortfall inside the swing of ordinary weeks",
+   211→        explanation: [
+   212→          "Steps 1 and 4's setup are decisions about the QUESTION, not the data: the pair, the two-sided choice, and α all exist before the first ticket is read. Everything after is arithmetic that would reach the same verdict in anyone's hands — that is what makes the procedure a test rather than an opinion.",
+   213→          "The verdict here is fail to reject: +3.33 minutes of apparent shortfall against a night-to-night swing of ±6 minutes (s = 5.99) gives t = 1.93 and p = 0.08. Three minutes sounds damning in a meeting and is honestly nothing on this evidence — the report line says so in words a manager can repeat.",
+   214→          "p_two is the tail area: three lines of density and a Simpson walk. Nothing imports a p-value; each one is measured from first principles — the same definition sd-02 dissects, executed.",
+   215→        ],
+   216→      },
+   217→
+   218→      practiceConnection: {
+   219→        title: "Where the five-step discipline runs the world",
+   220→        body: [
+   221→          "Every experimentation platform is a courtroom with the paperwork pre-printed. The null (the new version changes nothing), the α (almost always 0.05), and the primary metric are committed at launch — before a single session lands — precisely so nobody can shop for a friendlier verdict after the readout. When an A/B platform locks the primary metric at experiment start and refuses to serve interim peeks as verdicts, it is enforcing step 1 of this lesson at infrastructure level; when a platform instead shows a live p-value on a dashboard with a 'stop when it's green' button, it is selling the negotiation this lesson forbids.",
+   222→          "Regulatory science runs the same logic with higher stakes: a new drug enters its trial presumed worthless — no better than placebo — and must testify past α = 0.05 on a primary endpoint declared in a registered plan before the first patient is enrolled; the registration exists because the alternative (shopping for the endpoint after the data) is how phantom drugs reach the market. Manufacturing lines run the same courtroom hourly: the default is 'the machine is on spec', the control chart's alarm threshold is an α chosen by an engineer — often 0.27% for the classic three-sigma limits — and every alarm is a verdict that somebody must either act on or explicitly overrule, in writing.",
+   223→        ],
+   224→        usedBy: [
+   225→          "A/B testing platforms (pre-registered readouts)",
+   226→          "clinical trial pre-registration",
+   227→          "manufacturing control limits",
+   228→          "guardrail-metric alerting",
+   229→        ],
+   230→      },
+   231→
+   232→      exercises: [
+   233→        {
+   234→          id: "sd-01-e1",
+   235→          tier: "beginner",
+   236→          title: "Write the indictment, then correct the verdict",
+   237→          prompt:
+   238→            "A mint's publicity says its new commemorative coin is fair. A collector flips one 20 times and gets 16 heads — four more than expected. (a) Write the boring default and the claim in plain words. (b) The collector runs the numbers, gets p = 0.12, and announces 'the test proved the coin is fair.' Correct him in two sentences, using the courtroom's two — and only two — verdicts.",
+   239→          hint: "Which question is the jury allowed to answer, and which is permanently off the table?",
+   240→          solution: {
+   241→            approach:
+   242→              "Name what stands in the dock and what must dislodge it — then check which verdict 'p = 0.12' actually licenses, because 'proven fair' is not one of the two.",
+   243→            steps: [
+   244→              { do: "The boring default: the coin is fair — heads and tails equally likely, nothing special about this coin.", math: "H₀: chance of heads = 1/2" },
+   245→              { do: "The claim: the coin is not fair, with 16 heads in 20 flips as the testimony.", math: "H₁: chance of heads ≠ 1/2" },
+   246→              { do: "What p = 0.12 prices: if the coin were fair, a result at least this lopsided happens about one flip-series in eight — not rare enough to convict at the usual bar.", math: "0.12 > 0.05 → fail to reject H₀" },
+   247→            ],
+   248→            answer:
+   249→              "(a) Default: 'the coin is fair'; claim: 'the coin is not fair', testified by 16 heads in 20. (b) No verdict of 'proven fair' exists: the court's two returns are 'the default doesn't survive' and 'not enough evidence', and p = 0.12 is the second — 16-of-20 happens to a fair coin about one time in eight. The coin walks out unconvicted, not certified: twenty flips is far too thin a file to clear a fair coin of anything, and a collector who wants a real verdict needs a much longer series of flips.",
+   250→          },
+   251→        },
+   252→        {
+   253→          id: "sd-01-e2",
+   254→          tier: "intermediate",
+   255→          title: "The e-bike range, one-sided, to the verdict",
+   256→          prompt:
+   257→            "An e-bike brand advertises '40 km of real-world range per charge'. A consumer magazine suspects under-delivery and commits, in the test plan written before any riding, to the one-sided question 'is the mean range below 40 km?'. Sixteen rides on mixed terrain give mean 37.8 km, sd 3.2 km. Run the five steps to the verdict — SE, t, df, one-sided p, decision at α = 0.05 — then add the 95% interval for the true mean range (t*(0.975, 15) = 2.131) and say what the interval adds that the verdict alone does not.",
+   258→          hint: "The one-sided fence at 5% is t*(0.95, 15) = 1.753; the interval uses the two-sided fence t*(0.975, 15) = 2.131.",
+   259→          solution: {
+   260→            approach:
+   261→              "The plan's one-sided question fixes the tail before the data; from there it is the standard assembly — wobble, distance in wobble units, one tail's price, decision, and an interval for the size.",
+   262→            steps: [
+   263→              { do: "Step 1 — the pair from the plan: the advertisement is the default, the suspicion is one-sided downward.", math: "H₀: μ = 40   vs   H₁: μ < 40,   α = 0.05" },
+   264→              { do: "Step 2 — the statistic.", math: "SE = 3.2 ÷ √16 = 0.80 → t = (37.8 − 40) ÷ 0.80 = −2.75, df = 15" },
+   265→              { do: "Step 3 — the one-sided price.", math: "p = 0.0074 — under a true 40 km, a sample mean this low occurs about once in 135 test series" },
+   266→              { do: "Step 4 — decide.", math: "0.0074 ≤ 0.05 → reject H₀" },
+   267→              { do: "Step 5 — report in context: size, interval, honest words.", math: "estimate 37.8 km; 95% interval [36.10, 39.50] never reaches 40" },
+   268→            ],
+   269→            answer:
+   270→              "t = −2.75, df = 15, one-sided p = 0.0074: reject — the advertised 40 km does not survive; the honest estimate is 37.8 km, about 2.2 km short, and the interval [36.10, 39.50] never reaches 40, so no plausible value vindicates the ad. The interval adds what the verdict cannot: the size of the shortfall with its wobble — somewhere between 0.5 and 3.9 km. 'Short by 2 km, plausibly by as little as half a km' is a sentence a buyer can use; 'significant, p = 0.007' is not.",
+   271→            check: {
+   272→              code: "import math\nn, xbar, s, mu0 = 16, 37.8, 3.2, 40.0\nse = s / math.sqrt(n)\nt = (xbar - mu0) / se\ndef p_one(t, df):  # P(T >= t) under the fat-tailed bell, tail measured by Simpson\n    c = math.gamma((df + 1) / 2) / (math.sqrt(df * math.pi) * math.gamma(df / 2))\n    f = lambda x: c * (1 + x * x / df) ** (-(df + 1) / 2)\n    w, m = 60.0, 6000\n    tot = f(t) + f(t + w)\n    for i in range(1, m):\n        tot += (4 if i % 2 else 2) * f(t + i * w / m)\n    return tot * (w / m) / 3\nprint(f\"SE = {s} / sqrt({n}) = {se:.4f}\")\nprint(f\"t = ({xbar} - {mu0}) / {se:.4f} = {t:.4f} with df = {n - 1}\")\nprint(f\"one-sided p = {p_one(abs(t), n - 1):.4f} < 0.05 -> REJECT: the range falls short\")\nprint(f\"95% interval for the true mean range: [{xbar - 2.131 * se:.2f}, {xbar + 2.131 * se:.2f}] km\")",
+   273→              output: "SE = 3.2 / sqrt(16) = 0.8000\nt = (37.8 - 40.0) / 0.8000 = -2.7500 with df = 15\none-sided p = 0.0074 < 0.05 -> REJECT: the range falls short\n95% interval for the true mean range: [36.10, 39.50] km",
+   274→            },
+   275→          },
+   276→        },
+   277→        {
+   278→          id: "sd-01-e3",
+   279→          tier: "advanced",
+   280→          title: "The goalpost sin, priced",
+   281→          prompt:
+   282→            "An analyst tests a layout change against the old page with a two-sided test at α = 0.05 and gets p = 0.08 — not significant. Then she notices the sample leaned the way she hoped, re-runs the same data as a one-sided test (p = 0.04), and ships, calling it 'significant at 5%'. (a) Explain in two sentences why the re-run's advertised 5% is not the budget she is actually spending. (b) Predict the peek-then-choose flag rate before running, then run the starter's simulation of 20,000 pure-noise experiments and read the verdict.",
+   283→          hint: "Her real rule fires when EITHER tail clears the one-sided bar — and under pure noise, two tails at 5% each are mutually exclusive events whose rates add.",
+   284→          starter: "import math, random\nrandom.seed(11)\nTRIALS, n = 20_000, 10\n# TODO: for each trial draw n noise values (gauss 0, 1) and compute\n#       z = sum / sqrt(n)   (mu0 = 0, sigma = 1 known)\n# TODO: count flags under three policies:\n#       (a) two-sided at 5%, (b) one-sided DOWN fixed in advance,\n#       (c) peek-then-choose: either direction at the one-sided bar\n# TODO: print the three flag rates and compare with the promised 5%\n",
+   285→          solution: {
+   286→            approach:
+   287→              "A one-sided test declared in advance spends 5% — all of it in one tail. Choosing the direction AFTER the peek is a different decision rule: it fires when either tail clears the one-sided bar, and under noise those two events are disjoint, so the rates add.",
+   288→            steps: [
+   289→              { do: "The honest one-sided test, declared in advance: all the budget in the pre-named tail.", math: "P(flag | noise, direction pre-registered) = 0.05" },
+   290→              { do: "The peek-then-choose rule: flag when either tail clears 1.645.", math: "P(either tail) = 0.05 + 0.05 = 0.10" },
+   291→              { do: "The simulation's verdict on 20,000 noise trials.", math: "two-sided 1,010 (5.1%) · pre-registered one-sided 1,018 (5.1%) · peek-then-choose 1,995 (10.0%)" },
+   292→              { do: "The repair is boring: declare the direction (or two-sidedness) in the analysis plan before the data; if the question is genuinely two-sided, live with the wider bar.", math: "the bar is a promise, not a dial" },
+   293→            ],
+   294→            answer:
+   295→              "(a) Her real rule is 'flag if either tail clears the one-sided bar', and on pure noise that fires 10% of the time — the second 5% was spent the moment she let the data choose the direction. (b) Prediction 10%, confirmed: the simulation prints 5.1% (two-sided), 5.1% (pre-registered one-sided), 10.0% (peek-then-choose). The same sin in its weekday suit — peeking at a dashboard and switching metrics or subgroups until something glitters — is sd-05's whole subject.",
+   296→            check: {
+   297→              code: "import math, random\nrandom.seed(11)\nTRIALS, n = 20_000, 10\ndef run():\n    x = [random.gauss(0, 1) for _ in range(n)]\n    z = sum(x) / math.sqrt(n)  # signal over noise: mu0 = 0, sigma = 1 known\n    p_two = math.erfc(abs(z) / math.sqrt(2))  # two-sided p under sb-08's bell\n    return z, p_two\ntwo = one_pre = peek = 0\nfor _ in range(TRIALS):\n    z, p_two = run()\n    two += p_two <= 0.05  # the honest test, declared in advance\n    one_pre += z <= -1.645  # one-sided DOWN, also declared in advance\n    peek += (z >= 1.645) or (z <= -1.645)  # direction chosen AFTER the peek\nprint(f\"pure-noise experiments: {TRIALS:,}\")\nprint(f\"pre-registered two-sided @ 5%: {two:>6,} flags = {two / TRIALS:.1%}\")\nprint(f\"pre-registered one-sided @ 5%: {one_pre:>6,} flags = {one_pre / TRIALS:.1%}\")\nprint(f\"peek-then-choose-one-sided:    {peek:>6,} flags = {peek / TRIALS:.1%}\")",
+   298→              output: "pure-noise experiments: 20,000\npre-registered two-sided @ 5%:  1,010 flags = 5.1%\npre-registered one-sided @ 5%:  1,018 flags = 5.1%\npeek-then-choose-one-sided:     1,995 flags = 10.0%",
+   299→            },
+   300→          },
+   301→        },
+   302→      ],
+   303→
+   304→      quiz: [
+   305→        {
+   306→          id: "sd-01-q1",
+   307→          prompt:
+   308→            "A product team will test whether their new onboarding changed completion time. Which statement opens the trial correctly?",
+   309→          options: [
+   310→            "H₀: the new onboarding is faster; H₁: it is the same as before — the improvement must get the presumption",
+   311→            "H₀: average completion time is unchanged (the boring default); H₁: it differs — and the new design must testify past a pre-set bar to dislodge H₀",
+   312→            "H₀ is the sample mean and H₁ is the population mean, to be compared directly",
+   313→            "H₀ and H₁ are decided after seeing which way the data leans, so the test fits the outcome",
+   314→          ],
+   315→          correctIndex: 1,
+   316→          explanation:
+   317→            "The boring default — nothing changed — wears the presumption; the claim carries the burden of proof past a bar fixed before the data. Option A reverses the burden, option C confuses sample and population quantities, and option D is the goalpost sin the advanced exercise prices at 10%.",
+   318→        },
+   319→        {
+   320→          id: "sd-01-q2",
+   321→          prompt: "The team sets α = 0.05 before collecting any data. In the courtroom picture, α is:",
+   322→          options: [
+   323→            "the probability that the null hypothesis is true",
+   324→            "the probability that the test reaches the correct verdict on this particular study",
+   325→            "the false-alarm budget: how often the procedure will reject a boring default that is actually true, committed to in advance",
+   326→            "the share of users who must complete onboarding for the change to ship",
+   327→          ],
+   328→          correctIndex: 2,
+   329→          explanation:
+   330→            "α is a long-run false-conviction rate for the PROCEDURE, fixed before the trial: run it on case after case where nothing is going on, and about one in twenty gets flagged anyway. It is not a probability about any one hypothesis being true, and not a per-study accuracy score — it is a budget, and budgets only mean something when committed in advance.",
+   331→        },
+   332→        {
+   333→          id: "sd-01-q3",
+   334→          prompt: "The test returns p = 0.23. The honest verdict is:",
+   335→          options: [
+   336→            "The null hypothesis is proven true — the onboarding made no difference",
+   337→            "The onboarding changed nothing, and the study establishes that",
+   338→            "The evidence did not clear the pre-set bar: the default stands unconvicted, but 'no difference' was not proven — a bigger study might well convict",
+   339→            "The alternative is true but the effect is too small to matter",
+   340→          ],
+   341→          correctIndex: 2,
+   342→          explanation:
+   343→            "The court's weak verdict is 'not enough evidence', never 'innocent': absence of evidence is not evidence of absence. The checkout example failed to reject while its interval still allowed a real 0.67-minute improvement — small studies fail to convict nearly everything, real effects included. Option D invents a conclusion no p-value can support.",
+   344→        },
+   345→      ],
+   346→
+   347→      misconceptions: [
+   348→        {
+   349→          myth: "A hypothesis test tells you which hypothesis is true.",
+   350→          why: "'Significant' sounds like 'true', so the output reads like a verdict on the world rather than on the evidence.",
+   351→          reality:
+   352→            "The court has two verdicts only: the default doesn't survive this evidence, or it does. Neither certifies what is actually true — a follow-up with more data can flip a 'not enough evidence' exactly the way a bigger case file can flip a 'not guilty'.",
+   353→        },
+   354→        {
+   355→          myth: "Failing to reject means the effect isn't there.",
+   356→          why: "'We found nothing' is how the result gets summarized in meetings, and it sounds final.",
+   357→          reality:
+   358→            "Absence of evidence is not evidence of absence: the checkout study couldn't prove a 0.3-minute gain on 25 sessions, yet its interval [−0.67, +0.07] still allows a real 0.67-minute improvement. Small studies fail to reject nearly everything — including real effects.",
+   359→        },
+   360→        {
+   361→          myth: "One-sided versus two-sided is a style choice you make during analysis — pick whichever fits the result you need.",
+   362→          why: "The one-sided bar is easier to clear (1.645 instead of 1.96), so switching looks like a free upgrade after a near-miss.",
+   363→          reality:
+   364→            "The direction is part of the question, fixed with the hypotheses before the data: 'did it get faster?' is one-sided, 'did it change?' is two-sided. Choosing after the peek doubles the false-alarm budget — the simulation flagged 10.0% while advertising 5% — which is why the five-step procedure starts before the data exists.",
+   365→        },
+   366→      ],
+   367→
+   368→      takeaways: [
+   369→        "The boring default stands until the evidence testifies past a bar fixed in advance — the claim carries the burden of proof.",
+   370→        "The test statistic is signal over noise: the distance from the claim measured in standard errors, t = (x̄ − μ₀) ÷ (s ÷ √n).",
+   371→        "The five steps, in order: hypotheses, statistic, p-value, decision against α, report in context — and every decision about the question precedes the data.",
+   372→        "The two verdicts are 'the default doesn't survive' and 'not enough evidence' — never 'the default is proven'.",
+   373→        "One-sided or two-sided is fixed by the question before the data; peeking then switching doubles the false-alarm budget actually spent.",
+   374→      ],
+   375→    },
+
+[showing lines 29-375 of 377; use offset=376 with limit to continue reading]

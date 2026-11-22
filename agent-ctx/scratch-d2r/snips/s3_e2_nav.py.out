@@ -1,0 +1,4 @@
+paired:   t = -5.00  df = 7  p = 0.0016  SE = 0.50 min
+unpaired: t = -1.02  df = 13.2  p = 0.3258  SE = 2.45 min
+s_old = 5.48, s_new = 4.24, s_d = 1.41: pairing deleted page-to-page noise
+the paired SE is 4.9x smaller - the design, not the arithmetic, made the signal legible

@@ -1,0 +1,262 @@
+     1→/**
+     2→ * PART D — TESTING AND RELATIONSHIPS, fragment 6 (the finisher, chunk SC-D6):
+     3→ * lesson sd-11 + the part assessment + workshop.
+     4→ *
+     5→ * sd-11 assembles the whole part into one weekly ritual on a single story —
+     6→ * a mobile-checkout redesign: declare the primary metric and guardrails
+     7→ * BEFORE the data, power-plan the sessions per arm with Cohen's h (the
+     8→ * arcsine effect-size ruler for rates, new here), randomize every session,
+     9→ * run fixed-horizon (sd-05's peeking sin, quantified by simulation in the
+    10→ * advanced exercise: daily looks took the 5.1% promise to 22.4% on a
+    11→ * do-nothing change), run the two-proportion z, and close with the verdict
+    12→ * block — p, lift with its interval, effect size, and a guardrail veto that
+    13→ * holds the ship. Every formula the part taught appears exactly once, in
+    14→ * lifecycle order.
+    15→ *
+    16→ * The assessment covers sd-02 (p-value reading), sd-03 (paired design),
+    17→ * sd-04 (Type I/II), sd-05 (multiple testing), sd-06/sd-07
+    18→ * (correlation-causation) and sd-08 (slope reading); the workshop runs the
+    19→ * complete two-proportion pipeline by hand on the brief's counts
+    20→ * (312/5,030 vs 357/5,020) — a near-miss whose verdict is the honest one:
+    21→ * don't ship, don't eulogise, run longer.
+    22→ *
+    23→ * Every Python output below is the real stdout of the snippet, produced by
+    24→ * running it on CPython (chunk-protocol amendment to the master brief).
+    25→ */
+    26→import type { StatAssessment, StatLesson, StatWorkshop } from "@/lib/statscourse/types";
+    27→import { flowDiagram } from "@/lib/mathcourse/svgfig";
+    28→
+    29→export const fragD6: StatLesson[] = [
+    30→    // =========================================================================
+    31→    // sd-11 — THE HONEST A/B TEST, END TO END
+    32→    // =========================================================================
+    33→    {
+    34→      slug: "sd-11",
+    35→      title: "The Honest A/B Test, End to End",
+    36→      minutes: 40,
+    37→      summary:
+    38→        "Part D assembled into one weekly ritual on a single checkout redesign: declare the metric and the guardrails before the data, size the run with Cohen's h, randomize every session, hold the horizon fixed, then read p, lift, interval and guardrails together — and let a human decide.",
+    39→      objectives: [
+    40→        "Walk the full A/B lifecycle in order — declare, power-plan, randomize, run fixed-horizon, test, report, decide — and say which decisions must precede the data and why",
+    41→        "Plan a two-arm rates test: translate a baseline and a smallest-worth-having lift into sessions per arm via Cohen's h",
+    42→        "Run the two-proportion z by hand — pooled standard error for the test, unpooled for the interval — and explain why the two yardsticks differ",
+    43→        "Read a complete verdict block (p, absolute and relative lift, interval, guardrails) and choose ship / don't ship / iterate with reasons",
+    44→        "Explain why peeking and metric-switching break the 5% promise, and what honest platforms do about it",
+    45→      ],
+    46→      prerequisites: ["sd-10"],
+    47→
+    48→      analogy: {
+    49→        scene:
+    50→          "Every second Saturday, the Sablon olive cooperative runs a blind tasting at its market stall: the old press in one unmarked glass, the new cold-press in another, and which glass comes first decided by Ines's coin. The scorecards are printed the night before — the same five-point sheet for everyone, because a scale invented on Sunday afternoon would be a scale invented for whatever happened to be winning by Sunday afternoon. The cards go into a sealed tin and are counted only when the stall closes: Ines's uncle learned the hard way that tallying after every third taster tempts a person to call the winner while the queue still stretches round the corner, and a competition called at three o'clock was never the same competition as one called at six. And down the side of every card runs one extra line — 'would you pay two euros more for this bottle?' — because a press that tastes glorious and costs the cooperative a fortune to run is not a winner, whatever the tally says.",
+    51→        bridge:
+    52→          "An honest A/B test is Ines's stall at the scale of a website: one coin per visitor, one scorecard printed in advance, one sealed tin, and one extra line on the card asking what the change costs. This lesson runs the whole ceremony in order — because the order is not bureaucracy; it is what makes the Sunday count mean anything at all.",
+    53→      },
+    54→
+    55→      intuition: [
+    56→        "Every tool this part taught arrived in its own lesson, on its own small dataset: the boring default, the distance measured in wobbles, the one-in-twenty false-alarm budget, the size of the win, the trap of asking many questions at once. Today they run as one pipeline, in one fixed order, on one story — and the order is the lesson. Rules written before the data arrives are promises; the same rules invented afterward are stories. A team that decides what it is measuring, how much evidence it will gather, and when it will stop, all before the first visitor arrives, has built a machine whose Sunday count means something. Move any one of those decisions to Sunday afternoon and the machine quietly becomes a mirror: it will reflect whatever the team was already hoping to see, with a number attached.",
+    57→        "The before-data phase has three jobs. First, name the one number the change is supposed to move — checkouts completed, orders per session, minutes to first action — and write down the numbers it must not break: page speed, refunds, support contacts, unsubscribes. One number to win on; a handful that can veto. Second, decide how much evidence to buy. A change too small to matter is not worth testing, and a change worth having needs a known quantity of visitors before luck and improvement part company — and the price follows the square law from earlier in the part: wanting to catch a change half the size means gathering roughly four times the visitors. Third, the coin. Every visitor draws old or new at random, and the lottery is doing invisible work: it makes the two crowds alike in every way except the change itself — the same mix of hurried and unhurried, phone and laptop, Tuesday and Saturday — which is the only reason a gap between them can be blamed on the change rather than on who happened to land in which crowd.",
+    58→        "Then the hardest phase: waiting. The dashboard exists, the numbers move every morning, and nobody enjoys letting a finish line they could peek at just sit there. But every early look that could end the test is another chance for plain luck to look like a win, and stopping the moment you are ahead is the most luck-friendly stopping rule ever invented. This lesson's closing exercise makes the damage precise: a do-nothing change watched daily for two weeks called a false winner more than four times as often as the same test read once, at the planned end. The honest discipline is dull and effective — fix the end before the start, in whole weeks so every weekday gets its turn, and let the dashboard gather dust until then.",
+    59→        "And finally the verdict, which is not one number but a small block. Is the gap real, or could the coin have produced it by itself? How big is it, in points and in percent? How surely — what is the honest range around the estimate? What did it cost on the veto lines? And the sentence every honest report owes its reader: what this test does not say — why the change works, which visitors it works on, whether it still works next quarter. Then a person decides: ship it, kill it, or iterate. The test produces evidence; the decision belongs to whoever owns the consequences. That ritual — declare, size, randomize, wait, read the whole block, decide — runs weekly at thousands of companies, and by the end of this lesson you will have run it once, end to end, by hand.",
+    60→      ],
+    61→
+    62→      terminology: [
+    63→        {
+    64→          term: "A/B test",
+    65→          plain: "Flip a coin for every visitor: half see the old version (A), half the new (B), and the pre-declared scorecard is compared between crowds.",
+    66→          formal: "A controlled experiment that assigns units (sessions, users) at random to variants and compares a pre-declared outcome; the random assignment balances known and unknown confounders on average (sd-07's cure, mechanized), which is what licenses blaming the measured gap on the change.",
+    67→        },
+    68→        {
+    69→          term: "Primary metric",
+    70→          plain: "The ONE number the test was designed to move — chosen before any data exists, like the scorecard printed the night before.",
+    71→          formal: "The single pre-registered outcome the experiment is sized and confirmatorily tested on; every other readout is secondary or exploratory and cannot carry the launch verdict.",
+    72→        },
+    73→        {
+    74→          term: "Guardrail metric",
+    75→          plain: "The numbers the new version must not break — speed, refunds, support contacts, unsubscribes. The extra line on the scorecard.",
+    76→          formal: "A pre-declared secondary metric with a tolerance threshold; a breach can veto a launch even when the primary metric wins, because the decision is priced on the whole card, not the headline score.",
+    77→        },
+    78→        {
+    79→          term: "Fixed-horizon test",
+    80→          plain: "Decide when the test ends before it starts — and don't read the tally until the tin is opened.",
+    81→          formal: "A design whose sample size and stopping rule are committed before data collection; interim looks with the option to stop inflate the Type I rate above α (sd-05's family problem, now spread across looks in time), which sequential-testing modes correct for by adjusting the bar.",
+    82→        },
+    83→        {
+    84→          term: "Lift",
+    85→          plain: "How much better B did than A — in percentage points, or as a share of A's rate.",
+    86→          formal: "The estimated difference in the metric between variants, reported absolute (percentage points for rates) or relative (share of the control rate), and always carried with its confidence interval — a lift without its interval is half a number.",
+    87→        },
+    88→        {
+    89→          term: "Cohen's h",
+    90→          symbol: "h",
+    91→          plain: "The effect-size ruler for rates: the arcsine-squeezed gap between two proportions.",
+    92→          formal: "h = 2·arcsin(√p₁) − 2·arcsin(√p₀), the variance-stabilized difference of two proportions: the arcsine transform equalizes the wobble across rates (a 6% rate and a 50% rate become comparable), giving d-like anchors (0.2 / 0.5 / 0.8) and the planning formula n per arm = 2(z* + z_power)² ÷ h².",
+    93→        },
+    94→      ],
+    95→
+    96→      visuals: [
+    97→        {
+    98→          kind: "lab",
+    99→          lab: "hypothesis",
+   100→          title: "The hypothesis lab: the verdict's moving parts, one last time",
+   101→        },
+   102→        {
+   103→          kind: "figure",
+   104→          spec: {
+   105→            svg: flowDiagram([
+   106→              "Declare: one primary metric + guardrails",
+   107→              "Power-plan: n per arm from the smallest lift worth having",
+   108→              "Randomize: every session a coin flip",
+   109→              "Run fixed-horizon: no peeking until the planned end",
+   110→              "Test: the two-proportion z (pooled SE)",
+   111→              "Report: p + lift + CI + effect size",
+   112→              "Decide: ship / don't ship / iterate",
+   113→            ]),
+   114→            caption:
+   115→              "The lifecycle of an honest A/B test — and the order is the honesty. Everything above the green box happens before a single session is spent: the metric, the size, the horizon, the assignment. The green box is the only step that is not statistics — it is a human reading statistics. Boxes 5 and 6 are where Part D's formulas live; boxes 1–4 decide whether those formulas mean anything.",
+   116→            alt: "A vertical flow diagram of seven steps: declare one primary metric and guardrails; power-plan the sample size from the smallest lift worth having; randomize each session by coin flip; run to a fixed horizon without peeking; run the two-proportion z test with pooled standard error; report p with lift, interval and effect size; and decide between ship, don't ship, and iterate.",
+   117→          },
+   118→        },
+   119→      ],
+   120→
+   121→      derivation: {
+   122→        title: "One A/B test, start to finish: the checkout redesign",
+   123→        intro:
+   124→          "One change carries the whole lesson: a redesigned mobile checkout. Last quarter's logs put baseline completion at 6.0%; the smallest lift that would change the roadmap is +1.2 percentage points. Two-sided bar: 5%. Every formula Part D taught appears exactly once, in the order the lifecycle demands.",
+   125→        steps: [
+   126→          {
+   127→            do: "Declare before any data exists: the primary metric, the boring default, the bar, and the veto lines.",
+   128→            math: "primary: checkout rate · H₀: p_T = p_C · H₁: p_T ≠ p_C · α = 0.05 · guardrails: load time, refunds, support contacts",
+   129→            why: "sd-05's registered analysis, mechanized: the question is fixed before the data can vote on it, and the guardrails are part of the verdict from the first minute.",
+   130→          },
+   131→          {
+   132→            do: "Size the study on Cohen's h — the arcsine squeeze that puts two rates on one effect-size ruler.",
+   133→            math: "h = 2·arcsin(√0.072) − 2·arcsin(√0.060) = 0.04838",
+   134→            why: "Raw proportions wobble by an amount that depends on where they sit (a 6% rate wobbles less than a 50% one); the arcsine transform equalizes the wobble, so h works like sd-04's d — same 0.2 / 0.5 / 0.8 anchors.",
+   135→          },
+   136→          {
+   137→            do: "Sessions per arm from sd-04's two-fence argument, h on the throne d held.",
+   138→            math: "n per arm = 2(z* + z₈₀)² ÷ h² = 15.70 ÷ 0.04838² = 6,707 → plan 6,750",
+   139→            why: "On the arcsine scale each arm's transformed rate wobbles with spread 1 ÷ √n, so the difference wobbles √(2 ÷ n) — the same algebra that gave n ≈ 16 ÷ d² for means. The +1.2pp lift is worth one full week of the site's 21,600 eligible sessions.",
+   140→          },
+   141→          {
+   142→            do: "Randomize every eligible session 50/50 and run one full week, fixed horizon — no peeking. The tin opens on Friday.",
+   143→            math: "control: 405 checkouts in 6,712 sessions · treatment: 472 in 6,734",
+   144→            why: "The coin is sd-07's cure mechanized: random assignment scrambles every confounder on average, so the two crowds differ by the change or by luck — there is no third suspect.",
+   145→          },
+   146→          {
+   147→            do: "The two-proportion z: the gap, measured against the pooled yardstick the boring default asserts.",
+   148→            math: "p̂_C = 6.034% · p̂_T = 7.009% · pooled = 877 ÷ 13,446 = 6.522% · SE = √(0.0652 × 0.9348 × (1/6712 + 1/6734)) = 0.004259",
+   149→            why: "Under H₀ there is one world and one rate, so the test borrows that single pooled rate to build its yardstick — sc-07's proportion machinery, now comparing two arms instead of estimating one.",
+   150→          },
+   151→          {
+   152→            do: "Signal over noise, then the tail: z = 2.29, p = 0.022.",
+   153→            math: "z = (0.07009 − 0.06034) ÷ 0.004259 = 2.29 → two-sided p = 0.0220",
+   154→            why: "sd-01's standardized distance and sd-02's tail-area reading, run on proportions — with 13,446 sessions the fat-tailed t correction is a rounding error (df in the thousands).",
+   155→          },
+   156→          {
+   157→            do: "The interval refuses the pooled yardstick — and the change-nothing story with it.",
+   158→            math: "SE_unpooled = √(p̂_T(1−p̂_T)/n_T + p̂_C(1−p̂_C)/n_C) = 0.004258 → lift 0.975pp ± 0.835pp = [+0.141, +1.810] pp",
+   159→            why: "The interval estimates the world as it is, so it uses each arm's own rate: pooled for the test (which assumes H₀ to judge it), unpooled for the estimate (which does not). Here the two SEs land within 0.000001 of each other — balanced arms, close rates — a coincidence of this data, not a rule.",
+   160→          },
+   161→        ],
+   162→        result:
+   163→          "The redesign clears its pre-declared bar: z = 2.29, two-sided p = 0.022, lift +0.98 percentage points, 95% CI [+0.14, +1.81] — real, and worth roughly half a million dollars a year at site scale (Example 2 prices it). The verdict block still has unread lines: the guardrails. Example 1 reads them — and they hold the ship.",
+   164→      },
+   165→
+   166→      examples: [
+   167→        {
+   168→          title: "Example 1 — The guardrail that vetoed the winner",
+   169→          problem:
+   170→            "The same run's support-contact guardrail: 63 of 6,712 control sessions (0.94%) raised a support ticket from the checkout, against 96 of 6,734 treatment sessions (1.43%). Run the same machine on the guardrail column and read the two verdicts together.",
+   171→          steps: [
+   172→            { do: "Pull the guardrail counts from the same run — same sessions, new column, pre-declared as a veto line.", math: "contacts: control 63/6,712 = 0.939% · treatment 96/6,734 = 1.426%" },
+   173→            { do: "Same machine: pooled rate, then the standardized gap.", math: "pooled = 159 ÷ 13,446 = 1.183% · SE = 0.001865 · z = 0.00487 ÷ 0.001865 = 2.61" },
+   174→            { do: "Verdict on the veto line: the increase is real, not wobble.", math: "p = 0.0090 < 0.05 · lift +0.487pp, 95% CI [+0.122, +0.852] pp" },
+   175→            { do: "Read both verdicts side by side — a real win priced against a real cost.", math: "primary: +0.98pp, p = 0.022 · guardrail: +0.49pp contacts, p = 0.009" },
+   176→          ],
+   177→          answer:
+   178→            "The redesign wins its primary and breaks a guardrail: support contacts rose from 0.94% to 1.43% of checkout sessions (z = 2.61, p = 0.009, 95% CI [+0.12, +0.85] pp) — about 5,470 extra contacts a year at site scale. The honest decision is HOLD: the win is real and so is the cost, and the next move belongs to a human — investigate which step drives the contacts, fix it, retest — not a ship, and not a eulogy for a genuinely promising change. A test rarely hands you the decision; it hands you the numbers a decision needs.",
+   179→          check: {
+   180→            code: "import math\nnC, nT = 6712, 6734\nxC, xT = 63, 96      # support contacts, control / treatment\npC, pT = xC / nC, xT / nT\npool = (xC + xT) / (nC + nT)\nse = math.sqrt(pool * (1 - pool) * (1 / nC + 1 / nT))\nz = (pT - pC) / se\np = math.erfc(abs(z) / math.sqrt(2))\nse_ci = math.sqrt(pC * (1 - pC) / nC + pT * (1 - pT) / nT)\nlo, hi = (pT - pC) - 1.96 * se_ci, (pT - pC) + 1.96 * se_ci\nprint(f'guardrail readout: contacts {xC}/{nC} = {pC:.3%} -> {xT}/{nT} = {pT:.3%}')\nprint(f'pooled = {pool:.3%}, z = {z:.3f}, two-sided p = {p:.4f}')\nprint(f'lift = {(pT - pC) * 100:+.3f} pp, 95% CI [{lo * 100:+.3f}, {hi * 100:+.3f}] pp')\nprint(f'at site scale (21,600 checkout sessions/week): {(pT - pC) * 21600 * 52:+,.0f} contacts/year')",
+   181→            output: "guardrail readout: contacts 63/6712 = 0.939% -> 96/6734 = 1.426%\npooled = 1.183%, z = 2.612, two-sided p = 0.0090\nlift = +0.487 pp, 95% CI [+0.122, +0.852] pp\nat site scale (21,600 checkout sessions/week): +5,470 contacts/year",
+   182→            note: "The same six lines of arithmetic, run on the veto column — the guardrail is not an opinion, it is a second test that was pre-declared alongside the first.",
+   183→          },
+   184→        },
+   185→        {
+   186→          title: "Example 2 — What the win is worth, with its honesty intact",
+   187→          problem:
+   188→            "Translate the primary result into money the roadmap conversation can use. The site gets 21,600 eligible checkout sessions a week, average order value is $46, and the test estimated a lift of +0.975pp with 95% CI [+0.141, +1.810] pp. What is the change worth per year — and what is the honest sentence?",
+   189→          steps: [
+   190→            { do: "Scale the point lift to the site's eligible traffic.", math: "0.975pp × 21,600 sessions/week × 52 weeks = 10,953 extra checkouts/year" },
+   191→            { do: "Multiply by average order value.", math: "10,953 × $46 = $503,859/year" },
+   192→            { do: "Propagate the interval, not just the point — the low and high ends are the same arithmetic.", math: "low: 0.141pp → $72,747/yr · high: 1.810pp → $935,021/yr" },
+   193→          ],
+   194→          answer:
+   195→            "About half a million dollars a year at the point estimate — but the honest sentence carries the interval: somewhere between roughly $73,000 and $935,000 a year. That spread is not a failure of the test; it is what one week of traffic can pin down, and it is why the business conversation is about confidence as well as direction. And if the guardrail from Example 1 is fixed and retested, the retest's interval will also decide whether the fix kept the win — Part C's intervals doing product work.",
+   196→          check: {
+   197→            code: "lift, lo, hi = 0.009752, 0.001408, 0.018097   # the primary test's numbers\nWEEKS, SESSIONS, AOV = 52, 21_600, 46        # per year; eligible sessions/week; order value\nfor name, l in (('point', lift), ('low', lo), ('high', hi)):\n    orders = l * SESSIONS * WEEKS\n    print(f'{name:>5}: {l * 100:.2f} pp -> {orders:8,.0f} orders/yr -> ${orders * AOV:9,.0f}/yr')",
+   198→            output: "point: 0.98 pp ->   10,953 orders/yr -> $  503,859/yr\n  low: 0.14 pp ->    1,581 orders/yr -> $   72,747/yr\n high: 1.81 pp ->   20,327 orders/yr -> $  935,021/yr",
+   199→            note: "The interval propagates through the business arithmetic unchanged — a range in, a range out, and no fake precision anywhere.",
+   200→          },
+   201→        },
+   202→      ],
+   203→
+   204→      programming: {
+   205→        intro:
+   206→          "Before the data: the planning desk. Cohen's h turns a baseline and a smallest-worth-having lift into sessions per arm, and the site's weekly traffic turns sessions into weeks of patience. This is the paragraph teams write before any experiment exists — and the same arithmetic, run backwards on observed data, is what the Workshop's post-mortem uses to explain its near-miss.",
+   207→        code: "import math\ndef phi(p):  # Cohen's arcsine transform: the scale where rates compare cleanly\n    return 2 * math.asin(math.sqrt(p))\nz_star, z_80 = 1.959964, 0.841621\nBASE, TRAFFIC = 0.060, 21_600   # baseline conversion; eligible sessions per week\nprint(f'planning the checkout test: baseline {BASE:.1%}, {TRAFFIC:,} eligible sessions/week')\nprint(f\"{'planned lift':>13}{'h':>9}{'n per arm':>11}{'weeks':>7}\")\nfor pp in (0.4, 0.8, 1.2, 1.6):\n    h = phi(BASE + pp / 100) - phi(BASE)\n    n = 2 * (z_star + z_80) ** 2 / h ** 2\n    label = f'+{pp:.1f} pp'\n    print(f'{label:>13}{h:>9.4f}{n:>11,.0f}{math.ceil(2 * n / TRAFFIC):>7d}')\nprint('the square law prices patience: half the lift, four times the weeks')",
+   208→        output: "planning the checkout test: baseline 6.0%, 21,600 eligible sessions/week\n planned lift        h  n per arm  weeks\n      +0.4 pp   0.0166     57,043      6\n      +0.8 pp   0.0327     14,679      2\n      +1.2 pp   0.0484      6,707      1\n      +1.6 pp   0.0637      3,873      1\nthe square law prices patience: half the lift, four times the weeks",
+   209→        explanation: [
+   210→          "The planner is sd-04's two-fence formula with h on the throne: n per arm = 2(z* + z₈₀)² ÷ h² — 6,707 sessions per arm to catch a +1.2pp lift at 80% power, the number this lesson's derivation planned the week around.",
+   211→          "The weeks column is where statistics meets the roadmap: the +0.4pp line needs six weeks of traffic, which is often longer than the quarter's patience — teams test big swings or don't test.",
+   212→          "Doubling the planned lift cuts the price nearly fourfold (57,043 → 14,679 per arm): the square law from Part C, now charging rent on a calendar.",
+   213→        ],
+   214→      },
+   215→
+   216→      practiceConnection: {
+   217→        title: "Where the lifecycle runs weekly",
+   218→        body: [
+   219→          "This lesson is the operating system of product growth. Experimentation platforms — the tooling behind feature flags, at companies from mid-size startups to Microsoft- and Netflix-scale operations — exist largely to enforce the ceremony: you declare one primary metric and its guardrails before launch, the platform computes the sample size from a minimum detectable effect (sd-04's calculator, productised), assigns every session by hash rather than by taste, and refuses to call the result before the planned traffic arrives. Kohavi, Tang and Xu's book Trustworthy Online Controlled Experiments documents the practice at large scale: an overall evaluation criterion declared up front, guardrails with thresholds that can halt a rollout automatically, and A/A tests auditing the pipeline itself — sd-05's discipline, compiled into infrastructure.",
+   220→          "The same skeleton runs wherever a comparison must be trusted. Email marketing tools put subject lines through the ceremony weekly. Clinical trials are the lifecycle with a regulatory stamp — protocol, power paragraph, randomization, a fixed analysis plan — and the registered-report movement is the pre-declaration step arriving in academic clothing. And the iterate branch is the most common output of all: mature teams expect most tests to lose or tie, which is exactly why the verdict block exists — an honest near-miss with its interval is a roadmap input, not an embarrassment. The teams that win are rarely the ones with the best ideas; they are the ones whose Monday numbers mean what they claim to mean.",
+   221→        ],
+   222→        usedBy: [
+   223→          "A/B testing platforms and feature-flag tools",
+   224→          "conversion-rate optimization programmes",
+   225→          "email subject-line testing",
+   226→          "clinical trial protocols",
+   227→          "large-scale experimentation teams (Microsoft ExP, Netflix)",
+   228→        ],
+   229→      },
+   230→
+   231→      exercises: [
+   232→        {
+   233→          id: "sd-11-e1",
+   234→          tier: "beginner",
+   235→          title: "The readout that wasn't a readout",
+   236→          prompt:
+   237→            "A growth team's launch review contains exactly one sentence: 'Variant B won — p = 0.04; shipping Monday.' (a) In one sentence, what does the 0.04 actually license them to claim? (b) Name two numbers the review omits that any honest verdict needs. (c) Name two questions about how the test was run that could invalidate even the 0.04.",
+   238→          hint: "sd-02 says what a p-value is; sd-05 says what happens to tests whose questions were chosen after the data.",
+   239→          solution: {
+   240→            approach:
+   241→              "Interrogate the sentence the way sd-02 and sd-05 trained you to: what does the number price, what is missing from it, and what happened before the number was printed?",
+   242→            steps: [
+   243→              { do: "Decode the p-value: it prices the DATA under the boring default, nothing more.", math: "p = 0.04 = P(gap this lopsided | the change does nothing)" },
+   244→              { do: "Missing number 1: the size of the win with its interval.", math: "e.g. '+0.9pp, 95% CI [+0.2, +1.6]' — absent from the slide" },
+   245→              { do: "Missing number 2: the guardrail readout (and, in the appendix, the planned n and power).", math: "guardrails: latency, refunds, support contacts — none reported" },
+   246→              { do: "Process questions: metric declared before launch? Horizon fixed? Planned n reached?", math: "metric-switching and peeking are unpriced extra tests (sd-05)" },
+   247→            ],
+   248→            answer:
+   249→              "(a) If the change did nothing, a gap this lopsided would show up about 4 times in 100 — the data are awkward for the boring default, and that is the entire claim. (b) The verdict needs at least the effect size with its interval and the guardrail readout; the planned sample size belongs in the fine print of any honest report. (c) Was the primary metric chosen before the data, was the horizon fixed, and did anyone stop the test when the number looked good? Any 'no' quietly changes what the 0.04 means — it is no longer the price of one pre-declared question, and it cannot be read as if it were.",
+   250→          },
+   251→        },
+   252→        {
+   253→          id: "sd-11-e2",
+   254→          tier: "intermediate",
+   255→          title: "The near-miss, worked by hand",
+   256→          prompt:
+   257→            "A smaller team ran the same checkout redesign with 2,400 sessions per arm: control converted 132 of them (5.50%), treatment 156 (6.50%). Work the verdict by hand: both proportions, the pooled rate, the two-proportion z, the two-sided p, the 95% CI for the absolute lift, and Cohen's h. Then compute the sessions per arm this observed effect would have needed for 80% power, and write the honest one-sentence verdict — their platform called it 'no winner'.",
+   258→          hint: "Pooled rate = 288/4,800 = 6.000%; the pooled and unpooled standard errors land within 0.000002 of each other here; planning uses n per arm = 15.70 ÷ h².",
+   259→          solution: {
+   260→            approach:
+
+[showing lines 1-260 of 517; use offset=261 with limit to continue reading]

@@ -1,0 +1,402 @@
+     1→/**
+     2→ * PART E — BAYES AND HONEST INFERENCE, fragment 1 (chunk SC-E1r9):
+     3→ * lessons se-01 (The Bayesian Mindset) and se-02 (Bayes' Rule as Belief
+     4→ * Updating).
+     5→ *
+     6→ * se-01 opens the course's final arc by contrasting Part D's verdict with a
+     7→ * dial: probability as degree of belief alongside long-run frequency, the
+     8→ * three ingredients (prior, likelihood, posterior), posterior ∝ likelihood
+     9→ * × prior, when priors are uncontroversial (yesterday's data) versus
+    10→ * contested (state it, show the sensitivity), and the odds engine —
+    11→ * posterior odds = prior odds × evidence weight — derived from sb-04's
+    12→ * Bayes' rule in two lines and run on 1:9 × 10 = 10:9 (a 0.526 dial).
+    13→ *
+    14→ * se-02 mechanizes the updating: data in batches, yesterday's posterior as
+    15→ * today's prior (batching cannot change the destination), the grid method —
+    16→ * candidates, prior column, data column, multiply, rescale; no calculus —
+    17→ * the coin's 3-heads table computed cell by cell (weights 1/100, 8/100,
+    18→ * 27/100, 64/100), the support desk's streaming week sharpening on a
+    19→ * 101-point grid (35.5% → 74.6% of belief within five points of the
+    20→ * balance), and the stubborn prior priced in evidence: a 180-of-200
+    21→ * history takes four contrary weeks to bend below 0.70. se-03 inherits
+    22→ * both artefacts: the 0.70 junk-mail dial and the 3-heads ramp.
+    23→ *
+    24→ * Every Python output below is the real stdout of the snippet, produced by
+    25→ * running it on CPython (chunk-protocol amendment to the master brief).
+    26→ */
+    27→import type { StatLesson } from "@/lib/statscourse/types";
+    28→import { flowDiagram, venn } from "@/lib/mathcourse/svgfig";
+    29→
+    30→export const fragE1: StatLesson[] = [
+    31→  // =========================================================================
+    32→  // se-01 — THE BAYESIAN MINDSET
+    33→  // =========================================================================
+    34→  {
+    35→    slug: "se-01",
+    36→    title: "The Bayesian Mindset",
+    37→    minutes: 30,
+    38→    summary:
+    39→      "Part D handed you verdicts at pre-set bars; this last arc of the course builds the other machine — probability as a dial of belief that evidence moves. Prior, likelihood, posterior; posterior ∝ likelihood × prior; and the one-line engine posterior odds = prior odds × evidence weight.",
+    40→    objectives: [
+    41→      "Tell the two readings of probability apart — long-run frequency and degree of belief — and say which tools answer which questions",
+    42→      "Name the three ingredients of a Bayesian update — prior, likelihood, posterior — and connect them to sb-04's base rate, test rates and updated share",
+    43→      "Update belief in odds form: posterior odds = prior odds × evidence weight, with numbers",
+    44→      "Say when bringing a prior in is uncontroversial (yesterday's data, measured base rates) and when it is contested — and what honest practice demands in each case",
+    45→      "Explain why Part D's verdict and this part's dial are different contracts, and what each is for",
+    46→    ],
+    47→    prerequisites: ["sd-11", "sb-04"],
+    48→
+    49→    analogy: {
+    50→      scene:
+    51→        "Every night at eleven, the night porter of the Alpenrose hotel walks the cellar corridor and reads the damp meter the insurers bolted to the wall after the flood of 2016. The meter has a red line at seventy, and the insurance file says exactly what happens if the needle ever crosses it: sandbags across the doorway, pump out of the shed, wake the manager. The needle has never crossed it. But the porter keeps his own notebook anyway, and the notebook has no red line. A trickle along the north wall nudges his worry up a notch; a dry fortnight eases it back; and by midnight he carries a private number no rulebook will ever ask him for — 'call it four parts in ten tonight' — a reading that every hour's evidence moves up or down, and that belongs to nobody but him.",
+    52→      bridge:
+    53→        "Part D of this course was the insurance file: pre-registered bars, sealed tins, verdicts — p = 0.022, hold the launch — and it exists because unguarded judgement panics at three in the morning. The porter's notebook is the other, older half of statistics, and the subject of this final part: probability read as a degree of belief that evidence moves — a dial rather than a verdict. Both instruments are honest. They answer different questions, and the craft this part teaches is knowing which question you are actually being asked.",
+    54→    },
+    55→
+    56→    intuition: [
+    57→      "Ask what 'probability' means and you get two honest answers, and this course has quietly used both. The long-run reading is a share over endless repeats: the share of flipped coins that land heads, the share of sampled voters who favour a ban, the share of manufactured batches that fail. It is the reading Part B ran on coins and dice and Part C ran on sample after sample, and it is the right tool whenever the thing you are asking about is a repeatable machine. The porter's reading is different, because tonight's flood happens once. There will be no long run of tonights to take a share of. What he carries instead is a degree of belief — a number for how much one claim about one night deserves to be believed, given everything he has seen — and that number is allowed to move every time the world shows him something new.",
+    58→      "You have already reasoned this way once in this course, though nobody called it that. sb-04's disease test: before the test, one person in a hundred had the condition — a belief about this one patient's world, held before the evidence. The test's catch rate and leak rate said how expected the beep was under each of the two worlds. And the arithmetic handed back a new number: fifty-fifty. Belief before, evidence weighed, belief after — three ingredients and one rule for combining them. Part D, oddly, refused all three, on purpose: its machinery was built to ignore what anyone believed beforehand, so that the verdict would owe nothing to hunches, and to report only how surprising the data would be under one boring change-nothing world. That refusal is exactly what made sd-11's verdict trustworthy at its pre-set bar. It is also why a p-value can never tell you what you should now believe — it was never asked.",
+    59→      "The word for belief-before-the-data arrives in the terminology below, but the fairness question belongs here, in plain words, because it is the one everybody raises. Some beliefs-before are nobody's business to argue with: yesterday's data. Last quarter the support desk resolved 12 of 18 tickets — a measurement, not an opinion, and today's analysis is entitled to start from it. Long-run rates, physical constraints (a conversion rate cannot be negative), a base rate of failed ideas from project history — all of it is data somebody already paid for. The contested kind is different: hunches, rival schools, expert disagreements, values. The honest practice is the same in both cases and costs one sentence: state the starting belief out loud, so anyone who starts elsewhere can swap theirs in and see what your evidence does to it. And underneath sits a quiet guarantee: given enough data, two reasonable people who start apart end up close together. A stubborn start needs more evidence, not less — which is precisely the protection you want when someone claims a free-energy device in the supply closet.",
+    60→      "So what does a Bayesian actually do differently? Not new arithmetic — sb-04's rule is the engine. What changes is the contract. Part D's courtroom asks: 'if the change did nothing, how often would data this dramatic appear?' — and answers with a verdict at a bar that was set before the data, to protect the courtroom's false-alarm budget across its whole career. The Bayesian asks: 'having seen this data, and carrying everything I knew before it, how much should I now believe the change helps?' — and answers with a dial position. sd-11's redesign week ended in HOLD: real lift, real cost, a human decides. The Bayesian reading of that same week keeps both numbers but reweights them as belief — how likely is the new page actually better, and by how much — questions Part D's contract forbids its own machinery from answering, and questions a decision-hungry team asks every single week anyway. This final part builds that second machine, then puts both in one room; the deepest honest position is not that one school is right, but that they answer different questions, and maturity is knowing which one you were just asked.",
+    61→    ],
+    62→
+    63→    terminology: [
+    64→      {
+    65→        term: "Degree of belief",
+    66→        symbol: "P(H)",
+    67→        plain: "probability read as how much a claim deserves to be believed — a dial from 0 (no) to 1 (yes), moved by evidence.",
+    68→        formal: "The reading of probability as a measure of reasonable confidence in a proposition given available knowledge; the natural reading for one-off questions (this flood, this patient, this redesign), in contrast with the long-run frequency reading (shares over repeats) that powers repeatable machines.",
+    69→      },
+    70→      {
+    71→        term: "Prior",
+    72→        symbol: "P(H)",
+    73→        plain: "what you believed before this data — the starting position the new evidence will move. sb-04 called it the base rate.",
+    74→        formal: "The probability distribution over hypotheses before the current data is considered; sourced from yesterday's data, long-run rates, or stated judgement — and always stated out loud so a reader who starts elsewhere can substitute their own.",
+    75→      },
+    76→      {
+    77→        term: "Likelihood",
+    78→        symbol: "P(D|H)",
+    79→        plain: "what the data says under each possible world: how expected your actual results would be if that world were the true one.",
+    80→        formal: "The probability of the observed data D viewed as a function of the hypothesis H, written P(D|H); the evidence column — it ranks candidate worlds by how well they explain what you actually saw.",
+    81→      },
+    82→      {
+    83→        term: "Posterior",
+    84→        symbol: "P(H|D)",
+    85→        plain: "the updated belief: what you are left holding after the evidence has been weighed. sb-04's fifty-fifty was one.",
+    86→        formal: "The probability of the hypothesis once the data is known: P(H|D) ∝ P(D|H) × P(H), normalized so the weights over all hypotheses sum to 1 — the output of Bayes' rule.",
+    87→      },
+    88→      {
+    89→        term: "Odds",
+    90→        symbol: "O(H)",
+    91→        plain: "belief written as a for-and-against ratio: '1:9' means one vote for, nine against — a 10% dial.",
+    92→        formal: "O(H) = P(H) ÷ P(Hᶜ), belief in ratio form; updating multiplies the for-side by the evidence, which makes odds the belief engine's native units (converting back: probability = for ÷ (for + against)).",
+    93→      },
+    94→      {
+    95→        term: "Bayesian inference",
+    96→        plain: "the practice of stating a prior, weighing the likelihood, and reporting the posterior — belief updated by rule rather than replaced by verdict.",
+    97→        formal: "Inference that reads probability as degree of belief and updates it with Bayes' rule; contrasted with the frequentist school (Parts C–D's machinery), which prices the long-run error rates of procedures and bars prior belief from the verdict.",
+    98→      },
+    99→    ],
+   100→
+   101→    visuals: [
+   102→      {
+   103→        kind: "figure",
+   104→        spec: {
+   105→          svg: venn(
+   106→            [
+   107→              { label: "What you believed (prior)", x: 205, y: 160, r: 96, color: "#7c3aed" },
+   108→              { label: "What the data fits (likelihood)", x: 355, y: 160, r: 96, color: "#0ea5e9" },
+   109→            ],
+   110→            "Lens = worlds that survive both",
+   111→          ),
+   112→          caption:
+   113→            "Two filters, one survivor set. A candidate world ends up in the posterior in proportion to BOTH how believable it was yesterday and how well it explains today's data — that overlap is the entire content of posterior ∝ likelihood × prior. With a flat, know-nothing prior the left circle swallows the whole square and the data picks alone; with a strong prior the left circle is small, and a world outside it survives no amount of flattering data. The evidence never replaces belief; it reweighs it.",
+   114→          alt: "Two overlapping circles: what you believed (the prior) in violet and what the data fits (the likelihood) in blue; their lens is labelled as the worlds that survive both, which renormalized become the posterior.",
+   115→        },
+   116→      },
+   117→      {
+   118→        kind: "graph",
+   119→        spec: {
+   120→          xMin: 0,
+   121→          xMax: 1,
+   122→          yMin: 0,
+   123→          yMax: 1.1,
+   124→          curves: [
+   125→            {
+   126→              expr: "x**12 * (1-x)**6 / ((2/3)**12 * (1/3)**6)",
+   127→              label: "prior: last week's 12 of 18",
+   128→              color: "#7c3aed",
+   129→            },
+   130→            {
+   131→              expr: "x**12 * (1-x)**8 / (0.6**12 * 0.4**8)",
+   132→              label: "likelihood: this week's 12 of 20",
+   133→              color: "#0ea5e9",
+   134→            },
+   135→            {
+   136→              expr: "x**24 * (1-x)**14 / ((24/38)**24 * (14/38)**14)",
+   137→              label: "posterior: prior × likelihood",
+   138→              color: "#059669",
+   139→            },
+   140→          ],
+   141→          vLines: [{ x: 0.625, label: "posterior balance 0.625", dashed: true }],
+   142→          caption:
+   143→            "One support desk, one week, three curves. Every possible resolution rate for the desk is scored three ways: violet is what last week's 12-of-18 left you believing (a hump peaking near 0.67); blue is what this week's pilot — 12 of 20 tickets resolved — says on its own (peaking at 0.60); green is the product of the two, normalized: the posterior. Its balance point, 0.625, sits between the prior's 0.65 and the data's 0.60, almost dead-centre because last week's 18 tickets and this week's 20 carry nearly equal weight — and the green hill stands narrower than either source: two modest piles of evidence pool into one sharper one. Each curve is scaled to its own peak so shapes and widths compare fairly; se-02 builds this whole picture from a table of arithmetic, no calculus anywhere.",
+   144→        },
+   145→      },
+   146→    ],
+   147→
+   148→    derivation: {
+   149→      title: "The belief engine: posterior odds = prior odds × evidence weight",
+   150→      intro:
+   151→        "sb-04 derived Bayes' rule in full; today only its shape matters. Two hypotheses — the change helps (H₁) versus it changes nothing (H₀) — and one dataset D. Write the rule for each hypothesis, divide, and the engine falls out in two lines; the rest of the derivation spends it on numbers and audits them.",
+   152→      steps: [
+   153→        {
+   154→          do: "Write sb-04's rule once for each hypothesis.",
+   155→          math: "P(H₁|D) = P(D|H₁)·P(H₁) ÷ P(D)   and   P(H₀|D) = P(D|H₀)·P(H₀) ÷ P(D)",
+   156→          why: "Same rule, two rooms: each hypothesis gets its own updated belief, and both share the same denominator.",
+   157→        },
+   158→        {
+   159→          do: "Divide the first line by the second.",
+   160→          math: "P(H₁|D) ÷ P(H₀|D) = [P(D|H₁) ÷ P(D|H₀)] × [P(H₁) ÷ P(H₀)]",
+   161→          why: "The two P(D) terms are the same number — the data's total probability — so they cancel. Dividing an equality by a positive quantity is legal, and the shared denominator was never going to tilt the contest anyway.",
+   162→        },
+   163→        {
+   164→          do: "Name the three parts — this one line is the whole lesson.",
+   165→          math: "posterior odds = prior odds × evidence weight",
+   166→          why: "Odds are belief in for:against form; the evidence's weight is the ratio of how expected the data is under each hypothesis, so anything the two worlds share equally cancels and cannot move belief. (se-05 gives this ratio its formal name — the likelihood ratio.)",
+   167→        },
+   168→        {
+   169→          do: "Run the numbers: a headline change the roadmap review rates at 1-in-10; the pilot's data is 10× more expected if the headline helps than if it does nothing.",
+   170→          math: "posterior odds = (1/9) × 10 = 10/9",
+   171→          why: "The prior enters as a ratio, the evidence as a multiplier — one line of arithmetic, no rooms of 10,000 required.",
+   172→        },
+   173→        {
+   174→          do: "Read the dial: convert odds back to a probability.",
+   175→          math: "P(helping | data) = 10 ÷ (10 + 9) = 0.526",
+   176→        },
+   177→        {
+   178→          do: "Audit against sb-04's full formula, probabilities in.",
+   179→          math: "P(H₁|D) = (10 × 0.10) ÷ (10 × 0.10 + 1 × 0.90) = 1.0 ÷ 1.9 = 0.526 ✓",
+   180→          why: "The odds engine and the base-rate formula are the same arithmetic in different units — the audit would catch any slip, and it catches none.",
+   181→        },
+   182→      ],
+   183→      result:
+   184→        "posterior odds = prior odds × evidence weight. A 1-in-10 hunch, shown data 10× more expected under 'it helps', ends at odds 10:9 — belief just past the halfway line, a dial reading 0.526. The evidence multiplies what you believed; it never replaces it.",
+   185→    },
+   186→
+   187→    examples: [
+   188→      {
+   189→        title: "Example 1 — The headline pilot, dial version",
+   190→        problem:
+   191→          "The roadmap review's honest base rate: about 1 in 10 proposed headline changes actually moves conversion, so before seeing anything the team writes prior odds 1:9. The pilot runs, and its data — a small but tidy lift in the right direction — is 10 times more expected if this headline helps than if it does nothing. (a) Where does the dial land? (b) Audit with sb-04's full formula. (c) Write the honest sentence — and name the sentence Part D's machine would print instead.",
+   192→        steps: [
+   193→          { do: "Start from the stated belief before the data.", math: "prior odds 1:9   (P helps = 0.10)" },
+   194→          { do: "Fold the evidence in: multiply the for-side by its weight.", math: "posterior odds = (1/9) × 10 = 10/9" },
+   195→          { do: "Convert to the dial's reading.", math: "P(helping | data) = 10/19 = 0.526" },
+   196→          { do: "Audit with the full formula — the two routes must agree.", math: "(10 × 0.10) ÷ (10 × 0.10 + 1 × 0.90) = 1.0/1.9 = 0.526 ✓" },
+   197→          { do: "Say what each machine reports.", math: "dial: 'P(helping | data) = 0.526' · courtroom: a p-value — surprise under the change-nothing world" },
+   198→        ],
+   199→        answer:
+   200→          "The dial lands at 0.526 — belief just past a coin flip, far from a coronation. The two readouts in the last step describe the same pilot, and neither is wrong: the p-value prices how surprising the data would be under one boring world (Part D's contract, with its own pre-set threshold for action), while the posterior states where belief stands after weighing prior and evidence (this part's contract). A team that quotes only one of them has told half the story — sd-11's verdict block and this dial belong in the same report.",
+   201→        check: {
+   202→          code: "prior_for, prior_against, weight = 1, 9, 10\nprint(f\"prior odds {prior_for}:{prior_against}  (P helps = {prior_for/(prior_for+prior_against):.2f})\")\nprint(f\"pilot data: {weight}x more expected if the headline helps than if it does nothing\")\npost_for = prior_for * weight\nprint(f\"posterior odds {post_for}:{prior_against}  ->  P(helping) = {post_for/(post_for+prior_against):.3f}\")\np_h = 0.1\nnum, den = 10 * p_h, 10 * p_h + 1 * (1 - p_h)\nprint(f\"Bayes audit: 10 x 0.1 / (10 x 0.1 + 1 x 0.9) = {num:.1f}/{den:.1f} = {num/den:.3f}\")",
+   203→          output: "prior odds 1:9  (P helps = 0.10)\npilot data: 10x more expected if the headline helps than if it does nothing\nposterior odds 10:9  ->  P(helping) = 0.526\nBayes audit: 10 x 0.1 / (10 x 0.1 + 1 x 0.9) = 1.0/1.9 = 0.526",
+   204→          note: "Both routes give 0.526 to three decimals — the odds engine and sb-04's formula are one machine in two sets of units.",
+   205→        },
+   206→      },
+   207→      {
+   208→        title: "Example 2 — One weight, three starting points",
+   209→        problem:
+   210→          "Three teams read the same pilot, whose data carries evidence weight 10. Team A heard 'the redesign doubles conversion' and starts at prior odds 1:99 — extraordinary claim. Team B knows most ideas do nothing and starts at 1:9, the roadmap base rate. Team C faces a genuinely open question with no history either way and starts at 1:1. Where does each team's dial land, and what belongs in the honest report?",
+   211→        steps: [
+   212→          { do: "Team A: extraordinary claim, heavy scepticism.", math: "(1/99) × 10 = 10/99 → P = 10/109 = 0.092" },
+   213→          { do: "Team B: the ordinary base rate.", math: "(1/9) × 10 = 10/9 → P = 10/19 = 0.526" },
+   214→          { do: "Team C: no history, even split.", math: "(1/1) × 10 = 10/1 → P = 10/11 = 0.909" },
+   215→          { do: "Line the three landings up — one identical pilot behind them.", math: "0.092 · 0.526 · 0.909 — same evidence, three dials" },
+   216→        ],
+   217→        answer:
+   218→          "The same weight-10 evidence leaves the extraordinary claim at 9%, the ordinary idea at a coin flip, and the open question at 91%. The evidence is a multiplier, not a verdict: where you start is half the arithmetic. The honest report therefore carries its prior — one sentence, stated out loud — and ideally shows the dial under two starting points; a reader who starts elsewhere can then run your evidence through their own start, which is exactly what a stated prior invites.",
+   219→        check: {
+   220→          code: "WEIGHT = 10\nfor name, f, a in [\n    (\"extraordinary: 'doubles conversion'\", 1, 99),\n    (\"ordinary: most ideas do nothing\", 1, 9),\n    (\"genuinely open: could go either way\", 1, 1),\n]:\n    pf = f * WEIGHT\n    print(f\"{name:36s} {f}:{a} -> {pf}:{a}   P = {pf/(pf+a):.3f}\")",
+   221→          output: "extraordinary: 'doubles conversion'  1:99 -> 10:99   P = 0.092\nordinary: most ideas do nothing      1:9 -> 10:9   P = 0.526\ngenuinely open: could go either way  1:1 -> 10:1   P = 0.909",
+   222→          note: "One weight, three dials — the starting point is not a technicality; it is half the answer, which is why it gets stated.",
+   223→        },
+   224→      },
+   225→    ],
+   226→
+   227→    programming: {
+   228→      intro:
+   229→        "The belief engine as a running program: belief in for:against form, a weight per piece of evidence, the dial printed as a probability. Three scenarios from this lesson, then the question every stakeholder eventually asks — how much evidence would it take? — answered by running the engine backwards.",
+   230→      code: "def update_odds(for_side, against_side, weight):\n    return for_side * weight, against_side\n\ndef as_probability(odds):\n    f, a = odds\n    return f / (f + a)\n\ncases = [\n    (\"headline change, 1-in-10 prior\", 1, 9, 10),\n    (\"same pilot, run twice (10 x 10)\", 1, 9, 100),\n    (\"free-energy claim, 1-in-100 prior\", 1, 99, 10),\n]\nfor name, f, a, w in cases:\n    pf, pa = update_odds(f, a, w)\n    print(f\"{name:33s} {f}:{a} x{w:>3d} -> {pf}:{pa}  P = {as_probability((pf, pa)):.3f}\")\nneeded = 19 * 9\nprint(f\"to push 1:9 up to 95% belief (19:1) needs evidence weight {needed:.0f}\")",
+   231→      output: "headline change, 1-in-10 prior    1:9 x 10 -> 10:9  P = 0.526\nsame pilot, run twice (10 x 10)    1:9 x100 -> 100:9  P = 0.917\nfree-energy claim, 1-in-100 prior 1:99 x 10 -> 10:99  P = 0.092\nto push 1:9 up to 95% belief (19:1) needs evidence weight 171",
+   232→      explanation: [
+   233→        "The program is the derivation as a function: belief in for:against form, evidence multiplying the for-side — 1:9 × 10 lands at 10:9, exactly the lesson's headline number, and the dial prints as a probability.",
+   234→        "Evidence compounds: two independent weight-10 observations multiply to weight 100 (sb-04's repeat-positive exercise did this by hand), which is why the dial only tightens toward 0 or 1 as honest data keeps arriving. se-02 mechanizes this compounding into a running table.",
+   235→        "The 171 line prices stubbornness: to move a 1-in-10 hunch to 95% belief, the data must be 171 times more expected under 'it helps' than under 'it does nothing'. Extraordinary claims face extraordinary evidence requirements — not as a slogan, as arithmetic.",
+   236→      ],
+   237→    },
+   238→
+   239→    practiceConnection: {
+   240→      title: "Who actually asks the belief question",
+   241→      body: [
+   242→        "A/B testing platforms with Bayesian modes exist because product teams ask the dial's question: not 'how surprising is this under the do-nothing world' but 'what is the chance the new version wins'. VWO's SmartStats reports exactly that reading — a chance to win, plus the expected loss of each choice — and se-04 rebuilds the arithmetic behind such readouts. Probabilistic forecasting is the same reading at national scale: a meteorologist's '70% chance of rain tomorrow' is a stated degree of belief about one unrepeatable day, scored over a career of such statements, and election-night models update a belief about one specific outcome live as returns arrive — the dial moving on television.",
+   243→        "Medicine runs both contracts in the same building: a screening programme's thresholds are set by long-run error rates across a population (Part D's thinking — false-alarm budgets), while a clinician weighing one patient's story mixes what they believed before the test with what the test says — sb-04's arithmetic at the bedside. Spam filters, fraud triage, diagnostic support systems: wherever a stream of one-off cases meets a decision, the dial is the operative number. The craft this part teaches is not 'be Bayesian' — it is knowing which question the number in front of you answers.",
+   244→      ],
+   245→      usedBy: [
+   246→        "probabilistic weather and election forecasting",
+   247→        "Bayesian modes of A/B testing platforms (VWO SmartStats)",
+   248→        "clinical diagnostic reasoning alongside screening policy",
+   249→        "spam filtering and fraud triage queues",
+   250→        "machine-learning classification with class priors",
+   251→      ],
+   252→    },
+   253→
+   254→    exercises: [
+   255→      {
+   256→        id: "se-01-e1",
+   257→        tier: "beginner",
+   258→        title: "The courier's claim",
+   259→        prompt:
+   260→          "A courier tells the ops team their late-delivery rate has improved. The team's honest belief before checking anything: prior odds 1:4 that the improvement is real, because they have heard many such claims and most were noise. The week's logs turn out to be 6 times more expected if the improvement is real than if nothing changed. (a) Compute the posterior odds and the dial's reading. (b) In one sentence, say what the prior represented — whose belief, held when?",
+   261→        hint: "The prior is the belief held before the new data: multiply the for-side by 6, then convert odds to a probability.",
+   262→        solution: {
+   263→          approach: "Run the odds engine once and convert to a probability — then say in plain words whose belief the starting point was, and when it was held.",
+   264→          steps: [
+   265→            { do: "State the starting point.", math: "prior odds 1:4   (P real = 0.20)" },
+   266→            { do: "Fold in the logs' evidence weight.", math: "posterior odds = (1/4) × 6 = 6/4 = 3:2" },
+   267→            { do: "Read the dial.", math: "P(real | logs) = 3/5 = 0.60" },
+   268→          ],
+   269→          answer:
+   270→            "Posterior odds 3:2 — a 60% chance the improvement is real. The prior was the ops team's belief, held before this week's logs existed: their accumulated sense that 1 in 5 such claims pans out. The logs moved 20% to 60% — evidence reweighing belief, never replacing it.",
+   271→        },
+   272→      },
+   273→      {
+   274→        id: "se-01-e2",
+   275→        tier: "intermediate",
+   276→        title: "The reverse question: what would it take?",
+   277→        prompt:
+   278→          "A stakeholder starts at prior odds 1:24 (a 4% dial) that a proposed loyalty tier will lift retention — they have watched two dozen initiatives fail. (a) What evidence weight would move them to even odds (50%)? (b) To 95% belief? (c) The team's pilot delivers weight 8. Where does the stakeholder land, and with what single sentence should the readout open?",
+   279→        hint: "Run the engine backwards: the needed weight is the target posterior odds divided by the prior odds.",
+   280→        solution: {
+   281→          approach: "Solve the engine backwards for the weight — weight = target odds ÷ prior odds — then run the actual pilot through and report the dial against the stated starting point.",
+   282→          steps: [
+   283→            { do: "Even odds means posterior 1:1, so the weight must cancel the 24-fold deficit.", math: "weight = 1 ÷ (1/24) = 24" },
+   284→            { do: "95% belief is odds 19:1.", math: "weight = 19 × 24 = 456" },
+   285→            { do: "The actual pilot: fold weight 8 into the prior.", math: "(1/24) × 8 = 8/24 = 1:3 → P = 0.25" },
+   286→          ],
+   287→          answer:
+   288→            "Even odds need weight 24; 95% belief needs weight 456 — the stakeholder's history prices every future claim they hear. The actual pilot (weight 8) lifts belief from 4% to 25%: real movement, short of a coin flip. The readout should open with the prior — 'starting from your 1-in-24, this pilot moves the dial to 25%; here is the arithmetic, and if your starting point differs, swap it in' — which is the stated-prior habit in one sentence.",
+   289→        },
+   290→      },
+   291→      {
+   292→        id: "se-01-e3",
+   293→        tier: "advanced",
+   294→        title: "Compute the weight yourself: the 3 a.m. alert",
+   295→        prompt:
+   296→          "A monitoring alert fires after tonight's server config change. Historically, when a real outage is brewing, this alert fires 60% of the time; when all is healthy, it fires 12% of the time. The team's prior odds that tonight's change will cause trouble: 1:9 (most changes are clean). (a) Compute the evidence weight the alert carries. (b) The posterior odds and the dial. (c) Audit with sb-04's full formula. (d) In one sentence: does this alert justify waking an engineer at 3 a.m.?",
+   297→        hint: "The weight is the ratio of the two likelihoods — how expected the alert is under trouble over how expected it is under health.",
+   298→        solution: {
+   299→          approach: "Compute the likelihood ratio from the two stated rates, run it through the odds engine, and audit with the probability-form formula — the same two routes as the lesson's derivation.",
+   300→          steps: [
+   301→            { do: "The evidence weight: how expected the alert is under each world.", math: "weight = 0.60 ÷ 0.12 = 5" },
+   302→            { do: "Fold into the prior odds.", math: "posterior odds = (1/9) × 5 = 5:9" },
+   303→            { do: "Read the dial.", math: "P(trouble | alert) = 5/14 = 0.357" },
+   304→            { do: "Audit with sb-04's formula, probabilities in.", math: "(0.60 × 0.10) ÷ (0.60 × 0.10 + 0.12 × 0.90) = 0.06/0.168 = 0.357 ✓" },
+   305→          ],
+   306→          answer:
+   307→            "Weight 5, posterior odds 5:9, dial 35.7% — audited exactly by the full formula. An alert at 36% trouble deserves a look, not a page-out: nearly two-thirds of such wake-ups would be for healthy systems. That is sb-04's base-rate trap restated in odds form — the alert was never broken, the arithmetic was just never run on the belief that matters, which is the one held at 3 a.m.",
+   308→          check: {
+   309→            code: "w = 0.60 / 0.12\nprior_for, prior_against = 1, 9\npost_for = prior_for * w\nprint(f\"evidence weight {w:.1f} -> posterior odds {post_for:.0f}:{prior_against} -> P = {post_for/(post_for+prior_against):.3f}\")\nnum = 0.60 * 0.10\nden = 0.60 * 0.10 + 0.12 * 0.90\nprint(f\"Bayes audit: 0.06/{den:.3f} = {num/den:.3f}\")",
+   310→            output: "evidence weight 5.0 -> posterior odds 5:9 -> P = 0.357\nBayes audit: 0.06/0.168 = 0.357",
+   311→          },
+   312→        },
+   313→      },
+   314→    ],
+   315→
+   316→    quiz: [
+   317→      {
+   318→        id: "se-01-q1",
+   319→        prompt: "In the engine 'posterior odds = prior odds × evidence weight', what does the prior odds represent?",
+   320→        options: [
+   321→          "The data you just collected in the pilot",
+   322→          "The belief you held before the new data arrived — the starting position the evidence will move",
+   323→          "The probability that the hypothesis is false",
+   324→          "The final answer, before checking it against the data",
+   325→        ],
+   326→        correctIndex: 1,
+   327→        explanation:
+   328→          "The prior is belief-before-the-data: yesterday's measurements, the base rate of similar claims, the starting point you state out loud. The evidence then multiplies it — sb-04's base rate under its proper name, and the number the course diagnostic for this lesson tests.",
+   329→      },
+   330→      {
+   331→        id: "se-01-q2",
+   332→        prompt: "Part D printed p = 0.022 for the checkout redesign. Which sentence is that number licensed to say?",
+   333→        options: [
+   334→          "There is a 97.8% chance the new page is better",
+   335→          "If the change did nothing, data this extreme would occur about 2.2% of the time — surprise under the boring world, not belief in the new one",
+   336→          "The new page lifts conversion by 2.2%",
+   337→          "A repeat of the test would find significance 97.8% of the time",
+   338→        ],
+   339→        correctIndex: 1,
+   340→        explanation:
+   341→          "A p-value prices surprise under the change-nothing world over imagined repeats; it says nothing about how likely the change is to help. The belief question needs a prior and a likelihood — this part's machinery — and it was exactly the question the redesign team cared about.",
+   342→      },
+   343→      {
+   344→        id: "se-01-q3",
+   345→        prompt:
+   346→          "A vendor claims their routing fix will halve delivery times. You hold prior odds 1:99 — it has been claimed before. Their pilot data carries evidence weight 10. Your dial lands closest to:",
+   347→        options: [
+   348→          "9% — the extraordinary prior still holds most of the dial",
+   349→          "50% — weight-10 evidence overwhelms any starting point",
+   350→          "10% — multiply the 1% prior by the weight of 10",
+   351→          "91% — the evidence resets belief to 10:1 in favour",
+   352→        ],
+   353→        correctIndex: 0,
+   354→        explanation:
+   355→          "Posterior odds = (1/99) × 10 = 10:99, a dial reading of 10/109 ≈ 9%. Option C is the multiply-the-probability slip, option D ignores the prior entirely — the base-rate trap in reverse — and option B is wishful. Stubborn starts are the point: extraordinary claims are priced in evidence, not waved through.",
+   356→      },
+   357→    ],
+   358→
+   359→    misconceptions: [
+   360→      {
+   361→        myth: "A p-value tells you the probability the hypothesis is true.",
+   362→        why: "'95% confident' and '97.6% sure the effect is real' appear in meeting after meeting, so the number feels like belief.",
+   363→        reality:
+   364→          "A p-value prices surprise under a change-nothing world over imagined repeats. Belief after the data needs a prior and a likelihood — Part D's contract deliberately forbids its own machinery from answering the belief question, to keep its verdicts clean of hunches.",
+   365→      },
+   366→      {
+   367→        myth: "Priors are personal opinions, so Bayesian results are arbitrary.",
+   368→        why: "A result that depends on a stated starting point feels less objective than a verdict that ignores starting points.",
+   369→        reality:
+   370→          "Yesterday's data, long-run rates and measured base rates are priors nobody argues with; contested priors are handled by stating them out loud and showing the posterior under more than one. Where reasonable priors converge, the data spoke; where they do not, the disagreement was never about the data.",
+   371→      },
+   372→      {
+   373→        myth: "Strong evidence should convince everyone equally.",
+   374→        why: "The evidence feels like the whole message, so two people reading the same pilot 'should' land together.",
+   375→        reality:
+   376→          "Evidence is a multiplier on a starting point. Weight-10 evidence moves a 1-in-10 hunch to a coin flip (0.526) and a 1-in-100 claim only to 9% — one fact, honestly different dials, because the starts were different.",
+   377→      },
+   378→      {
+   379→        myth: "Bayesians abandon rules and go with feelings.",
+   380→        why: "The word 'belief' sounds soft next to 'significance'.",
+   381→        reality:
+   382→          "Bayes' rule is exact arithmetic — the same engine sb-04 ran on the disease test — and the Bayesian discipline is arguably stricter: state the prior before the data, show the likelihood, report the posterior, run the sensitivity. The soft option is hiding the starting point; naming it is the hard part.",
+   383→      },
+   384→    ],
+   385→
+   386→    takeaways: [
+   387→      "Probability has two honest readings — the long-run share (Parts B–D's machine) and the degree of belief (the dial) — and they answer different questions.",
+   388→      "Prior = belief before the data; likelihood = what the data says under each world; posterior = the updated belief: posterior ∝ likelihood × prior.",
+   389→      "In odds form the engine is one line: posterior odds = prior odds × evidence weight — 1:9 × 10 = 10:9, a dial at 0.526.",
+   390→      "State the prior out loud: yesterday's data makes it uncontroversial, contested priors are where the interesting conversation lives, and sensitivity is one extra run.",
+   391→      "A stubborn prior is a feature: extraordinary claims are priced in evidence — weight 171 for a 1:9 start to reach 95% — not waved through.",
+   392→    ],
+   393→  },
+   394→
+   395→  // =========================================================================
+   396→  // se-02 — BAYES' RULE AS BELIEF UPDATING
+   397→  // =========================================================================
+   398→  {
+   399→    slug: "se-02",
+   400→    title: "Bayes' Rule as Belief Updating",
+
+[showing lines 1-400 of 841; use offset=401 with limit to continue reading]

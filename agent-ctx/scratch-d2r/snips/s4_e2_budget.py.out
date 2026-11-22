@@ -1,0 +1,4 @@
+smallest difference the business cares about: 6 min; pilot spread s = 12 min
+standardised: d = 6/12 = 0.50
+power at 25 per group (z approximation): 42.4%
+n per group for 80% power: 2*(1.96 + 0.84)^2/0.50^2 = 62.7 -> 63

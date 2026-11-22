@@ -22,15 +22,25 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Course } from "@/lib/course/types";
+import type { FinalExam } from "@/lib/finalcourse/types";
 import { allLessons, countAssessmentQuestions, countExercises, countQuizzes, totalMinutes } from "@/lib/course/types";
 import { useCourseProgress } from "@/lib/course/progress";
 import { Reveal } from "@/components/academy/motion";
 
-export function HomeView({ course, navigate }: { course: Course; navigate: (hash: string) => void }) {
+export function HomeView({
+  course,
+  exam,
+  navigate,
+}: {
+  course: Course;
+  exam: FinalExam;
+  navigate: (hash: string) => void;
+}) {
   const lessonsDone = useCourseProgress((s) => s.lessonsDone);
   const assessments = useCourseProgress((s) => s.assessments);
   const exercisesPassed = useCourseProgress((s) => s.exercisesPassed);
   const projectsDone = useCourseProgress((s) => s.projectsDone);
+  const finalExam = useCourseProgress((s) => s.finalExam);
   const resetAll = useCourseProgress((s) => s.resetAll);
 
   const lessonCount = allLessons(course).length;
@@ -45,11 +55,14 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
   const stats = [
     { icon: BookOpen, label: "lessons", value: lessonCount },
     { icon: Dumbbell, label: "exercises", value: countExercises(course) },
-    { icon: ClipboardCheck, label: "assessment questions", value: countAssessmentQuestions(course) },
+    { icon: ClipboardCheck, label: "assessment questions", value: countAssessmentQuestions(course) + exam.questions.length },
     { icon: FlaskConical, label: "knowledge-check questions", value: countQuizzes(course) },
     { icon: Hammer, label: "mini projects", value: course.parts.length },
     { icon: Clock, label: "hours of learning", value: `~${Math.round(minutes / 60)}` },
   ];
+
+  const checkpointsDone = course.parts.filter((p) => assessments[p.letter]).length;
+  const examPassMark = Math.ceil((exam.questions.length * exam.passMark) / 100);
 
   return (
     <div className="space-y-12">
@@ -202,6 +215,56 @@ export function HomeView({ course, navigate }: { course: Course; navigate: (hash
               </button>
             );
           })}
+        </div>
+      </Reveal>
+
+      {/* final exam */}
+      <Reveal as="section" className="space-y-4">
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">The end-of-subject assessment</h2>
+        <div className="rounded-xl border bg-card p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-xl">
+              <h3 className="font-bold text-foreground">{exam.title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                Thirty questions across all ten parts, A through J, rising from recall to application to transfer —
+                from what a variable is to keeping an API key out of your source. Pass at {examPassMark}/{exam.questions.length} ({exam.passMark}%) in {exam.minutes} minutes.
+                Every answer explains itself on review — the paper teaches as it tests.
+              </p>
+            </div>
+            <div className="flex flex-col items-end gap-3">
+              {finalExam && (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
+                    finalExam.score >= examPassMark
+                      ? "bg-success-bg text-success-text"
+                      : "bg-warning-bg text-warning-text"
+                  )}
+                >
+                  <Award className="h-3.5 w-3.5" />
+                  {finalExam.score}/{finalExam.total}
+                  {finalExam.score >= examPassMark ? " — passed" : " — retake when ready"}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate("#/course/exam")}
+                className="inline-flex items-center gap-2 rounded-lg bg-hue-python px-5 py-2.5 text-sm font-semibold text-white dv-lift hover:-translate-y-0.5"
+              >
+                <ClipboardCheck className="h-4 w-4" />
+                {finalExam
+                  ? "Retake the final exam"
+                  : checkpointsDone === course.parts.length
+                    ? "Take the final exam"
+                    : "Preview the final exam"}
+              </button>
+              {checkpointsDone < course.parts.length && (
+                <p className="text-xs text-muted-foreground">
+                  Tip: finish every part assessment first — the exam covers everything they teach.
+                </p>
+              )}
+            </div>
+          </div>
         </div>
       </Reveal>
 

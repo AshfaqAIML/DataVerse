@@ -1,0 +1,382 @@
+    28→export const fragC2: StatLesson[] = [
+    29→    // =========================================================================
+    30→    // sc-07 — CONFIDENCE INTERVALS FOR PROPORTIONS
+    31→    // =========================================================================
+    32→    {
+    33→      slug: "sc-07",
+    34→      title: "Confidence Intervals for Proportions",
+    35→      minutes: 35,
+    36→      summary:
+    37→        "Counts are averages in disguise: the share of yeses gets the same machine as any mean — its own standard error, its own interval, and the planning arithmetic behind every '±3 points' ever quoted, including the famous 1,068 interviews that let a thousand strangers call an election.",
+    38→      objectives: [
+    39→        "Compute the standard error of a sample proportion, SE = √(p̂(1−p̂)/n), and build the interval p̂ ± z*·SE",
+    40→        "Decode a published poll: rebuild '48% ± 3.1 points' from p̂ and n alone — and read it the way sc-05 taught",
+    41→        "Plan a study size with n = (z*/m)²·p̂(1−p̂), round up, and explain why p̂ = 0.5 is the planning worst case",
+    42→        "Say why population size never enters the formula — the same 1,068 for a mayoral race or a national one",
+    43→        "Spot when the recipe's license expires — rare counts, np̂ < 10 — and name the honest repairs",
+    44→      ],
+    45→      prerequisites: ["sc-06"],
+    46→
+    47→      analogy: {
+    48→        scene:
+    49→          "Night shift at a parcel-returns warehouse. A hundred thousand parcels sit on the shelves, and nobody will ever open them all. The inspector's method is a handcart: two hundred parcels pulled from random aisles, opened one by one, each stamped damaged or fine. Her current cart holds eleven damaged out of two hundred. Tomorrow's cart will hold nine, or fourteen — never quite the same, because the carts are honest and the shelves are thoroughly mixed. After years of carts she knows her own rhythm: at two hundred parcels the damaged share swings about three in a hundred either way, and any cart stranger than that earns a second look. The shelves hold a hundred thousand; the carts hold two hundred; and the swing of the carts has never once asked how big the warehouse was.",
+    50→        bridge:
+    51→          "Each parcel answers a yes-or-no question — damaged or not — and the share of yeses in an honest handful is the sample proportion. This lesson gives that share its own wobble formula, its own interval, and the planning arithmetic behind every '50% ± 3 points' you have ever heard — including why pollsters keep quoting the strange, precise-sounding number 1,068.",
+    52→      },
+    53→
+    54→      intuition: [
+    55→        "Every question on a ballot, every conversion, every defective unit, every spam flag has the same shape: yes or no, one or zero. And that makes shares the simplest quantity in statistics — a share is just the average of ones and zeros. Four hundred installs of which 84 came from the referral program is an average of 0.21 ones. This is not a party trick; it is a licence. sc-03 taught what averages do under repeated sampling, sc-04 gave their wobble a formula, sc-05 fenced them. All of it now applies to shares automatically, because a share IS an average. The one new fact to supply is how spread out a pot of ones and zeros is — and the answer needs no data at all, because the split itself fixes it. A 50/50 pot is the most scattered possible: every single draw lands a full half away from the average. A 99/1 pot barely scatters: almost every draw is a zero, hugging the average of 0.01. The more lopsided the pot, the steadier its shares.",
+    56→        "Feed that one fact through sc-04's engine and you hold the pollster's bread and butter: the wobble of a share is √(p̂(1−p̂)/n) — the sample's split times its own complement, over the sample size, under the root. Try the classic race: 48% of 1,000 voters. The wobble is √(0.48 × 0.52/1000) = 0.0158, and 1.96 wobbles either side of the landing is ±3.1 points, the interval 44.9% to 51.1%. That is the entire arithmetic inside every '48% ± 3.1' you have ever read on a news site — no secret weights, no hidden tables, just the split, the count and the root. And notice what the formula does NOT contain: the size of the population. A thousand voters price a mayoral race and a national one identically, because (as sc-01 promised and sc-04 derived) the wobble rides the spoon, not the pot.",
+    57→        "Now run the machine backwards. Before the poll exists, promise the margin: 'we want ±3 points at 95% confidence.' A margin is a fence times a wobble, so set m = 1.96·√(p̂(1−p̂)/n) and solve for n — the derivation below walks every step — and the answer is n = (z*/m)²·p̂(1−p̂). One unknown remains: the split, before you have measured it. The honest move is to plan at the worst case: p̂(1−p̂) is largest when the pot is most divided, p̂ = 0.5, where the product is exactly 0.25 — plan there, and no true share can demand more interviews than you bought. Plug in m = 0.03, z* = 1.96: n = (1.96/0.03)² × 0.25 = 1,067.1, which rounds UP to 1,068, because a fraction of an interview short of the promise is a promise unmet. That is the entire origin of the industry's magic number: about a thousand strangers, whatever the country's population.",
+    58→        "Two honest limits close the lesson. First, rare events. When the yeses are scarce — 2 takeovers in 100 audited accounts — the machinery is standing on sand: the sampling shape is nowhere near a bell yet, the interval can wander below zero (a negative share is nonsense), and the license statisticians actually check is expected counts — roughly ten expected yeses and ten expected noes (np̂ ≥ 10 and n(1−p̂) ≥ 10). The repairs are unglamorous: collect more data, or use a method built for rare counts — never quietly clip the fence to zero and move on. Second, remember what a margin of error never prices: it fences random wobble inside the frame, only. Nonresponse, coverage gaps and leading questions — sc-02's warm walls — ride along untaxed, which is exactly how a poll can be precisely wrong with an honest ±3 stamped on it.",
+    59→      ],
+    60→
+    61→      terminology: [
+    62→        {
+    63→          term: "Sample proportion",
+    64→          symbol: "p̂",
+    65→          plain: "The share of yeses in your handful — damaged parcels, conversions, votes.",
+    66→          formal: "p̂ = x/n: the count x of successes in a simple random sample of size n; the natural estimator of the population proportion p and — being the mean of n ones and zeros — subject to everything sc-03 through sc-05 established about averages.",
+    67→        },
+    68→        {
+    69→          term: "Standard error of a proportion",
+    70→          symbol: "SE = √(p̂(1−p̂)/n)",
+    71→          plain: "The wobble of a share: how far a fresh handful's share typically lands from the last one's.",
+    72→          formal: "The standard deviation of p̂'s sampling distribution under simple random sampling; obtained by feeding sc-04's SE = σ/√n a 0/1 variable, whose variance is p(1−p).",
+    73→        },
+    74→        {
+    75→          term: "One-proportion z interval",
+    76→          symbol: "p̂ ± z*·SE",
+    77→          plain: "The share, plus or minus the fence — the pollster's '50% ± 3 points'.",
+    78→          formal: "The interval p̂ ± z*·√(p̂(1−p̂)/n): for large enough n the procedure catches p in the stated share of its uses, by the CLT applied to the 0/1 average.",
+    79→        },
+    80→        {
+    81→          term: "Worst-case planning value",
+    82→          symbol: "p̂ = 0.5",
+    83→          plain: "The most divided pot: plan here and no outcome can out-wobble your promise.",
+    84→          formal: "The value maximizing p̂(1−p̂) — hence the required n — used for sample-size planning when no prior estimate exists; at p̂ = 0.5 the product is exactly 0.25.",
+    85→        },
+    86→        {
+    87→          term: "Success/failure condition",
+    88→          symbol: "np̂ ≥ 10, n(1−p̂) ≥ 10",
+    89→          plain: "The recipe's license: enough expected yeses and noes that the bell has earned its keep.",
+    90→          formal: "The working rule that the normal approximation for p̂ is trustworthy only when the expected counts of successes and failures both reach about ten; rarer settings need larger samples or dedicated methods — never a clipped interval.",
+    91→        },
+    92→      ],
+    93→
+    94→      visuals: [
+    95→        {
+    96→          kind: "lab",
+    97→          lab: "confidence",
+    98→          title: "Many polls, one truth: draw poll after poll and count the intervals that fence the true share",
+    99→        },
+   100→        {
+   101→          kind: "figure",
+   102→          spec: {
+   103→            svg: flowDiagram([
+   104→              "The promise: ±3 points at 95%",
+   105→              "m = 0.03, z* = 1.96, worst case p̂ = 0.5",
+   106→              "n = (1.96/0.03)² × 0.25 = 1,067.1",
+   107→              "Round UP — never underpower: n = 1,068",
+   108→              "N never enters: town or nation, same 1,068",
+   109→            ]),
+   110→            caption:
+   111→              "The 1,067-stranger story in five boxes: promise the margin, plan at the most divided split, solve for the count, round up, and notice what the arithmetic never asked for — the size of the population. 1,068 honest strangers fence a mayoral race or a national one to ±3 points.",
+   112→            alt: "A vertical flow diagram of five steps deriving the pollster's magic sample size: promise plus-or-minus three points at 95 percent, use margin 0.03, critical value 1.96 and worst-case share 0.5, compute n equals 1067.1, round up to 1068, and note that population size never enters.",
+   113→          },
+   114→        },
+   115→      ],
+   116→
+   117→      derivation: {
+   118→        title: "From m = z*·SE to n = 1,068: the planning arithmetic, every step shown",
+   119→        intro:
+   120→          "The 1,067-stranger story is one algebra run backwards: start from the fence a poll must promise, solve for the sample size that pays for it, and read off the two facts the formula quietly contains — the worst case, and the population's absence.",
+   121→        steps: [
+   122→          {
+   123→            do: "Specialize sc-04's engine to a pot of ones and zeros: a single draw's variance is p(1−p), so the share's wobble is that over n, under the root.",
+   124→            math: "SE(p̂) = √(p(1−p)/n)",
+   125→            why: "A 0/1 variable's squared deviations average p(1−p): zero for a unanimous pot, maximal (0.25) for a 50/50 one — the split itself fixes the spread, no data needed.",
+   126→          },
+   127→          {
+   128→            do: "Write the promise as a fence: the margin is the critical value times that wobble.",
+   129→            math: "m = z*·√(p̂(1−p̂)/n)",
+   130→            why: "sc-05's margin of error with the proportion's SE in place of the mean's — same machine, new fuel.",
+   131→          },
+   132→          {
+   133→            do: "Square both sides — every factor is positive, so nothing changes sign, and the square root dies.",
+   134→            math: "m² = z*²·p̂(1−p̂)/n",
+   135→            why: "Squaring is reversible here precisely because all quantities are positive; it removes the root that would otherwise block the algebra.",
+   136→          },
+   137→          {
+   138→            do: "Solve for the sample size.",
+   139→            math: "n = z*²·p̂(1−p̂)/m² = (z*/m)²·p̂(1−p̂)",
+   140→          },
+   141→          {
+   142→            do: "Plan at the worst case: no prior guess, so take the split that makes n largest — p̂ = 0.5, where p̂(1−p̂) = 0.25 exactly.",
+   143→            math: "n = (1.96/0.03)² × 0.25 = 4,268.4 × 0.25 = 1,067.1",
+   144→            why: "p̂(1−p̂) is a downward-opening curve in p̂, peaking at 0.5 — planning there means no true share can demand more interviews than you bought.",
+   145→          },
+   146→          {
+   147→            do: "Round up — always.",
+   148→            math: "n = 1,068",
+   149→            why: "At n = 1,067 the delivered margin is 3.0002 points — a hair over the promise; at 1,068 it is 2.9988. Rounding down underpowers by a fraction; sc-04's bottling exercise already made this a rule.",
+   150→          },
+   151→          {
+   152→            do: "Read what the formula never mentions: the population's size.",
+   153→            math: "n = (z*/m)²·p̂(1−p̂) — no N anywhere: 1,068 for a town of 30,000 or a nation of 300 million",
+   154→          },
+   155→        ],
+   156→        result:
+   157→          "n = (z*/m)²·p̂(1−p̂): ±3 points at 95%, planned at the worst case, costs 1,068 interviews — 'about a thousand strangers', sc-01's promise now derived. Halving the margin quadruples the bill (2,401 at ±2, 9,604 at ±1, 106,712 for one more decimal digit), and the population's size never appears on the invoice.",
+   158→      },
+   159→
+   160→      examples: [
+   161→        {
+   162→          title: "Example 1 — Decode the poll",
+   163→          problem:
+   164→            "A news poll of 1,000 likely voters reports: 'Candidate A 48%, margin of error ±3.1 points.' Rebuild every number from p̂ and n alone, then state the honest reading of the interval.",
+   165→          steps: [
+   166→            { do: "Compute the share's wobble: split times complement over n, under the root.", math: "SE = √(0.48 × 0.52/1000) = √0.0002496 = 0.0158" },
+   167→            { do: "Stretch the 95% fence: 1.96 wobbles each way.", math: "m = 1.96 × 0.0158 = 0.0310 → ±3.1 points" },
+   168→            { do: "Build the band and read it as sc-05 taught: the procedure catches the true share in 95% of its uses.", math: "48% ± 3.1 → (44.9%, 51.1%)" },
+   169→          ],
+   170→          answer:
+   171→            "'Candidate A 48%, 95% interval 44.9% to 51.1%' — every digit of the published line recovered from the split and the count. The honest reading: about 19 of 20 polls built this way fence the true share, and whether this one did is a settled fact the poll never learns. With the interval straddling 50%, the race itself is a statistical tie — exactly the sentence the margin exists to make possible.",
+   172→          check: {
+   173→            code: "from math import sqrt\n\np_hat, n, z = 0.48, 1000, 1.96\nse = sqrt(p_hat * (1 - p_hat) / n)\nm = z * se\nprint(f\"SE = sqrt(0.48 x 0.52 / 1000) = {se:.5f}\")\nprint(f\"margin = 1.96 x SE = {m:.5f}  ->  +/- {m:.1%}\")\nprint(f\"interval: {p_hat - m:.1%} to {p_hat + m:.1%}\")",
+   174→            output: "SE = sqrt(0.48 x 0.52 / 1000) = 0.01580\nmargin = 1.96 x SE = 0.03097  ->  +/- 3.1%\ninterval: 44.9% to 51.1%",
+   175→            note: "The published ±3.1 is literally 1.96·√(0.48×0.52/1000) — no hidden weights, no population size, nothing but split, count and root.",
+   176→          },
+   177→        },
+   178→        {
+   179→          title: "Example 2 — When the yeses are rare",
+   180→          problem:
+   181→            "A security team audits 100 random password resets and finds 2 account takeovers (p̂ = 2%). Build the 95% interval, diagnose anything strange about it, and repair honestly.",
+   182→          steps: [
+   183→            { do: "Naive arithmetic first: the wobble and the fence.", math: "SE = √(0.02 × 0.98/100) = 0.0140 → m = 1.96 × 0.0140 = 0.0274" },
+   184→            { do: "The band: (−0.7%, 4.7%) — the lower fence sits below zero, a share no population can hold.", math: "0.02 ± 0.0274 = (−0.0074, 0.0474)" },
+   185→            { do: "Diagnose with the license check: expected yeses = 100 × 0.02 = 2, far under the ~10 the recipe needs.", math: "np̂ = 2 < 10: recipe not licensed" },
+   186→            { do: "Repair with the plus-four adjustment — add two successes and two failures to the count before building the band.", math: "p̃ = (2+2)/(100+4) = 3.846% → interval (0.15%, 7.54%)" },
+   187→          ],
+   188→          answer:
+   189→            "The naive interval (−0.7%, 4.7%) confesses its own breakdown: expected successes are 2, not the ~10 the recipe requires, and a negative share is nonsense. The plus-four repair — centre the interval at (x+2)/(n+4) = 3.85% with n+4 = 104 — yields (0.15%, 7.54%): both fences inside the possible, and honest about how little 100 quiet audits know about rare events. The deeper repair is simply more data: rare events are priced by counts, not by the recipe.",
+   190→          check: {
+   191→            code: "from math import sqrt\n\nx, n = 2, 100\np_hat = x / n\nse = sqrt(p_hat * (1 - p_hat) / n)\nprint(f\"naive interval: {p_hat - 1.96*se:.3%} to {p_hat + 1.96*se:.3%}\")\nprint(f\"license check: expected successes = n x p_hat = {n*p_hat:.0f}, expected failures = {n*(1-p_hat):.0f}  (want both >= 10)\")\np_tilde = (x + 2) / (n + 4)\nse_t = sqrt(p_tilde * (1 - p_tilde) / (n + 4))\nprint(f\"plus-four interval: {p_tilde - 1.96*se_t:.2%} to {p_tilde + 1.96*se_t:.2%}  (center = (2+2)/(100+4) = {p_tilde:.3%})\")",
+   192→            output:
+   193→              "naive interval: -0.744% to 4.744%\nlicense check: expected successes = n x p_hat = 2, expected failures = 98  (want both >= 10)\nplus-four interval: 0.15% to 7.54%  (center = (2+2)/(100+4) = 3.846%)",
+   194→            note: "Plus-four in one sentence: nudge the centre toward 0.5 by adding two yeses and two noes — a century-old repair for rare-count intervals that stays inside [0, 1] by construction.",
+   195→          },
+   196→        },
+   197→      ],
+   198→
+   199→      programming: {
+   200→        intro:
+   201→          "The margin-of-error machine, run in both directions. Forward: decode three polls from their split and count alone — a close race, a landslide, and the same race at quadruple the size (watch the margin fall by half). Backward: print the planning table behind the industry's magic numbers. Nothing to seed — this machine is pure arithmetic and has no randomness at all.",
+   202→        code: "from math import ceil, sqrt\n\nZ = 1.96\n\ndef decode(p_hat, n):\n    se = sqrt(p_hat * (1 - p_hat) / n)\n    m = Z * se\n    print(f\"poll of {n:>4}: p_hat = {p_hat:.0%}   SE = {se:.4f}   margin +/- {m:.1%}   interval {p_hat-m:.1%} to {p_hat+m:.1%}\")\n\ndecode(0.48, 1000)    # the classic close race\ndecode(0.90, 1000)    # a landslide\ndecode(0.48, 4000)    # the same race, 4x the interviews\n\nprint()\nprint(\"planning table: 95% confidence, worst case p = 0.5\")\nfor margin in (0.03, 0.02, 0.01):\n    n = ceil((Z / margin) ** 2 * 0.25)\n    print(f\"  margin +/-{margin:.1%} points -> n = {n:,} interviews\")",
+   203→        output:
+   204→          "poll of 1000: p_hat = 48%   SE = 0.0158   margin +/- 3.1%   interval 44.9% to 51.1%\npoll of 1000: p_hat = 90%   SE = 0.0095   margin +/- 1.9%   interval 88.1% to 91.9%\npoll of 4000: p_hat = 48%   SE = 0.0079   margin +/- 1.5%   interval 46.5% to 49.5%\n\nplanning table: 95% confidence, worst case p = 0.5\n  margin +/-3.0% points -> n = 1,068 interviews\n  margin +/-2.0% points -> n = 2,401 interviews\n  margin +/-1.0% points -> n = 9,604 interviews",
+   205→        explanation: [
+   206→          "The landslide (p̂ = 90%) earns a margin of ±1.9, not ±3.1: the wobble formula multiplies split by complement, and lopsided pots wobble less — a margin quoted without its split is silently assuming the 0.5 worst case.",
+   207→          "Quadrupling the poll halves the margin (±3.1 → ±1.5) — sc-04's square root, seen from the other side of the formula.",
+   208→          "The planning table is the √n price list in interviews: 1,068 for ±3, 2,401 for ±2, 9,604 for ±1 — nine times the interviews to divide the margin by three, and 106,712 for one more decimal digit.",
+   209→          "Change 1.96 to 1.645 or 2.576 and you hold the 90% and 99% versions of the same table — the level touches only the fence, never the engine.",
+   210→        ],
+   211→      },
+   212→
+   213→      practiceConnection: {
+   214→        title: "Where the ±3-point arithmetic actually runs the world",
+   215→        body: [
+   216→          "Election polling is the literal use: the margin of error in every horse-race story is 1.96·√(p̂(1−p̂)/n) on the reported sample size, and the 'statistical tie' call — both candidates inside one band — is this lesson's interval straddling a gap. Polling firms also run the planning direction constantly: state races are polled at n around 800 (±3.5 points), national tracking polls at 1,000–1,500, and the choice is exactly the price table above, bought against a budget.",
+   217→          "Product work lives on the same arithmetic with different nouns: conversion rate — the share of visitors who buy — with its interval is the single most-quoted number in A/B readouts; acceptance sampling in manufacturing quotes defect shares with margins before accepting or rejecting lots; signup funnels, click-through dashboards and epidemiological prevalence surveys all report 'share ± wobble'. And the planning formula is the quiet first line of every experiment design doc — 'to detect a 3-point lift we need n per arm of…' — this lesson run forwards, with Part D's tests supplying the rest of that sentence.",
+   218→        ],
+   219→        usedBy: ["election poll margins of error", "A/B test conversion intervals", "acceptance sampling (QC)", "funnel and CTR rate reporting", "epidemiological prevalence surveys"],
+   220→      },
+   221→
+   222→      exercises: [
+   223→        {
+   224→          id: "sc-07-e1",
+   225→          tier: "beginner",
+   226→          title: "Build the band for a share",
+   227→          prompt:
+   228→            "A product team samples 400 random new installs and finds that 84 arrived through the referral program (a share of 21%). (a) Compute the standard error of that share. (b) Build the 95% interval. (c) Write the one-sentence honest reading, in the style sc-05 taught.",
+   229→          hint: "SE = √(p̂(1−p̂)/n) with p̂ = 0.21 and n = 400; then 1.96 wobbles each way; the reading belongs to the procedure, not the band.",
+   230→          solution: {
+   231→            approach:
+   232→              "Treat the share as an average of ones and zeros, run the standard-error formula, fence it at 1.96, and attach the coverage reading — the machine is sc-05's with one new fuel line.",
+   233→            steps: [
+   234→              { do: "The split and its complement.", math: "p̂ = 84/400 = 0.21,  p̂(1−p̂) = 0.21 × 0.79 = 0.1659" },
+   235→              { do: "The wobble.", math: "SE = √(0.1659/400) = √0.00041475 = 0.0204" },
+   236→              { do: "The fence and the band.", math: "m = 1.96 × 0.0204 = 0.040 → 0.21 ± 0.040 = (0.170, 0.250)" },
+   237→              { do: "The reading: the procedure fences the true referral share in 95% of its uses; this band has already caught or missed.", math: "coverage belongs to the method, never the one band" },
+   238→            ],
+   239→            answer:
+   240→              "SE = 2.0 points, margin ±4.0 points, 95% interval (17.0%, 25.0%). Honest reading: 'the referral share is 21%, 95% CI 17–25%' — a method that catches the true share in 19 of 20 uses, and a band whose individual fate the study never gets to check.",
+   241→            check: {
+   242→              code: "from math import sqrt\n\np_hat, n = 0.21, 400\nse = sqrt(p_hat * (1 - p_hat) / n)\nm = 1.96 * se\nprint(f\"SE = sqrt(0.21 x 0.79 / 400) = {se:.4f}\")\nprint(f\"margin = 1.96 x SE = {m:.4f} -> +/- {m:.1%}\")\nprint(f\"95% interval: {p_hat - m:.1%} to {p_hat + m:.1%}\")",
+   243→              output: "SE = sqrt(0.21 x 0.79 / 400) = 0.0204\nmargin = 1.96 x SE = 0.0399 -> +/- 4.0%\n95% interval: 17.0% to 25.0%",
+   244→            },
+   245→          },
+   246→        },
+   247→        {
+   248→          id: "sc-07-e2",
+   249→          tier: "intermediate",
+   250→          title: "Plan the study, price the shortcut",
+   251→          prompt:
+   252→            "A growth team must promise ±2 points at 95% confidence for the share of users adopting a new feature. (a) With no prior guess, plan at the worst case — what n? (b) A 60-user pilot suggests p̂ ≈ 0.35; recompute the required n. (c) State the saving, and the exact risk the team accepts by trusting the pilot — quantify what the delivered margin would be if the true share were 0.50 after all.",
+   253→          hint: "n = (z*/m)²·p̂(1−p̂); the worst case is 0.25, the pilot's product is 0.35 × 0.65; then re-run the margin at the pilot's n with the worst-case split.",
+   254→          solution: {
+   255→            approach:
+   256→              "Run the planning formula at both splits, then audit the pilot-informed plan by plugging the worst-case split into its margin — the risk turns out to be a quietly wider promise, not a broken one.",
+   257→            steps: [
+   258→              { do: "Worst case: the most divided pot.", math: "n = (1.96/0.02)² × 0.25 = 9,604 × 0.25 = 2,401" },
+   259→              { do: "Pilot-informed: 0.35 × 0.65 = 0.2275.", math: "n = 9,604 × 0.2275 = 2,184.9 → 2,185 (round up)" },
+   260→              { do: "The saving: 216 interviews, about 9% of the budget.", math: "2,401 − 2,185 = 216" },
+   261→              { do: "The risk, priced: if the true share is 0.50, the n = 2,185 study's delivered margin is 2.10 points — the promise quietly widens by a tenth of a point.", math: "1.96 × √(0.25/2185) = 0.0210" },
+   262→            ],
+   263→            answer:
+   264→              "2,401 interviews at the worst case; 2,185 trusting the pilot; 216 saved. The accepted risk: if the pilot's 0.35 was luck and the truth sits nearer half, the delivered margin is ±2.10 rather than ±2.00 — a small, knowable cost. Teams that cannot accept even that plan at 0.5, full stop.",
+   265→            check: {
+   266→              code: "from math import ceil, sqrt\n\nZ, margin = 1.96, 0.02\nworst = ceil(Z**2 * 0.25 / margin**2)\npilot = ceil(Z**2 * 0.35 * 0.65 / margin**2)\nprint(f\"worst-case plan (p = 0.50): n = {worst:,}\")\nprint(f\"pilot-informed plan (p = 0.35): n = {pilot:,}\")\nprint(f\"saving: {worst - pilot} interviews\")\nprint(f\"if the true share were 0.50, the pilot plan's real margin: {Z * sqrt(0.25/pilot):.4f}\")",
+   267→              output:
+   268→                "worst-case plan (p = 0.50): n = 2,401\npilot-informed plan (p = 0.35): n = 2,185\nsaving: 216 interviews\nif the true share were 0.50, the pilot plan's real margin: 0.0210",
+   269→            },
+   270→          },
+   271→        },
+   272→        {
+   273→          id: "sc-07-e3",
+   274→          tier: "advanced",
+   275→          title: "Audit the recipe where it breaks",
+   276→          prompt:
+   277→            "Simulate the one-proportion interval's promise at two very different truths: p = 0.50 and p = 0.02, both at n = 100. For each, run 10,000 studies (seed 76), build the 95% interval the lesson's way, and report (a) the share of intervals that caught the true p, and (b) how often the lower fence fell below zero. Then explain in one sentence each: why the near-half case keeps the promise, and why the rare case cannot. (Starter below.)",
+   278→          hint: "One study = 100 draws, then p̂, then the SE built from p̂ itself; watch what happens when a study lands zero yeses — the interval collapses to the point 0 and misses.",
+   279→          starter:
+   280→            "import random\nfrom math import sqrt\nrandom.seed(76)\n# TODO: def one_study(p, n): count yeses in n draws; p_hat = x/n;\n#       se = sqrt(p_hat*(1-p_hat)/n), or 0 if p_hat is 0 or 1;\n#       return (interval catches p, lower fence < 0)\n# TODO: for p in (0.50, 0.02): 10,000 studies at n = 100; report the\n#       share that caught p and the share with a fence below zero\n",
+   281→          solution: {
+   282→            approach:
+   283→              "Coverage is a counting experiment — sc-05's procedure reading made literal. The machinery is identical at both truths; the only difference is scarcity, and scarcity is exactly what the license condition np̂ ≥ 10 was warning about.",
+   284→            steps: [
+   285→              { do: "The study generator: 100 draws, the share, its wobble, the fence.", math: "p̂ ± 1.96·√(p̂(1−p̂)/n)" },
+   286→              { do: "Run it 10,000 times at p = 0.50.", math: "caught 94.4%, negative fences 0.0%" },
+   287→              { do: "Run it at p = 0.02.", math: "caught 86.3%, negative fences 72.6%" },
+   288→              { do: "Why: at p = 0.5 the license holds (50 expected yeses) and the bell is honest; at p = 0.02 a 100-draw study expects 2 yeses — the sampling shape is still a lopsided count, not a bell, and a study landing zero yeses collapses its 'interval' to the point 0.", math: "np̂ = 2 < 10: the recipe's license expired" },
+   289→            ],
+   290→            answer:
+   291→              "At p = 0.50 the interval kept its promise in 94.4% of 10,000 studies, with no nonsense fences. At p = 0.02 it caught only 86.3% — and 72.6% of studies produced a lower fence below zero — because with about 2 expected yeses the bell has not arrived: a zero-yes study reports the 'interval' [0, 0] and misses, and tiny counts make the band lopsided enough to dip below the possible. Rare events need counts (bigger n) or rare-event methods — never the unlicensed recipe.",
+   292→            check: {
+   293→              code: "import random\nfrom math import sqrt\n\nrandom.seed(76)\nZ = 1.96\n\ndef one_study(p, n):\n    x = sum(random.random() < p for _ in range(n))\n    p_hat = x / n\n    se = sqrt(p_hat * (1 - p_hat) / n) if 0 < p_hat < 1 else 0.0\n    lo, hi = p_hat - Z * se, p_hat + Z * se\n    return lo <= p <= hi, lo < 0\n\nfor p, n in ((0.50, 100), (0.02, 100)):\n    caught = negative = 0\n    for _ in range(10000):\n        hit, neg = one_study(p, n)\n        caught += hit\n        negative += neg\n    print(f\"p = {p:.2f}, n = {n}: interval caught p in {caught/10000:.1%} of 10,000 studies; lower fence below zero in {negative/10000:.1%}\")",
+   294→              output:
+   295→                "p = 0.50, n = 100: interval caught p in 94.4% of 10,000 studies; lower fence below zero in 0.0%\np = 0.02, n = 100: interval caught p in 86.3% of 10,000 studies; lower fence below zero in 72.6%",
+   296→            },
+   297→          },
+   298→        },
+   299→      ],
+   300→
+   301→      quiz: [
+   302→        {
+   303→          id: "sc-07-q1",
+   304→          prompt:
+   305→            "A poll of 1,000 voters reports 48% for a candidate. Its 95% margin of error is closest to:",
+   306→          options: [
+   307→            "±3.1 points — 1.96·√(0.48 × 0.52/1000)",
+   308→            "±0.5 points — 1,000 is a big sample, so the wobble is tiny",
+   309→            "±4.8 points — the margin scales with the estimate itself",
+   310→            "It cannot be computed without knowing the population's size",
+   311→          ],
+   312→          correctIndex: 0,
+   313→          explanation:
+   314→            "The margin is the fence times the share's wobble, and the wobble is the split times its complement over n, under the root: 1.96 × 0.0158 = ±3.1 points. The population's size never enters — 1,000 voters price a town or a nation identically.",
+   315→        },
+   316→        {
+   317→          id: "sc-07-q2",
+   318→          prompt:
+   319→            "A team must promise ±2 points at 95% and has no prior estimate of the share. The planning value and the required sample size are:",
+   320→          options: [
+   321→            "p̂ = 0.5 — the worst case for the wobble — giving n = (1.96/0.02)² × 0.25 = 2,401",
+   322→            "p̂ = 0.5 — because most real shares land near half — giving n = 4,802, double the minimum",
+   323→            "p̂ = 0.1 — conservative for small shares — giving n = 865, comfortably enough",
+   324→            "Any value works: the required n does not depend on the share",
+   325→          ],
+   326→          correctIndex: 0,
+   327→          explanation:
+   328→            "Planning at 0.5 is not a prediction, it is insurance: p̂(1−p̂) peaks at exactly 0.25 there, so the n it produces (2,401 at ±2) is the most any true share could demand. A pilot's 0.35 shrinks n to 2,185 — at the price of a quietly wider margin if the truth is nearer half.",
+   329→        },
+   330→        {
+   331→          id: "sc-07-q3",
+   332→          prompt:
+   333→            "An audit of 100 accounts finds 2 takeovers (p̂ = 2%), and the naive 95% interval is (−0.7%, 4.7%). The honest next move is:",
+   334→          options: [
+   335→            "Report (0%, 4.7%) — clip the impossible end and move on",
+   336→            "Recognize the license has expired — expected successes = 2, far under 10 — and either collect more data or use a rare-event method, saying so out loud",
+   337→            "Report ±2% — the margin can never exceed the estimate itself",
+   338→            "Nothing: negative shares are fine in interval arithmetic",
+   339→          ],
+   340→          correctIndex: 1,
+   341→          explanation:
+   342→            "A fence below zero is the recipe reporting its own breakdown, not a rounding hiccup: with about 2 expected yeses the bell has not arrived, and clipping the fence hides the failure while keeping the 95% badge. The honest repairs are counts (more data) or a rare-event method like the plus-four adjustment — (0.15%, 7.54%) here.",
+   343→        },
+   344→      ],
+   345→
+   346→      misconceptions: [
+   347→        {
+   348→          myth: "The margin of error depends on how big the population is.",
+   349→          why: "It feels as though a share of the population must be checked — more people, more interviews.",
+   350→          reality:
+   351→            "The share's wobble is √(p̂(1−p̂)/n): n only, N never. 1,068 interviews price ±3 points for a town of 30,000 or a country of 300 million — sc-01's promise, now with the formula visibly lacking an N. Only when the sample is a large slice of a SMALL population does a correction tighten the band further.",
+   352→        },
+   353→        {
+   354→          myth: "Planners plug in p̂ = 0.5 because they expect the race to be close.",
+   355→          why: "The number 0.5 looks like a forecast, and forecasts are what planning feels like.",
+   356→          reality:
+   357→            "It is the worst case, not a prediction: p̂(1−p̂) is largest at 0.5, so the n computed there delivers the promised margin whatever the truth turns out to be. A pilot's p̂ can shrink n — at the risk of a quietly wider margin (±2.10 instead of ±2.00 in this lesson's exercise) if the truth is nearer half.",
+   358→        },
+   359→        {
+   360→          myth: "If the interval includes impossible values — a negative share — just clip it to zero.",
+   361→          why: "Clipping feels like common sense on a quantity that cannot go below zero.",
+   362→          reality:
+   363→            "A fence below zero is the recipe telling you its license expired: expected successes under 10. The honest repairs are more data or a rare-event method such as plus-four; a clipped interval still advertises a coverage it is not delivering.",
+   364→        },
+   365→        {
+   366→          myth: "The margin of error covers everything that can go wrong in a poll.",
+   367→          why: "'Margin of error' sounds like a total error bar, and the number is printed so confidently.",
+   368→          reality:
+   369→            "It prices random wobble inside the frame, only. Nonresponse, coverage gaps and question wording — sc-02's warm walls — ride along unpriced, which is how a poll with a pristine ±3 can be precisely wrong.",
+   370→        },
+   371→      ],
+   372→
+   373→      takeaways: [
+   374→        "A proportion is a mean of ones and zeros, so the whole sc-03-to-sc-05 machine transfers: SE = √(p̂(1−p̂)/n).",
+   375→        "The poll decode: '48% ± 3.1 at n = 1,000' is 1.96·√(0.48 × 0.52/1000) — arithmetic you now own.",
+   376→        "Planning runs the machine backwards: n = (z*/m)²·p̂(1−p̂), worst case 0.25 → 1,068 interviews for ±3 at 95% — rounded up, never down.",
+   377→        "Population size never enters: the same 1,068 for a mayoral race or a national one — sc-01's promise, finally derived.",
+   378→        "The recipe has a license — np̂ and n(1−p̂) ≥ 10: rare counts need more data or a rare-event method, never a clipped fence.",
+   379→      ],
+   380→    },
+   381→
+   382→    // =========================================================================
+   383→    // sc-08 — THE BOOTSTRAP
+   384→    // =========================================================================
+   385→    {
+   386→      slug: "sc-08",
+   387→      title: "The Bootstrap",
+   388→      minutes: 35,
+   389→      summary:
+   390→        "The statistics modern practice actually quotes — middles, percentiles, ratios, trimmed averages — have no wobble formula at all. The bootstrap builds the wobble from the only population you own, the sample itself: redraw it with replacement, over and over, and read the fences off the scatter. Part C closes with the honest default of modern practice and its five-step checklist.",
+   391→      objectives: [
+   392→        "Run the bootstrap, in words: treat the sample as a stand-in population, resample with replacement, recompute the statistic on every redraw",
+   393→        "Explain why replacement is the engine — and why a typical resample reuses only about 63% of the tickets",
+   394→        "Build a 95% percentile interval and read it with sc-05's discipline: fences from the scatter, coverage from the procedure",
+   395→        "Name the statistics that need the bootstrap — medians, percentiles, ratios, trimmed means — and say why no σ/√n reaches them",
+   396→        "State when the bootstrap honestly fails — tiny samples, dependent data, tilted frames — and recite Part C's closing checklist",
+   397→      ],
+   398→      prerequisites: ["sc-07"],
+   399→
+   400→      analogy: {
+   401→        scene:
+   402→          "Closing time at a bike-courier depot. The morning's nine downtown runs sit inked on the clipboard: 12, 14, 16, 17, 18, 21, 24, 26 — and one cursed 41-minute entanglement with a road closure. The manager wants to promise a new client 'the typical run', and she means the middle number, not the average: one stuck morning behind a stalled truck shouldn't inflate a promise. But how far would that middle number have moved if the day had unfolded differently? She cannot rerun the morning; nobody hands out second mornings. So she plays a game with the clipboard itself. Each of the nine times goes onto its own index card, all nine cards drop into a shoebox, and she draws nine cards one at a time, recording each and putting it BACK before the next draw. Some mornings get drawn twice, some not at all; every nine-card draw is an imaginary morning with its own middle number. Fifty imaginary mornings later she owns fifty middle numbers, and the spread among them is exactly the honesty her promise was missing. She never left the depot. The shoebox stood in for the city.",
+   403→        bridge:
+   404→          "The shoebox is the bootstrap, whole: when no formula prices the wobble of the number you actually care about, treat the sample as a stand-in population and resample from it, with replacement, over and over. This lesson builds that machine on a real dataset, watches it lean the way the data lean, names the two ways it honestly breaks — and closes Part C with the checklist that turns any estimate into an honest sentence.",
+   405→      },
+   406→
+   407→      intuition: [
+
+[showing lines 28-407 of 759; use offset=408 with limit to continue reading]

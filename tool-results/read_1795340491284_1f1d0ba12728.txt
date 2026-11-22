@@ -1,0 +1,332 @@
+     1→     1→/**
+     2→     2→ * PART D — TESTING AND RELATIONSHIPS, fragment 2 (chunk SC-D2r2): lessons sd-03, sd-04.
+     3→     3→ *
+     4→     4→ * sd-03 trains the t-test family as ONE machine fed three designs: one column
+     5→     5→ * against a claimed value, two independent groups, and the paired design where
+     6→     6→ * each unit is its own control — subtract first, then a one-sample t on the
+     7→     7→ * differences. The design picks the test, never taste; running the unpaired
+     8→     8→ * recipe on paired data dissolves the stress-workshop finding from t = 6.00
+     9→     9→ * to t = 1.29 on identical numbers — the demonstration the course diagnostic
+    10→    10→ * gates this lesson on.
+    11→    11→ *
+    12→    12→ * sd-04 prices the two ways a verdict can be wrong: the false alarm (Type I,
+    13→    13→ * budgeted by α back in sd-01) and the missed detection (Type II, β). Power
+    14→    14→ * is chosen at design time — effect size, sample size, noise — and Cohen's d
+    15→    15→ * puts the size back into every report, computed here on Workshop A's two
+    16→    16→ * couriers and translated into a 61/39 overlap a person can feel.
+    17→    17→ *
+    18→    18→ * Every Python output below is the real stdout of the snippet, produced by
+    19→    19→ * running it on CPython (chunk-protocol amendment to the master brief).
+    20→    20→ */
+    21→    21→import type { StatLesson } from "@/lib/statscourse/types";
+    22→    22→import { areaGrid, flowDiagram } from "@/lib/mathcourse/svgfig";
+    23→    23→
+    24→    24→export const fragD2: StatLesson[] = [
+    25→    25→    // =========================================================================
+    26→    26→    // sd-03 — T-TESTS: ONE, TWO, AND PAIRED
+    27→    27→    // =========================================================================
+    28→    28→    {
+    29→    29→      slug: "sd-03",
+    30→    30→      title: "t-Tests: One, Two, and Paired",
+    31→    31→      minutes: 35,
+    32→    32→      summary:
+    33→    33→        "One statistic — how far the average sits from the boring default, in units of its own wobble — serves three designs: one column against a claimed value, two independent groups, and the quiet superpower where each person is their own control. The design picks the test; the paired subtraction deletes person-to-person noise.",
+    34→    34→      objectives: [
+    35→    35→        "Choose among the one-sample, two-sample, and paired t-tests by the design of the data — never by taste or by which output looks better",
+    36→    36→        "Run the paired t-test by hand: differences, d̄, s_d, t = d̄ ÷ (s_d ÷ √n), df = pairs − 1",
+    37→    37→        "Explain why pairing removes person-to-person noise — and quantify what the wrong test loses on the same numbers",
+    38→    38→        "Compute Welch's two-sample t and its df, and say in one honest sentence what its relaxed assumption costs",
+    39→    39→        "Run all three tests in stdlib Python, with the p-value measured as a tail area rather than imported",
+    40→    40→      ],
+    41→    41→      prerequisites: ["sd-02"],
+    42→    42→
+    43→    43→      analogy: {
+    44→    44→        scene:
+    45→    45→          "Every April, a running club tests a new racing shoe the only way its coach trusts: ten members run the five-kilometre loop twice — once in their usual trainers, once in the new pair, order decided by coin. Beatrix finishes both loops under twenty-two minutes; Otto needs thirty-five for both; between them the club spans thirteen minutes of sheer person. The shoe's honest effect, if there is one, is seconds. So the coach never pits Beatrix-in-new-shoes against Otto-in-old-shoes — that race would be decided by legs, not rubber. She writes each runner's two times side by side, subtracts, and reads the ten differences: eight runners a few seconds faster, one flat, one slower. The club's verdict lives in that small column of subtractions, where every runner has already raced the only opponent that matters — themselves.",
+    46→    46→        bridge:
+    47→    47→          "The three tests in this lesson differ on exactly the coach's question: who is the control? A single column of numbers against a claimed value; one group of people against a different group; or — the coach's quiet superpower — the same units measured twice, subtracted, and held against the change-nothing default. The design of the data picks the test before any arithmetic begins.",
+    48→    48→      },
+    49→    49→
+    50→    50→      intuition: [
+    51→    51→        "Strip the t-test family to its engine and one move remains, the same move sd-01 assembled: how many standard errors does the average sit from the boring default? sd-02 then priced that distance with the fat-tailed bell sc-06 supplied for small samples. Nothing new is needed today — what changes across the three tests is what counts as the boring default and what counts as the wobble. One column of measurements against a claimed value? The default is the claim, the wobble is the column's own spread. Two separate groups of people? The default is 'the two crowds share one centre', and the wobble must now cover both crowds, because each average brings its own person-to-person noise to the comparison.",
+    52→    52→        "Two independent groups carry the noisiest version of the question, and it is worth seeing where the noise comes from. If one group of users tries the old onboarding and a different group tries the new one, the difference between the two averages wobbles for two reasons: the genuine change, and the ordinary fact that different people were sampled into each group. The standard error of a difference has to stack both wobbles — that is why comparing two groups of six needs more evidence than it looks like it should. And there is one more honesty clause, stated here once: the classic recipe quietly assumes both crowds spread out equally. The relaxed version — named below — lets each crowd keep its own spread and pays for it with a slightly stranger degrees-of-freedom number; when group sizes are equal the two recipes give the same t and barely differ otherwise, which is why the relaxed one is the sensible default.",
+    53→    53→        "Now the coach's design. Measure the same person twice — same runner, both shoes — and a subtraction happens before any test does: each person's before-minus-after. Whatever made Beatrix Beatrix (young knees, competitive streak) and Otto Otto (a fondness for the pub the night before) appears in BOTH of their measurements, so the subtraction deletes it. What survives is each person's own change plus their own day-to-day wobble — a far smaller noise to shout over. The stress-workshop numbers below make this concrete: the before-scores spread with a variance of 51.5, the after-scores with 57.0, and the five differences with just 5.0. The subtraction deleted about nine-tenths of the noise the unpaired recipe would have to fight, without recruiting a single extra participant.",
+    54→    54→        "So the choosing is not a matter of taste, and it is never a matter of which output looks better. Look at how the data was gathered: one column plus a claimed value is a one-sample question; two columns of different people is a two-sample question; two columns of the same people, pages, machines, or requests is a paired question — subtract first, then run the one-sample machinery on the differences against zero. Running the wrong test is not a technicality: on the workshop's ten numbers, the paired analysis finds t = 6.00 (p = 0.0039) and the unpaired recipe on the same numbers finds t = 1.29 (p = 0.23) — a real finding dissolved into a shrug by asking the wrong question about the noise. Pairing has honest prices too: twenty people measured twice give twenty differences, not forty independent observations, and the first attempt can leave a mark on the second (practice, tiredness) — which is why the coin flip deciding the order is part of the design, not decoration.",
+    55→    55→      ],
+    56→    56→
+    57→    57→      terminology: [
+    58→    58→        {
+    59→    59→          term: "One-sample t-test",
+    60→    60→          symbol: "t = (x̄ − μ₀) ÷ (s ÷ √n)",
+    61→    61→          plain: "One column of measurements against one claimed value — is the average far enough from the claim to doubt it?",
+    62→    62→          formal: "Tests H₀: μ = μ₀ using the standardized distance of the sample mean from the claim; the statistic follows the t distribution with n − 1 degrees of freedom (sc-06's fat-tailed bell) because s estimates the spread.",
+    63→    63→        },
+    64→    64→        {
+    65→    65→          term: "Independent two-sample t-test",
+    66→    66→          symbol: "t = (x̄₁ − x̄₂) ÷ SE",
+    67→    67→          plain: "Two separate groups of different units — does one crowd's centre sit far enough from the other's?",
+    68→    68→          formal: "Compares two independent means with H₀: μ₁ = μ₂; the standard error of the difference combines both groups' sampling wobble, SE = √(s₁²/n₁ + s₂²/n₂) in the relaxed version below.",
+    69→    69→        },
+    70→    70→        {
+    71→    71→          term: "Welch's version",
+    72→    72→          plain: "The honest two-sample default: let each group keep its own spread instead of assuming the two spreads match.",
+    73→    73→          formal: "The unequal-variance t-test: SE = √(s₁²/n₁ + s₂²/n₂) with degrees of freedom computed from the two spreads and sizes; when n₁ = n₂ the t statistic is identical to the pooled version and only df shifts slightly — so the relaxed assumption costs almost nothing.",
+    74→    74→        },
+    75→    75→        {
+    76→    76→          term: "Paired t-test",
+    77→    77→          symbol: "t = d̄ ÷ (s_d ÷ √n)",
+    78→    78→          plain: "Same units measured twice: subtract each unit's pair, then run the one-sample machinery on the differences against zero.",
+    79→    79→          formal: "For matched pairs d = after − before, tests H₀: mean difference = 0 with t = d̄ ÷ (s_d ÷ √n) and df = pairs − 1; pairing removes unit-to-unit baseline variation, trading it for the usually smaller within-unit change wobble.",
+    80→    80→        },
+    81→    81→        {
+    82→    82→          term: "Paired differences",
+    83→    83→          symbol: "d",
+    84→    84→          plain: "Each person's own before-and-after subtraction — the one small column the whole paired test runs on.",
+    85→    85→          formal: "The per-pair differences d = after − before; the analysis never treats the two original columns as independent samples, because the design made them two looks at the same units.",
+    86→    86→        },
+    87→    87→        {
+    88→    88→          term: "Carryover effect",
+    89→    89→          plain: "The first measurement leaving a mark on the second — practice, fatigue, memory. The honest price of pairing.",
+    90→    90→          formal: "A lingering influence of the first condition on responses in the second; order randomization (and washout gaps where possible) are the standard defenses, which is why the coach's coin flip is part of the design.",
+    91→    91→        },
+    92→    92→      ],
+    93→    93→
+    94→    94→      visuals: [
+    95→    95→        {
+    96→    96→          kind: "lab",
+    97→    97→          lab: "hypothesis",
+    98→    98→          title: "The t-test lab: one machine, three ways to feed it",
+    99→    99→        },
+   100→   100→        {
+   101→   101→          kind: "figure",
+   102→   102→          spec: {
+   103→   103→            svg: flowDiagram([
+   104→   104→              "Ask the design: who is the control?",
+   105→   105→              "One column vs a claimed value → one-sample t",
+   106→   106→              "Two separate groups → two-sample t (Welch)",
+   107→   107→              "Same units twice → paired t on the differences",
+   108→   108→              "Report t, df, p — and the size (sd-04)",
+   109→   109→            ]),
+   110→   110→            caption:
+   111→   111→              "Pick the test by design, not by taste. The shape of the data — one column plus a claim, two columns of different people, or two columns of the same people — decides which noise goes under the square root BEFORE any p-value is computed. The last box is the discipline sd-04 adds: a verdict without its effect size is half a report.",
+   112→   112→            alt: "A vertical flow diagram of five steps: ask who is the control; one column versus a claimed value leads to a one-sample t; two separate groups lead to a two-sample t with Welch's version; the same units measured twice lead to a paired t on the differences; and every verdict is reported with t, df, p and the effect size.",
+   113→   113→          },
+   114→   114→        },
+   115→   115→      ],
+   116→   116→
+   117→   117→      derivation: {
+   118→   118→        title: "The paired t, fully worked: five people, one workshop",
+   119→   119→        intro:
+   120→   120→          "sc-06 promised this move: measure the same people twice, treat the differences as your one small sample. Five volunteers complete a stress questionnaire before and after a resilience workshop (0–100 scale, higher = more stressed). Every number below is on the table.",
+   121→   121→        steps: [
+   122→   122→          {
+   123→   123→            do: "Fix the design before any arithmetic: each person measured twice, so each person is their own control. The evidence is the five differences, not the two columns.",
+   124→   124→            math: "d = before − after = 7, 9, 5, 6, 3",
+   125→   125→            why: "The design (same person twice) decides the test; the subtraction is where Beatrix's and Otto's personal baselines cancel.",
+   126→   126→          },
+   127→   127→          {
+   128→   128→            do: "Centre the differences.",
+   129→   129→            math: "d̄ = (7 + 9 + 5 + 6 + 3) ÷ 5 = 30 ÷ 5 = 6 points",
+   130→   130→          },
+   131→   131→          {
+   132→   132→            do: "Spread of the differences, with sc-06's n − 1 habit.",
+   133→   133→            math: "gaps from d̄: +1, +3, −1, 0, −3 → squares 1, 9, 1, 0, 9 → sum 20",
+   134→   134→            why: "One mean has already been taken from this column, so five differences leave four free swings — the same df bookkeeping as always.",
+   135→   135→          },
+   136→   136→          {
+   137→   137→            do: "The standard error of d̄ — the differences' own wobble, shrunk by √n.",
+   138→   138→            math: "s_d = √(20 ÷ 4) = √5 = 2.236 → SE = s_d ÷ √5 = 2.236 ÷ 2.236 = 1.000",
+   139→   139→            why: "The same s ÷ √n shrinkage Part C built for one average, applied to the difference column — with five people the two √5s cancel exactly.",
+   140→   140→          },
+   141→   141→          {
+   142→   142→            do: "Assemble the one-sample t statistic against the change-nothing default.",
+   143→   143→            math: "t = (d̄ − 0) ÷ (s_d ÷ √n) = 6 ÷ 1 = 6.00, df = 5 − 1 = 4",
+   144→   144→            why: "sd-01's standardized distance, with the distance now being d̄ from zero and the units being standard errors of the difference column.",
+   145→   145→          },
+   146→   146→          {
+   147→   147→            do: "Read the verdict with sd-02's logic — then price the design by mis-using it.",
+   148→   148→            math: "paired: t = 6.00, df = 4, p = 0.0039 · unpaired: t = 1.29, df = 8, p = 0.234",
+   149→   149→            why: "Unpaired, the two columns carry variances 51.5 and 57.0 — almost pure person-to-person baseline noise the subtraction deleted (difference variance 5.0).",
+   150→   150→          },
+   151→   151→        ],
+   152→   152→        result:
+   153→   153→          "Paired: t = 6.00 with df = 4, two-sided p = 0.0039 — the workshop's 6-point average stress drop is more than the change-noise can plausibly produce. The same ten numbers fed to the unpaired recipe dissolve to t = 1.29 (p = 0.23): the design is not decoration, it is the difference between a finding and a shrug.",
+   154→   154→      },
+   155→   155→
+   156→   156→      examples: [
+   157→   157→        {
+   158→   158→          title: "Example 1 — One column against a promise (one-sample t)",
+   159→   159→          problem:
+   160→   160→            "A food-delivery platform's ads promise 'your order at the door in 30 minutes on average'. A secret shopper times 8 evening orders: 34, 29, 41, 30, 36, 38, 31, 39 minutes. Is the promise being kept at the 5% level?",
+   161→   161→          steps: [
+   162→   162→            { do: "Centre and spread of the sample.", math: "x̄ = 278 ÷ 8 = 34.75 min · s = 4.464" },
+   163→   163→            { do: "The standard error of the average.", math: "SE = s ÷ √n = 4.464 ÷ 2.828 = 1.578" },
+   164→   164→            { do: "The standardized distance from the promised value.", math: "t = (34.75 − 30) ÷ 1.578 = 3.01 with df = 7" },
+   165→   165→            { do: "The p-value: how extreme is t = 3.01 under the fat-tailed bell with 7 free swings?", math: "p = 0.0197 (two-sided) < 0.05 → the promise is not being kept" },
+   166→   166→            { do: "Cross-check with sc-06's fence, because a two-sided 5% test and a 95% interval are one machine in two costumes.", math: "34.75 ± 2.365 × 1.578 = [31.02, 38.48] — 30 sits outside" },
+   167→   167→          ],
+   168→   168→          answer:
+   169→   169→            "t = 3.01, df = 7, two-sided p = 0.0197: at the 5% level the honest verdict is that the true mean delivery time exceeds 30 minutes. The interval agrees — every plausible value for the mean sits above 31 minutes — and the honest report adds the size: the shortfall is about 4.75 minutes on a typical evening (the full size-and-uncertainty readout is sd-04's business).",
+   170→   170→          check: {
+   171→   171→            code: "times = [34, 29, 41, 30, 36, 38, 31, 39]\nn = len(times)\nxbar = sum(times) / n\ns = (sum((t - xbar) ** 2 for t in times) / (n - 1)) ** 0.5\nse = s / n ** 0.5\nt = (xbar - 30) / se\nprint(f\"n = {n}, xbar = {xbar:.2f} min, s = {s:.4f}, SE = {se:.4f}\")\nprint(f\"t = ({xbar:.2f} - 30) / {se:.4f} = {t:.4f} with df = {n - 1}\")\nprint(f\"95% CI: {xbar:.2f} +- 2.365 x {se:.4f} = [{xbar - 2.365 * se:.2f}, {xbar + 2.365 * se:.2f}]\")\nprint(f\"promised 30 min inside the interval? {xbar - 2.365 * se <= 30 <= xbar + 2.365 * se}\")",
+   172→   172→            output: "n = 8, xbar = 34.75 min, s = 4.4641, SE = 1.5783\nt = (34.75 - 30) / 1.5783 = 3.0095 with df = 7\n95% CI: 34.75 +- 2.365 x 1.5783 = [31.02, 38.48]\npromised 30 min inside the interval? False",
+   173→   173→            note: "The flag and the fence agree, as they must: a two-sided 5% test rejects exactly when the claimed value falls outside the 95% interval.",
+   174→   174→          },
+   175→   175→        },
+   176→   176→        {
+   177→   177→          title: "Example 2 — Two independent groups (two-sample t, Welch honest)",
+   178→   178→          problem:
+   179→   179→            "A product team pilots two onboarding flows on separate users: a video tour (6 users) and an interactive checklist (6 users), measuring minutes to first meaningful action. Video: 12, 15, 9, 14, 11, 13. Checklist: 9, 11, 8, 12, 10, 8. Different people in each group — which design, which test, which verdict at 5%?",
+   180→   180→          steps: [
+   181→   181→            { do: "Design first: separate users per flow — two independent groups, so the two-sample t (no pairing exists to exploit).", math: "x̄_video = 12.333 min · x̄_check = 9.667 min" },
+   182→   182→            { do: "The standard error of the difference stacks both groups' wobble.", math: "SE = √(4.667 ÷ 6 + 2.667 ÷ 6) = √1.222 = 1.106" },
+   183→   183→            { do: "The statistic and Welch's degrees of freedom.", math: "t = (12.333 − 9.667) ÷ 1.106 = 2.41 · df = 9.31" },
+   184→   184→            { do: "The p-value, and the pooled comparison as the honesty check.", math: "Welch: p = 0.038 · pooled (df = 10): p = 0.037 — same t, same verdict" },
+   185→   185→          ],
+   186→   186→          answer:
+   187→   187→            "Independent two-sample design, Welch's version: t = 2.41, df ≈ 9.3, two-sided p = 0.038 — at the 5% level the checklist gets users to their first action about 2.7 minutes faster. The honest sentence about pooled versus Welch: the classic recipe assumes equal spreads; Welch drops that assumption and here costs nothing (equal group sizes give the identical t, with df 10 versus 9.3 barely moving the p-value). With six users per group the evidence is thin — the size of that 2.7 minutes, with its interval, belongs in the report too (sd-04).",
+   188→   188→          check: {
+   189→   189→            code: "import math\nA = [12, 15, 9, 14, 11, 13]\nB = [9, 11, 8, 12, 10, 8]\ndef stats(v):\n    m = sum(v) / len(v)\n    var = sum((x - m) ** 2 for x in v) / (len(v) - 1)\n    return m, var\ndef p_two(t, df):\n    c = math.gamma((df + 1) / 2) / (math.sqrt(df * math.pi) * math.gamma(df / 2))\n    f = lambda x: c * (1 + x * x / df) ** (-(df + 1) / 2)\n    w, m = 60.0, 6000\n    s = f(t) + f(t + w)\n    for i in range(1, m):\n        s += (4 if i % 2 else 2) * f(t + i * w / m)\n    return 2 * s * (w / m) / 3\nm1, v1 = stats(A)\nm2, v2 = stats(B)\nse = math.sqrt(v1 / 6 + v2 / 6)\nt = (m1 - m2) / se\ndf = (v1 / 6 + v2 / 6) ** 2 / ((v1 / 6) ** 2 / 5 + (v2 / 6) ** 2 / 5)\nprint(f\"video tour: xbar = {m1:.3f} min, s^2 = {v1:.4f}\")\nprint(f\"checklist:  xbar = {m2:.3f} min, s^2 = {v2:.4f}\")\nprint(f\"Welch:  t = {t:.4f}, df = {df:.2f}, two-sided p = {p_two(t, df):.4f}\")\nsp2 = (5 * v1 + 5 * v2) / 10\ntp = (m1 - m2) / math.sqrt(sp2 * (1 / 6 + 1 / 6))\nprint(f\"pooled: t = {tp:.4f} (identical: equal group sizes), df = 10, p = {p_two(tp, 10):.4f}\")",
+   190→   190→            output: "video tour: xbar = 12.333 min, s^2 = 4.6667\nchecklist:  xbar = 9.667 min, s^2 = 2.6667\nWelch:  t = 2.4121, df = 9.31, two-sided p = 0.0383\npooled: t = 2.4121 (identical: equal group sizes), df = 10, p = 0.0366",
+   191→   191→            note: "p_two measures the tail area of the fat-tailed bell by Simpson's rule — the p-value as an area, computed rather than imported.",
+   192→   192→          },
+   193→   193→        },
+   194→   194→      ],
+   195→   195→
+   196→   196→      programming: {
+   197→   197→        intro:
+   198→   198→          "The whole family in 20 lines of pure standard library: the paired analysis done right, the same ten numbers analysed unpaired, and the p-value computed as what it IS — a tail area under the fat-tailed bell, measured with Simpson's rule rather than imported from a library nobody can audit. One seed of data, two designs, two different universes.",
+   199→   199→        code: "import math\ndef sd(xs):\n    m = sum(xs) / len(xs)\n    return math.sqrt(sum((x - m) ** 2 for x in xs) / (len(xs) - 1))\ndef t_pdf(x, df):\n    c = math.gamma((df + 1) / 2) / (math.sqrt(df * math.pi) * math.gamma(df / 2))\n    return c * (1 + x * x / df) ** (-(df + 1) / 2)\ndef p_two(t, df):  # a p-value IS a tail area -- measure it, never import it\n    w, n = 60.0, 6000\n    s = t_pdf(t, df) + t_pdf(t + w, df)\n    for i in range(1, n):\n        s += (4 if i % 2 else 2) * t_pdf(t + i * w / n, df)\n    return 2 * s * (w / n) / 3\nbefore, after = [71, 58, 66, 75, 60], [64, 49, 61, 69, 57]\nd = [b - a for b, a in zip(before, after)]\nt = (sum(d) / len(d)) / (sd(d) / math.sqrt(len(d)))\nprint(f\"paired, done right:   t = {t:.3f}, df = {len(d) - 1}, p = {p_two(t, 4):.4f}\")\nsp = math.sqrt((sd(before) ** 2 + sd(after) ** 2) / 2)\nt_wrong = (sum(before) - sum(after)) / len(d) / (sp * math.sqrt(2 / len(d)))\nprint(f\"same data, unpaired:  t = {t_wrong:.3f}, df = {2 * len(d) - 2}, p = {p_two(t_wrong, 8):.4f}\")",
+   200→   200→        output: "paired, done right:   t = 6.000, df = 4, p = 0.0039\nsame data, unpaired:  t = 1.288, df = 8, p = 0.2337",
+   201→   201→        explanation: [
+   202→   202→          "Done right: subtract first, then one-sample t on the differences against zero — d̄ = 6 points held against an SE of exactly 1.0, giving t = 6.000 with df = 4 and p = 0.0039.",
+   203→   203→          "Done wrong: the two-sample recipe treats the columns as unrelated crowds, so the person-to-person baseline noise (variances 51.5 and 57.0) floods back under the square root — SE = 4.66, t = 1.288, p = 0.2337. Same ten numbers, wrong question about the noise.",
+   204→   204→          "p_two contains no statistics library: the t density is three lines, and Simpson's rule walks the tail area to 1/100th precision — the same definition sd-02 gave, executed. If you can measure the area, you never have to trust a black box for it.",
+   205→   205→        ],
+   206→   206→      },
+   207→   207→
+   208→   208→      practiceConnection: {
+   209→   209→        title: "Where the three designs run in production",
+   210→   210→        body: [
+   211→   211→          "Experimentation platforms default to the independent two-sample comparison because random assignment manufactures two separate crowds of users — that is the design the assignment step creates, and the test follows the design. But the paired machinery runs wherever the same unit can be observed twice: shadow-traffic replays send an identical request stream to two builds and compare per-request differences; within-subject usability sessions have every participant try both designs; cross-over clinical trials give each patient both treatments in randomized order, with a washout gap to starve any carryover.",
+   212→   212→          "The reading skill matters as much as the running skill. When a report says 'before and after', ask what was actually subtracted: per-person differences run through a paired test, or two independent-group means dressed up in before/after clothing? The unpaired mistake is one of the quietest power-losers on any dashboard — it is exactly the t = 6.00 → t = 1.29 collapse in miniature. At company scale, difference-in-differences designs are the paired idea applied to whole groups (each group's own before-to-after change is its control), and matched cohorts pair similar units when randomization is impossible — pairing is a design decision, and this lesson is how you recognize whether a study made it.",
+   213→   213→        ],
+   214→   214→        usedBy: [
+   215→   215→          "within-subject usability studies",
+   216→   216→          "cross-over clinical trials",
+   217→   217→          "shadow-traffic replay testing",
+   218→   218→          "difference-in-differences analysis",
+   219→   219→          "matched-cohort observational studies",
+   220→   220→        ],
+   221→   221→      },
+   222→   222→
+   223→   223→      exercises: [
+   224→   224→        {
+   225→   225→          id: "sd-03-e1",
+   226→   226→          tier: "beginner",
+   227→   227→          title: "Three studies, three tests",
+   228→   228→          prompt:
+   229→   229→            "Three studies arrive on your desk. For each, name the t-test that matches the design — one-sample, two-sample, or paired — and defend the choice in one sentence naming who the control is. (1) A courier's app claims its average delivery takes 30 minutes; you time 12 deliveries on one evening. (2) A bank pilots a new fraud alert with 60 randomly chosen tellers while 60 others stay on the old system; error counts are compared after a month. (3) A bakery weighs the same 8 mixing machines' daily flour waste before and after fitting a new chute.",
+   230→   230→          hint: "Ask the coach's question for each study: who is being compared to whom — a claim, a different crowd, or the same unit twice?",
+   231→   231→          solution: {
+   232→   232→            approach:
+   233→   233→              "Ignore the numbers entirely and interrogate each design for its control: a claimed value, a separate comparison group, or each unit measured twice.",
+   234→   234→            steps: [
+   235→   235→              { do: "Study 1: one column of delivery times against one claimed value.", math: "one-sample t: H₀: μ = 30" },
+   236→   236→              { do: "Study 2: two separate crowds created by random assignment — different tellers in each.", math: "two-sample t (Welch): H₀: μ_new = μ_old" },
+   237→   237→              { do: "Study 3: the same 8 machines measured twice — each machine is its own control.", math: "paired t on the 8 waste differences: H₀: mean d = 0" },
+   238→   238→            ],
+   239→   239→            answer:
+   240→   240→              "One-sample, two-sample, paired — in that order. The courier study holds one column against a claim; the bank study holds two independent groups (randomly split tellers, so no unit appears twice); the bakery study holds the same machines twice, so the 8 before-minus-after differences are the sample. Notice that the choice never once consulted a p-value: the design decides, the test obeys.",
+   241→   241→          },
+   242→   242→        },
+   243→   243→        {
+   244→   244→          id: "sd-03-e2",
+   245→   245→          tier: "intermediate",
+   246→   246→          title: "Six pages, two CDNs, one subtraction",
+   247→   247→          prompt:
+   248→   248→            "A team serves the same 6 web pages from the old CDN and a new one, measuring load time in milliseconds on each. Differences (old − new): 42, 28, 52, 34, −16, 40. Run the paired t-test by hand to the verdict: d̄, s_d, t, df, two-sided p, and the 95% interval for the true mean difference. Then read the interval honestly — one page got slower; what did that straggler do to the numbers?",
+   249→   249→          hint: "The page that got slower (−16 ms) has a gap of −46 from d̄ — its square dominates s_d. t*(0.975, 5) = 2.571.",
+   250→   250→          solution: {
+   251→   251→            approach:
+   252→   252→              "The pages are the pairs — each page raced itself on both CDNs — so subtract first and run the one-sample machinery on the six differences against zero.",
+   253→   253→            steps: [
+   254→   254→              { do: "Centre the differences.", math: "d̄ = (42 + 28 + 52 + 34 − 16 + 40) ÷ 6 = 180 ÷ 6 = 30.0 ms" },
+   255→   255→              { do: "Spread of the differences: the −16 page sits 46 ms below the mean, and its square (2116) dominates the sum of 2864.", math: "s_d = √(2864 ÷ 5) = √572.8 = 23.93 ms" },
+   256→   256→              { do: "The statistic and its freedom.", math: "SE = 23.93 ÷ √6 = 9.771 → t = 30.0 ÷ 9.771 = 3.07 with df = 5" },
+   257→   257→              { do: "Verdict and interval.", math: "p = 0.028 (two-sided) < 0.05 · 95% CI: 30.0 ± 2.571 × 9.771 = [4.9, 55.1] ms" },
+   258→   258→            ],
+   259→   259→            answer:
+   260→   260→              "Paired t: d̄ = 30.0 ms, s_d = 23.93 ms, t = 3.07, df = 5, two-sided p = 0.028 — the new CDN is significantly faster, by an estimated 30 ms. The honest sentence is in the interval: [4.9, 55.1] ms stretches almost down to zero because one page (−16 ms, likely well-cached near some users) inflates s_d — without investigating that page the team can say 'faster, plausibly by as little as 5 ms', which is a different readout from '30 ms faster'. The straggler gets investigated, not deleted (sa-06's standing order).",
+   261→   261→            check: {
+   262→   262→              code: "import math\ndiffs = [42, 28, 52, 34, -16, 40]\nn = len(diffs)\ndbar = sum(diffs) / n\ns_d = math.sqrt(sum((d - dbar) ** 2 for d in diffs) / (n - 1))\nse = s_d / math.sqrt(n)\nt = dbar / se\ndef p_two(t, df):\n    c = math.gamma((df + 1) / 2) / (math.sqrt(df * math.pi) * math.gamma(df / 2))\n    f = lambda x: c * (1 + x * x / df) ** (-(df + 1) / 2)\n    w, m = 60.0, 6000\n    s = f(t) + f(t + w)\n    for i in range(1, m):\n        s += (4 if i % 2 else 2) * f(t + i * w / m)\n    return 2 * s * (w / m) / 3\nprint(f\"dbar = {dbar:.1f} ms, s_d = {s_d:.4f}, SE = {se:.4f}\")\nprint(f\"t = {t:.4f}, df = {n - 1}, two-sided p = {p_two(t, n - 1):.4f}\")\nlo, hi = dbar - 2.571 * se, dbar + 2.571 * se\nprint(f\"95% CI: {dbar:.1f} +- 2.571 x {se:.4f} = [{lo:.2f}, {hi:.2f}] ms\")",
+   263→   263→              output: "dbar = 30.0 ms, s_d = 23.9332, SE = 9.7707\nt = 3.0704, df = 5, two-sided p = 0.0278\n95% CI: 30.0 +- 2.571 x 9.7707 = [4.88, 55.12] ms",
+   264→   264→            },
+   265→   265→          },
+   266→   266→        },
+   267→   267→        {
+   268→   268→          id: "sd-03-e3",
+   269→   269→          tier: "advanced",
+   270→   270→          title: "The analysis that lost the finding",
+   271→   271→          prompt:
+   272→   272→            "An analyst is handed six employees' wellbeing scores before and after moving to a 4-day week: before 82, 55, 70, 90, 62, 76; after 74, 52, 63, 78, 57, 64. He runs an independent two-sample t-test on the two columns, gets t ≈ 1.18, p ≈ 0.26, and reports 'no evidence the policy changed wellbeing'. Run BOTH analyses (paired and unpaired) with full arithmetic, state the two verdicts, and explain in two sentences what his analysis threw away.",
+   273→   273→          hint: "The employees span 55 to 90 before the change — that spread is pure person-to-person baseline. What is its variance, and what is the variance of the six differences?",
+   274→   274→          solution: {
+   275→   275→            approach:
+   276→   276→              "Compute the paired analysis the design demands (each employee measured twice), then the unpaired analysis he actually ran, and read the gap between the two t's as the price of ignoring the design.",
+   277→   277→            steps: [
+   278→   278→              { do: "The differences and their centre.", math: "d = 8, 3, 7, 12, 5, 12 → d̄ = 47 ÷ 6 = 7.833" },
+   279→   279→              { do: "Paired machinery: differences' spread is small because baselines cancelled.", math: "s_d = √(66.833 ÷ 5) = 3.656 → SE = 1.492 → t = 7.833 ÷ 1.492 = 5.25, df = 5, p = 0.0033" },
+   280→   280→              { do: "Unpaired machinery: both columns' person-to-person noise (variances 166.3 and 97.5) floods the SE.", math: "s_p = 11.484 → SE = 11.484 × √(2/6) = 6.630 → t = 7.833 ÷ 6.630 = 1.18, df = 10, p = 0.265" },
+   281→   281→              { do: "Name what was thrown away: the pairing. Every employee improved by 3–12 points — a perfectly consistent pattern the unpaired SE buried under people's baseline differences.", math: "baseline variance 166.3 → difference variance 13.4" },
+   282→   282→            ],
+   283→   283→            answer:
+   284→   284→              "Paired: t = 5.25, df = 5, p = 0.0033 — decisive evidence of improvement. Unpaired: t = 1.18, df = 10, p = 0.26 — 'no evidence'. His analysis threw away the design: the same six people appear in both columns, so each person's baseline (spanning 55 to 90) is a private control the subtraction exploits — variance 166.3 of baseline noise collapses to 13.4 in the differences — and by treating the columns as unrelated crowds he measured the change against the wrong noise, converting a consistent 7.8-point gain into statistical silence.",
+   285→   285→            check: {
+   286→   286→              code: "import math\nbefore = [82, 55, 70, 90, 62, 76]\nafter = [74, 52, 63, 78, 57, 64]\nd = [b - a for b, a in zip(before, after)]\nn = len(d)\ndbar = sum(d) / n\ns_d = math.sqrt(sum((x - dbar) ** 2 for x in d) / (n - 1))\nt_paired = dbar / (s_d / math.sqrt(n))\ndef var(v):\n    m = sum(v) / len(v)\n    return sum((x - m) ** 2 for x in v) / (len(v) - 1)\ndef p_two(t, df):\n    c = math.gamma((df + 1) / 2) / (math.sqrt(df * math.pi) * math.gamma(df / 2))\n    f = lambda x: c * (1 + x * x / df) ** (-(df + 1) / 2)\n    w, m = 60.0, 6000\n    s = f(t) + f(t + w)\n    for i in range(1, m):\n        s += (4 if i % 2 else 2) * f(t + i * w / m)\n    return 2 * s * (w / m) / 3\nsp2 = (var(before) + var(after)) / 2\nt_unpaired = (sum(before) - sum(after)) / n / math.sqrt(sp2 * (2 / n))\nprint(f\"paired:   dbar = {dbar:.3f}, s_d = {s_d:.4f}, t = {t_paired:.4f}, df = {n - 1}, p = {p_two(t_paired, n - 1):.4f}\")\nprint(f\"unpaired: sp = {math.sqrt(sp2):.4f}, t = {t_unpaired:.4f}, df = {2 * n - 2}, p = {p_two(t_unpaired, 2 * n - 2):.4f}\")\nprint(f\"baseline noise in the 'before' column: var = {var(before):.1f}\")\nprint(f\"noise in the differences:              var = {s_d ** 2:.1f}\")",
+   287→   287→              output: "paired:   dbar = 7.833, s_d = 3.6560, t = 5.2482, df = 5, p = 0.0033\nunpaired: sp = 11.4840, t = 1.1814, df = 10, p = 0.2648\nbaseline noise in the 'before' column: var = 166.3\nnoise in the differences:              var = 13.4",
+   288→   288→            },
+   289→   289→          },
+   290→   290→        },
+   291→   291→      ],
+   292→   292→
+   293→   293→      quiz: [
+   294→   294→        {
+   295→   295→          id: "sd-03-q1",
+   296→   296→          prompt:
+   297→   297→            "Twenty employees each complete a stress questionnaire before and after a workshop — the same twenty people, twice. The analysis that matches this design is:",
+   298→   298→          options: [
+   299→   299→            "A two-sample t-test on the before and after columns, treating them as two independent groups of twenty",
+   300→   300→            "Subtract each person's after from their before, then run a one-sample t-test on the twenty differences against zero",
+   301→   301→            "A one-sample t-test comparing the after column to the workshop's target score of 50",
+   302→   302→            "Whichever of the three tests returns the smallest p-value on this data",
+   303→   303→          ],
+   304→   304→          correctIndex: 1,
+   305→   305→          explanation:
+   306→   306→            "Each person is their own control: the evidence lives in the twenty before-minus-after differences, tested against the change-nothing default of zero. Feeding the two columns to a two-sample test throws the pairing away and buries the change under person-to-person baseline noise — on the lesson's data that mistake turns p = 0.0039 into p = 0.23.",
+   307→   307→        },
+   308→   308→        {
+   309→   309→          id: "sd-03-q2",
+   310→   310→          prompt: "Why does the paired design so often beat the two-group design on before-and-after questions?",
+   311→   311→          options: [
+   312→   312→            "It doubles the sample size: twenty people measured twice give forty independent observations",
+   313→   313→            "It removes the need for the t distribution's fat tails entirely",
+   314→   314→            "It makes the p-value smaller automatically, whatever the data turns out to be",
+   315→   315→            "Each unit serves as its own control — person-to-person baseline differences cancel in the subtraction, so the change is measured against each unit's own wobble",
+   316→   316→          ],
+   317→   317→          correctIndex: 3,
+   318→   318→          explanation:
+   319→   319→            "The subtraction deletes every unit's personal baseline — the stress-workshop's baseline variance of 51.5 collapsed to a difference variance of 5.0 — so the test measures the change against the much smaller within-unit wobble. It is a noise kill, not a sample-size trick: twenty pairs still give twenty differences and nineteen degrees of freedom, never thirty-nine.",
+   320→   320→        },
+   321→   321→        {
+   322→   322→          id: "sd-03-q3",
+   323→   323→          prompt: "A paired study measures 20 people twice (40 numbers in total). The paired t-test's degrees of freedom are:",
+   324→   324→          options: [
+   325→   325→            "39 — forty measurements, one mean spent",
+   326→   326→            "38 — forty measurements, two means spent",
+   327→   327→            "19 — the twenty differences are the sample, and one mean is spent on them",
+   328→   328→            "20 — one for each person",
+   329→   329→          ],
+   330→   330→          correctIndex: 2,
+
+[showing lines 1-330 of 713; use offset=331 with limit to continue reading]

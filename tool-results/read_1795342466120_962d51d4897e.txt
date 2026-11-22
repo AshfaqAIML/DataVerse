@@ -1,0 +1,328 @@
+   345→      slug: "sc-05",
+   346→      title: "Confidence Intervals for a Mean",
+   347→      minutes: 35,
+   348→      summary:
+   349→        "One number plus its wobble: the point estimate grows an interval, x̄ ± z*·σ/√n. What '95% confident' honestly means — the procedure catches the truth in 95% of its uses, never a probability about the one band you computed — and the three famous misreadings taken apart.",
+   350→      objectives: [
+   351→        "Build a confidence interval for a mean: x̄ ± z*·σ/√n, from standard error to margin of error",
+   352→        "Explain the flip that makes the interval: 'the average lands within 1.96 SEs of the truth in 95% of studies' reads identically from the average's side",
+   353→        "State the coverage reading of '95% confident' and defend it against the three classic misreadings",
+   354→        "Trade width for confidence with the z* ladder — 1.645, 1.96, 2.576 — and say why you cannot buy both",
+   355→        "Say what changes when σ is unknown — and where the course repairs it (sc-06)",
+   356→      ],
+   357→      prerequisites: ["sc-04"],
+   358→
+   359→      analogy: {
+   360→        scene:
+   361→          "A watchmaker's workshop has kept meticulous records for a century: of every hundred watches it ships, ninety-five keep time to better than a second a day — and five, built by the same hands from the same parts with the same care, drift. You buy one. The paper in the box does not say 'this watch is 95% accurate' — that sentence cannot even be meant: your watch either drifts or it does not, one way or the other, forever. The paper says the workshop's rate: ninety-five of the last hundred. The percentage lives in the workshop's methods, not on your wrist. And here is the strange part — unless you keep your watch against an atomic clock for years, you will never actually learn which of the hundred yours was.",
+   362→        bridge:
+   363→          "The workshop is the interval-building procedure; your one watch is the single interval a study reports. '95% confident' is a claim about the workshop — the method catches the truth in 95% of its uses — never a probability attached to your one interval, which caught or missed the moment it was computed. This lesson builds the interval, then defends that reading of it against its three famous misreadings.",
+   364→      },
+   365→
+   366→      intuition: [
+   367→        "A single number with no wobble attached is a point estimate, and the point is its problem: it reports the landing and hides the scatter. 'Average delivery: 26.4 minutes' sounds like a fact about the world; it is one landing of a dart whose cluster you have already learned to picture. The honest upgrade keeps the number and adds its reach: 'somewhere between about 24 and 29 minutes'. Nothing new is needed to build this — just the cluster's width from last lesson, stretched to cover most landings. The band is centred on your study's average and stretched a fixed number of wobbles to each side. Which number of wobbles is the whole art, and the next paragraph builds it.",
+   368→        "Last lesson's bell says: in 95 out of 100 studies, the study's average lands within about two wobbles of the truth — 1.96 exactly, the number sb-08's rule rounds to 'about two'. Now read that sentence from the other end. If the average is within two wobbles of the truth, then the truth is within two wobbles of the average — distance has no direction. So build a band two wobbles either side of YOUR average, and in those same 95 of 100 studies the truth will sit inside the band. That flip is the single trick inside every confidence interval ever published: the landing's fence becomes the truth's net. No new probability, no new assumption — the same sentence, read backwards.",
+   369→        "So what does '95% confident' mean? This is where nearly everyone — including people who publish intervals for a living — quietly goes wrong, so say it precisely: the 95% describes the procedure's career, not your one band. The method, used over and over on fresh honest samples, encloses the truth in 95% of its uses and misses in 5%. Your band is finished arithmetic now: the truth either sits inside it or it does not — a settled fact you will never get to check, because if you could check it you would not have needed the interval. Three misreadings to shoot on sight: 'there is a 95% chance the truth is in this band' (no — a settled fact is not a dice roll); '95% of the data lies in the band' (no — the band fences the average, not the people; the data scatter far wider); '95% of future studies will land in this band' (no — future averages cluster around the truth, and this band is centred on your landing).",
+   370→        "The last dial is the level itself, and it trades against width. Ninety percent confidence stretches about 1.6 wobbles each way; ninety-five uses 1.96; ninety-nine uses 2.6. More confidence, wider band — always, and necessarily: a method claiming to catch the truth more often must reach further. You cannot buy both narrowness and near-certainty from the same data; the only thing that refunds width is more data, at last lesson's square-root price. Convention settled on 95% as the working level not because it is virtuous but because it is a shared habit with a bearable miss rate. And the fine print from last lesson still applies: everything here assumed the population's spread was handed to you from long records. Real studies estimate it from the sample, and the next lesson shows what that estimation costs — the honest band, at small samples, runs slightly wider than this lesson's.",
+   371→      ],
+   372→
+   373→      terminology: [
+   374→        {
+   375→          term: "Confidence interval",
+   376→          symbol: "CI",
+   377→          plain: "A band around your estimate, built so the method that made it catches the truth in a stated share of its uses.",
+   378→          formal: "An interval computed from the sample by a rule that includes the true parameter value in a stated proportion of all possible samples; for a mean with known σ: x̄ ± z*·σ/√n.",
+   379→        },
+   380→        {
+   381→          term: "Confidence level",
+   382→          plain: "The workshop's career rate: how often the method's bands catch the truth, over a lifetime of honest use.",
+   383→          formal: "The long-run proportion of samples for which the interval-building procedure contains the parameter; conventionally 90%, 95% or 99%, chosen before the data are seen.",
+   384→        },
+   385→        {
+   386→          term: "Critical value",
+   387→          symbol: "z*",
+   388→          plain: "How many standard errors you stretch each side of the estimate to reach the chosen level — 1.96 for 95%.",
+   389→          formal: "The standard-normal quantile enclosing the central share of the distribution matching the level: z* = 1.645, 1.96, 2.576 for two-sided 90/95/99% intervals — sb-08's three central numbers, promoted.",
+   390→        },
+   391→        {
+   392→          term: "Margin of error",
+   393→          symbol: "m",
+   394→          plain: "The plus-or-minus itself: critical value times standard error — half the band's width.",
+   395→          formal: "The half-width of a confidence interval: m = z*·SE; the quantity added to and subtracted from the estimate, and the number polling reports quote.",
+   396→        },
+   397→        {
+   398→          term: "Coverage",
+   399→          plain: "The caught share, counted over many uses of the method — the 95% made checkable.",
+   400→          formal: "The proportion of repeated applications of an interval procedure whose intervals contain the parameter; nominal coverage is the stated level, empirical coverage is the observed catch rate in simulation or repeated studies.",
+   401→        },
+   402→      ],
+   403→
+   404→      visuals: [
+   405→        {
+   406→          kind: "lab",
+   407→          lab: "confidence",
+   408→          title: "One hundred intervals, one truth: set the level and count the catches",
+   409→        },
+   410→        {
+   411→          kind: "figure",
+   412→          spec: {
+   413→            svg: numberline({
+   414→              min: 20,
+   415→              max: 32,
+   416→              ticks: [22, 24, 26, 28, 30],
+   417→              marks: [{ at: 26.4, label: "x̄ = 26.4 min" }],
+   418→              shade: { from: 23.9, to: 28.9 },
+   419→            }),
+   420→            caption:
+   421→              "One study's interval on the delivery-time line: centred on the sample mean x̄ = 26.4, stretched 1.96 standard errors (±2.48 min) each way. The true mean μ is one fixed point on this line — inside the shaded band or not, and no repeat of this study will ever say which. The 95% belongs to the band-building procedure, whose career catch rate it names.",
+   422→            alt: "A number line from 20 to 32 minutes with a shaded interval from 23.9 to 28.9 and a marked sample mean at 26.4 minutes.",
+   423→          },
+   424→        },
+   425→      ],
+   426→
+   427→      derivation: {
+   428→        title: "From landing to net: x̄ ± 1.96·σ/√n, every step shown",
+   429→        intro:
+   430→          "The interval is not a new idea — it is sc-04's bell read backwards. Six steps turn '95% of averages land near the truth' into 'a band around YOUR average that catches the truth in 95% of its uses', and then generalize the level.",
+   431→        steps: [
+   432→          {
+   433→            do: "Start from what sc-04 and sb-08 established: the sample mean's distribution is a bell centred on μ with width SE, and the middle 95% of any bell spans ±1.96 standard deviations.",
+   434→            math: "P(μ − 1.96·SE ≤ x̄ ≤ μ + 1.96·SE) = 0.95",
+   435→            why: "1.96 is sb-08's middle famous number — the exact cut capturing the central 95% of a standard bell, the '95' in 68-95-99.7 unrounded.",
+   436→          },
+   437→          {
+   438→            do: "Say the same thing as a distance.",
+   439→            math: "P(|x̄ − μ| ≤ 1.96·SE) = 0.95",
+   440→            why: "'Between μ ± 1.96·SE' and 'within 1.96·SE of μ' are the same sentence; absolute value is the grammar of distance.",
+   441→          },
+   442→          {
+   443→            do: "The flip — the whole trick: distance has no direction.",
+   444→            math: "|x̄ − μ| = |μ − x̄|, so μ ∈ [x̄ − 1.96·SE, x̄ + 1.96·SE] in those same 95% of studies",
+   445→            why: "If the landing is within 1.96 SEs of the truth, the truth is within 1.96 SEs of the landing — the same 95% of studies, read from the average's side instead of the truth's.",
+   446→          },
+   447→          {
+   448→            do: "Substitute last lesson's width formula.",
+   449→            math: "interval = x̄ ± 1.96·σ/√n",
+   450→            why: "SE(x̄) = σ/√n — sc-04's engine, now load-bearing.",
+   451→          },
+   452→          {
+   453→            do: "Read it once, correctly.",
+   454→            math: "P(the procedure's interval contains μ) = 0.95 — probability over studies, not over μ",
+   455→            why: "μ is a fixed number; the only thing that varies from study to study is x̄, and the band moves with the landing. Once YOUR study's x̄ is in, the band is fixed: it has caught or missed, and the 95% describes the method's career.",
+   456→          },
+   457→          {
+   458→            do: "Generalize the level: the level chooses how much of the bell to enclose.",
+   459→            math: "x̄ ± z*·σ/√n,  z* = 1.645 (90%), 1.96 (95%), 2.576 (99%)",
+   460→            why: "More confidence must stretch the band — sb-08's other two famous numbers were always going to reappear, now as prices.",
+   461→          },
+   462→        ],
+   463→        result:
+   464→          "The 95% confidence interval for a mean (σ known): x̄ ± 1.96·σ/√n — a band centred on the study's average, stretched 1.96 standard errors each way, built by a procedure that catches μ in exactly 95% of its uses. Any single band has already caught or missed; the level is the method's career average, never a probability on your one band.",
+   465→      },
+   466→
+   467→      examples: [
+   468→        {
+   469→          title: "Example 1 — The delivery promise, priced",
+   470→          problem:
+   471→            "A scooter courier service audits 40 random deliveries: mean time 26.4 minutes. Long historical records put the person-to-person spread at σ = 8 minutes. (a) Compute the 95% confidence interval for the true mean delivery time μ. (b) State the honest reading of the result.",
+   472→          steps: [
+   473→            { do: "Compute the standard error: spread 8 over the root of 40.", math: "SE = 8/√40 = 1.265 min" },
+   474→            { do: "Stretch 1.96 standard errors each side of the sample mean.", math: "margin = 1.96 × 1.265 = 2.479 min" },
+   475→            { do: "Build the band.", math: "26.4 ± 2.48 = (23.9, 28.9) min" },
+   476→            { do: "Read it, correctly: the procedure catches μ in 95% of its uses; this band has already caught or missed — and the audit never learns which.", math: "P(band built this way ∋ μ) = 0.95, over studies" },
+   477→          ],
+   478→          answer:
+   479→            "'Mean delivery time 26.4 minutes, 95% CI 23.9 to 28.9.' The 95% is the workshop's rate — about 19 of every 20 bands built this way enclose the true mean — and whether this audit's band is one of the 19, or the 20th, is a settled fact the study never gets to check.",
+   480→          check: {
+   481→            code: "from math import sqrt\n\nxbar, sigma, n, z = 26.4, 8.0, 40, 1.96\nse = sigma / sqrt(n)\nm = z * se\nprint(f\"SE = {se:.3f} min   margin = 1.96 x SE = {m:.3f} min\")\nprint(f\"95% interval: ({xbar - m:.1f}, {xbar + m:.1f}) min\")",
+   482→            output: "SE = 1.265 min   margin = 1.96 x SE = 2.479 min\n95% interval: (23.9, 28.9) min",
+   483→            note: "The margin is the whole arithmetic: critical value times standard error — 1.96 × 1.265 = 2.48 minutes.",
+   484→          },
+   485→        },
+   486→        {
+   487→          title: "Example 2 — Four claims at the readout, one survivor",
+   488→          problem:
+   489→            "The same audit reports the interval (23.9, 28.9). At the readout, four statements circulate. (a) '95% of deliveries take between 23.9 and 28.9 minutes.' (b) 'There is a 95% probability the true mean is between 23.9 and 28.9.' (c) 'If we repeated the audit many times, about 95% of the bands would catch the true mean.' (d) The COO asks to re-quote at 99% 'to be safer' — what does that do to the band?",
+   490→          steps: [
+   491→            { do: "(a) FALSE — the band fences the average, not the deliveries.", math: "deliveries scatter with σ = 8 min; the band is ±2.5 min" },
+   492→            { do: "(b) FALSE — μ is fixed and the band is now fixed arithmetic: it caught or missed the instant it was computed.", math: "probability 0 or 1, unobservable" },
+   493→            { do: "(c) TRUE — the coverage reading, and the only correct one: the procedure catches μ in 95% of its uses.", math: "long-run catch rate = 95%" },
+   494→            { do: "(d) Purchasable but never free: 99% swaps 1.96 for 2.576.", math: "2.576 × 1.265 = 3.26 → (23.1, 29.7), width 6.5 vs 5.0 min" },
+   495→          ],
+   496→          answer:
+   497→            "Only (c) survives. (a) confuses the mean's band with the data's scatter, (b) puts a probability on a settled fact, and the 99% upgrade costs 31% more width (2.576 over 1.96). Confidence is bought with vagueness; only more data refunds it.",
+   498→          check: {
+   499→            code: "from math import sqrt\n\nxbar, sigma, n = 26.4, 8.0, 40\nse = sigma / sqrt(n)\nfor level, z in ((\"90%\", 1.645), (\"95%\", 1.960), (\"99%\", 2.576)):\n    m = z * se\n    print(f\"{level}: {xbar - m:5.1f} to {xbar + m:5.1f} min   width {2*m:.2f} min\")",
+   500→            output: "90%:  24.3 to  28.5 min   width 4.16 min\n95%:  23.9 to  28.9 min   width 4.96 min\n99%:  23.1 to  29.7 min   width 6.52 min",
+   501→            note: "The width ladder: 4.16, 4.96, 6.52 minutes at 90/95/99 — each step up in confidence is a step out in width.",
+   502→          },
+   503→        },
+   504→      ],
+   505→
+   506→      programming: {
+   507→        intro:
+   508→          "The workshop, simulated: 100 honest studies of the same delivery process (true mean 26.4 minutes, known σ = 8, n = 40 per study), each building its own band; then the level dialed to 80%, 95% and 99%. Count the catches and watch the width bill for confidence. Seeded, stdlib-only, deterministic — and the catch counts wobble around the nominal rates exactly the way a rate estimated from 100 studies should.",
+   509→        code: "import random\nfrom statistics import NormalDist\n\nrandom.seed(95)\nMU, SIGMA, N = 26.4, 8.0, 40\nnormal = NormalDist()\n\nfor level in (0.80, 0.95, 0.99):\n    z = normal.inv_cdf(0.5 + level / 2)\n    caught = 0\n    widths = []\n    for _ in range(100):\n        sample = [random.gauss(MU, SIGMA) for _ in range(N)]\n        xbar = sum(sample) / N\n        m = z * SIGMA / N ** 0.5\n        widths.append(2 * m)\n        caught += (xbar - m) <= MU <= (xbar + m)\n    print(f\"level {level:.0%}: z* = {z:.3f}   mean width {sum(widths) / 100:5.2f} min   caught {caught} of 100 studies\")",
+   510→        output: "level 80%: z* = 1.282   mean width  3.24 min   caught 80 of 100 studies\nlevel 95%: z* = 1.960   mean width  4.96 min   caught 95 of 100 studies\nlevel 99%: z* = 2.576   mean width  6.52 min   caught 99 of 100 studies",
+   511→        explanation: [
+   512→          "Each level runs 100 fresh studies of the same process: the only thing varying is which 40 deliveries each study happens to draw — the landing, and the band moves with it.",
+   513→          "With σ known, every band at a given level has the same width, so the mean width is exactly that width: 3.24, 4.96, 6.52 minutes — the level's price list, and the same numbers as Example 2.",
+   514→          "The catch counts (80, 95, 99 of 100) land near their nominal rates — but a rate counted from 100 studies has its own wobble (about ±2 at the 95% level), so 93 or 97 would be equally honest years.",
+   515→          "The 80% row is the trade made visible: cheaper confidence (z* = 1.282, narrower bands) buys more misses — one in five bands empty. When s replaces σ (sc-06), widths will also start varying study to study.",
+   516→        ],
+   517→      },
+   518→
+   519→      practiceConnection: {
+   520→        title: "The plus-or-minus every honest report owes you",
+   521→        body: [
+   522→          "Polling made the form famous: '52%, margin of error ±3 points' is exactly this arithmetic on a proportion — sc-07 builds it. A/B testing platforms quote lift with a confidence band ('checkout conversion up 1.1 points, 95% CI [0.3, 1.9]'), and the decision rule 'does the band clear zero?' is Part D's whole logic in one glance. Clinical trials and their regulators report effect sizes with intervals because 'how precise' matters as much as 'how big' — a treatment effect whose band includes nothing worth having is not yet evidence of value. Industrial quality control runs on the same device: a filling line's average sits inside bands whose width decides how often the line is stopped.",
+   523→          "The coverage reading is also a daily management tool. If your team ships 20 metrics a week, each quoted at 95% confidence, about one band a week is wrong — by design, not by scandal. Teams that understand coverage plan for the misses: they repeat before acting on a surprising number, and they distrust 'significant' wins that arrive too conveniently. Teams that do not chase every blip and then blame the method. The interval is the course's whole spine in one device — every number carries its uncertainty with it, and honesty about what a number does NOT say is the skill being taught.",
+   524→        ],
+   525→        usedBy: ["election polling margin of error", "A/B test readout bands", "clinical trial effect reporting", "SPC control limits", "survey research reporting standards"],
+   526→      },
+   527→
+   528→      exercises: [
+   529→        {
+   530→          id: "sc-05-e1",
+   531→          tier: "beginner",
+   532→          title: "Build the band, read it right",
+   533→          prompt:
+   534→            "A page-load study measures 36 random page loads and finds a mean of 100 ms. The population spread is known from long monitoring to be σ = 12 ms. (a) Compute the standard error of the mean. (b) Build the 95% confidence interval for the true mean load time. (c) Write the one-sentence honest reading of '95% confident' for this band.",
+   535→          hint: "SE = σ/√n first; then stretch 1.96 SEs each side of 100; the reading is about the procedure, not the band.",
+   536→          solution: {
+   537→            approach: "Compute the standard error from the known spread, stretch it by the 95% critical value, and attach the one-sentence reading the level actually licenses.",
+   538→            steps: [
+   539→              { do: "Standard error: spread 12 over the root of 36.", math: "SE = 12/√36 = 2 ms" },
+   540→              { do: "Margin: 1.96 standard errors.", math: "m = 1.96 × 2 = 3.92 ms" },
+   541→              { do: "Band centred on the study's mean.", math: "100 ± 3.92 = (96.1, 103.9) ms" },
+   542→              { do: "The reading, once and correctly.", math: "procedure catch rate 95%; this band: settled, uncheckable" },
+   543→            ],
+   544→            answer:
+   545→              "(96.1, 103.9) ms. The honest sentence: 'mean page load 100 ms, 95% CI 96.1 to 103.9 — a method that catches the true mean in 95% of its uses; whether this band is one of the catches is a fact the study cannot check.'",
+   546→          },
+   547→        },
+   548→        {
+   549→          id: "sc-05-e2",
+   550→          tier: "intermediate",
+   551→          title: "Three misreadings and the survivor",
+   552→          prompt:
+   553→            "A customer-satisfaction survey returns a 95% confidence interval for the mean rating of (6.8, 7.4) on a 10-point scale. Four statements circulate at the readout. Mark each TRUE or FALSE and give a one-clause reason: (a) 95% of customers rate the service between 6.8 and 7.4. (b) There is a 95% probability that the population mean rating lies between 6.8 and 7.4. (c) If the survey were repeated with new random samples many times, about 95% of the intervals computed the same way would contain the population mean. (d) 95% of future sample means will fall between 6.8 and 7.4.",
+   554→          hint: "Ask of each claim what the band actually fences: the average's location, the data's scatter, or the landing zone of future studies.",
+   555→          solution: {
+   556→            approach: "Hold each claim against what the band actually fences — the average's location — and against what varies (the landing), which is never the fixed truth.",
+   557→            steps: [
+   558→              { do: "(a) FALSE — the band fences the population mean; individual ratings scatter across the whole scale, far wider than ±0.3.", math: "band fences μ, not the data" },
+   559→              { do: "(b) FALSE — the population mean is fixed and this band is finished arithmetic: it caught or missed the instant it was computed.", math: "P(μ ∈ band) is 0 or 1, unobservable" },
+   560→              { do: "(c) TRUE — the coverage reading: the procedure that built this band catches the true mean in 95% of its uses.", math: "long-run catch rate = 95%" },
+   561→              { do: "(d) FALSE — future sample means cluster around the TRUE mean with this same wobble; this band is centred on this study's landing, so plenty of future means fall outside it.", math: "future x̄ ~ bell(μ, SE), not bell(x̄, anything)" },
+   562→            ],
+   563→            answer:
+   564→              "Only (c). (a) confuses the mean's band with the data's scatter, (b) attaches a probability to a settled fact, and (d) confuses the band you hold with the cluster future averages land in — that cluster is centred on the truth, and your band is centred on your landing.",
+   565→          },
+   566→        },
+   567→        {
+   568→          id: "sc-05-e3",
+   569→          tier: "advanced",
+   570→          title: "The width budget: narrower, or surer — pick one",
+   571→          prompt:
+   572→            "An A/B team measures average order value per arm; long history puts the person-to-person spread at σ ≈ $28 per order. With 400 orders per arm: (a) compute the width of the 95% confidence interval for a single arm's mean. (b) The team wants that width halved — what n per arm is required? (c) The lead instead proposes quoting 99% confidence at n = 400 — compute that width. (d) In one sentence: why can't the same data buy both a narrower band and higher confidence?",
+   573→          hint: "Width = 2 × z* × SE, and the SE carries the only n; compare 1.96 with 2.576 before deciding what quadrupling buys.",
+   574→          solution: {
+   575→            approach: "Compute the width at each design point from width = 2 × critical value × standard error, then answer the design question with the square-root law from sc-04.",
+   576→            steps: [
+   577→              { do: "Standard error at 400 orders per arm.", math: "SE = 28/√400 = 28/20 = $1.40" },
+   578→              { do: "Width at 95%.", math: "width = 2 × 1.96 × 1.40 = $5.49" },
+   579→              { do: "Halve the width: the root under n must double, so the count must quadruple.", math: "n = 4 × 400 = 1,600 per arm" },
+   580→              { do: "The 99% alternative at n = 400.", math: "width = 2 × 2.576 × 1.40 = $7.21 — 31% wider than 95%" },
+   581→            ],
+   582→            answer:
+   583→              "$5.49 at 95% with 400 per arm; halving it takes 1,600 per arm; quoting 99% at 400 instead costs $7.21 — wider, not narrower. The data's information is fixed once collected: the level only chooses how much of the bell to enclose, so higher confidence must spend width, and only more data can refund it.",
+   584→            check: {
+   585→              code: "from math import sqrt\n\nsigma, z95, z99 = 28.0, 1.960, 2.576\nfor n in (400, 1600):\n    se = sigma / sqrt(n)\n    print(f\"n={n:>4}: 95% width = {2 * z95 * se:5.2f} dollars   99% width = {2 * z99 * se:5.2f} dollars\")",
+   586→              output: "n= 400: 95% width =  5.49 dollars   99% width =  7.21 dollars\nn=1600: 95% width =  2.74 dollars   99% width =  3.61 dollars",
+   587→            },
+   588→          },
+   589→        },
+   590→      ],
+   591→
+   592→      quiz: [
+   593→        {
+   594→          id: "sc-05-q1",
+   595→          prompt:
+   596→            "A study reports: 'the 95% confidence interval for mean delivery time is 23.9 to 28.9 minutes.' The correct reading of '95% confident' here is:",
+   597→          options: [
+   598→            "There is a 95% probability that the true mean delivery time lies between 23.9 and 28.9 minutes",
+   599→            "95% of individual deliveries take between 23.9 and 28.9 minutes",
+   600→            "The procedure that built this interval catches the true mean in 95% of its uses — this particular interval either does or does not, and the study never learns which",
+   601→            "If the study were repeated, 95% of future sample means would land between 23.9 and 28.9 minutes",
+   602→          ],
+   603→          correctIndex: 2,
+   604→          explanation:
+   605→            "The true mean is a fixed number and the interval, once computed, is fixed too — it caught or missed in that instant, and no probability can be attached to a settled fact. The 95% is the METHOD's long-run catch rate over its whole career of uses: about 95 of every 100 bands built this way contain their truth.",
+   606→        },
+   607→        {
+   608→          id: "sc-05-q2",
+   609→          prompt:
+   610→            "One hundred research teams run the same honest study design — same population, same sample size — each building its own 95% confidence interval for μ. About how many of the 100 intervals will contain μ?",
+   611→          options: [
+   612→            "Exactly 95 — the level guarantees it",
+   613→            "About 95, give or take the luck of the draws — and nobody can point to which ones caught",
+   614→            "All 100 — 95% confidence means 95% certain each one works",
+   615→            "About 50 — half the studies catch, half miss",
+   616→          ],
+   617→          correctIndex: 1,
+   618→          explanation:
+   619→            "Coverage is a rate with its own wobble: about 95 catch on average, with a standard deviation of about 2.2 in a run of 100 — so 91 or 98 are ordinary years. Which specific bands missed is unknowable; that is the price of reasoning about a histogram you never see.",
+   620→        },
+   621→        {
+   622→          id: "sc-05-q3",
+   623→          prompt: "Same data, three levels. How do the 90%, 95% and 99% intervals compare?",
+   624→          options: [
+   625→            "Identical — the level is just wording",
+   626→            "The 99% interval is the widest: z* rises from 1.645 to 2.576, so confidence is paid for in width; the 90% is the narrowest",
+   627→            "The 99% interval is the narrowest — more confidence pins the mean down harder",
+   628→            "The widths trade randomly with the level",
+   629→          ],
+   630→          correctIndex: 1,
+   631→          explanation:
+   632→            "The SE does not change when the level changes — only the multiplier does: z* = 1.645, 1.96, 2.576 at 90/95/99%. Each step up in confidence stretches the band by the ratio of multipliers (99% is 2.576/1.96 ≈ 31% wider than 95%): you can buy confidence or narrowness, never both from the same data.",
+   633→        },
+   634→      ],
+   635→
+   636→      misconceptions: [
+   637→        {
+   638→          myth: "A 95% confidence interval means there is a 95% probability the parameter lies inside this particular interval.",
+   639→          why: "It sounds like exactly what the words say, and the frequentist reading of probability is rarely explained.",
+   640→          reality:
+   641→            "The parameter is fixed and the interval, once computed, is fixed — it caught or missed at that moment: 0 or 1, unobservable. The 95% is the procedure's long-run catch rate, a property of the method's career, not of your one band.",
+   642→        },
+   643→        {
+   644→          myth: "A 95% confidence interval contains 95% of the data (or of future observations).",
+   645→          why: "A band drawn around a mean looks like a fence around the swarm.",
+   646→          reality:
+   647→            "The interval fences the AVERAGE, not the individuals — the data's own scatter is usually far wider than the standard error, so a correct 95% CI for a mean can exclude most of the raw data. Fencing observations is a different tool (a prediction interval), at a different width.",
+   648→        },
+   649→        {
+   650→          myth: "99% confidence is strictly better, so always report 99%.",
+   651→          why: "More confidence sounds free, and nobody prices vagueness.",
+   652→          reality:
+   653→            "Confidence is bought with width: 99% bands are 31% wider than 95% (2.576 vs 1.96) — vaguer statements that are harder to act on. The level is a choice about how wrong the career's record may be, and 95% is a convention, not a virtue.",
+   654→        },
+   655→        {
+   656→          myth: "A wide interval means the study was badly done.",
+   657→          why: "Narrow feels like quality, wide feels like failure.",
+   658→          reality:
+   659→            "Width is mostly the data's own scatter and the sample's size — 2·z*·σ/√n — not the researcher's care. An honest wide band on a small, messy study is more trustworthy than a falsely narrow one; the dishonest ways to shrink a band are sc-02's territory.",
+   660→        },
+   661→      ],
+   662→
+   663→      takeaways: [
+   664→        "x̄ ± z*·σ/√n: centre on the average, stretch z* standard errors each way — that is the whole machine.",
+   665→        "The one trick: 'the average lands within 1.96 SEs of the truth in 95% of studies' reads identically as 'the truth is within 1.96 SEs of the average' — the landing's fence becomes the truth's net.",
+   666→        "95% confident describes the procedure's career — it catches the truth in 95% of its uses; any one band has already caught or missed, and you never learn which.",
+   667→        "Confidence is bought with width: z* runs 1.645, 1.96, 2.576 at 90/95/99% — pick your price, or spend more data.",
+   668→        "The σ in the formula is a gift practice rarely receives: s must stand in, and that swap's cost is sc-06's topic.",
+   669→      ],
+   670→    },
+   671→];
+   672→

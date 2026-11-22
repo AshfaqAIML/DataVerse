@@ -6,10 +6,12 @@
  */
 import {
   ArrowRight,
+  Award,
   Beaker,
   BookOpen,
   BriefcaseBusiness,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   Database,
   Dumbbell,
@@ -19,6 +21,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SqlCourse, CaseStudy } from "@/lib/sqlcourse/types";
+import type { FinalExam } from "@/lib/finalcourse/types";
 import { countCaseQuestions } from "@/lib/sqlcourse/types";
 import { useSqlProgress } from "@/lib/sqlcourse/progress";
 import { DATASETS } from "@/content/sql/datasets";
@@ -31,14 +34,18 @@ const PART_ICONS: Record<string, string> = {
 export function SqlHomeView({
   course,
   cases,
+  exam,
   navigate,
 }: {
   course: SqlCourse;
   cases: CaseStudy[];
+  exam: FinalExam;
   navigate: (hash: string) => void;
 }) {
   const lessonsDone = useSqlProgress((s) => s.lessonsDone);
   const exercisesPassed = useSqlProgress((s) => s.exercisesPassed);
+  const assessments = useSqlProgress((s) => s.assessments);
+  const finalExam = useSqlProgress((s) => s.finalExam);
   const caseDone = useSqlProgress((s) => s.caseQuestionsPassed);
 
   const realParts = course.parts.filter((p) => !p.stub);
@@ -55,6 +62,8 @@ export function SqlHomeView({
     0
   );
   const pct = totalLessons > 0 ? Math.round((doneLessons / totalLessons) * 100) : 0;
+  const checkpointsDone = realParts.filter((p) => assessments[p.letter]).length;
+  const examPassMark = Math.ceil((exam.questions.length * exam.passMark) / 100);
 
   const nextLesson =
     realParts.flatMap((p) => p.lessons).find((l) => !lessonsDone[l.slug]) ?? null;
@@ -281,6 +290,57 @@ export function SqlHomeView({
           </div>
         </Reveal>
       )}
+
+      {/* final exam */}
+      <Reveal as="section" className="space-y-4">
+        <h2 className="text-xl font-bold tracking-tight text-foreground">The end-of-subject assessment</h2>
+        <div className="rounded-xl border bg-card p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-xl">
+              <h3 className="font-bold text-foreground">{exam.title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                Twenty-eight questions across all ten parts, A through J, rising from recall to application to
+                transfer — from what a primary key is to why a half-transfer must never exist. Pass at{" "}
+                {examPassMark}/{exam.questions.length} ({exam.passMark}%) in {exam.minutes} minutes. Every answer
+                explains itself on review — the paper teaches as it tests.
+              </p>
+            </div>
+            <div className="flex flex-col items-end gap-3">
+              {finalExam && (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
+                    finalExam.score >= examPassMark
+                      ? "bg-success-bg text-success-text"
+                      : "bg-warning-bg text-warning-text"
+                  )}
+                >
+                  <Award className="h-3.5 w-3.5" />
+                  {finalExam.score}/{finalExam.total}
+                  {finalExam.score >= examPassMark ? " — passed" : " — retake when ready"}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => navigate("#/sql/exam")}
+                className="inline-flex items-center gap-2 rounded-lg bg-hue-sql px-5 py-2.5 text-sm font-semibold text-white dv-lift hover:-translate-y-0.5"
+              >
+                <ClipboardCheck className="h-4 w-4" />
+                {finalExam
+                  ? "Retake the final exam"
+                  : checkpointsDone === realParts.length
+                    ? "Take the final exam"
+                    : "Preview the final exam"}
+              </button>
+              {checkpointsDone < realParts.length && (
+                <p className="text-xs text-muted-foreground">
+                  Tip: finish every part checkpoint first — the exam covers everything they teach.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </Reveal>
 
       {/* audience */}
       <section className="rounded-xl border bg-muted/30 p-5">

@@ -1,0 +1,472 @@
+    21→  1046→      intuition: [
+    22→  1047→        "Yesterday's lesson ended with a table worth re-reading: the average steepness of the squaring story around the input 3, measured over gaps of 0.1, 0.01, 0.001 — the averages read 6.1, 6.01, 6.001, marching in lockstep toward 6. Nothing mysterious happened at the end of that march: the destination is simply 6, and we are allowed to name it. The steepness at exactly one instant, it turns out, is a real number you can pin to as many decimals as you have patience for — the needle has a true reading even though no two-snapshot average ever equals it.",
+    23→  1048→        "Here is the move that turns that one number into a machine. Do the same shrinking-gap ritual at every input, not just at 3: at 1 the averages settle on 2, at 0 they settle on 0, at −1 they settle on −2, at 10 on 20. Feed in an input, get out that input's needle-value. What you have built is a second story line — the tilt line — a whole new machine standing beside the original. The original tells you where you are; the tilt line tells you which way and how fast things are heading at that moment. Two views of the same events, and the tilt line is often the one with the news in it.",
+    24→  1049→        "The tilt line is the story's mood meter. Where it reads below zero the original story is falling; where it reads zero the story is resting for an instant; where it reads above zero the story is climbing. And it hands you one more gift for free: the bottom of any valley is exactly where the mood meter reads zero — flat ground. Hold that thought. Finding flat ground is how the last lessons of this part will hunt for the best setting of anything, from prices to model weights.",
+    25→  1050→      ],
+    26→  1051→
+    27→  1052→      terminology: [
+    28→  1053→        {
+    29→  1054→          term: "Difference quotient",
+    30→  1055→          symbol: "(f(x+h) − f(x)) ÷ h",
+    31→  1056→          plain: "The average steepness over a small gap of width h.",
+    32→  1057→          formal: "The slope of the line joining the points (x, f(x)) and (x+h, f(x+h)).",
+    33→  1058→        },
+    34→  1059→        {
+    35→  1060→          term: "Secant line",
+    36→  1061→          plain: "The straight line through two snapshots of the story.",
+    37→  1062→          formal: "A line intersecting the graph at two points; its slope is the average rate between them.",
+    38→  1063→        },
+    39→  1064→        {
+    40→  1065→          term: "Tangent line",
+    41→  1066→          plain: "The line that just kisses the story at one point, matching its tilt there.",
+    42→  1067→          formal: "The line through (x, f(x)) whose slope is f′(x); the destination of the secants as the gap shrinks.",
+    43→  1068→        },
+    44→  1069→        {
+    45→  1070→          term: "Derivative",
+    46→  1071→          symbol: "f′(x)",
+    47→  1072→          plain: "The slope machine: the needle-value of the story's steepness at each input.",
+    48→  1073→          formal: "f′(x) = lim h→0 (f(x+h) − f(x)) ÷ h, when that destination exists.",
+    49→  1074→        },
+    50→  1075→        {
+    51→  1076→          term: "Instantaneous rate of change",
+    52→  1077→          plain: "The reading at one exact instant — degrees per hour at one moment, not over an hour.",
+    53→  1078→          formal: "The derivative evaluated at a point, carrying the original story's units per input unit.",
+    54→  1079→        },
+    55→  1080→      ],
+    56→  1081→
+    57→  1082→      visuals: [
+    58→  1083→        {
+    59→  1084→          kind: "lab",
+    60→  1085→          lab: "tangent",
+    61→  1086→          title: "Drag the point and shrink the gap h — watch the secant settle onto the tangent",
+    62→  1087→        },
+    63→  1088→        {
+    64→  1089→          kind: "graph",
+    65→  1090→          spec: {
+    66→  1091→            xMin: -3,
+    67→  1092→            xMax: 3,
+    68→  1093→            yMin: -8,
+    69→  1094→            yMax: 10,
+    70→  1095→            curves: [
+    71→  1096→              { expr: "x**2", label: "the story: y = x²", color: "#7c3aed" },
+    72→  1097→              { expr: "2*x", label: "the tilt line: y = 2x", color: "#0ea5e9" },
+    73→  1098→            ],
+    74→  1099→            points: [
+    75→  1100→              { x: -1, y: -2, label: "f′(−1) = −2 (falling)" },
+    76→  1101→              { x: 1, y: 2, label: "f′(1) = 2" },
+    77→  1102→              { x: 3, y: 6, label: "f′(3) = 6" },
+    78→  1103→            ],
+    79→  1104→            caption:
+    80→  1105→              "Two views of the same events: x² and its tilt line 2x. Where the tilt line dips below zero the parabola falls; at zero it rests at the bottom; above zero it climbs — and the steeper the tilt line, the harder the story is climbing.",
+    81→  1106→          },
+    82→  1107→        },
+    83→  1108→      ],
+    84→  1109→
+    85→  1110→      derivation: {
+    86→  1111→        title: "From two snapshots to one instant: building f′(x), then running it on x²",
+    87→  1112→        intro:
+    88→  1113→          "The definition below is the most important five symbols in this course. We build it from the two-snapshot average you already own, then — instead of waving hands — we actually evaluate the limit for the squaring story.",
+    89→  1114→        steps: [
+    90→  1115→          {
+    91→  1116→            do: "Start from the two-snapshot steepness: the rise across a gap of width h, divided by the run.",
+    92→  1117→            math: "steepness over [x, x+h]  =  (f(x+h) − f(x)) ÷ h",
+    93→  1118→            why: "This is d-01's average rate with the second snapshot sitting a distance h past the first.",
+    94→  1119→          },
+    95→  1120→          {
+    96→  1121→            do: "Aim at one instant: shrink the gap and watch where the averages head.",
+    97→  1122→            math: "h = 0.1, 0.01, 0.001, …  →  the averages march somewhere specific",
+    98→  1123→            why: "This is exactly the destination game from the limits lesson — 6.1, 6.01, 6.001 marching to 6.",
+    99→  1124→          },
+   100→  1125→          {
+   101→  1126→            do: "Name the destination: the derivative is the limit of the difference quotient.",
+   102→  1127→            math: "f′(x)  =  lim h→0  (f(x+h) − f(x)) ÷ h",
+   103→  1128→            why: "The limit is what makes 'instantaneous' honest: the destination of averages, never one of them.",
+   104→  1129→          },
+   105→  1130→          {
+   106→  1131→            do: "Run it on the squaring story: substitute f(x) = x² and expand the square.",
+   107→  1132→            math: "((x+h)² − x²) ÷ h  =  (x² + 2xh + h² − x²) ÷ h",
+   108→  1133→            why: "Expanding is legal always; it turns the quotient into something we can simplify.",
+   109→  1134→          },
+   110→  1135→          {
+   111→  1136→            do: "The x² terms cancel; the survivors each carry a factor h.",
+   112→  1137→            math: "(2xh + h²) ÷ h  =  h(2x + h) ÷ h",
+   113→  1138→          },
+   114→  1139→          {
+   115→  1140→            do: "Cancel the h — legal for every h ≠ 0, which is exactly the territory the march lives in.",
+   116→  1141→            math: "2x + h    for every h ≠ 0",
+   117→  1142→            why: "The gap never equals 0 during the approach, so dividing top and bottom by h is fair.",
+   118→  1143→          },
+   119→  1144→          {
+   120→  1145→            do: "Let h → 0: the leftover h dies, and only 2x survives.",
+   121→  1146→            math: "f′(x) = 2x      (at x = 3: f′(3) = 6 — the table's destination ✓)",
+   122→  1147→          },
+   123→  1148→        ],
+   124→  1149→        result:
+   125→  1150→          "f′(x) = lim h→0 (f(x+h) − f(x))/h, and for f(x) = x² the limit evaluates cleanly to f′(x) = 2x: the slope machine — a brand-new function reporting the story's tilt at every input.",
+   126→  1151→      },
+   127→  1152→
+   128→  1153→      examples: [
+   129→  1154→        {
+   130→  1155→          title: "Example 1 — The table, the machine, and the line that kisses",
+   131→  1156→          problem:
+   132→  1157→            "For f(x) = x²: (a) compute the average steepness over the windows [3, 3.1], [3, 3.01] and [3, 3.001]; (b) confirm the destination against the slope machine; (c) write the equation of the line with that tilt through the point (3, 9) and check it passes through it.",
+   133→  1158→          steps: [
+   134→  1159→            { do: "Window [3, 3.1]: rise over run.", math: "(3.1² − 3²) ÷ 0.1  =  (9.61 − 9) ÷ 0.1  =  6.1" },
+   135→  1160→            { do: "Tighter windows.", math: "[3, 3.01] → 6.01;   [3, 3.001] → 6.001" },
+   136→  1161→            { do: "The slope machine's verdict at x = 3.", math: "f′(3) = 2 × 3 = 6 ✓ — the destination the averages were marching to" },
+   137→  1162→            { do: "The tangent line: tilt 6 through (3, 9).", math: "y = 9 + 6(x − 3)  =  6x − 9" },
+   138→  1163→            { do: "Check the point: at x = 3 the line sits at height 9, exactly the story's height.", math: "6 × 3 − 9 = 9 ✓" },
+   139→  1164→          ],
+   140→  1165→          answer:
+   141→  1166→            "The averages 6.1, 6.01, 6.001 march to 6, which is exactly f′(3) = 2×3; the tangent line is y = 6x − 9, kissing the parabola at (3, 9).",
+   142→  1167→          check: {
+   143→  1168→            code: "def f(x):\n    return x ** 2\n\nfor b in (3.1, 3.01, 3.001):\n    print(f'window [3, {b}]: average steepness {(f(b) - f(3)) / (b - 3):.4f}')\nprint('slope machine at 3:', 2 * 3)\nprint('tangent line y = 6x - 9 at x = 3 sits at', 6 * 3 - 9)",
+   144→  1169→            output: "COMPUTE",
+   145→  1170→            note: "The averages close in on 6 from above; the machine agrees; the tangent line kisses the point.",
+   146→  1171→          },
+   147→  1172→        },
+   148→  1173→        {
+   149→  1174→          title: "Example 2 — Reading the mood: falling, resting, climbing",
+   150→  1175→          problem:
+   151→  1176→            "For f(x) = x², use the slope machine f′(x) = 2x to say where the story falls, rests, and climbs. Verify each verdict with story values just left and right of x = −1, x = 0 and x = 1.",
+   152→  1177→          steps: [
+   153→  1178→            { do: "At x = −1 the machine reads f′(−1) = −2: falling.", math: "f(−1.1) = 1.21  >  f(−1) = 1  >  f(−0.9) = 0.81 ✓ falling" },
+   154→  1179→            { do: "At x = 0 the machine reads f′(0) = 0: resting.", math: "f(−0.1) = 0.01,   f(0) = 0,   f(0.1) = 0.01 — the valley bottom" },
+   155→  1180→            { do: "At x = 1 the machine reads f′(1) = 2: climbing.", math: "f(0.9) = 0.81  <  f(1) = 1  <  f(1.1) = 1.21 ✓ climbing" },
+   156→  1181→          ],
+   157→  1182→          answer:
+   158→  1183→            "The tilt line 2x is negative for every x < 0 (story falling), zero at x = 0 (the bottom — flat ground), positive for every x > 0 (story climbing). The sign of the derivative is the story's direction of travel; its size is how hard it is travelling.",
+   159→  1184→          check: {
+   160→  1185→            code: "def f(x):\n    return x ** 2\n\nfor a in (-1, 0, 1):\n    print(f'around x = {a}: f(a-0.1) = {f(a - 0.1):.2f}, f(a) = {f(a):.2f}, f(a+0.1) = {f(a + 0.1):.2f}, tilt {2 * a:+d}')",
+   161→  1186→            output: "COMPUTE",
+   162→  1187→          },
+   163→  1188→        },
+   164→  1189→      ],
+   165→  1190→
+   166→  1191→      programming: {
+   167→  1192→        intro:
+   168→  1193→          "The definition is a limit, but you can squeeze it numerically from both sides — and watch the destination take shape, row by row. The second table uses the central difference, the nudge-both-ways version that deep-learning debugging still relies on today.",
+   169→  1194→        code: "def f(x):\n    return x ** 2\n\nprint('forward differences at x = 3 (gap h shrinking):')\nfor h in (0.1, 0.01, 0.001, 0.0001):\n    print(f'  h = {h:8.4f}   average steepness = {(f(3 + h) - f(3)) / h:.6f}')\n\nprint('central differences at x = 3 (nudge both ways):')\nfor h in (0.1, 0.01, 0.001):\n    print(f'  h = {h:6.3f}   central steepness  = {(f(3 + h) - f(3 - h)) / (2 * h):.6f}')",
+   170→  1195→        output: "COMPUTE",
+   171→  1196→        explanation: [
+   172→  1197→          "The forward table is yesterday's march made visible: 6.1, 6.01, 6.001, 6.0001 closing in on 6 — the destination the definition names f′(3).",
+   173→  1198→          "The central version prints 6.000000 at every gap: nudging both ways cancels the h² error exactly on a parabola, which is why this variant is the practitioner's favourite.",
+   174→  1199→          "Six decimals of agreement with 2 × 3 is honest numerical evidence that the definition, the machine, and the picture all describe one thing.",
+   175→  1200→        ],
+   176→  1201→      },
+   177→  1202→
+   178→  1203→      mlConnection: {
+   179→  1204→        title: "Where machine learning feels this lesson",
+   180→  1205→        body: [
+   181→  1206→          "Every weight in every model has a derivative attached to it: how much does the loss move if this one knob nudges a hair? Training is nothing more than reading millions of these needle-values and pushing each knob a little against its tilt — the whole story of lesson d-11. When practitioners say 'gradients', they mean exactly these derivatives, gathered into a list with one entry per knob.",
+   182→  1207→          "Before anyone trusts a hand-derived slope formula in a real system, they gradient-check it: nudge the input a tiny h up and down, form the central difference, and demand agreement with the analytic value to six or seven decimals — literally the second table above. Every major deep-learning framework ships this ritual, and the central difference's cancellation is the reason it is the version everyone uses.",
+   183→  1208→          "The derivative-as-a-function view powers model introspection too: saliency methods report the derivative of the output with respect to each input pixel, highlighting which inputs the model is actually listening to. One definition, three jobs: training, debugging, explaining.",
+   184→  1209→        ],
+   185→  1210→        usedBy: ["backpropagation (one derivative per weight)", "gradient checking", "saliency maps (output derivative w.r.t. the input)", "loss-curve steepness for early stopping"],
+   186→  1211→      },
+   187→  1212→
+   188→  1213→      exercises: [
+   189→  1214→        {
+   190→  1215→          id: "d-04-e1",
+   191→  1216→          tier: "beginner",
+   192→  1217→          title: "The machine predicts, windows confirm",
+   193→  1218→          prompt:
+   194→  1219→            "For f(x) = x², use the slope machine f′(x) = 2x to predict the tilt at x = −3, x = 0 and x = 5. Then confirm each prediction with the average steepness over a symmetric window of width 1 (for example the window [−3.5, −2.5] for x = −3). Why do symmetric windows nail the tilt exactly for this story?",
+   195→  1220→          hint: "A symmetric window [a − 0.5, a + 0.5] has run 1; compute f(a + 0.5) − f(a − 0.5) and compare with 2a.",
+   196→  1221→          solution: {
+   197→  1222→            approach:
+   198→  1223→              "Compute the machine's prediction 2a at each input, then form the rise over the symmetric window and compare; finish by explaining the exact match with one expansion.",
+   199→  1224→            steps: [
+   200→  1225→              { do: "Predictions from the machine.", math: "f′(−3) = −6,   f′(0) = 0,   f′(5) = 10" },
+   201→  1226→              { do: "Window around −3.", math: "(f(−2.5) − f(−3.5)) ÷ 1  =  (6.25 − 12.25) ÷ 1  =  −6 ✓" },
+   202→  1227→              { do: "Window around 0.", math: "(f(0.5) − f(−0.5)) ÷ 1  =  (0.25 − 0.25) ÷ 1  =  0 ✓" },
+   203→  1228→              { do: "Window around 5.", math: "(f(5.5) − f(4.5)) ÷ 1  =  (30.25 − 20.25) ÷ 1  =  10 ✓" },
+   204→  1229→              { do: "Why exact: expand the window's rise and the h² parts cancel each other.", math: "(a+½)² − (a−½)²  =  2a·(1)  — the squared halves cancel symmetrically" },
+   205→  1230→            ],
+   206→  1231→            answer:
+   207→  1232→              "All three windows confirm the machine: −6, 0 and 10. The match is exact because squaring symmetric gaps cancels the curvature terms — the same cancellation the central difference exploits in the program above.",
+   208→  1233→            check: {
+   209→  1234→              code: "def f(x):\n    return x ** 2\n\nfor a in (-3, 0, 5):\n    window = (f(a + 0.5) - f(a - 0.5)) / 1\n    print(f'x = {a:>3}: machine says {2 * a:>3}, window says {window:>5.1f}')",
+   210→  1235→              output: "COMPUTE",
+   211→  1236→            },
+   212→  1237→          },
+   213→  1238→        },
+   214→  1239→        {
+   215→  1240→          id: "d-04-e2",
+   216→  1241→          tier: "intermediate",
+   217→  1242→          title: "The van's needle",
+   218→  1243→          prompt:
+   219→  1244→            "A delivery van's distance from the depot is s(t) = t² km after t hours. (a) Compute its average speed over the windows [2, 2.5], [2, 2.1] and [2, 2.01]. (b) What does the slope machine give for the needle's reading at t = 2? (c) Explain in plain words why every window that starts at t = 2 overshoots the needle for this story.",
+   220→  1245→          hint: "The slope machine of t² is 2t. For part (c), ask whether the van is speeding up or slowing down as the hours pass.",
+   221→  1246→          solution: {
+   222→  1247→            approach:
+   223→  1248→              "Compute each window's rise over run, read the needle from the machine, then explain the overshoot by looking at what the story is doing inside each window.",
+   224→  1249→            steps: [
+   225→  1250→              { do: "Window [2, 2.5].", math: "(2.5² − 2²) ÷ 0.5  =  (6.25 − 4) ÷ 0.5  =  4.5 km/h" },
+   226→  1251→              { do: "Window [2, 2.1].", math: "(4.41 − 4) ÷ 0.1  =  4.1 km/h" },
+   227→  1252→              { do: "Window [2, 2.01].", math: "(4.0401 − 4) ÷ 0.01  =  4.01 km/h" },
+   228→  1253→              { do: "The needle at t = 2.", math: "s′(t) = 2t   →   s′(2) = 4 km/h" },
+   229→  1254→              { do: "Why the overshoot: the van keeps accelerating, so later moments inside any window are faster than the start.", math: "4.5 → 4.1 → 4.01 → 4: the averages fall toward the needle from above" },
+   230→  1255→            ],
+   231→  1256→            answer:
+   232→  1257→              "The window averages are 4.5, 4.1 and 4.01 km/h, closing in on the needle's 4 km/h from above. Because the van speeds up every hour, every window's average is dragged above the reading at its own starting moment — only the shrinking-gap destination reaches the needle exactly.",
+   233→  1258→            check: {
+   234→  1259→              code: "def s(t):\n    return t ** 2\n\nfor b in (2.5, 2.1, 2.01):\n    print(f'window [2, {b}]: average speed {(s(b) - s(2)) / (b - 2):.4f} km/h')\nprint('needle at t = 2:', 2 * 2, 'km/h')",
+   235→  1260→              output: "COMPUTE",
+   236→  1261→            },
+   237→  1262→          },
+   238→  1263→        },
+   239→  1264→        {
+   240→  1265→          id: "d-04-e3",
+   241→  1266→          tier: "advanced",
+   242→  1267→          title: "Derive it, then lean on it",
+   243→  1268→          prompt:
+   244→  1269→            "Let g(x) = x² + 3x. (a) Derive g′(x) straight from the definition — expand, cancel, let h die. (b) Evaluate g′(1) and write the tangent line at x = 1. (c) Show that inside the window 0.9 ≤ x ≤ 1.1 the story never strays more than 0.01 above that line, and find the exact formula for the gap.",
+   245→  1270→          hint: "For the gap, subtract the line's formula from the story's formula and factor what is left.",
+   246→  1271→          solution: {
+   247→  1272→            approach:
+   248→  1273→              "Run the full definition ritual on the combined story, read off the tangent line, then measure the story's distance from the line algebraically and check the worst case in the window.",
+   249→  1274→            steps: [
+   250→  1275→              { do: "The difference quotient.", math: "(g(x+h) − g(x)) ÷ h  =  ((x+h)² + 3(x+h) − x² − 3x) ÷ h" },
+   251→  1276→              { do: "Expand and subtract.", math: "(2xh + 3h + h²) ÷ h  =  2x + 3 + h    for h ≠ 0" },
+   252→  1277→              { do: "Let h → 0.", math: "g′(x) = 2x + 3" },
+   253→  1278→              { do: "At x = 1, with g(1) = 1 + 3 = 4.", math: "g′(1) = 5;   tangent: y = 4 + 5(x − 1) = 5x − 1" },
+   254→  1279→              { do: "The gap between story and line, exactly.", math: "g(x) − (5x − 1)  =  x² + 3x − 5x + 1  =  (x − 1)²" },
+   255→  1280→              { do: "Worst case in the window: the edges, where (x − 1)² is biggest.", math: "(0.1)² = 0.01 at x = 0.9 and x = 1.1 — never more than 0.01 ✓" },
+   256→  1281→            ],
+   257→  1282→            answer:
+   258→  1283→              "g′(x) = 2x + 3; at x = 1 the tilt is 5 and the tangent line is y = 5x − 1. The story's gap above the line is exactly (x − 1)², which peaks at 0.01 on the window's edges: the tangent line hugs the story to within a hundredth there — that is what 'kissing' means, made numerical.",
+   259→  1284→            check: {
+   260→  1285→              code: "def g(x):\n    return x ** 2 + 3 * x\n\ndef line(x):\n    return 5 * x - 1\n\nprint('central tilt at 1:', (g(1 + 1e-6) - g(1 - 1e-6)) / 2e-6)\nfor x in (0.9, 1.0, 1.1):\n    print(f'x = {x}: story {g(x):.2f}, line {line(x):.2f}, gap {g(x) - line(x):.4f}')",
+   261→  1286→              output: "COMPUTE",
+   262→  1287→            },
+   263→  1288→          },
+   264→  1289→        },
+   265→  1290→      ],
+   266→  1291→
+   267→  1292→      quiz: [
+   268→  1293→        {
+   269→  1294→          id: "d-04-q1",
+   270→  1295→          prompt: "For f(x) = x², what is f′(3)?",
+   271→  1296→          options: ["9", "6", "3", "0"],
+   272→  1297→          correctIndex: 1,
+   273→  1298→          explanation:
+   274→  1299→            "The slope machine is f′(x) = 2x, so f′(3) = 6. Answering 9 reports the story's HEIGHT f(3) — the classic mix-up of the two machines; answering 3 repeats the input back.",
+   275→  1300→        },
+   276→  1301→        {
+   277→  1302→          id: "d-04-q2",
+   278→  1303→          prompt: "The quantity lim h→0 (f(x+h) − f(x))/h is:",
+   279→  1304→          options: [
+   280→  1305→            "a new function of x — one tilt value per input",
+   281→  1306→            "the average steepness over the window [x, x+h]",
+   282→  1307→            "the height of the story at x",
+   283→  1308→            "undefined, because h = 0 turns it into 0/0",
+   284→  1309→          ],
+   285→  1310→          correctIndex: 0,
+   286→  1311→          explanation:
+   287→  1312→            "The limit has already done the shrinking: the gap h is gone from the answer, and what remains depends only on where you stand, x. The 0/0 worry is handled exactly the way the limits lesson taught — the destination exists even though the final step is forbidden.",
+   288→  1313→        },
+   289→  1314→        {
+   290→  1315→          id: "d-04-q3",
+   291→  1316→          prompt: "At a point where f′(x) < 0, the story is:",
+   292→  1317→          options: ["falling as the input grows", "rising as the input grows", "flat at a valley bottom", "negative"],
+   293→  1318→          correctIndex: 0,
+   294→  1319→          explanation:
+   295→  1320→            "The sign of the tilt is the direction of travel: negative tilt means the story is falling. The story's own value can be perfectly positive while it falls — the afternoon was a healthy 14°C while cooling at −0.33 °C per hour.",
+   296→  1321→        },
+   297→  1322→      ],
+   298→  1323→
+   299→  1324→      misconceptions: [
+   300→  1325→        {
+   301→  1326→          myth: "The derivative at a point involves two points of the curve.",
+   302→  1327→          why: "The definition visibly contains f(x+h) and f(x), so it looks like a two-point object.",
+   303→  1328→          reality:
+   304→  1329→            "The two points are scaffolding. The limit shrinks the second point onto the first; what survives is the tilt at ONE point — the line that kisses the story there. The lab makes this visible: shrink h and watch the second point slide into the first.",
+   305→  1330→        },
+   306→  1331→        {
+   307→  1332→          myth: "f′(x) is one number for the whole function.",
+   308→  1333→          why: "Drills ask for 'the derivative of x²' and expect the one-liner 2x.",
+   309→  1334→          reality:
+   310→  1335→            "2x is a whole machine: a different tilt at every input — −6 at x = −3, 0 at the bottom, 10 at x = 5. Asking for a derivative is asking for a function, not a value; the value only arrives once you also say where you stand.",
+   311→  1336→        },
+   312→  1337→        {
+   313→  1338→          myth: "A zero derivative means the story's value is zero there.",
+   314→  1339→          why: "'Zero' sounds like a verdict on the function itself.",
+   315→  1340→          reality:
+   316→  1341→            "Zero tilt means FLAT. The height can be anything: x² rests at height 0, but (x − 2)² + 5 rests at height 5, and both have zero tilt at their bottoms. Flat ground, not low ground.",
+   317→  1342→        },
+   318→  1343→      ],
+   319→  1344→
+   320→  1345→      takeaways: [
+   321→  1346→        "The derivative is the destination of secant slopes as the gap shrinks — the limits lesson's machinery, aimed at steepness.",
+   322→  1347→        "f′ is a new function: feed in any input, get the tilt there. The story and its tilt line are two views of the same events.",
+   323→  1348→        "Sign of the tilt = direction of travel: negative falls, zero rests, positive climbs — and valley bottoms are exactly where the tilt dies.",
+   324→  1349→        "For x² the definition itself delivers f′(x) = 2x: expand, cancel the h, let the leftover h die — no magic anywhere.",
+   325→  1350→      ],
+   326→  1351→    },
+   327→  1352→
+   328→  1353→    // =========================================================================
+   329→  1354→    // d-05 — DIFFERENTIATION RULES
+   330→  1355→    // =========================================================================
+   331→  1356→    {
+   332→  1357→      slug: "d-05",
+   333→  1358→      title: "Differentiation Rules: Shortcuts That Are Honest",
+   334→  1359→      minutes: 35,
+   335→  1360→      summary:
+   336→  1361→        "The power, constant-multiple, sum and constant rules — each one earned from the definition, not memorized on faith — plus the two famous sightings: eˣ is its own tilt, and the tilt of sin is cos.",
+   337→  1362→      objectives: [
+   338→  1363→        "Use the power rule with confidence, and say exactly where it comes from (the binomial expansion)",
+   339→  1364→        "Differentiate constant multiples and sums term by term, and explain why that is legal",
+   340→  1365→        "Say why a flat story contributes zero tilt — constants add height, never steepness",
+   341→  1366→        "State the famous pair — the tilt of eˣ is eˣ, the tilt of sin is cos — and verify both numerically",
+   342→  1367→      ],
+   343→  1368→      prerequisites: ["d-04"],
+   344→  1369→
+   345→  1370→      analogy: {
+   346→  1371→        scene:
+   347→  1372→          "At a market stall the seller quotes the price of 3 kg of apples before you have even unlocked your phone. She is not reciting a memorized table: she is running shortcuts — '3 kg at 240 a kilo is 720, call it 700 and we'll say the bag is heavy'. Every shortcut she uses is exactly equal to the honest sum, just faster — and if you ever doubt one, she will unpack it back to counting. A shortcut you can unpack on demand is not cheating; it is what expertise looks like.",
+   348→  1373→        bridge:
+   349→  1374→          "This lesson collects the differentiation shortcuts — the power rule, constant multiples, sums, constants — and unpacks every one of them back to the shrinking-gap definition, so you never have to take a rule on faith.",
+   350→  1375→      },
+   351→  1376→
+   352→  1377→      intuition: [
+   353→  1378→        "The definition works, but it is heavy machinery: expand, subtract, divide, shrink, every single time. The saving grace is that the stories you actually meet are assembled from a few standard pieces — powers of the input, constant multiples, sums of those pieces. If the tilt machine respects the assembly, you can differentiate the pieces separately and reassemble. And it does, for the reason you would guess: if two contributions each add their own rise across the same gap, the rises add, so the tilts add. The whole is genuinely the sum of its parts.",
+   354→  1379→        "The star shortcut is the power rule. You already earned it for the square: the tilt of x² is 2x. Run the same ritual on the cube and the expansion coughs up 3x². Do it once more and a pattern locks in: the exponent comes down in front, and the exponent drops by one. That pattern is not a lucky coincidence of small examples — the binomial expansion of (x+h)ⁿ guarantees that exactly one term survives the divide-and-shrink, and it is always the exponent-times-x-to-one-less term. The rule is a pre-computed definition.",
+   355→  1380→        "Two famous sightings before we move on. The growth story eˣ is its own tilt machine — that self-matching property is precisely why this particular number e is famous at all. And the tilt of the sine wave is the cosine wave: you can watch it in the lab by switching to the sin preset and dragging — the tangent readout always shows the cosine of where you stand. Crest of the wave: tilt zero, the story resting for an instant. Steepest climb, halfway up: tilt one. Both facts verify numerically to six decimals, which is the standard this course demands before you trust anything.",
+   356→  1381→      ],
+   357→  1382→
+   358→  1383→      terminology: [
+   359→  1384→        {
+   360→  1385→          term: "Power rule",
+   361→  1386→          symbol: "d/dx xⁿ = n·xⁿ⁻¹",
+   362→  1387→          plain: "Exponent comes down in front; the exponent drops by one.",
+   363→  1388→          formal: "For any n, the derivative of xⁿ is n·xⁿ⁻¹ — earned from the binomial expansion of (x+h)ⁿ.",
+   364→  1389→        },
+   365→  1390→        {
+   366→  1391→          term: "Constant multiple rule",
+   367→  1392→          symbol: "(c·f)′ = c·f′",
+   368→  1393→          plain: "Doubling a story doubles its tilt; constants ride along.",
+   369→  1394→          formal: "The derivative of c times f is c times the derivative of f.",
+   370→  1395→        },
+   371→  1396→        {
+   372→  1397→          term: "Sum rule",
+   373→  1398→          symbol: "(f + g)′ = f′ + g′",
+   374→  1399→          plain: "Tilts add: differentiate the pieces, add the results.",
+   375→  1400→          formal: "The derivative of a sum is the sum of the derivatives, term by term.",
+   376→  1401→        },
+   377→  1402→        {
+   378→  1403→          term: "Constant rule",
+   379→  1404→          symbol: "d/dx c = 0",
+   380→  1405→          plain: "Flat is flat: a constant story adds height, never tilt.",
+   381→  1406→          formal: "The derivative of a constant function is zero everywhere.",
+   382→  1407→        },
+   383→  1408→        {
+   384→  1409→          term: "Binomial expansion",
+   385→  1410→          symbol: "(x+h)ⁿ",
+   386→  1411→          plain: "The unpacking of a power of a sum into its terms.",
+   387→  1412→          formal: "(x+h)ⁿ = xⁿ + n·xⁿ⁻¹·h + (terms carrying h² and higher powers).",
+   388→  1413→        },
+   389→  1414→      ],
+   390→  1415→
+   391→  1416→      visuals: [
+   392→  1417→        {
+   393→  1418→          kind: "graph",
+   394→  1419→          spec: {
+   395→  1420→            xMin: -1.5,
+   396→  1421→            xMax: 1.5,
+   397→  1422→            yMin: -4,
+   398→  1423→            yMax: 7,
+   399→  1424→            curves: [
+   400→  1425→              { expr: "x**3", label: "the story: y = x³", color: "#7c3aed" },
+   401→  1426→              { expr: "3*x**2", label: "the tilt line: y = 3x²", color: "#0ea5e9" },
+   402→  1427→            ],
+   403→  1428→            points: [
+   404→  1429→              { x: -1, y: 3, label: "f′(−1) = 3" },
+   405→  1430→              { x: 0, y: 0, label: "f′(0) = 0: resting instant" },
+   406→  1431→              { x: 1, y: 3, label: "f′(1) = 3" },
+   407→  1432→            ],
+   408→  1433→            caption:
+   409→  1434→              "The cube and its tilt line 3x². The tilt line never dips below zero, so the cube climbs everywhere — but at x = 0 the tilt is momentarily zero: a resting instant on the way up, not a valley bottom. Flat for a moment is not flat for a stretch.",
+   410→  1435→          },
+   411→  1436→        },
+   412→  1437→        {
+   413→  1438→          kind: "lab",
+   414→  1439→          lab: "tangent",
+   415→  1440→          title: "Pick the sin preset: the tangent readout tracks cos(x₀) as you drag",
+   416→  1441→        },
+   417→  1442→      ],
+   418→  1443→
+   419→  1444→      derivation: {
+   420→  1445→        title: "Earning the power rule: what survives of (x+h)ⁿ",
+   421→  1446→        intro:
+   422→  1447→          "Instead of trusting the pattern from two examples, we prove it once for every power — and the whole argument is one expansion plus the shrinking-gap ritual you already own.",
+   423→  1448→        steps: [
+   424→  1449→          {
+   425→  1450→            do: "Write the difference quotient for the n-th power story.",
+   426→  1451→            math: "((x+h)ⁿ − xⁿ) ÷ h",
+   427→  1452→          },
+   428→  1453→          {
+   429→  1454→            do: "Unpack the power with the binomial expansion.",
+   430→  1455→            math: "(x+h)ⁿ  =  xⁿ  +  n·xⁿ⁻¹·h  +  (terms carrying h² or higher)",
+   431→  1456→            why: "Every term of the expansion is a power of x times a power of h; only the first term has no h at all.",
+   432→  1457→          },
+   433→  1458→          {
+   434→  1459→            do: "Subtract xⁿ: the lone no-h term dies, everything else keeps at least one h.",
+   435→  1460→            math: "n·xⁿ⁻¹·h  +  (terms carrying h² or higher)",
+   436→  1461→          },
+   437→  1462→          {
+   438→  1463→            do: "Divide by h: every surviving term gives up exactly one h.",
+   439→  1464→            math: "n·xⁿ⁻¹  +  (terms still carrying h, or higher)",
+   440→  1465→            why: "Dividing h² by h leaves h; dividing h³ by h leaves h² — the leftovers stay h-contaminated.",
+   441→  1466→          },
+   442→  1467→          {
+   443→  1468→            do: "Let h → 0: every h-contaminated term dies with h.",
+   444→  1469→            math: "n·xⁿ⁻¹  survives alone",
+   445→  1470→          },
+   446→  1471→          {
+   447→  1472→            do: "Collect the earned rule, and check it against the work you already did by hand.",
+   448→  1473→            math: "d/dx xⁿ = n·xⁿ⁻¹;    x² → 2x ✓ (d-04),    x³ → 3x² ✓",
+   449→  1474→          },
+   450→  1475→        ],
+   451→  1476→        result:
+   452→  1477→          "The power rule is earned, not guessed: in the expansion of (x+h)ⁿ exactly one term — n·xⁿ⁻¹·h — survives the division and the shrink. Write it as the rule: d/dx xⁿ = n·xⁿ⁻¹.",
+   453→  1478→      },
+   454→  1479→
+   455→  1480→      examples: [
+   456→  1481→        {
+   457→  1482→          title: "Example 1 — A polynomial, term by term",
+   458→  1483→          problem:
+   459→  1484→            "Differentiate f(x) = 2x³ − 5x² + 7x − 4 using the rules, evaluate f′(2), and verify the value with a central difference.",
+   460→  1485→          steps: [
+   461→  1486→            { do: "Power rule on each power, constant multiple riding along.", math: "2x³ → 2·3x² = 6x²;    −5x² → −10x;    7x → 7" },
+   462→  1487→            { do: "The constant −4 is flat: zero tilt.", math: "−4 → 0" },
+   463→  1488→            { do: "Sum rule: assemble.", math: "f′(x) = 6x² − 10x + 7" },
+   464→  1489→            { do: "Evaluate at x = 2.", math: "f′(2) = 24 − 20 + 7 = 11" },
+   465→  1490→            { do: "Machine check: the central difference at x = 2.", math: "(f(2+h) − f(2−h)) ÷ 2h ≈ 11.000000 ✓" },
+   466→  1491→          ],
+   467→  1492→          answer:
+   468→  1493→            "f′(x) = 6x² − 10x + 7, and f′(2) = 11, confirmed numerically to six decimals. Four rules, one line of work — each step a pre-computed piece of the definition.",
+   469→  1494→          check: {
+   470→  1495→            code: "def f(x):\n    return 2 * x ** 3 - 5 * x ** 2 + 7 * x - 4\n\ndef fp(x):\n    return 6 * x ** 2 - 10 * x + 7\n\nprint('rule value at 2 :', fp(2))\nprint('central value   :', (f(2 + 1e-6) - f(2 - 1e-6)) / 2e-6)",
+   471→  1496→            output: "COMPUTE",
+   472→  1497→            note: "Rule and definition agree to six decimals — the shortcut is honest.",
+   473→  1498→          },
+   474→  1499→        },
+   475→  1500→        {
+   476→  1501→          title: "Example 2 — The wave's tilt",
+   477→  1502→          problem:
+   478→  1503→            "The tilt of the sine story is the cosine story. Read the tilt at x = 0, at x = π/2 (the wave's crest) and at x = 1, then verify each with a central difference.",
+   479→  1504→          steps: [
+   480→  1505→            { do: "The rule.", math: "d/dx sin(x) = cos(x)" },
+   481→  1506→            { do: "At x = 0: the tilt is cos 0 = 1 — the famous pocket fact from d-02 is exactly this.", math: "sin(x)/x → 1 as x → 0  IS  'tilt of sin at 0 equals 1'" },
+   482→  1507→            { do: "At the crest x = π/2.", math: "cos(π/2) = 0 — the wave rests for an instant at the top" },
+   483→  1508→            { do: "At x = 1.", math: "cos(1) ≈ 0.540302" },
+   484→  1509→          ],
+   485→  1510→          answer:
+   486→  1511→            "Tilts: 1 at the origin, 0 at the crest, ≈ 0.5403 at x = 1 — all confirmed numerically. The number you measured as sin(x)/x → 1 in the limits lesson turns out to have been the derivative of sine all along.",
+   487→  1512→          check: {
+   488→  1513→            code: "import math\n\nfor x in (0.0, math.pi / 2, 1.0):\n    est = (math.sin(x + 1e-6) - math.sin(x - 1e-6)) / 2e-6\n    print(f'x = {x:5.3f}: numerical tilt {est:.6f}, cos(x) {math.cos(x):.6f}')",
+   489→  1514→            output: "COMPUTE",
+   490→  1515→          },
+
+[showing lines 21-490 of 974; use offset=491 with limit to continue reading]

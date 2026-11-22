@@ -1,0 +1,551 @@
+   400→        {
+   401→          kind: "figure",
+   402→          spec: {
+   403→            svg: barModel([
+   404→              { value: 61, label: "Roosevelt, actual", color: "#137759", caption: "61.0%" },
+   405→              { value: 57, label: "Digest poll (n=2.4M)", color: "#b91c1c", caption: "a 19-pt miss" },
+   406→              { value: 56, label: "Gallup (n~50k)", color: "#0e7490", caption: "within ~5 pts" },
+   407→            ]),
+   408→            caption:
+   409→              "1936, in one picture: the Digest's 2.4 million replies (frame + nonresponse tilt) against Gallup's ~50,000 honest interviews and the truth. The biggest sample lost by the widest margin.",
+   410→            alt: "Bar chart comparing the 1936 election outcome: Roosevelt's true 61 percent, the Literary Digest's Republican-leaning result from 2.4 million replies, and Gallup's accurate result from about 50 thousand interviews.",
+   411→          },
+   412→        },
+   413→        {
+   414→          kind: "figure",
+   415→          spec: {
+   416→            svg: flowDiagram([
+   417→              "1. Frame: who could NOT be picked?",
+   418→              "2. Nonresponse: who was picked but silent?",
+   419→              "3. Volunteers: who chose themselves?",
+   420→              "4. Question: wording, order, pressure?",
+   421→              "5. Only now: size and wobble",
+   422→            ]),
+   423→            caption:
+   424→              "The honest-sampling checklist, in running order. Size is deliberately last: the Digest aced question five and failed question one.",
+   425→            alt: "A vertical flow diagram of the five-question honest sampling checklist, from frame coverage through nonresponse, volunteers, question wording, and finally sample size and wobble.",
+   426→          },
+   427→        },
+   428→      ],
+   429→
+   430→      derivation: {
+   431→        title: "Why bias survives the square root: the two-errors decomposition",
+   432→        intro:
+   433→          "One small computation explains why 'just collect more data' cures wobble and never tilt. Total error has two parts, and only one of them has an n in it.",
+   434→        steps: [
+   435→          {
+   436→            do: "Write the estimate's error as wobble plus tilt.",
+   437→            math: "estimate - truth = (estimate - E[estimate]) + (E[estimate] - truth)",
+   438→            why: "The first bracket wobbles around its own centre; the second IS the centre's offset.",
+   439→          },
+   440→          {
+   441→            do: "Name the pieces: random error (mean zero, shrinks with n) and bias (constant).",
+   442→            math: "wobble ~ SD/sqrt(n) -> 0 as n grows ;   bias = B, constant",
+   443→          },
+   444→          {
+   445→            do: "Take the long-run average of squared error.",
+   446→            math: "E[(estimate - truth)^2] = Var(estimate) + B^2 = SD^2/n + B^2",
+   447→            why: "The cross term vanishes because random error averages to zero — the two errors do not conspire.",
+   448→          },
+   449→          {
+   450→            do: "Let n grow: the first term dies, the second stands.",
+   451→            math: "n -> inf :  SD^2/n -> 0 ,  B^2 unchanged",
+   452→          },
+   453→          {
+   454→            do: "Read the lesson: a million observations shrink the wobble to dust and leave the wall exactly as warm.",
+   455→            math: "MSE(n=2.4M) = B^2 + tiny  — the Digest's 19 points",
+   456→          },
+   457→        ],
+   458→        result: "Total error = SD/sqrt(n) + B: data kills the first term and cannot touch the second. The Digest had 2.4 million readings of a thermometer on a warm wall.",
+   459→      },
+   460→
+   461→      examples: [
+   462→        {
+   463→          title: "Example 1 — Autopsy a modern poll",
+   464→          problem:
+   465→            "A news app's push poll gets 180,000 responses: 68% say news paywalls are 'too expensive'. The app reports 'most readers reject paywall prices'. Run the checklist.",
+   466→          steps: [
+   467→            { do: "Q1 Frame: who receives push notifications — people WITH the free app, i.e. unwilling to pay already.", math: "frame tilts anti-paywall at step 1" },
+   468→            { do: "Q2 Nonresponse: who taps a survey about prices? The irritated. The contented subscriber base is under-silent.", math: "tilt reinforced" },
+   469→            { do: "Q3 Volunteers: push polls are pure opt-in.", math: "tilt reinforced again" },
+   470→            { do: "Q4 Question: 'too expensive?' primes a price judgement.", math: "measurement tilt" },
+   471→            { do: "Q5 Size: 180,000 means the wobble is ±0.2 points — a precisely wrong 68%.", math: "tiny interval, warm wall" },
+   472→          ],
+   473→          answer:
+   474→            "All four biases point the same direction — the 68% describes 'free-app users who resent paywalls enough to tap', measured precisely. The honest headline cannot use the word 'readers' at all.",
+   475→        },
+   476→        {
+   477→          title: "Example 2 — Size the invisible tilt",
+   478→          problem:
+   479→            "A hospital patient survey reaches 90% of discharged patients (excellent response), and the 10% who decline are disproportionately the unhappiest — say their true satisfaction is 30 points lower than responders'. Reported satisfaction is 82%. How wrong can 82% be?",
+   480→          steps: [
+   481→            { do: "The missing 10% never answered.", math: "nonresponders: 10% of patients" },
+   482→            { do: "If they had answered at (82 - 30) = 52%...", math: "honest overall = 0.9 x 82 + 0.1 x 52" },
+   483→            { do: "Compute the corrected figure.", math: "= 73.8 + 5.2 = 79.0%" },
+   484→            { do: "The tilt: 3 points — invisible next to a wobble of about ±2, and the same sign forever.", math: "82% - 79% = 3 pts of bias" },
+   485→          ],
+   486→          answer:
+   487→            "Even a generous reconstruction puts the honest figure near 79%, not 82% — and with 90% response the tilt is small. The same arithmetic with 40% response and unhappy silencers swings results by double digits; response rate is the dial that controls this error's size.",
+   488→          check: {
+   489→            code: "respond_share = 0.90\nrespond_sat = 0.82\nnonrespond_sat = respond_sat - 0.30\nhonest = respond_share * respond_sat + (1 - respond_share) * nonrespond_sat\nprint(f\"reported:  {respond_sat:.0%}\")\nprint(f\"if silent 10% sat at {nonrespond_sat:.0%}: honest = {honest:.1%}\")\nprint(f\"bias: {respond_sat - honest:.1f} points\")\n\n# the same tilt with a 60% response rate\nr2 = 0.60\nh2 = r2 * respond_sat + (1 - r2) * nonrespond_sat\nprint(f\"with only 60% responding: honest = {h2:.1%}, bias = {respond_sat - h2:.1f} points\")",
+   490→            output: "COMPUTE",
+   491→            note: "The bias scales with the SILENT share times the happiness gap — response rate is the lever.",
+   492→          },
+   493→        },
+   494→      ],
+   495→
+   496→      programming: {
+   497→        intro:
+   498→          "Simulate the two-errors law: draw samples from a tilted frame at growing sizes and watch the wobble die while the tilt stands. The frame: a population that is 52% for a measure, sampled through a frame that over-represents its supporters 60/40 — the Digest's geometry in miniature, deterministic and seeded.",
+   499→        code: "import random\n\nrandom.seed(1936)\n\n# the truth: the whole population supports the measure 52% -> 48%\n# the frame: supporters are over-represented 60/40 in who gets asked\nTRUE_SUPPORT = 0.52\nFRAME_TILT = 0.60  # supporters' share of the FRAME\n\npopulation = [1] * 52_000 + [0] * 48_000          # the country\nframe = [1] * 60_000 + [0] * 40_000               # the reachable list\n\nprint(f\"truth (population): {TRUE_SUPPORT:.0%} support\")\nprint(f\"frame composition:  {FRAME_TILT:.0%} supporters — coverage error built in\")\nprint()\n\nfor n in (100, 1_000, 10_000, 100_000):\n    estimates = []\n    for _ in range(200):\n        sample = random.sample(frame, n)\n        estimates.append(sum(sample) / n)\n    estimates.sort()\n    lo, mid, hi = estimates[10], estimates[100], estimates[190]\n    print(f\"n={n:>7,}: middle 90% of estimates {lo:.1%}..{hi:.1%}, centre {mid:.1%}\")\n\nprint()\nprint(\"watch: the spread collapses as n grows, but the centre never leaves\")\nprint(\"the frame's 60% — bias survives the square root\")",
+   500→        output: "COMPUTE",
+   501→        explanation: [
+   502→          "Each n draws 200 fresh samples from the SAME tilted frame, so the runs show the sampling distribution itself, not one estimate.",
+   503→          "The spread (wobble) collapses with n exactly as SD/sqrt(n) predicts — by n = 100,000 it is a sliver.",
+   504→          "The centre never moves from the frame's 60%: no amount of data crosses the gap to the truth's 52%.",
+   505→          "That is the Digest arithmetic in four lines: 19 points of tilt, invisible to any plus-or-minus.",
+   506→        ],
+   507→      },
+   508→
+   509→      practiceConnection: {
+   510→        title: "Where warm walls hide in modern data work",
+   511→        body: [
+   512→          "Every product dataset sits on warm walls that dashboards never mention. Churn models train on CANCELLED users you could still reach — the silently-vanished are missing at the very moment they matter. A/B tests assign only traffic that loads the assignment script; ad-blocker users and slow connections are structurally absent. Feedback forms sample the motivated. None of this is fatal — it is just unpriced. The professional habit is a one-line 'known gaps' note in every readout: 'excludes X, likely tilts Y', the sentence that separates a data team from a chart factory.",
+   513→          "The 1936 geometry also explains WHY quota-matching and reweighting exist: Gallup did not have a perfect frame, but he reached all income bands by design — an approximate stir that beat a giant unstirred pot. Modern weighting (post-stratification) is the same idea at scale: bend the sample back toward known population shares. It works within limits and fails loudly when the silent differ from the heard WITHIN every weight class — the lesson the polling industry relearned in 2016 when education became the missing wall.",
+   514→        ],
+   515→        usedBy: ["post-stratification weighting", "election poll methodology", "churn-model training design", "A/B test eligibility audits", "cohort health checks"],
+   516→      },
+   517→
+   518→      exercises: [
+   519→        {
+   520→          id: "sc-02-e1",
+   521→          tier: "beginner",
+   522→          title: "Wobble or wall?",
+   523→          prompt:
+   524→            "Classify each error as random error (shrinks with n) or bias (survives n), with its name: (a) your 400-person survey happened to catch an unusually rich sample by luck; (b) your survey was conducted by phone, landlines only; (c) 62% of selected respondents refused, and refusers are known to be unhappier; (d) the questionnaire asks 'How much do you love our excellent service?'",
+   525→          hint: "Ask: would redoing the draw with more people fix it? If yes — wobble. If the cause is structural — wall.",
+   526→          solution: {
+   527→            approach: "For each item, locate the mechanism: luck inside a fair design is wobble; anything about the frame, the responders, or the question is a wall.",
+   528→            steps: [
+   529→              { do: "(a) Luck of one draw inside a fair frame — random error; it shrinks as n grows.", math: "wobble" },
+   530→              { do: "(b) Landline-only frame excludes the mobile — coverage error, a wall.", math: "bias: coverage" },
+   531→              { do: "(c) Systematic missingness tied to the outcome — nonresponse bias, a wall.", math: "bias: nonresponse" },
+   532→              { do: "(d) The instrument tilts the answer — measurement bias, a wall.", math: "bias: measurement" },
+   533→            ],
+   534→            answer: "(a) random error; (b) coverage bias; (c) nonresponse bias; (d) measurement bias. Only (a) responds to more data — the other three need a design change, not a bigger n.",
+   535→          },
+   536→        },
+   537→        {
+   538→          id: "sc-02-e2",
+   539→          tier: "intermediate",
+   540→          title: "Reconstruct the Digest's two stacks",
+   541→          prompt:
+   542→            "In 2-3 sentences each, explain how (1) frame error and (2) nonresponse bias stacked in the Literary Digest poll — and why Gallup's 50,000 beat 2.4 million. Name the one design property that made the difference.",
+   543→          hint: "Car registrations + phone lists + magazine subscribers, in 1936, mean what? And who returns mailed ballots?",
+   544→          solution: {
+   545→            approach: "Separate the two biases by the step at which each enters, then name Gallup's structural advantage over the Digest's volume.",
+   546→            steps: [
+   547→              { do: "Frame error: the mailing lists (cars, phones, magazines) oversampled the wealthy, who leaned Republican — the frame was tilted before anyone replied.", math: "frame tilt: Republican" },
+   548→              { do: "Nonresponse: 2.4M of 10M returned ballots (24%), and the civically engaged who answer mail differ from the silent — reinforcing the tilt.", math: "response 24%, self-selected" },
+   549→              { do: "Gallup's edge: a quota design that reached each income band by construction — an approximate stir versus no stir.", math: "design > size" },
+   550→            ],
+   551→            answer: "The Digest's frame oversampled Depression-era wealth (Republican), and its 24% response rate compounded the tilt with civic-engagement selection. Gallup reached all income bands by design — representation by structure, not by volume — and 50,000 stirred readings beat 2.4 million bent ones. The decisive property was the design's coverage, not any statistic of size.",
+   552→          },
+   553→        },
+   554→        {
+   555→          id: "sc-02-e3",
+   556→          tier: "advanced",
+   557→          title: "Price the silent minority",
+   558→          prompt:
+   559→            "A school district surveys parents about returning in person: 6,000 of 12,000 invited respond (50%), 72% of responders approve. Assume the 6,000 silent parents approve at some unknown rate q. (a) For which q values does the honest district-wide approval fall below 50%? (b) The district claims 'a clear majority'. Write the two-sentence caveat you would attach. (Starter below.)",
+   560→          hint: "Overall approval = 0.5 x 0.72 + 0.5 x q; solve for when it drops under 0.50.",
+   561→          starter: "responder_rate = 0.72\n# TODO: overall(q) = 0.5*responder_rate + 0.5*q ; solve overall(q) < 0.50\n# TODO: print the threshold q and the verdict for q = 0.20, 0.35, 0.50\n",
+   562→          solution: {
+   563→            approach: "Model the silent half as a bloc with one unknown rate, then find the tipping point where the headline flips.",
+   564→            steps: [
+   565→              { do: "The overall rate is an even blend of responders and silent.", math: "overall(q) = 0.36 + 0.5q" },
+   566→              { do: "Solve for the majority boundary.", math: "0.36 + 0.5q < 0.50  =>  q < 0.28" },
+   567→              { do: "Sanity check the plausible range: if silent parents (never reached or never bothered) approve at 20-35%, the district-wide figure is 46-53%.", math: "q=0.20 -> 46%; q=0.35 -> 53.5%" },
+   568→            ],
+   569→            answer: "The overall majority flips below 50% whenever the silent half approves at under 28% — entirely plausible for the harder-to-reach families. The caveat: '72% is the rate among the half who responded; if non-responding families — disproportionately unreachable and less-engaged — approve at rates below 28%, district-wide support is not a majority. The survey bounds nothing about them.'",
+   570→            check: {
+   571→              code: "responder_rate = 0.72\nshare_r = 0.5\nthreshold = (0.50 - share_r * responder_rate) / (1 - share_r)\nprint(f\"silent-parent approval tipping point: {threshold:.0%}\")\nfor q in (0.20, 0.28, 0.35, 0.50):\n    overall = share_r * responder_rate + (1 - share_r) * q\n    print(f\"if silent approve at {q:.0%}: overall = {overall:.1%}\")",
+   572→              output: "COMPUTE",
+   573→            },
+   574→          },
+   575→        },
+   576→      ],
+   577→
+   578→      quiz: [
+   579→        {
+   580→          id: "sc-02-q1",
+   581→          prompt: "The Literary Digest's 1936 failure, in one sentence, was that:",
+   582→          options: [
+   583→            "2.4 million replies were still too few for a national election",
+   584→            "its frame oversampled the wealthy and its 24% response rate compounded the tilt — biases that survive any n",
+   585→            "mail surveys had a known minus-19-point correction in that era",
+   586→            "Roosevelt voters deliberately lied to pollsters",
+   587→          ],
+   588→          correctIndex: 1,
+   589→          explanation:
+   590→            "Size was never the issue: coverage error (rich-list frame) and nonresponse bias (engaged 24% replying) stacked in the same direction, and both are constants in the error equation — Gallup's 50,000 with an all-incomes design beat every one of the 2.4 million bent readings.",
+   591→        },
+   592→        {
+   593→          id: "sc-02-q2",
+   594→          prompt: "Your A/B test shows a 2% lift, significant at p < 0.01, but the experiment only assigns users who execute JavaScript. The honest reading:",
+   595→          options: [
+   596→            "Significant is significant — ship it",
+   597→            "The result is precise WITHIN the JS-executing frame; users blocked by slow connections or blockers are a coverage gap the p-value does not price",
+   598→            "The p-value already accounts for missing users",
+   599→            "Just double the traffic until the gap disappears",
+   600→          ],
+   601→          correctIndex: 1,
+   602→          explanation:
+   603→            "Significance prices random error inside the frame. Assignment-eligibility is a warm wall: every missing user is absent by construction, the tilt is constant, and more traffic narrows the interval around whatever the frame says.",
+   604→        },
+   605→        {
+   606→          id: "sc-02-q3",
+   607→          prompt: "Which single change most reduces nonresponse bias in a customer survey?",
+   608→          options: [
+   609→            "Increase the sample size from 2,000 to 20,000",
+   610→            "Raise the response rate itself — short surveys, reminders, incentives — because the bias scales with the silent share",
+   611→            "Report the margin of error next to every number",
+   612→            "Weight the respondents to match the population on age",
+   613→          ],
+   614→          correctIndex: 1,
+   615→          explanation:
+   616→            "Nonresponse bias = (silent share) x (silent-minus-responder gap). Shrinking the silent share attacks the first factor directly; a bigger n leaves both factors untouched; weighting helps only if it captures the RIGHT variable — and the silent can differ on dimensions you never measured.",
+   617→        },
+   618→      ],
+   619→
+   620→      misconceptions: [
+   621→        {
+   622→          myth: "A huge sample size makes a study trustworthy.",
+   623→          why: "Millions of responses feel unanswerable — and the plus-or-minus always looks tiny.",
+   624→          reality:
+   625→            "Size shrinks wobble only; bias is a constant of the design. The Digest's interval around 57% was microscopic and 19 points wrong. Read the checklist top-down: frame, response, volunteers, question — and only then, n.",
+   626→        },
+   627→        {
+   628→          myth: "If respondents and non-respondents look the same on demographics, nonresponse is harmless.",
+   629→          why: "Demographic tables are what reports show, so sameness there feels like proof.",
+   630→          reality:
+   631→            "The silent can differ on the very attitudes you are measuring while matching every demographic cell — the 2016 education-tilt lesson. Demographic match is necessary evidence, never proof; the gap lives on unmeasured dimensions.",
+   632→        },
+   633→        {
+   634→          myth: "Random sampling guarantees an unbiased study.",
+   635→          why: "The word 'random' does a lot of quiet work in that sentence.",
+   636→          reality:
+   637→            "Random selection prices the wobble WITHIN the frame; it says nothing about coverage, response, or question design. Randomness is one wall-free window in a house that may still be built on the warm side of the bakery.",
+   638→        },
+   639→      ],
+   640→
+   641→      takeaways: [
+   642→        "Random error shrinks with n; bias survives it — MSE = SD^2/n + B^2, and data only ever kills the first term.",
+   643→        "The 1936 Digest: frame error plus nonresponse stacked, 2.4 million replies, a 19-point miss against Gallup's 50,000.",
+   644→        "Coverage, nonresponse, volunteer, and measurement bias are the four warm walls — each enters before any arithmetic.",
+   645→        "Run the checklist in order: frame, response, volunteers, question — size LAST.",
+   646→        "Response rate is the lever on nonresponse bias: the silent share times their gap is the error's size.",
+   647→      ],
+   648→    },
+   649→
+   650→    // =========================================================================
+   651→    // sc-03 — THE SAMPLING DISTRIBUTION OF THE MEAN
+   652→    // =========================================================================
+   653→    {
+   654→      slug: "sc-03",
+   655→      title: "The Sampling Distribution of the Mean",
+   656→      minutes: 35,
+   657→      summary:
+   658→        "One study's average is a single landing of a dart whose whole scatter-pattern you can know in advance. The sampling distribution of the mean — how averages wobble from study to study — is the single most load-bearing picture in statistics.",
+   659→      objectives: [
+   660→        "Picture the sampling distribution: every possible sample's mean, and the histogram of them all",
+   661→        "Simulate it honestly from a skewed population and describe what changes as n grows",
+   662→        "Say why the distribution of the MEAN is narrower than the distribution of the data",
+   663→        "Connect this picture to every interval and test in the rest of the course",
+   664→      ],
+   665→      prerequisites: ["sb-09", "sc-01", "sc-02"],
+   666→
+   667→      analogy: {
+   668→        scene:
+   669→          "A cider house presses hundreds of apples into one bottle and asks a taster to judge the orchard's sweetness. One bottle is one judgement — but the press-room knows the bottles themselves vary: press the same orchard a hundred times and the hundred bottles cluster tightly around the orchard's true sweetness, some a touch sharper, some riper, none wildly off. The taster only ever tastes one bottle. The orchard's whole business — every confidence the cider house has ever expressed — rests on knowing the CLUSTER of all possible bottles, not the one in hand.",
+   670→        bridge:
+   671→          "Each pressing is a sample; each bottle's sweetness is a sample mean; the orchard is the population. The histogram of all possible bottles' sweetnesses — the sampling distribution of the mean — is the thing you never see and can nonetheless reason about exactly. This lesson builds that histogram with simulation, because watching it exist is the moment statistics stops being a box of formulas.",
+   672→      },
+   673→
+   674→      intuition: [
+   675→        "Start with the raw material: the distribution of the DATA — delivery times, rents, lifespans — with its own shape, centre and spread. That spread (sigma, from sa-05) describes person-to-person variation. Now press n of them together and average: the average is a new quantity with its own behaviour, and the punchline of this whole part is that its spread is sigma/sqrt(n) — the average wobbles LESS than the individuals it averages. Why? Averaging cancels: an unusually slow delivery in the sample is diluted by (n - 1) ordinary ones. With n = 25, the individual-to-average spread shrinks by five. The mean of many is steadier than the many — the deep reason polls work and hospitals report averages.",
+   676→        "Now the full picture: the sampling distribution of the mean is the histogram you would get by drawing EVERY possible sample of size n from the population, computing each sample's mean, and plotting the means. It is a histogram of averages, not of people. No one ever draws all of them — but this imagined histogram is what 'the margin of error is ±3 points' secretly refers to: your one study's mean is one landing from this distribution, and the interval machinery of sc-05 just fences off where the landings mostly fall. Statistics is the art of making statements about a histogram you never get to see, from one draw out of it.",
+   677→        "What does it look like? Two honest facts, both checkable by simulation. Fact one: the sampling distribution is centred exactly on the population mean — the average of all possible sample averages IS the population average, the property called unbiasedness, and it is why a single sample mean is a sensible estimate at all. Fact two: its shape depends on n in a beautiful way. For small n, the sampling distribution inherits the population's shape — skewed population, skewed-ish means. As n grows, the shape tightens AND symmetrizes: by n around 30, even a strongly skewed parent gives means that pile into a symmetric bell. That symmetrization is sb-09's 'why the bell keeps ringing', seen from the sampling side; sc-04 states it as the Central Limit Theorem.",
+   678→        "The professional move is simulation, because it turns the imagined histogram into a visible one: fix a population (hard-code it), draw a sample of n, record the mean; repeat 10,000 times; plot. When you can generate the sampling distribution at will, every later formula becomes a checkable claim instead of an incantation — and when a stakeholder asks 'why should I trust the average of 30?', you do not cite a theorem, you show them the histogram. The script below does exactly that on the rent-shaped data from Part A: right-skewed, individual spread large, means of 4, 16, 64 — watch the width fall by halves while the shape snaps to a bell.",
+   679→      ],
+   680→
+   681→      terminology: [
+   682→        {
+   683→          term: "Sampling distribution",
+   684→          plain: "The histogram of a statistic over every possible sample — the cluster of all possible bottles.",
+   685→          formal: "The distribution of a statistic (here the sample mean) considered over all samples of fixed size n that the design could draw; the reference frame for all interval and test reasoning.",
+   686→        },
+   687→        {
+   688→          term: "Standard error",
+   689→          symbol: "SE = σ/√n",
+   690→          plain: "The sampling distribution's standard deviation — the wobble of the average itself.",
+   691→          formal: "The standard deviation of the sampling distribution of a statistic; for the mean of an SRS of size n from a population with sd σ, exactly σ/√n (derived in sc-04).",
+   692→        },
+   693→        {
+   694→          term: "Unbiasedness",
+   695→          plain: "The cluster is centred on the truth: no systematic pull.",
+   696→          formal: "The property E[statistic] = parameter; for the sample mean, E[x̄] = μ regardless of n — the average of all possible sample means equals the population mean.",
+   697→        },
+   698→        {
+   699→          term: "Sample mean",
+   700→          symbol: "x̄",
+   701→          plain: "The average of the n values in YOUR sample — one landing of the dart.",
+   702→          formal: "x̄ = (Σxᵢ)/n; a random variable (redraw the sample, new value) whose distribution is the sampling distribution.",
+   703→        },
+   704→        {
+   705→          term: "Simulation",
+   706→          plain: "Generate the sampling distribution by drawing many samples with a seeded randomizer.",
+   707→          formal: "Monte Carlo estimation of a statistic's sampling behaviour: repeat draw-and-compute B times with fixed seed; the empirical distribution of the B values approximates the sampling distribution.",
+   708→        },
+   709→      ],
+   710→
+   711→      visuals: [
+   712→        {
+   713→          kind: "lab",
+   714→          lab: "sampling",
+   715→          title: "Population -> one sample -> many means: build the histogram live",
+   716→        },
+   717→        {
+   718→          kind: "figure",
+   719→          spec: {
+   720→            svg: flowDiagram([
+   721→              "The population (all cases): shape, centre μ, spread σ",
+   722→              "One sample of n cases: average them -> x̄ (one bottle)",
+   723→              "Another sample, another x̄ ... every possible sample",
+   724→              "The histogram of all those x̄'s: the sampling distribution",
+   725→              "Its spread is σ/√n — the wobble every interval prices",
+   726→            ]),
+   727→            caption:
+   728→              "From pot to spoon to the cluster of spoons. You observe one x̄; statistics reasons about the whole cluster — and the cluster's spread is the SE that sc-05 turns into intervals.",
+   729→            alt: "A vertical flow diagram from the population through one sample and its mean, across all possible samples, to the histogram of sample means whose spread is the standard error.",
+   730→          },
+   731→        },
+   732→      ],
+   733→
+   734→      derivation: {
+   735→        title: "Why the average wobbles less than the data: the dilution argument",
+   736→        intro:
+   737→          "The SE formula σ/√n is asserted everywhere and derived almost nowhere. Here is the honest half-derivation — why averaging shrinks spread by √n — with the full variance algebra saved for sc-04.",
+   738→        steps: [
+   739→          {
+   740→            do: "Take one observation: its deviation from the mean is the full individual wobble.",
+   741→            math: "x₁ - μ   — spread σ",
+   742→          },
+   743→          {
+   744→            do: "Take the average of two: the oddball's pull is halved — but errors do not add, they partially cancel.",
+   745→            math: "(x₁ + x₂)/2 - μ = [(x₁ - μ) + (x₂ - μ)] / 2",
+   746→            why: "Independent deviations are as often opposite as aligned; cancellation is structural, not luck.",
+   747→          },
+   748→          {
+   749→            do: "Variance (sa-05's squared language) adds across independent terms — and dividing by 2 halves each contribution in squared units.",
+   750→            math: "Var((x₁+x₂)/2) = (σ² + σ²)/4 = σ²/2",
+   751→            why: "Independence is what lets variances add; one more reason a tilted sample (sc-02) hurts — its observations are not independent draws from the claimed pot.",
+   752→          },
+   753→          {
+   754→            do: "Run the same algebra on n observations: the mean's variance is σ²/n.",
+   755→            math: "Var(x̄) = n·σ²/n² = σ²/n",
+   756→          },
+   757→          {
+   758→            do: "Take the root to return to wobble units.",
+   759→            math: "SD(x̄) = σ/√n   — the standard error",
+   760→          },
+   761→        ],
+   762→        result: "The standard error is σ/√n: averaging n independent observations divides the wobble by √n — the dilution-and-cancellation law every later formula stands on.",
+   763→      },
+   764→
+   765→      examples: [
+   766→        {
+   767→          title: "Example 1 — Two darts, one target",
+   768→          problem:
+   769→            "A clinic's individual visit times have mean 22 min and sd 15 min (right-skewed: most visits short, a few long). A manager samples 9 visits to audit the clinic. (a) What is the expected value of the sample mean? (b) Roughly how much does that sample mean wobble?",
+   770→          steps: [
+   771→            { do: "Unbiasedness: the cluster of possible means is centred on μ.", math: "E[x̄] = 22 min" },
+   772→            { do: "The wobble is the SE, not the sd.", math: "SE = 15/√9 = 15/3 = 5 min" },
+   773→            { do: "Read it: individual visits scatter ±15; the 9-visit average scatters ±5.", math: "wobble cut by √9 = 3" },
+   774→          ],
+   775→          answer:
+   776→            "The audit's average is centred on the true 22 minutes and wobbles with a standard error of about 5 minutes — the manager's single number is a landing from a cluster one-third as wide as the visits themselves.",
+   777→          check: {
+   778→            code: "mu, sigma = 22.0, 15.0\nfor n in (1, 9, 36):\n    print(f\"n={n:>2}: SE = {sigma/(n ** 0.5):5.1f} min\")",
+   779→            output: "COMPUTE",
+   780→            note: "n = 1 recovers the individual sd: the 'sample mean of one' is just the visit itself.",
+   781→          },
+   782→        },
+   783→        {
+   784→          title: "Example 2 — The audit question, phrased honestly",
+   785→          problem:
+   786→            "The same clinic's afternoon sample of 25 visits averages 24.6 minutes. A supervisor calls this proof the clinic 'runs 12% slower than the 22-minute standard'. Using only this lesson, is 24.6 a slow-clinic fact or a wobble fact?",
+   787→          steps: [
+   788→            { do: "Compute the SE at n = 25.", math: "SE = 15/√25 = 3.0 min" },
+   789→            { do: "Measure the gap in wobble units.", math: "(24.6 - 22)/3.0 = 0.87 SE" },
+   790→            { do: "Compare with the bell intuition from sb-08: 0.87 standard errors is an ordinary landing — roughly a third of afternoons would do as well or worse even at a perfectly 22-minute clinic.", math: "a +0.87 landing happens ~19% of the time" },
+   791→          ],
+   792→          answer:
+   793→            "A 2.6-minute gap on a 3.0-minute SE is 0.87 wobble units — deep inside ordinary variation. The honest sentence is '24.6 is consistent with a 22-minute clinic plus luck'; deciding whether the clinic truly runs slower is exactly what the interval machinery of sc-05 and the tests of Part D exist to arbitrate.",
+   794→        },
+   795→      ],
+   796→
+   797→      programming: {
+   798→        intro:
+   799→          "The sampling distribution, built by hand: a right-skewed rent-shaped population (the Part A rents, replicated to a population), then 10,000 samples each at n = 1, 4, 16, 64. Watch three things: the centre never moves (unbiasedness), the width falls like √n, and the shape snaps toward a bell. Seeded and deterministic.",
+   800→        code: "import random\nfrom statistics import mean, stdev\n\nrandom.seed(303)\n\n# a right-skewed population: the Part A rents, replicated to 10,000 values\nbase = [480, 505, 540, 560, 575, 590, 600, 630, 655, 690, 780, 950, 1120, 1380, 1750]\npopulation = (base * 667)[:10_000]\n\nMU, SIGMA = mean(population), stdev(population)\nprint(f\"population: mean {MU:.0f}  sd {SIGMA:.0f}  (right-skewed)\")\nprint()\n\nB = 10_000\nfor n in (1, 4, 16, 64):\n    means = []\n    for _ in range(B):\n        sample = random.choices(population, k=n)\n        means.append(mean(sample))\n    m_sd = stdev(means)\n    within2 = sum(1 for m in means if abs(m - MU) <= 2 * m_sd) / B\n    print(f\"n={n:>2}: SD of 10,000 means = {m_sd:6.1f}   predicted sigma/sqrt(n) = {SIGMA/(n**0.5):6.1f}   within ±2 SD: {within2:.1%}\")",
+   801→        output: "COMPUTE",
+   802→        explanation: [
+   803→          "The centre of the means never drifts from the population mean at any n — unbiasedness, visible rather than asserted.",
+   804→          "The SD of the 10,000 means matches sigma/sqrt(n) at every n — the derivation's prediction, audited by simulation.",
+   805→          "The n = 1 column is the raw rent distribution (wide, skewed); by n = 64 the means are a tight symmetric cluster — the symmetrization sb-09 promised.",
+   806→          "The 'within ±2 SD' column holds near 95% even at n = 4 — the empirical rule riding along with the bell shape, the bridge to sc-05's intervals.",
+   807→        ],
+   808→      },
+   809→
+   810→      practiceConnection: {
+   811→        title: "The picture under every dashboard",
+   812→        body: [
+   813→          "Every weekly-average KPI on every dashboard is one landing from a sampling distribution, and every time the line 'moves', the first honest question is whether the move is bigger than the cluster's width. A 3% week-over-week change on a metric whose SE is 4% is noise with a chart; the same change on SE 0.3% is a signal. Teams that internalize the sampling-distribution picture stop arguing about whether a line moved and start asking what the cluster width is — which is n, and where the data came from (sc-02's frame), and nothing else.",
+   814→          "The same picture powers A/B testing, clinical trials, and quality control: the whole logic of Part D's hypothesis tests is 'place the observed statistic on its null sampling distribution and measure how far into the tail it lands'. If you can simulate a sampling distribution — and you now can, in six lines — you can reason about every test you will ever be handed, even the ones nobody taught you a formula for.",
+   815→        ],
+   816→        usedBy: ["A/B test readouts", "weekly-average KPI tracking", "control charts (SPC)", "clinical trial design", "bootstrapping (Part E)"],
+   817→      },
+   818→
+   819→      exercises: [
+   820→        {
+   821→          id: "sc-03-e1",
+   822→          tier: "beginner",
+   823→          title: "Compute the wobble of the average",
+   824→          prompt:
+   825→            "A warehouse's individual pick times have sd 40 seconds. (a) What is the SE of the mean of 16 picks? (b) Of 64 picks? (c) In one sentence, why is the second not four times the first but half of it?",
+   826→          hint: "SE = σ/√n at each n; then compare the two numbers and invoke the square root.",
+   827→          solution: {
+   828→            approach: "Run the SE formula at each sample size, then compare the two numbers — the square root does the rest.",
+   829→            steps: [
+   830→              { do: "n = 16.", math: "SE = 40/√16 = 40/4 = 10 s" },
+   831→              { do: "n = 64.", math: "SE = 40/√64 = 40/8 = 5 s" },
+   832→              { do: "Quadrupling n cuts the SE in half, because n sits under a root: four times the data buys two times the steadiness.", math: "5 = 10/2" },
+   833→            ],
+   834→            answer: "SE = 10 s at n = 16 and 5 s at n = 64: the average of 64 wobbles half as much because the square root of four is two — precision is bought with the root of effort.",
+   835→          },
+   836→        },
+   837→        {
+   838→          id: "sc-03-e2",
+   839→          tier: "intermediate",
+   840→          title: "Which histogram is which?",
+   841→          prompt:
+   842→            "You are shown three unlabeled histograms of a delivery-time study: A is wide and right-skewed (sd 12 min); B is narrower and mildly right-skewed (sd 4 min); C is narrow and symmetric (sd 1 min). The study population is right-skewed with sd 12. Match A/B/C to (population / means of n=9 / means of n=144) and justify each in one clause.",
+   843→          hint: "Which histograms can still remember the parent's skew, and how wide must means of each n be?",
+   844→          solution: {
+   845→            approach: "Use the two signatures: width (SE = σ/√n) and shape (skew survives only at small n).",
+   846→            steps: [
+   847→              { do: "A: full width, skewed — the population itself (sd 12 = σ).", math: "A = population" },
+   848→              { do: "B: sd 4 = 12/√9 — means of n = 9; the mild skew is the parent's memory at small n.", math: "B = n=9 means" },
+   849→              { do: "C: sd 1 = 12/√144 — means of n = 144; symmetric because averaging 144 draws has erased the parent's shape.", math: "C = n=144 means" },
+   850→            ],
+   851→            answer: "A is the population; B is the sampling distribution at n = 9 (SE 4, carrying residual skew); C is at n = 144 (SE 1, symmetrized). Width identifies n, shape confirms it — skew fades exactly as the bell takes over.",
+   852→          },
+   853→        },
+   854→        {
+   855→          id: "sc-03-e3",
+   856→          tier: "advanced",
+   857→          title: "Simulate a sampling distribution for a statistic with no formula",
+   858→          prompt:
+   859→            "For the rent-shaped population in this lesson's script, estimate the sampling distribution of the SAMPLE MEDIAN at n = 25 with 10,000 seeded simulations: report the median-of-medians, its SD, the 2.5th and 97.5th percentiles, and compare its SD to the SE of the MEAN at the same n. (Starter below.) Which statistic is steadier here, and why does that make sense for skewed data?",
+   860→          hint: "Reuse the loop from the programming block but collect median(sample); the statistics module provides median.",
+   861→          starter: "import random\nfrom statistics import median, mean, stdev\n# TODO: seed; build the population as in the lesson script\n# TODO: loop 10,000 times: sample n=25, collect the median\n# TODO: print centre, SD, 2.5/97.5 percentiles, and the mean's SE for comparison\n",
+   862→          solution: {
+   863→            approach: "The sampling-distribution logic transfers unchanged to any statistic: draw many samples, collect the statistic, describe its cluster.",
+   864→            steps: [
+   865→              { do: "Build the population and seed.", math: "random.seed(303)" },
+   866→              { do: "Collect 10,000 sample medians at n = 25.", math: "medians.append(median(sample))" },
+   867→              { do: "Describe the cluster: centre, SD, percentiles.", math: "SD_medians vs sigma/sqrt(25)" },
+   868→              { do: "Why the median is steadier here: in a right-skewed population the mean chases the long tail; the median ignores it — less wobble per sample.", math: "SD_median < SE_mean (skewed parent)" },
+   869→            ],
+   870→            answer: "The 10,000 medians cluster a bit BELOW the population mean (right-skew pulls the mean above the median), with an SD slightly smaller than the mean's SE = σ/5 — the median is the steadier statistic on skewed data because it cannot be dragged by tail values. This simulation-first route is exactly how sc-08's bootstrap prices medians without any formula.",
+   871→            check: {
+   872→              code: "import random\nfrom statistics import median, mean, stdev\n\nrandom.seed(303)\nbase = [480, 505, 540, 560, 575, 590, 600, 630, 655, 690, 780, 950, 1120, 1380, 1750]\npopulation = (base * 667)[:10_000]\nMU, SIGMA = mean(population), stdev(population)\n\nn, B = 25, 10_000\nmedians = []\nfor _ in range(B):\n    medians.append(median(random.choices(population, k=n)))\nmedians.sort()\ncentre = mean(medians)\nsd_med = stdev(medians)\nlo = medians[int(0.025 * B)]\nhi = medians[int(0.975 * B) - 1]\nprint(f\"population mean {MU:.0f}, sd {SIGMA:.0f}\")\nprint(f\"median-of-medians {centre:.0f}, SD {sd_med:.1f}, middle 95% ({lo:.0f}, {hi:.0f})\")\nprint(f\"SE of the MEAN at n=25: {SIGMA/(n**0.5):.1f}\")",
+   873→              output: "COMPUTE",
+   874→            },
+   875→          },
+   876→        },
+   877→      ],
+   878→
+   879→      quiz: [
+   880→        {
+   881→          id: "sc-03-q1",
+   882→          prompt: "The standard error of the mean is smaller than the population sd because:",
+   883→          options: [
+   884→            "Sample means are calculated more precisely than individual values",
+   885→            "Averaging lets unusual values cancel against ordinary ones, shrinking the wobble by √n",
+   886→            "The sd includes outliers and the SE excludes them",
+   887→            "Randomness disappears as you collect more data",
+   888→          ],
+   889→          correctIndex: 1,
+   890→          explanation:
+   891→            "Independent deviations cancel as often as they align: the mean's variance is σ²/n, so its spread is σ/√n. The wobble never disappears — it shrinks by the root of the sample size, which is exactly why precision is expensive.",
+   892→        },
+   893→        {
+   894→          id: "sc-03-q2",
+   895→          prompt: "A sampling distribution of the mean describes:",
+   896→          options: [
+   897→            "The histogram of the raw data values in one sample",
+   898→            "The histogram of the population",
+   899→            "The histogram of the sample mean over ALL possible samples of size n",
+   900→            "The histogram of sample sizes across studies",
+   901→          ],
+   902→          correctIndex: 2,
+   903→          explanation:
+   904→            "It is the distribution OF the statistic, not of the data: one entry per possible sample, each entry that sample's mean. Your study contributes exactly one landing to it — and every interval and test reasons about the whole cluster.",
+   905→        },
+   906→        {
+   907→          id: "sc-03-q3",
+   908→          prompt: "Your population is strongly right-skewed. At which sample size do sample means start piling into a symmetric bell?",
+   909→          options: [
+   910→            "Never — means inherit the parent's skew at every n",
+   911→            "Only at n = 1",
+   912→            "Roughly by n in the dozens — averaging erases the parent's shape as n grows (the CLT's promise)",
+   913→            "Exactly at n = 30 in every case, by law",
+   914→          ],
+   915→          correctIndex: 2,
+   916→          explanation:
+   917→            "Skew survives at small n and fades as averaging piles up: by the dozens of observations, even nasty parents give near-symmetric means — sc-04's Central Limit Theorem. 'Exactly 30' is a folklore round number, not a law: the honest answer depends on how skewed the parent is.",
+   918→        },
+   919→      ],
+   920→
+   921→      misconceptions: [
+   922→        {
+   923→          myth: "The standard error is just another name for the standard deviation.",
+   924→          why: "Both are spreads, both use the same letter, and software prints them side by side.",
+   925→          reality:
+   926→            "sd describes person-to-person variation; SE describes study-to-study variation OF THE AVERAGE — a different quantity, smaller by √n. Confusing them reports individuals' scatter as if it were the estimate's wobble, inflating the apparent uncertainty of a mean by √n.",
+   927→        },
+   928→        {
+   929→          myth: "One big sample shows you the sampling distribution.",
+   930→          why: "A large sample's histogram looks authoritative, and it is about the same width as the parent...",
+   931→          reality:
+   932→            "A sample shows the POPULATION's shape, not the cluster of means. The sampling distribution is unobservable — you reason about it (or simulate it), but your data will only ever hand you one landing from it.",
+   933→        },
+   934→        {
+   935→          myth: "The sample mean's closeness to μ improves because lucky and unlucky samples balance within each sample.",
+   936→          why: "'Things average out' feels like it happens inside the sample.",
+   937→          reality:
+   938→            "The balance happens ACROSS samples in the long run (unbiasedness) and the shrink happens WITHIN each sample by dilution — both are properties of the procedure, not a promise that your one sample got its share of luck. Your sample can be the unlucky one; that is what the SE prices.",
+   939→        },
+   940→      ],
+   941→
+   942→      takeaways: [
+   943→        "The sampling distribution of the mean is the histogram of all possible samples' means — observed never, reasoned about always.",
+   944→        "It is centred on μ (unbiasedness) and its spread is the SE = σ/√n — the average wobbles less than the individuals by √n.",
+   945→        "Skewed parents give skewed means at small n; by the dozens of observations the shape snaps to a bell (sc-04's CLT).",
+   946→        "Simulation turns this imagined histogram into a visible one — six lines of seeded code to audit every formula in the rest of the course.",
+   947→        "Every interval (sc-05+) and every test (Part D) is a statement about where one landing fell inside this cluster.",
+   948→      ],
+   949→    },
+   950→

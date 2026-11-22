@@ -1,0 +1,5 @@
+design A (two independent groups of 20): SE = 3.16 min
+design B (same 40 people, both pages):    SE = 0.32 min
+the 3-minute improvement as a signal-over-noise score:
+  design A: t = 0.95  (invisible: the signal is smaller than the noise)
+  design B: t = 9.49  (unmissable)

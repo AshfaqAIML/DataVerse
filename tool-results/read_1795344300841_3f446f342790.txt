@@ -1,0 +1,392 @@
+     1→/**
+     2→ * FRAGMENT B-2 — Part B continuation, lessons sb-04..sb-06:
+     3→ * Bayes' rule and the base-rate trap, expected value, random variables
+     4→ * and discrete distributions. Coordinator assembles into part-b.ts.
+     5→ */
+     6→import type { StatLesson } from "@/lib/statscourse/types";
+     7→import { barModel, flowDiagram, venn } from "@/lib/mathcourse/svgfig";
+     8→
+     9→export const fragB2: StatLesson[] = [
+    10→  // =========================================================================
+    11→  // sb-04 — BAYES' RULE AND THE BASE-RATE TRAP
+    12→  // =========================================================================
+    13→  {
+    14→    slug: "sb-04",
+    15→    title: "Bayes' Rule and the Base-Rate Trap",
+    16→    minutes: 35,
+    17→    summary:
+    18→      "A 99%-accurate test for a 1%-rare condition leaves a positive patient at fifty-fifty — and the arithmetic fits on one hand. Bayes' rule, the 10,000-people room, and why alarms that hunt rare things mostly ring false.",
+    19→    objectives: [
+    20→      "Explain why a 99%-accurate test of a 1%-rare condition makes a positive result only 50% likely to be real",
+    21→      "Derive Bayes' rule from the two conditional-probability definitions — two lines, no leaps",
+    22→      "Compute posteriors two ways — the 10,000-people room count and the formula — and check they agree",
+    23→      "Name the base-rate trap and say why alarms hunting rare things (fraud, intrusions, rare diseases) are mostly false positives",
+    24→    ],
+    25→    prerequisites: ["sb-03"],
+    26→
+    27→    analogy: {
+    28→      scene:
+    29→        "The night shift at a small airport runs a metal-detector arch that beeps at belts, keys, foil snack wrappers and steel-capped boots. About four hundred passengers pass through before midnight, and the arch beeps for maybe eight of them. Every beep gets the same routine: wand, pat-down, empty the tray, go again. The officer working the line has never once found a weapon there — not in nine years — yet she never treats a beep as a joke either. Her calm has a logic to it: almost every beep she will ever hear is a belt. Not because the machine is bad at its job, but because weapons are vanishingly rare and belts are everywhere, and the machine cannot tell one piece of metal from another.",
+    30→      bridge:
+    31→        "The beep is evidence, not a verdict — how much it should move you depends on how rare the thing it hunts for is, and that weighing has exact arithmetic. This lesson builds it: Bayes' rule, derived from the shrinking-world idea of sb-03, checked against a room full of people you can count, and aimed straight at the trap that makes test results, fraud flags and security alerts so widely misread.",
+    32→    },
+    33→
+    34→    intuition: [
+    35→      "Picture the disease test everyone argues about. A condition affects one person in a hundred. The test catches 99 of every 100 people who have it, and clears 99 of every 100 people who do not. Both numbers are excellent, and the natural reading is that a positive result means a 99% chance you have it. Now stop arguing and count a room instead. Take 10,000 people. About 100 have the condition, and the test flags 99 of them. The other 9,900 are healthy — and the test wrongly flags about 99 of them too: one percent of a very large crowd. Total positives: 198. Real positives: 99. A positive result puts you in a group that is exactly half real and half false — a coin flip, produced by a test that is right 99% of the time about everything it looks at.",
+    36→      "The shock dissolves the moment you notice which question each number answers — sb-03's lesson at full size. 'The test catches 99% of the sick' is a share measured inside the sick room, where only 100 people live. 'A positive is 99% likely to be real' is a share measured inside the positive room, where 198 people live and half of them are healthy impostors. The label on the box answers the manufacturer's question; the patient is asking the other one. Bayes' rule is nothing more than the machinery for turning the first kind of answer into the second — for walking from 'of the sick, how many test positive' to 'of the positives, how many are sick'.",
+    37→      "Turn the rarity dial and watch the trap tighten. Suppose the condition affected one person in a thousand instead of one in a hundred — same test. In a room of 100,000 people: 100 sick, 99 flagged; 99,900 healthy, 999 flagged. The positive room now holds 1,098 people, of whom only 99 are real — nine percent. The test did not get worse; the healthy crowd around the sick got bigger, and even a one-percent leak from a huge crowd drowns a near-perfect catch from a tiny one. That is the base-rate trap in one sentence: the rarer the thing you hunt, the more your alarm's output is made of false positives, no matter how good the alarm is.",
+    38→      "Once you see the shape, you see it everywhere alarms hunt rare things. Fraud systems flag transactions; almost every flag is an honest customer having an unusual week. Security dashboards light up with anomalies; almost every anomaly is a config change nobody documented. Newborn screening for rare diseases, spam filters, earthquake early-warning dashboards — every one of them faces this arithmetic, and every team that runs one learns the same lesson: the fix is never only a smarter alarm. It is narrowing the crowd the alarm watches — only transactions above a threshold, only high-risk patients, only the ports that matter — which in this lesson's language is raising the base rate.",
+    39→    ],
+    40→
+    41→    terminology: [
+    42→      {
+    43→        term: "Base rate",
+    44→        symbol: "P(H)",
+    45→        plain: "how common the thing is before any test — the share of the crowd that has it, before you look at any evidence.",
+    46→        formal: "The prior probability of the hypothesis: P(H), the unconditional prevalence of the condition in the population being tested.",
+    47→      },
+    48→      {
+    49→        term: "Sensitivity",
+    50→        symbol: "P(E|H)",
+    51→        plain: "of the people who have it, the share the test catches.",
+    52→        formal: "The true-positive rate: P(positive | condition) — the probability the evidence appears when the hypothesis is true.",
+    53→      },
+    54→      {
+    55→        term: "False-positive rate",
+    56→        symbol: "P(E|Hᶜ)",
+    57→        plain: "of the people who do not have it, the share the test wrongly flags anyway.",
+    58→        formal: "P(positive | no condition): the probability the evidence appears when the hypothesis is false; one minus this is the specificity.",
+    59→      },
+    60→      {
+    61→        term: "Posterior probability",
+    62→        symbol: "P(H|E)",
+    63→        plain: "the number the person actually wants: of the positives, the share that are real — the verdict after the evidence.",
+    64→        formal: "P(H | E): the probability of the hypothesis once the evidence is known, computed by Bayes' rule from the base rate and the two error rates.",
+    65→      },
+    66→      {
+    67→        term: "Bayes' rule",
+    68→        symbol: "P(H|E)",
+    69→        plain: "the exact recipe for folding a test result into a base rate: how to update a belief instead of replacing it.",
+    70→        formal: "P(H|E) = P(E|H) × P(H) / P(E), where P(E) = P(E|H)·P(H) + P(E|Hᶜ)·P(Hᶜ) totals the two ways the evidence can arise.",
+    71→      },
+    72→    ],
+    73→
+    74→    visuals: [
+    75→      {
+    76→        kind: "figure",
+    77→        spec: {
+    78→          svg: flowDiagram([
+    79→            "A room of 10,000: 100 have the condition (1%)",
+    80→            "The test flags 99 of those 100 (99% caught)",
+    81→            "It also flags 99 of the 9,900 healthy (1% leak)",
+    82→            "198 positives: 99 real, 99 false — a coin flip",
+    83→            "P(condition | positive) = 99/198 = 50%",
+    84→          ]),
+    85→          caption:
+    86→            "The 10,000-people room. Every number in Bayes' rule is a group of people you can point at, and the whole formula is this walk: split the room, apply the two rates, count who lands in the positive circle. No symbol survives contact with the room count.",
+    87→          alt: "A vertical flow diagram of the 10,000-people room: 100 people have the condition with 99 flagged, 9,900 healthy with 99 wrongly flagged, 198 positives of which half are real, ending at the 50% posterior.",
+    88→        },
+    89→      },
+    90→      {
+    91→        kind: "figure",
+    92→        spec: {
+    93→          svg: venn(
+    94→            [
+    95→              { label: "Have it (100)", x: 215, y: 165, r: 72, color: "#dc2626" },
+    96→              { label: "Test positive (198)", x: 335, y: 165, r: 100, color: "#0ea5e9" },
+    97→            ],
+    98→            "Lens = 99 true positives; 99 of the 198 positives are healthy.",
+    99→          ),
+   100→          caption:
+   101→            "The two circles of the trap. The positive circle is twice the size of the sick circle, because the healthy crowd's one-percent leak is as big as the sick crowd's near-perfect catch. The patient's question lives in the positive circle; the box label lives in the sick circle — and the two circles have different owners.",
+   102→          alt: "Two overlapping circles, Have it (100 people) in red and Test positive (198 people) in blue, overlapping in the 99 true positives; the remaining 99 positives are healthy people the test flagged.",
+   103→        },
+   104→      },
+   105→      {
+   106→        kind: "graph",
+   107→        spec: {
+   108→          xMin: 0,
+   109→          xMax: 0.25,
+   110→          yMin: 0,
+   111→          yMax: 1,
+   112→          curves: [
+   113→            {
+   114→              expr: "sens * x / (sens * x + fpr * (1 - x))",
+   115→              label: "P(condition | positive)",
+   116→              color: "#7c3aed",
+   117→            },
+   118→          ],
+   119→          params: [
+   120→            { name: "sens", label: "sensitivity P(+ | has it)", min: 0.5, max: 0.999, step: 0.001, initial: 0.99 },
+   121→            { name: "fpr", label: "false-positive rate P(+ | healthy)", min: 0.002, max: 0.1, step: 0.001, initial: 0.01 },
+   122→          ],
+   123→          vLines: [{ x: 0.01, label: "1% base rate → 50% posterior", dashed: true }],
+   124→          caption:
+   125→            "The trap as a curve: x is the base rate (how common the condition is), y the chance a positive is real. Slide either error rate and watch the curve move — but notice where it lives. With the initial settings, every base rate below 1% leaves the majority of positives false; the vertical line marks the 1% scenario, exactly the 50% of the room count.",
+   126→        },
+   127→      },
+   128→    ],
+   129→
+   130→    derivation: {
+   131→      title: "Bayes' rule, from the two conditionals sb-03 already gave you",
+   132→      intro:
+   133→        "No new machinery arrives in this derivation — only two factorizations of the same joint probability, set equal. The famous rule falls out in two lines; the remaining steps spend their care checking the formula against people you can count.",
+   134→      steps: [
+   135→        {
+   136→          do: "Write the joint probability P(H∩E) two ways, using sb-03's definition of conditioning once in each direction.",
+   137→          math: "P(H∩E) = P(H|E) × P(E) = P(E|H) × P(H)",
+   138→          why: "The same intersection — sick AND positive — divided by two different worlds' sizes: sb-03's formula, applied with the letters swapped.",
+   139→        },
+   140→        {
+   141→          do: "Keep the outer equality and divide both sides by P(E).",
+   142→          math: "P(H|E) = P(E|H) × P(H) / P(E)",
+   143→          why: "Dividing both sides of an equality by the same positive number is legal — and this line already IS Bayes' rule.",
+   144→        },
+   145→        {
+   146→          do: "Expand the denominator by splitting the world into the two ways a positive can happen.",
+   147→          math: "P(E) = P(E|H)×P(H) + P(E|Hᶜ)×P(Hᶜ)",
+   148→          why: "Sick and healthy are mutually exclusive and exhaust everyone (sb-02's special case), and each route to a positive is a conditional chain (sb-03's multiplication rule).",
+   149→        },
+   150→        {
+   151→          do: "Feed the test's numbers: base rate 1%, sensitivity 99%, false-positive rate 1%.",
+   152→          math: "P(E) = 0.99 × 0.01 + 0.01 × 0.99 = 0.0198",
+   153→        },
+   154→        {
+   155→          do: "Finish the division.",
+   156→          math: "P(H|E) = 0.0099 / 0.0198 = 0.50",
+   157→        },
+   158→        {
+   159→          do: "Audit the formula against the room: probabilities are shares, so scale everything by 10,000 people.",
+   160→          math: "99 true + 99 false of 198 positives → 99/198 = 50% ✓",
+   161→          why: "Bayes arithmetic and room-counting agree because they are the same computation in different units — sb-01's long-run shares, rescaled.",
+   162→        },
+   163→      ],
+   164→      result:
+   165→        "P(H|E) = P(E|H)·P(H)/P(E): the evidence's strength, weighed against how rare the hypothesis was to begin with. With a 1% base rate and a 99%-accurate test, a positive is a 50-50 — and the room count proves it without a single symbol.",
+   166→    },
+   167→
+   168→    examples: [
+   169→      {
+   170→        title: "Example 1 — The disease test, both routes",
+   171→        problem:
+   172→          "A condition affects 1% of a population. A test catches 99% of those who have it and flags 1% of those who do not. A randomly chosen person tests positive. What is the probability they actually have the condition — by room count, and by the formula?",
+   173→        steps: [
+   174→          { do: "Set the room at 10,000 people so every group is whole people.", math: "sick = 1% × 10,000 = 100;   healthy = 9,900" },
+   175→          { do: "Apply the two rates: catch the sick, leak the healthy.", math: "true positives = 99% × 100 = 99;   false positives = 1% × 9,900 = 99" },
+   176→          { do: "Count the positive room and take the real share.", math: "P(sick | positive) = 99/(99 + 99) = 99/198 = 0.50" },
+   177→          { do: "Re-do it with the formula: the denominator totals the two routes to a positive.", math: "P(positive) = 0.99×0.01 + 0.01×0.99 = 0.0198 → 0.0099/0.0198 = 0.50 ✓" },
+   178→        ],
+   179→        answer:
+   180→          "Both routes give exactly 50%. The test is not broken and the arithmetic is not cruel — the positive room holds one real positive for every false one, because a 1% leak from 9,900 people matches a 99% catch from 100. That symmetry is the whole trap.",
+   181→        check: {
+   182→          code: "base, sens, fpr = 0.01, 0.99, 0.01\nroom = 10_000\nsick = room * base\ntrue_pos = sick * sens\nfalse_pos = (room - sick) * fpr\nprint(f\"sick {sick:.0f} -> {true_pos:.0f} true positives\")\nprint(f\"healthy {room - sick:.0f} -> {false_pos:.0f} false positives\")\npositives = true_pos + false_pos\nprint(f\"total positives {positives:.0f}: P(sick | positive) = {true_pos/positives:.3f}\")\np_e = sens * base + fpr * (1 - base)\nprint(f\"Bayes formula: 0.99 x 0.01 / {p_e:.4f} = {sens*base/p_e:.3f}\")",
+   183→          output: "sick 100 -> 99 true positives\nhealthy 9900 -> 99 false positives\ntotal positives 198: P(sick | positive) = 0.500\nBayes formula: 0.99 x 0.01 / 0.0198 = 0.500",
+   184→          note: "The machine agrees both ways: 99 true and 99 false positives make 198, and 0.0099/0.0198 is exactly one half — the room count and the formula are the same computation.",
+   185→        },
+   186→      },
+   187→      {
+   188→        title: "Example 2 — The fraud queue: 8% real",
+   189→        problem:
+   190→          "A payment platform's fraud model catches 90% of genuinely fraudulent transactions and wrongly flags 2% of honest ones. Fraud is 0.2% of transaction volume. When the model raises an alert, what share of alerts is real fraud — and what does one analyst's day look like?",
+   191→        steps: [
+   192→          { do: "Set the room: 100,000 transactions.", math: "fraud = 0.2% × 100,000 = 200;   honest = 99,800" },
+   193→          { do: "Apply the two rates.", math: "caught = 90% × 200 = 180;   flagged honest = 2% × 99,800 = 1,996" },
+   194→          { do: "The alert queue and its real share.", math: "alerts = 180 + 1,996 = 2,176 → 180/2,176 = 0.083" },
+   195→          { do: "Scale to a working day of about 20 alerts per hour.", math: "~109 alerts per analyst-day, ~9 real — 100 of them accuse honest customers" },
+   196→        ],
+   197→        answer:
+   198→          "Only 8.3% of alerts are real fraud: for every true catch, eleven honest customers get flagged. The model is doing its job; the base rate is doing its — and this is why fraud teams tune thresholds, investigate only certain amounts, and treat alert precision as a first-class metric rather than an afterthought.",
+   199→        check: {
+   200→          code: "fraud_rate, catch_rate, flag_rate = 0.002, 0.90, 0.02\ntxns = 100_000\nfraud = txns * fraud_rate\ncaught = fraud * catch_rate\nflagged = (txns - fraud) * flag_rate\nprint(f\"{txns:,} transactions: {fraud:.0f} fraudulent, {caught:.0f} caught\")\nprint(f\"{txns - fraud:.0f} honest, {flagged:.0f} wrongly flagged\")\nalerts = caught + flagged\nprint(f\"alert queue: {alerts:.0f} alerts, {caught/alerts:.1%} real fraud\")\nprint(f\"per analyst day (~20 alerts/hour): {alerts/20:.0f} alerts, ~{caught/20:.0f} real\")",
+   201→          output: "100,000 transactions: 200 fraudulent, 180 caught\n99800 honest, 1996 wrongly flagged\nalert queue: 2176 alerts, 8.3% real fraud\nper analyst day (~20 alerts/hour): 109 alerts, ~9 real",
+   202→        },
+   203→      },
+   204→    ],
+   205→
+   206→    programming: {
+   207→      intro:
+   208→        "Bayes' rule with the symbols removed: first the exact room arithmetic in whole people, then the same room lived through one person at a time — a seeded simulation of 10,000 individuals, each with their own condition status and their own test result. The exact answer is 0.500; the simulated run lands near it, with the honest wobble sb-01 promised the long run would carry.",
+   209→      code: "import random\nfrom fractions import Fraction\n\nrandom.seed(42)\nBASE, SENS, FPR = Fraction(1, 100), Fraction(99, 100), Fraction(1, 100)\ntrue_pos = SENS * BASE * 10_000\nfalse_pos = FPR * (1 - BASE) * 10_000\nprint(f\"exact room: {true_pos} true + {false_pos} false of {true_pos + false_pos}\"\n      f\" positives -> P(sick | positive) = {float(true_pos/(true_pos+false_pos)):.3f}\")\nsick = positives = true = 0\nfor _ in range(10_000):\n    has = random.random() < 0.01\n    flags = random.random() < (0.99 if has else 0.01)\n    sick += has\n    if flags:\n        positives += 1\n        true += has\nprint(f\"simulated room: {sick} sick, {positives} flagged, {true} true\"\n      f\" -> P(sick | positive) = {true/positives:.3f}\")\nprint(\"one seeded run lands near the exact value, with the wobble sb-01 promised\")",
+   210→      output: "exact room: 99 true + 99 false of 198 positives -> P(sick | positive) = 0.500\nsimulated room: 95 sick, 201 flagged, 95 true -> P(sick | positive) = 0.473\none seeded run lands near the exact value, with the wobble sb-01 promised",
+   211→      explanation: [
+   212→        "The exact block runs Bayes' rule by multiplying by the room size: every probability becomes a head-count, and 99 + 99 = 198 is the whole denominator, in whole people.",
+   213→        "The simulation assigns each of 10,000 people a status (1% chance) and a test result (99% or 1% depending on status), then counts the groups — the room, rebuilt one individual at a time. Its posterior, 0.473, misses the exact 0.500 the way a coin can land 47 heads in 100: wobble, not bias, and sb-09 will price it.",
+   214→        "This two-view pattern — exact formula, then simulation — is the working statistician's habit used throughout this course: the formula says what to expect, the simulation says what one run honestly delivers.",
+   215→      ],
+   216→    },
+   217→
+   218→    practiceConnection: {
+   219→      title: "Every alert queue is a base-rate story",
+   220→      body: [
+   221→        "Fraud and security operations live inside this lesson's arithmetic every day. A payment-fraud model's precision — the share of its alerts that are real — is exactly the posterior this lesson computes, and it is the number teams quote when they say 'alert fatigue'. When the fraud base rate is a fraction of a percent, even an excellent model produces queues that are mostly false positives, and operations responds the way this lesson predicts: raise the threshold (fewer, better alerts) or narrow the watched population (only risky corridors, only high-value transactions) — which is raising the base rate.",
+   222→        "Medical screening policy runs the same numbers at national scale, which is why countries screen for some conditions and not others: for a rare condition in a low-risk population, a positive first result is treated as a reason to run a second, different test — not as a diagnosis. And in machine learning, the precision/recall readout on any classifier is the base-rate trap in industrial clothing: the same model can be 99% precise on one class balance and 8% precise on another, so the class balance — the base rate — is part of the model's specification, not background noise.",
+   223→      ],
+   224→      usedBy: [
+   225→        "payment-fraud alert triage and precision tuning",
+   226→        "security operations (SOC) alert-fatigue metrics",
+   227→        "newborn screening and confirmatory-test policy",
+   228→        "spam-filter precision management",
+   229→        "precision/recall reporting on imbalanced data",
+   230→      ],
+   231→    },
+   232→
+   233→    exercises: [
+   234→      {
+   235→        id: "sb-04-e1",
+   236→        tier: "beginner",
+   237→        title: "The rarer the condition, the harder the fall",
+   238→        prompt:
+   239→          "The same test as Example 1 — 99% sensitivity, 1% false-positive rate — is used for a rarer condition: 0.1% of the population has it, one person in a thousand. Using a room of 100,000 people, count (a) the true positives, (b) the false positives, (c) the share of positives that are real. Then compare your answer with the 1%-prevalence room of this lesson and state the one-sentence lesson.",
+   240→        hint: "Start from the room: how many people have the condition, how many do not — then apply each rate to its own group.",
+   241→        solution: {
+   242→          approach: "Run the room count exactly as the lesson did — only the base rate changes, so watch which group grows and which stays put.",
+   243→          steps: [
+   244→            { do: "The condition's group within 100,000 people.", math: "sick = 0.1% × 100,000 = 100" },
+   245→            { do: "Catch and leak.", math: "true positives = 99% × 100 = 99;   false positives = 1% × 99,900 = 999" },
+   246→            { do: "The positive room is now ten times fuller of impostors.", math: "P(sick | positive) = 99/1,098 ≈ 0.090" },
+   247→            { do: "Set it beside the lesson's room: same test, one-tenth the prevalence.", math: "1% prevalence → 50%;   0.1% prevalence → 9%" },
+   248→          ],
+   249→          answer:
+   250→            "99 true and 999 false positives: only 9.0% of positives are real — down from 50% at 1% prevalence, with the same test. The rarer the condition, the more the positive room is filled by the healthy crowd's leak; the test never changed, the crowd did.",
+   251→        },
+   252→      },
+   253→      {
+   254→        id: "sb-04-e2",
+   255→        tier: "intermediate",
+   256→        title: "The second test is the diagnosis",
+   257→        prompt:
+   258→          "Back in the 1%-prevalence room of Example 1: a first positive moved a person from 1% to 50%. Suppose they take the SAME test again and it is positive again — assume the two results are independent given the person's true status. (a) Compute the probability they have the condition after the second positive. (b) Compute it after a third. (c) Explain in one or two sentences why confirmatory testing is standard practice in screening programmes.",
+   259→        hint: "After the first positive, the person's new base rate is 50% — apply Bayes' rule again with that as the prior.",
+   260→        solution: {
+   261→          approach: "Treat each new positive as evidence folded into the previous posterior: the prior for the next round is the posterior from the last.",
+   262→          steps: [
+   263→            { do: "After positive #1 the person sits at 50% — a new base rate.", math: "P(sick | first +) = 0.50" },
+   264→            { do: "Fold in the second positive: the numerator is the true route, the denominator adds the false route.", math: "0.99×0.5 / (0.99×0.5 + 0.01×0.5) = 0.495/0.5 = 0.99" },
+   265→            { do: "A third positive, same machinery.", math: "0.99×0.99 / (0.99×0.99 + 0.01×0.01) ≈ 0.9999" },
+   266→            { do: "Read the pattern: each repeat positive compounds the evidence — 99:1 odds, squared.", math: "50% → 99% → 99.99%" },
+   267→          ],
+   268→          answer:
+   269→            "A second positive lifts 50% to 99%; a third, to 99.99%. One positive on a rare condition is barely evidence at all; a repeat is nearly a verdict — which is why screening programmes confirm with a second (ideally different) test before diagnosing, and why a single positive on a rare condition must be reported to a patient with enormous care.",
+   270→          check: {
+   271→            code: "p = 0.99 * 0.5 / (0.99 * 0.5 + 0.01 * 0.5)\nprint(f\"after positive #1: base rate 50% -> P(sick) = {p:.3f}\")\np2 = 0.99 * p / (0.99 * p + 0.01 * (1 - p))\nprint(f\"after positive #2: P(sick | two positives) = {p2:.4f}\")\np3 = 0.99 * p2 / (0.99 * p2 + 0.01 * (1 - p2))\nprint(f\"after positive #3: {p3:.6f} — each repeat halves the noise's vote\")",
+   272→            output: "after positive #1: base rate 50% -> P(sick) = 0.990\nafter positive #2: P(sick | two positives) = 0.9999\nafter positive #3: 0.999999 — each repeat halves the noise's vote",
+   273→          },
+   274→        },
+   275→      },
+   276→      {
+   277→        id: "sb-04-e3",
+   278→        tier: "advanced",
+   279→        title: "Tuning the fraud queue",
+   280→        prompt:
+   281→          "A platform processes 100,000 transactions a day; 0.5% are fraudulent. The fraud model catches 95% of fraud and currently flags 3% of honest transactions, and the team cannot improve the catch rate. (a) What share of alerts is currently real? (b) To what would the false-positive rate have to fall for HALF the alerts to be real? (c) Write the one-sentence design lesson. (Starter below.)",
+   282→        hint: "Set the posterior equal to 0.5 and solve for the false-positive rate — base rate and catch rate stay fixed.",
+   283→        starter:
+   284→          "fraud_rate, catch = 0.005, 0.95\ntxns = 100_000\nfpr = 0.03\n# TODO: caught and wrongly-flagged counts, then the real share of alerts\n# TODO: solve catch*fraud_rate / (catch*fraud_rate + f*(1-fraud_rate)) = 0.5 for f\n# TODO: print the required fpr and how many times better than 3% it is\n",
+   285→        solution: {
+   286→          approach: "Compute the alert composition at the current false-positive rate, then set the posterior to 0.5 and solve the one-variable equation for the required rate.",
+   287→          steps: [
+   288→            { do: "Current queue composition.", math: "caught = 95% × 500 = 475;   flagged honest = 3% × 99,500 = 2,985" },
+   289→            { do: "Real share now.", math: "475/(475 + 2,985) = 475/3,460 ≈ 0.137" },
+   290→            { do: "Set the posterior to 0.5: the true route must equal the false route.", math: "0.95×0.005 = f×0.995 → f = 0.00475/0.995 ≈ 0.48%" },
+   291→            { do: "The size of the ask: a better-than-sixfold cut in false positives, just to reach coin-flip alerts.", math: "3.00% → 0.48% for 13.7% → 50%" },
+   292→          ],
+   293→          answer:
+   294→            "Today 13.7% of alerts are real; reaching even 50% needs the false-positive rate cut from 3% to about 0.48% — a 6.3× improvement — at an unchanged catch rate. Design lesson: when the base rate is tiny, precision is bought mostly by suppressing false positives or narrowing the watched population, not by chasing the last few percent of catches.",
+   295→          check: {
+   296→            code: "fraud_rate, catch = 0.005, 0.95\ntxns = 100_000\nfor fpr in (0.03, 0.0048):\n    caught_n = txns * fraud_rate * catch\n    flagged_n = txns * (1 - fraud_rate) * fpr\n    print(f\"FPR {fpr:.2%}: {caught_n:.0f} real of {caught_n + flagged_n:.0f} alerts = {caught_n/(caught_n+flagged_n):.1%}\")\nneed = (catch * fraud_rate) * (1 - 0.5) / (0.5 * (1 - fraud_rate))\nprint(f\"FPR for half the alerts to be real: {need:.4%} — a {0.03/need:.1f}x improvement\")",
+   297→            output: "FPR 3.00%: 475 real of 3460 alerts = 13.7%\nFPR 0.48%: 475 real of 953 alerts = 49.9%\nFPR for half the alerts to be real: 0.4774% — a 6.3x improvement",
+   298→          },
+   299→        },
+   300→      },
+   301→    ],
+   302→
+   303→    quiz: [
+   304→      {
+   305→        id: "sb-04-q1",
+   306→        prompt:
+   307→          "A condition affects 0.1% of a population. A test is 99% sensitive with a 1% false-positive rate. A random person tests positive. The probability they have the condition is closest to:",
+   308→        options: [
+   309→          "About 99% — the test is 99% accurate",
+   310→          "About 9% — in a 100,000-person room, 99 true positives are swamped by 999 false ones",
+   311→          "About 50% — the two error rates cancel out",
+   312→          "About 0.1% — one test cannot move the probability of a rare condition",
+   313→        ],
+   314→        correctIndex: 1,
+   315→        explanation:
+   316→          "Room count: 100 sick → 99 flagged; 99,900 healthy → 999 flagged. The positive room holds 1,098 people, 99 of them real: 9%. At ten times rarer than this lesson's example, the same test's positive is more than five times less convincing — the base rate did that, not the test.",
+   317→      },
+   318→      {
+   319→        id: "sb-04-q2",
+   320→        prompt: "Which statement about the '99% accurate' label on the test is the root of the trap?",
+   321→        options: [
+   322→          "The label is a lie — tests that accurate do not exist",
+   323→          "The label reports P(+ | sick) and P(− | healthy) — shares in the sick and healthy rooms — while the patient asks for P(sick | +), a share in the positive room: reversed conditionals with different worlds",
+   324→          "The label is the precision: the share of positives that are real",
+   325→          "The label is correct but probabilities change once testing begins",
+   326→        ],
+   327→        correctIndex: 1,
+   328→        explanation:
+   329→          "The box answers the manufacturer's two questions; the patient asks the opposite-direction one, and sb-03 showed that reversing a conditional changes the answer. Bayes' rule is the crossing between the two directions — here it is the difference between a diagnosis and a coin flip.",
+   330→      },
+   331→      {
+   332→        id: "sb-04-q3",
+   333→        prompt:
+   334→          "A screening programme for a condition affecting 0.1% of people uses a 99%-sensitive test with a 1% false-positive rate. Which single change does the MOST to raise the share of positives that are real?",
+   335→        options: [
+   336→          "Improving sensitivity from 99% to 99.9% — catch nearly every case",
+   337→          "Cutting the false-positive rate from 1% to 0.5% — halve the healthy leak",
+   338→          "Screening only a higher-risk group where the condition affects 10% of people — raise the base rate",
+   339→          "Screening twice as many people each year — a bigger sample settles the true share",
+   340→        ],
+   341→        correctIndex: 2,
+   342→        explanation:
+   343→          "Numbers: sensitivity 99% → 99.9% moves the posterior from 9.0% to 9.1% (nothing — the leak dominates); halving the leak to 0.5% reaches 16.5% (better, still five-in-six false); a 10%-prevalence group reaches 92%. Volume changes how many alerts you get, not what each alert is worth. Raising the base rate beats squeezing an already-good test.",
+   344→      },
+   345→    ],
+   346→
+   347→    misconceptions: [
+   348→      {
+   349→        myth: "A positive result from a 99%-accurate test means a 99% chance it is real.",
+   350→        why: "'Accurate' sounds like it answers the patient's question, and the number is printed on the box.",
+   351→        reality:
+   352→          "The label answers the manufacturer's questions — catch rate among the sick, clear rate among the healthy. The patient's answer is the posterior, and it depends mostly on how rare the condition is: 1% prevalence makes a 99%-accurate positive a coin flip.",
+   353→      },
+   354→      {
+   355→        myth: "False positives and false negatives happen about equally often.",
+   356→        why: "Both are 'the test being wrong', so they feel like two sides of one symmetric coin.",
+   357→        reality:
+   358→          "In the room they are one person versus ninety-nine: the single missed case hides among the 100 sick, while the false positives pour in from the 9,900 healthy. Which error dominates is decided by the base rate, not by the test.",
+   359→      },
+   360→      {
+   361→        myth: "Bayes' rule is medical-test arithmetic — a niche tool for clinics.",
+   362→        why: "The famous classroom examples are all medical, so the tool inherits the costume.",
+   363→        reality:
+   364→          "It is the general arithmetic of folding evidence into a base rate: fraud alerts, anomaly detection, search, diagnostics, and Part E's entire worldview. Any system that asks 'this looks guilty — but how rare is guilt?' is running this lesson.",
+   365→      },
+   366→    ],
+   367→
+   368→    takeaways: [
+   369→      "P(H|E) = P(E|H)·P(H)/P(E): weigh the evidence against how rare the hypothesis already was.",
+   370→      "The room count IS the formula: 99 true + 99 false positives = a 50% posterior, no symbols needed.",
+   371→      "The rarer the hunted thing, the falser the alarms: at 0.1% prevalence, the same test's positive is worth 9%.",
+   372→      "Raise the base rate before squeezing the test — targeting a high-risk group beats 99.9% sensitivity.",
+   373→      "Confirm with a second independent positive: 50% → 99% — one positive is barely evidence, two are nearly a verdict.",
+   374→    ],
+   375→  },
+   376→  // =========================================================================
+   377→  // sb-05 — EXPECTED VALUE
+   378→  // =========================================================================
+   379→  {
+   380→    slug: "sb-05",
+   381→    title: "Expected Value",
+   382→    minutes: 30,
+   383→    summary:
+   384→      "Weight each future by its chance and add: the courier's 23-minute route, the raffle's −1.5 ticket, the insurer's quiet edge. The expected value is a long-run average per repeat — a budget line, never a promise.",
+   385→    objectives: [
+   386→      "Compute E[X] = Σ x·P(x) for any list of outcomes with their probabilities",
+   387→      "Explain why the expected value is a long-run average per repeat — and why no single play ever lands on it",
+   388→      "Price a raffle, a warranty and a contract choice with expected values, naming the assumptions behind each price",
+   389→      "Say what variance adds to the picture, and why insurance can be worth buying even at a negative expected value",
+   390→    ],
+
+[showing lines 1-390 of 1084; use offset=391 with limit to continue reading]

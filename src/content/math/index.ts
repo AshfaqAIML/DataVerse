@@ -8,6 +8,10 @@
  */
 import type { MathCourse } from "@/lib/mathcourse/types";
 import { partA } from "./part-a";
+import { partB } from "./part-b";
+import { partC } from "./part-c";
+import { partD } from "./part-d";
+import { partE } from "./part-e";
 import { MATH_DIAGNOSTIC } from "./diagnostic";
 
 export { MATH_DIAGNOSTIC };
@@ -23,7 +27,10 @@ export const MATH_COURSE: MathCourse = {
     "you honestly, and an adaptive revision radar walks you back through anything shaky — always in dependency order.",
   parts: [
     partA,
-    // partB, partC, partD, partE — assembled as parts land (authoring in flight)
+    partB,
+    partC,
+    partD,
+    partE,
   ],
   diagnostic: MATH_DIAGNOSTIC,
 };

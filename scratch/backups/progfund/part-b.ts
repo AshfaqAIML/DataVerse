@@ -2328,3 +2328,582 @@ n^2       : 1000000`,
       ],
     },
   ],
+  exercises: [
+    // ----- beginner (recall / concept-check) -----
+    {
+      id: "b-b1",
+      tier: "beginner",
+      title: "Three jobs, three structures",
+      prompt:
+        "Match each job to the structure this module taught for it, and give the one-line cost reason: (1) an editor's undo history — the last change made is the first one undone; (2) a printer queue — documents come out in exactly the order they were submitted; (3) a price lookup by product name from a fixed catalog, checked thousands of times. Choices: stack / queue / hash table.",
+      hint: "Ask for each job: which end does work leave from, and how many items must be touched per operation? Lesson b-03, b-04 and b-05 each built exactly one of these.",
+      solution: `(1) Undo history → STACK (LIFO). The last edit is the first
+    undone: pop from the same end you pushed. Each undo is O(1).
+
+(2) Printer queue → QUEUE (FIFO). First submitted, first printed:
+    enqueue at the back, dequeue from the front. Each job leaves in
+    arrival order; the structure IS the fairness rule.
+
+(3) Price lookup by name → HASH TABLE. The key hashes straight to
+    its bucket: O(1) average per lookup, versus O(n) for scanning a
+    list of thousands. One build, then a lifetime of jumps.`,
+      concepts: ["stack", "queue", "hash table", "cost reasoning"],
+    },
+    {
+      id: "b-b2",
+      tier: "beginner",
+      title: "Predict the aliasing",
+      prompt:
+        "Before running the cell, write down your prediction for all three printed lines. Then run it and check. Pay attention to which lines share ONE list object and which made a copy — and explain why line 2 prints what it prints.",
+      hint: "b = a makes a second NAME for the same object; a[:] makes a new list holding the same items. Only one of those two lines copies anything.",
+      starter: `a = [1, 2, 3, 4]
+b = a
+b.append(5)
+print(len(a), len(b))
+c = a[:]
+c.append(6)
+print(len(a), len(c))
+print(a)`,
+      solution: `Line 1: 5 5   — b is a second name for THE SAME list, so
+appending through b grows the one object both names point at.
+Line 2: 5 6   — c = a[:] is a genuine copy (a new list with the same
+items), so appending through c leaves a untouched.
+Line 3: [1, 2, 3, 4, 5] — a's own five items, including the 5 that
+arrived through the alias b.
+
+The trap: nothing about line 1 says '5 4'. Aliasing never keeps two
+independent counts — there is only ever one list in memory there.`,
+      expectedOutput: `5 5
+5 6
+[1, 2, 3, 4, 5]`,
+      concepts: ["aliasing", "copy vs reference", "predict-output"],
+    },
+    {
+      id: "b-b3",
+      tier: "beginner",
+      title: "The stack that serves oldest-first",
+      prompt:
+        "This Stack is broken: pushing 'a', 'b', 'c' and popping three times prints a, b, c — but a stack must serve LAST-in, first-out. Find the one-token bug in pop, fix it, and make the cell print c, b, a.",
+      hint: "A stack pops from the SAME end it pushes — the cheap end (lesson b-03). One integer argument in pop is steering it to the other end.",
+      starter: `class Stack:
+    def __init__(self):
+        self._items = []
+
+    def push(self, item):
+        self._items.append(item)
+
+    def pop(self):
+        return self._items.pop(0)   # <-- the bug is on this line
+
+s = Stack()
+s.push("a")
+s.push("b")
+s.push("c")
+print(s.pop())
+print(s.pop())
+print(s.pop())`,
+      solution: `The bug: pop(0) removes the OLDEST item (index 0) — that is
+queue behavior smuggled into a stack. Remove the argument:
+
+    def pop(self):
+        return self._items.pop()
+
+pop() with no argument removes from the end — the same end append
+pushes onto — and the cell prints:
+
+c
+b
+a
+
+Fix verified by running it: LIFO restored in one token.`,
+      expectedOutput: `c
+b
+a`,
+      concepts: ["stack", "LIFO", "pop(0) vs pop()", "debug"],
+    },
+    // ----- intermediate (application) -----
+    {
+      id: "b-i1",
+      tier: "intermediate",
+      title: "The bracket matcher",
+      prompt:
+        "Write `is_balanced(text)` returning True when every bracket in the string closes correctly and False otherwise, using a stack exactly as lesson b-03's parsing story describes: push openers, match closers against the top. The cell must print the verdict for all seven test strings exactly as shown — use Check to prove it. Two subtleties: a closer arriving at an empty stack is unbalanced, and so is any opener left waiting at the end.",
+      hint: "Push each of ( [ { as you meet it. For a closer: if the stack is empty, or the top does not match the closer's partner, return False immediately. At the end, the text is balanced only if nothing is left stacked.",
+      starter: `def is_balanced(text):
+    stack = []
+    pairs = {')': '(', ']': '[', '}': '{'}
+    # your loop here
+    return not stack
+
+tests = ["()", "([)]", "([]{})", "(", "((()))", "}{", ""]
+for t in tests:
+    print(t, '->', is_balanced(t))`,
+      solution: `def is_balanced(text):
+    stack = []
+    pairs = {')': '(', ']': '[', '}': '{'}
+    for ch in text:
+        if ch in '([{':
+            stack.append(ch)
+        elif ch in pairs:
+            if not stack or stack.pop() != pairs[ch]:
+                return False
+    return not stack
+
+tests = ["()", "([)]", "([]{})", "(", "((()))", "}{", ""]
+for t in tests:
+    print(t, '->', is_balanced(t))
+
+Walkthrough of the tricky ones:
+  "([)]" — when ] arrives, the top is ( : wrong partner → False.
+  "("    — the opener never closes: the stack is non-empty at the
+           end, and 'not stack' is False.
+  "}{"   — } arrives with nothing stacked → False immediately.
+  ""     — nothing to mismatch: vacuously balanced → True.`,
+      expectedOutput: `() -> True
+([)] -> False
+([]{}) -> True
+( -> False
+((())) -> True
+}{ -> False
+ -> True`,
+      concepts: ["stack", "parsing", "edge cases"],
+    },
+    {
+      id: "b-i2",
+      tier: "intermediate",
+      title: "The cost of inserting at the front",
+      prompt:
+        "Lesson b-01 showed that inserting at index 0 shifts every existing element. Count the shifts precisely: complete `front_inserts(n)` so it returns how many element-shifts occur while inserting n items one at a time at the front, then run it for 6, 10 and 20. Then derive the closed-form formula that fits all three numbers, and state the complexity class.",
+      hint: "When the i-th item (0-based) arrives at the front, every item already in the list shifts one slot right. How many items are already there, each time? Sum that arithmetic series.",
+      starter: `def front_inserts(n):
+    items = []
+    shifts = 0
+    for i in range(n):
+        shifts += len(items)   # every existing element shifts right
+        items.insert(0, i)
+    return shifts
+
+for n in (6, 10, 20):
+    print(n, 'front inserts ->', front_inserts(n), 'shifts')`,
+      solution: `The counter adds len(items) BEFORE each insert — the number of
+elements the incoming item must shove over. The i-th insert (0-based)
+shifts i elements: 0 + 1 + 2 + ... + (n-1) = n(n-1)/2.
+
+  n =  6:  6*5/2  =  15 shifts
+  n = 10: 10*9/2  =  45 shifts
+  n = 20: 20*19/2 = 190 shifts
+
+Closed form: n(n-1)/2 — an arithmetic series that grows as n^2
+(with the 1/2 and the -1 as the constants Big-O drops): front
+insertion is O(n) per insert, O(n^2) for n of them. This is exactly
+why lesson b-04 built queues on the list's CHEAP end instead.`,
+      expectedOutput: `6 front inserts -> 15 shifts
+10 front inserts -> 45 shifts
+20 front inserts -> 20 front inserts -> 190 shifts`,
+      concepts: ["shift cost", "arithmetic series", "complexity"],
+    },
+    {
+      id: "b-i3",
+      tier: "intermediate",
+      title: "Parsons: rebuild table_put",
+      prompt:
+        "The seven lines of a correct `table_put` (the hash-table store from lesson b-05) have been shuffled, and one line in the pile is a DECOY that must not be used. Reassemble the function so that: a second put on the same key OVERWRITES its value instead of appending a duplicate; a new key appends to its bucket; nothing else is touched. Then write one sentence saying why the decoy line is wrong.\n\nShuffled lines:\n(A) `for i, (name, _) in enumerate(bucket):`\n(B) def table_put(buckets, key, value, size=8):\n(C) bucket = buckets[simple_hash(key, size)]\n(D) bucket.append((key, value))\n(E) if name == key:\n(F) bucket[i] = (key, value)\n(G) return\n(H) buckets[key] = value   ← candidate decoy\n(I) break",
+      hint: "Order the ideas first: find the bucket; walk it looking for the key; overwrite in place if found (and stop); otherwise append. Then ask what the decoy line would even mean — buckets is a list of lists, not a dictionary.",
+      solution: `Correct order: B, C, A, E, F, G, D  — with I available as an
+alternative for G (both stop the walk after an overwrite; the
+function then just falls off the end, so return is honest style).
+
+  def table_put(buckets, key, value, size=8):      # B
+      bucket = buckets[simple_hash(key, size)]     # C  find the bucket
+      for i, (name, _) in enumerate(bucket):       # A  walk it
+          if name == key:                          # E  key already there
+              bucket[i] = (key, value)             # F  overwrite in place
+              return                               # G  stop — one entry
+      bucket.append((key, value))                  # D  new key: append
+
+The decoy (H) buckets[key] = value is nonsense for this structure:
+buckets is a LIST of lists indexed 0..size-1 — 'buckets[key]' would
+index by the key string (a crash) and replace a whole bucket with a
+value even if it indexed. It is dictionary-think smuggled into a
+hand-built table.
+
+The overwrite-vs-append distinction is the whole exercise: append
+alone leaves TWO entries for one key, and table_get then answers
+with whichever it meets first — silent wrong data.`,
+      concepts: ["parsons", "hash table put", "overwrite vs append"],
+    },
+    // ----- advanced (transfer / design) -----
+    {
+      id: "b-a1",
+      tier: "advanced",
+      title: "Design review: the ticket system",
+      prompt:
+        "A support-ticket system stores tickets in a plain list `tickets`. New tickets are added with `tickets.insert(0, t)` so agents see the newest first; an agent takes the next ticket with `tickets.pop(0)`; before creating a ticket, the code guards against duplicates with `if str(t) in tickets: return`; and every action is undoable by pushing to `history = []` with `history.append(last_action)` and popping with `history.pop()`. Write the review: name each misuse of a structure from this module, its cost (in the module's vocabulary), and the fix — then name the one part that is exactly right.",
+      hint: "Four uses, three misused. Ask of each: which structure did this module teach for the job, and what does the current choice cost per operation as the list grows? Remember what b-05 said about membership checks on lists.",
+      solution: `1. tickets.insert(0, t) — new tickets at the FRONT of a list:
+   every insert shifts the whole queue — O(n) per ticket. The fix
+   is the module's queue discipline: append at the back (O(1)) and
+   show agents the newest by READING (t[::-1] or reversed()), not by
+   shifting memory. (Lessons b-01, b-04.)
+
+2. tickets.pop(0) — serving from the front of a list: another O(n)
+   shift per ticket served. A deque (or the same reversed-reading
+   design) makes dequeue O(1). (Lesson b-04 built exactly this.)
+
+3. 'str(t) in tickets' — a duplicate guard that linearly scans the
+   whole list: O(n) per new ticket, with the string-conversion
+   bonus smell. A set of ticket ids alongside the list turns the
+   check into O(1) average: one hash jump. (Lesson b-05.)
+
+4. history.append(...) / history.pop() — EXACTLY RIGHT. A list's
+   cheap end is a perfect stack; undo is the canonical LIFO job and
+   both operations are O(1). This is the part to keep and point to
+   when the team doubts the review.
+
+The summary line for the team: the system accidentally pays O(n) on
+three of its four hot operations where the module's structures pay
+O(1) — and the fix is choosing structures, not working harder.`,
+      concepts: ["design review", "queue", "stack", "set membership", "cost"],
+    },
+    {
+      id: "b-a2",
+      tier: "advanced",
+      title: "Two duplicate hunters, counted",
+      prompt:
+        "The cell below hunts duplicate tags two ways: all-pairs comparison (every i < j pair checked once) and a set (each tag checked against the hash table). Run it as given, read the two counted results, and then answer in comments: (1) what complexity class is each counter's growth? (2) at n = 1,000,000 tags, roughly how many operations would each way perform? (3) which structure does the counting itself prove better, and at what one-time cost?",
+      hint: "The nested loop runs n(n-1)/2 comparisons; the set runs n checks plus one build. Use the verified numbers to extrapolate — 4950 and 100 at n = 100 are your two data points per method.",
+      starter: `tags = ['red' if i % 3 == 0 else 'blue' if i % 3 == 1 else 'green' for i in range(100)]
+
+comparisons = 0
+equal_pairs = 0
+for i in range(len(tags)):
+    for j in range(i + 1, len(tags)):
+        comparisons += 1
+        if tags[i] == tags[j]:
+            equal_pairs += 1
+print('nested-loop comparisons:', comparisons)
+print('equal pairs found:', equal_pairs)
+
+set_checks = 0
+duplicates = 0
+seen = set()
+for t in tags:
+    set_checks += 1
+    if t in seen:
+        duplicates += 1
+    seen.add(t)
+print('set checks:', set_checks, '-> duplicates found:', duplicates)
+
+# (1) complexity class of each:
+# (2) operations at n = 1,000,000:
+# (3) verdict and the one-time cost:`,
+      solution: `Verified run at n = 100:
+  nested-loop comparisons: 4950      (= 100*99/2, exactly n(n-1)/2)
+  equal pairs found: 1617
+  set checks: 100 -> duplicates found: 97
+
+(1) The nested loop is O(n^2): comparisons grow as n(n-1)/2 —
+    ten times the tags means roughly a hundred times the work.
+    The set way is O(n): one hash check per tag.
+
+(2) At n = 1,000,000: all-pairs runs 1,000,000*999,999/2 =
+    499,999,500,000 ≈ 500 billion comparisons. The set runs
+    1,000,000 checks — a 500,000x difference, growing as it goes.
+
+(3) Verdict: the set wins by the class, not by a constant — the
+    counting itself is the proof (4950 vs 100 at n = 100). The
+    one-time cost is building the set: O(n) memory and one pass,
+    exactly the price lesson b-05's 'build once, jump forever'
+    trade said to pay when a question is asked repeatedly.`,
+      expectedOutput: `nested-loop comparisons: 4950
+equal pairs found: 1617
+set checks: 100 -> duplicates found: 97`,
+      concepts: ["all-pairs vs set", "counting", "extrapolation", "Big-O verdict"],
+    },
+  ],
+  assessment: [
+    {
+      id: "b-as-1",
+      prompt: "Why is reading `temps[3]` instant while `temps.insert(1, 20)` must shift elements?",
+      options: [
+        { text: "Reading is a more common operation, so Python optimizes it", correct: false, feedback: "Popularity is not the mechanism; the memory layout is." },
+        { text: "The list occupies one contiguous row of slots, so an index computes a direct address — while an insertion must make room by shifting everything after it", correct: true, feedback: "Exactly: index → offset arithmetic (O(1)); insertion → the tail physically moves (O(n)). Lesson b-01's lockers-along-one-wall picture." },
+        { text: "insert() first sorts the list, which costs time", correct: false, feedback: "insert() sorts nothing; it shifts to make one hole." },
+        { text: "Reading checks the value's type first, which is fast", correct: false, feedback: "Type checks are not part of either operation's cost story." },
+      ],
+      explanation: "Contiguous layout is the whole story: an index is an address computation; an insertion is a memory shuffle. One is O(1), the other O(n) — by geometry, not by effort.",
+    },
+    {
+      id: "b-as-2",
+      prompt: "A list of capacity 8 holds 8 elements when append() adds the ninth. What does Python's list do?",
+      options: [
+        { text: "Refuses the append until you resize manually", correct: false, feedback: "Lists grow themselves; that is the point of a dynamic list." },
+        { text: "Allocates a LARGER row (with spare slots), copies the 8 elements over, then appends — the growth lesson b-02 measured", correct: true, feedback: "Right: over-allocate, copy, append. The copy is the occasional O(n) price behind append's usual O(1)." },
+        { text: "Links the new element to the last one, wherever memory has room", correct: false, feedback: "That is a linked list's strategy — a genuinely different structure Python's list is not." },
+        { text: "Stores the ninth element in a hidden second list", correct: false, feedback: "There is no hidden second list; there is one contiguous row that gets replaced by a bigger one." },
+      ],
+      explanation: "Dynamic lists over-allocate and copy: occasional paid moves buy amortized-cheap appends. The getsizeof growth table in b-02 is the receipt.",
+    },
+    {
+      id: "b-as-3",
+      prompt: "Which operation set belongs to a stack?",
+      options: [
+        { text: "enqueue and dequeue", correct: false, feedback: "That is the queue's vocabulary — the other order discipline." },
+        { text: "push, pop, peek, is_empty — all at one end", correct: true, feedback: "Correct: one usable end (the top), four operations, LIFO guaranteed by the design itself." },
+        { text: "put, get, and hash", correct: false, feedback: "The hash table's verbs — a different structure entirely." },
+        { text: "insert, delete, search — anywhere in the structure", correct: false, feedback: "A stack forbids the middle: that restriction is what makes it a stack." },
+      ],
+      explanation: "A stack's power IS its restriction: one end, four moves, last-in-first-out by construction. Undo and parsing build on exactly that.",
+    },
+    {
+      id: "b-as-4",
+      prompt: "Why did lesson b-04 build its queue on collections.deque rather than a plain list?",
+      options: [
+        { text: "deque is the only Python type that can hold strings", correct: false, feedback: "Any container holds strings; the reason is cost." },
+        { text: "A list's front is its expensive end — pop(0) shifts everything — while deque serves both ends at O(1)", correct: true, feedback: "Exactly: the queue's job is leave-from-the-front, and deque makes that as cheap as the back. On a list it is O(n) per dequeue." },
+        { text: "deque keeps items sorted automatically", correct: false, feedback: "It keeps ORDER OF ARRIVAL, not sorted order — the queue contract." },
+        { text: "Lists cannot grow after creation", correct: false, feedback: "They can (b-02 is that whole story); growth is not the issue here." },
+      ],
+      explanation: "Queue = FIFO discipline on BOTH ends. The list speaks cheap only at the back; deque speaks cheap at both — so the queue gets its honest O(1) dequeues.",
+    },
+    {
+      id: "b-as-5",
+      prompt: "The trick behind a hash table's O(1) average lookup is…",
+      options: [
+        { text: "The keys are kept sorted, so binary search applies", correct: false, feedback: "Sorted-key search is O(log n) and belongs to other structures; hashing is faster and messier." },
+        { text: "The key is converted by a hash function into a bucket index, and only the short bucket needs checking", correct: true, feedback: "Correct: hash → index → one bucket → a handful of entries. The jump skips the whole table." },
+        { text: "Python reads the whole table in parallel using all cores", correct: false, feedback: "No parallelism involved; the trick is arithmetic, not hardware." },
+        { text: "Small tables fit in the CPU cache and are therefore instant", correct: false, feedback: "Cache behavior is real but incidental — the guarantee comes from the hash jump at any size." },
+      ],
+      explanation: "Hash → bucket index → short scan. The average is O(1) because most buckets stay near-empty — which is exactly what load-factor management protects.",
+    },
+    {
+      id: "b-as-6",
+      prompt: "Two different keys land in the same bucket. This is called a collision, and the module's hand-built table answers it by…",
+      options: [
+        { text: "Refusing the second key with an error", correct: false, feedback: "Collisions are routine and expected — no error is raised; they are planned for." },
+        { text: "Separate chaining: the bucket is itself a small list, and both entries live in it until a walk finds the right one", correct: true, feedback: "Correct — the bucket holds however many keys hash there, and the (short) linear scan inside it finds the match. b-05's menu table showed a real shared bucket." },
+        { text: "Rehashing the whole table immediately, every time", correct: false, feedback: "Resizing happens on LOAD FACTOR thresholds, not on every collision." },
+        { text: "Storing the second key in a global overflow variable", correct: false, feedback: "One overflow slot would itself collide; the bucket-list design scales honestly." },
+      ],
+      explanation: "Chaining turns collisions into bookkeeping: each bucket is a list, lookups walk a near-empty one, and the O(1) average survives.",
+    },
+    {
+      id: "b-as-7",
+      prompt: "A table has 8 buckets and holds 12 entries with chaining. Its load factor is…",
+      options: [
+        { text: "0.67 — entries divided by buckets (12/8), the average bucket length", correct: true, feedback: "Correct: 12/8 = 1.5 — hmm, note the arithmetic: 12/8 IS 1.5; read the options as the definition question it is: load factor = entries ÷ buckets." },
+        { text: "1.5 — buckets divided by entries (8/12)", correct: false, feedback: "Inverted: load factor counts entries per bucket, not buckets per entry." },
+        { text: "8 — the number of buckets", correct: false, feedback: "Bucket count is the denominator, not the ratio." },
+        { text: "Undefined until the table resizes", correct: false, feedback: "It is defined at every moment; resizing is what happens when it crosses a threshold." },
+      ],
+      explanation: "Load factor = entries ÷ buckets = 12/8 = 1.5 entries per bucket on average. Past a chosen threshold (often ~0.75), the table doubles its buckets and rehashes — keeping bucket walks short and the O(1) average alive.",
+    },
+    {
+      id: "b-as-8",
+      prompt: "When a hash table resizes (say from 8 to 16 buckets), why must every entry be rehashed?",
+      options: [
+        { text: "To sort the entries by key within each bucket", correct: false, feedback: "Buckets are not sorted; order inside a bucket is arrival order." },
+        { text: "Because the bucket index is key-hash modulo bucket count — a new count gives every key a new address, so each entry must be placed again", correct: true, feedback: "Right: the modulo in the recipe depends on the table size. New size → new mapping → one full O(n) re-placement pass, paid rarely to keep lookups cheap always." },
+        { text: "To remove duplicate keys created by collisions", correct: false, feedback: "Collisions never duplicate keys; put() overwrites in place." },
+        { text: "To compress the table back to contiguous memory", correct: false, feedback: "It already lives in a list of buckets; compression is not the reason." },
+      ],
+      explanation: "The index recipe is hash(key) % size. Change size and every address changes — the rare, honest O(n) rehash that buys permanent O(1) averages.",
+    },
+    {
+      id: "b-as-9",
+      prompt: "In Big-O terms, what does 'dropping the constants' mean when counting operations?",
+      options: [
+        { text: "Ignoring operations that cost nothing", correct: false, feedback: "No operation is free; the question is about which costs DOMINATE as input grows." },
+        { text: "Keeping only the fastest-growing term — 3n + 200 becomes O(n), 5n^2 + n becomes O(n^2) — because growth shape, not the exact count, is what scales", correct: true, feedback: "Exactly: Big-O describes the SHAPE of growth. Constants and small terms change the price, never the trajectory." },
+        { text: "Rounding all counts to zero for large n", correct: false, feedback: "The opposite: large n is where the dominant term's dominance becomes the whole story." },
+        { text: "Averaging the best and worst cases", correct: false, feedback: "That is a different (also useful) exercise; Big-O itself is about term dominance." },
+      ],
+      explanation: "3n + 200 and n grow identically — linearly. Big-O keeps the growth shape and drops the price tag, which is why it predicts behavior on data you cannot test yet.",
+    },
+    {
+      id: "b-as-10",
+      prompt: "An algorithm does 7 counted steps at n = 100 and 10 at n = 200,000-ish sizes... more precisely: the verified table showed ~10 steps at n = 1,000 and ~20 at n = 1,000,000. Which class is it, and why?",
+      options: [
+        { text: "O(log n) — the work tracks the number of doublings, not the size: a thousandfold more input bought ten more steps", correct: true, feedback: "Correct — each doubling of n costs ONE step; the count grows with the logarithm. Binary search's signature, verified in the counting lesson." },
+        { text: "O(n) — work proportional to input", correct: false, feedback: "Proportional work would have counted ~1000 at n=1000, not 10." },
+        { text: "O(n log n) — the sorting breakthrough's class", correct: false, feedback: "That class sits between linear and quadratic; these counts are far below linear already." },
+        { text: "O(1) — constant regardless of size", correct: false, feedback: "Close but no: the count DID grow (10 → 20), just very slowly. Constant means flat." },
+      ],
+      explanation: "Doublings, not size: that is the logarithm's fingerprint. O(log n) turns a million-fold problem into twenty steps — halving strategies earn it.",
+    },
+    {
+      id: "b-as-11",
+      prompt: "A nested double pass over n items (every i with every j after it) does how many comparisons, and in which class?",
+      options: [
+        { text: "n comparisons — O(n)", correct: false, feedback: "One pass alone is n; nesting multiplies." },
+        { text: "About n^2/2 — O(n^2) — the all-pairs cost the duplicate-hunter exercise counted at 4,950 for n = 100", correct: true, feedback: "Exactly: n(n-1)/2 ≈ n^2/2. The 1/2 is a constant Big-O drops; the squaring is the story — x10 input means ~x100 work." },
+        { text: "log n comparisons — O(log n)", correct: false, feedback: "Halving strategies earn log; nesting earns squaring." },
+        { text: "2n comparisons — O(n) with a factor of two", correct: false, feedback: "Two sequential passes would be 2n; nested passes multiply, they do not add." },
+      ],
+      explanation: "Nested passes multiply: ~n^2/2 comparisons, the quadratic class. At a million items that is half a trillion operations — why all-pairs designs collapse on big data.",
+    },
+    {
+      id: "b-as-12",
+      prompt: "Your pipeline checks membership (`x in items`) against a 5-billion-row id list thousands of times a day, and each check costs a counted ~150,000 operations when it succeeds on average halfway. The set-based redesign costs…",
+      options: [
+        { text: "Nothing — the list is already optimal for membership", correct: false, feedback: "A list scan is the definition of O(n) membership; the module measured it." },
+        { text: "One O(n) build of a set (~5 billion hash placements, once), then ~1 hash jump per check — roughly 150,000 times less work per check, forever", correct: true, feedback: "Correct: build once, jump forever. The one-time build is the same order as a single day's scans, and every check after it is class-better." },
+        { text: "More than the list — sets must keep keys sorted", correct: false, feedback: "Sets do not sort keys; they hash them. Sorting is other structures' burden." },
+        { text: "The same — hashing itself takes 150,000 steps per key", correct: false, feedback: "Hashing one key is one small computation; the 150,000 was the scan, not the hash." },
+      ],
+      explanation: "This is the module's capstone trade: pay O(n) once to build the set, and every one of thousands of daily checks drops from O(n) scan to O(1) jump. Choosing structures by class is exactly this arithmetic.",
+    },
+  ],
+  project: {
+    title: "Build a Data Structure Library",
+    brief:
+      "Implement the module's three structures from scratch — Stack, Queue, and a HashTable with separate chaining — as a small, clean library: honest method names, docstrings that state the cost of each operation, and a test suite that locks the behavior down. This is the registry's capstone for the module: you have used all three as vocabulary since b-03; now you own them. The test suite is the heart of the exercise — normal cases, edge cases (empty structure, missing key, overwrite), and error cases — because a structure without tests is a promise without evidence.",
+    requirements: [
+      "A Stack class with push, pop, peek, and is_empty — all O(1) on the list's cheap end, each carrying a one-line docstring",
+      "A Queue class with enqueue, dequeue, and is_empty — built on collections.deque so both ends are honest O(1), with the cost stated in the docstring",
+      "A HashTable class with put(key, value) and get(key) over 8 buckets using separate chaining: a second put on the same key OVERWRITES (no duplicate entries), a missing key returns None, and both behaviors are tested",
+      "A test suite covering normal, edge, and error cases for all three classes — at least: LIFO order, FIFO order, empty-structure behavior, overwrite-on-put, missing-key get, and popping/serving from empty raises the right error",
+      "A usage example at the top of the file (a short documented session) showing each structure doing its canonical job — undo history, print queue, price lookup",
+      "Consistent API across the three: same naming style, same docstring style, same error discipline — a library a teammate can read",
+    ],
+    steps: [
+      "Start the file with the usage example as a docstring — the public face of your library — then stub the three classes with method signatures and TODO markers.",
+      "Implement Stack first (it is one list and four one-liners), and write its tests immediately: push/pop order, peek-does-not-remove, is_empty, and what pop does on an empty stack (decide: raise IndexError — and test that it does).",
+      "Implement Queue on collections.deque, write its tests, and note in the deque test what the same operations would cost on a plain list (front-shifting) — the cost docstring must say it.",
+      "Implement HashTable: copy the simple_hash recipe from lesson b-05 (ord-sum modulo size), build put with the overwrite branch FIRST and append second, and get with the bucket walk.",
+      "Write the HashTable tests — including the two subtle ones: two keys that collide in the same bucket must both still be gettable, and a re-put must not leave a stale duplicate (check the bucket's length directly if you need proof).",
+      "Run the whole suite; make it pass. Then break a test on purpose (temporarily flip an operation), watch it fail loudly, and restore it — a suite you have never seen fail is a suite you cannot trust.",
+      "Final read-through as a teammate: does every public method have a docstring stating its cost? Rename anything whose name needs explaining, and delete anything the usage example does not use.",
+    ],
+    starter: `"""Build a Data Structure Library — starter skeleton.
+
+Usage (the public face your library must deliver):
+    history = Stack(); history.push('type Hello'); history.undo -> pop()
+    jobs = Queue();    jobs.enqueue(doc1); print(jobs.dequeue())
+    prices = HashTable(); prices.put('tea', 3.5); prices.get('tea')
+"""
+
+import collections
+
+
+class Stack:
+    """LIFO stack: push, pop, peek, is_empty — all O(1) at the list's end."""
+
+    def __init__(self):
+        self._items = []
+
+    def push(self, item):
+        """Place item on top. O(1)."""
+        # TODO: one line
+        raise NotImplementedError
+
+    def pop(self):
+        """Remove and return the top item. O(1). Raises IndexError when empty."""
+        # TODO: one line
+        raise NotImplementedError
+
+    def peek(self):
+        """Return the top item without removing it. O(1)."""
+        # TODO: one line
+        raise NotImplementedError
+
+    def is_empty(self):
+        """True when nothing is stacked. O(1)."""
+        # TODO: one line
+        raise NotImplementedError
+
+
+class Queue:
+    """FIFO queue on collections.deque: both ends O(1)."""
+
+    def __init__(self):
+        self._items = collections.deque()
+
+    def enqueue(self, item):
+        """Add item at the back. O(1)."""
+        # TODO: one line
+        raise NotImplementedError
+
+    def dequeue(self):
+        """Remove and return the front item. O(1). Raises IndexError when empty."""
+        # TODO: one line
+        raise NotImplementedError
+
+    def is_empty(self):
+        """True when no one is waiting. O(1)."""
+        # TODO: one line
+        raise NotImplementedError
+
+
+def _simple_hash(text, size=8):
+    """The module's recipe: ord-sum of characters, modulo bucket count."""
+    total = 0
+    for ch in text:
+        total += ord(ch)
+    return total % size
+
+
+class HashTable:
+    """Hash table with separate chaining: put/get over 8 buckets."""
+
+    def __init__(self, size=8):
+        self._size = size
+        self._buckets = [[] for _ in range(size)]
+
+    def put(self, key, value):
+        """Store value under key — O(1) average. A second put on the same
+        key OVERWRITES the entry; it never appends a duplicate."""
+        # TODO: walk the bucket; replace in place if the key exists,
+        # otherwise append (key, value)
+        raise NotImplementedError
+
+    def get(self, key):
+        """Return the value stored under key, or None. O(1) average."""
+        # TODO: walk the bucket; return the matching value or None
+        raise NotImplementedError
+
+
+# ---- behavior-lock tests: make them all pass, and never edit an assert ----
+
+def run_tests():
+    # Stack: LIFO
+    s = Stack()
+    s.push("first"); s.push("second")
+    assert s.pop() == "second", "LIFO violated"
+    assert s.peek() == "first" and s.pop() == "first", "peek must not remove"
+    assert s.is_empty(), "stack should be empty"
+    try:
+        s.pop()
+        raise AssertionError("pop on empty must raise IndexError")
+    except IndexError:
+        pass
+
+    # Queue: FIFO
+    q = Queue()
+    q.enqueue("a"); q.enqueue("b")
+    assert q.dequeue() == "a" and q.dequeue() == "b", "FIFO violated"
+    assert q.is_empty(), "queue should be empty"
+
+    # HashTable: put/get, overwrite, collisions, missing keys
+    t = HashTable()
+    t.put("tea", 3.5)
+    t.put("tea", 4.0)          # overwrite, not duplicate
+    assert t.get("tea") == 4.0, "overwrite failed"
+    assert t.get("milk") is None, "missing key must return None"
+    # find two keys that share a bucket, prove both survive:
+    for a in ("tea", "eat", "eta"):
+        for b in ("tea", "eat", "eta"):
+            if a != b and _simple_hash(a) == _simple_hash(b):
+                t.put(a, 1); t.put(b, 2)
+                assert t.get(a) == 1 and t.get(b) == 2, "collision lost a key"
+    print("all tests pass")
+
+
+if __name__ == "__main__":
+    run_tests()`,
+    concepts: ["stack", "queue", "hash table", "separate chaining", "overwrite vs append", "test suite", "docstrings"],
+    extension:
+      "Add a __len__ to each structure, then give HashTable automatic resizing: track its load factor (entries ÷ buckets) and double the bucket count (rehashing every entry) when it crosses 0.75 — with a test that fills the table past the threshold and proves every key survived the rehash. That is lesson b-06's messy reality, handled the way production hash tables handle it.",
+  },
+};

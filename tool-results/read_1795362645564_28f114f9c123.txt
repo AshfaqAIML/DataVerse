@@ -1,0 +1,377 @@
+     1→     1→/**
+     2→     2→ * PART E — BAYES AND HONEST INFERENCE, fragment 2 (chunk SC-E2):
+     3→     3→ * lessons se-03 (Credible Intervals and Bayesian Decisions) and se-04
+     4→     4→ * (Bayesian A/B Testing and Naive Bayes).
+     5→     5→ *
+     6→     6→ * se-03 compresses se-02's posterior hill into the three dashboard numbers
+     7→     7→ * (mean, mode, middle-95% band), makes the credible-vs-confidence contrast
+     8→     8→ * precise — "there is a 95% probability the parameter lies in THIS interval"
+     9→     9→ * is legal for the credible interval and illegal for the confidence interval
+    10→    10→ * (sc-05's watchmaker callback) — then hands belief to a loss table: expected
+    11→    11→ * loss of every action, the Bayes action, and the two thresholds (1/3 and
+    12→    12→ * 10/11) where the spam desk's buttons change hands. Posterior predictive
+    13→    13→ * checks run in the intuition, terminology and the advanced exercise.
+    14→    14→ *
+    15→    15→ * se-04 names the coin-update machine (beta family: Beta(a, b) + k successes
+    16→    16→ * in n trials → Beta(a + k, b + n − k), the conjugate shortcut se-02's grid
+    17→    17→ * already proved), rereads sd-11's own checkout test the Bayesian way
+    18→    18→ * (P(new beats old) = 0.988 from posterior samples, lift band [+0.13, +1.79]
+    19→    19→ * pp next to sd-11's [+0.141, +1.810], expected loss 0.002 conversions per
+    20→    20→ * 100 sessions), settles the peeking question as two different honest
+    21→    21→ * contracts, and builds Naive Bayes on the same multiplication (posterior
+    22→    22→ * 25/26 for one three-word email, "naive" confessed as the
+    23→    23→ * conditional-independence assumption).
+    24→    24→ *
+    25→    25→ * Every Python output below is the real stdout of the snippet, produced by
+    26→    26→ * running it on CPython (chunk-protocol amendment to the master brief).
+    27→    27→ */
+    28→    28→import type { StatLesson } from "@/lib/statscourse/types";
+    29→    29→import { flowDiagram } from "@/lib/mathcourse/svgfig";
+    30→    30→
+    31→    31→export const fragE2: StatLesson[] = [
+    32→    32→    // =========================================================================
+    33→    33→    // se-03 — CREDIBLE INTERVALS AND BAYESIAN DECISIONS
+    34→    34→    // =========================================================================
+    35→    35→    {
+    36→    36→      slug: "se-03",
+    37→    37→      title: "Credible Intervals and Bayesian Decisions",
+    38→    38→      minutes: 30,
+    39→    39→      summary:
+    40→    40→        "A posterior is a whole hill of belief; a dashboard needs three numbers and a decision. The credible interval and its LEGAL reading — the sentence Part C had to forbid — tomorrow's data simulated from today's belief, and the loss table that turns a number on a dial into a button-press.",
+    41→    41→      objectives: [
+    42→    42→        "Compress a posterior into three honest summaries — mean, mode, and the middle-95% band — and say what each one claims",
+    43→    43→        "State precisely why 'there is a 95% probability the parameter lies in this interval' is legal for a credible interval and illegal for a confidence interval",
+    44→    44→        "Run a posterior predictive check: simulate tomorrow's data from today's posterior, and say what a surprise would and would not entitle you to conclude",
+    45→    45→        "Turn a two-state posterior plus a loss table into a decision: the expected loss of each action, and the Bayes action that minimizes it",
+    46→    46→      ],
+    47→    47→      prerequisites: ["se-02"],
+    48→    48→
+    49→    49→      analogy: {
+    50→    50→        scene:
+    51→    51→          "Ten minutes before closing, a knock at the chemist's night window: a man of fifty-odd with a chest twinge he has been ignoring since lunch. The pharmacist has three moves — reassure him and send him home to sleep, book him the first doctor's slot in the morning, or call an ambulance now — and she knows the price of each move under each truth. An ambulance called for indigestion costs the man a frightened night and the service a crew; a night at home for something real is the one mistake on this counter with no refund. Nothing she observes will hand her a certainty: his age, his colour, whether the twinge changes when he breathes, his father's heart giving out at fifty-four — each detail nudges her worry up or down a notch, and by the time she reaches for the phone or the appointment book she is not sure of anything. She is, say, four-fifths worried. And it is the four-fifths that decides, because the mistakes are not priced equally.",
+    52→    52→        bridge:
+    53→    53→          "The pharmacist's worry is last lesson's posterior — belief as a dial, moved by evidence, never quite a verdict — and her three moves are this lesson's second half. Once belief is a number, choosing an action becomes arithmetic: average the price of each move over the ways you could be wrong, and take the cheapest. This lesson first squeezes a whole posterior into three dashboard numbers and one legal sentence, then hands those numbers to the loss table — which is where statistics ends and deciding begins.",
+    54→    54→      },
+    55→    55→
+    56→    56→      intuition: [
+    57→    57→        "Last lesson ended with a hill: every possible rate, weighted by how believable the evidence left it. A hill is the honest object, but nobody puts a hill in a stand-up meeting, so the first job is compression — and the compression that survives ethics has exactly three numbers. The balance point, where the belief-weighted candidate rates average out. The peak, the single most-believed value — different from the balance point whenever the hill leans, which it usually does. And a band: chop the least-believed 2.5% off each tail and keep the middle 95%, a range that holds 95% of your belief. A coin that landed heads three times in three flips left a hill leaning hard toward rates near one; its band runs from about 0.40 to 0.99 — wide, because three flips bought almost nothing, and the band says so out loud. That is the point of the third number: it is the honesty that survives the compression.",
+    58→    58→        "Now the sentence everyone wants to say, and the question of who is allowed to say it: 'there is a 95% probability that the true value lies inside this interval.' For the interval built from a hill of belief, the sentence is legal — and here is the exact reason. The probability describes the shape of your belief about one fixed unknown: the truth is what it is, the uncertainty lives in you, and the 95% is the share of your belief sitting between the band's edges. Part C's confidence interval cannot say that sentence, and sc-05 was blunt about why: its 95% belongs to the procedure's career — about 19 of every 20 bands the method ever builds will catch the truth — and your one band has already caught or missed, a settled fact no repeat of your study will ever reveal. The two intervals often land within a hair of each other numerically. The percentage has a different owner. And believing is not the same as being right: the credible interval never claims the truth is inside it; it claims where your belief stands, given this data and the prior you declared.",
+    59→    59→        "Before you lean on a hill, make it predict tomorrow. Take the posterior, draw one possible truth from it, simulate a day of data from that truth; repeat a few thousand times. Out comes a forecast of tomorrow — not a number but a spread with tails. Compare it with the day that actually happened. If the real day sits comfortably inside the simulated spread, the model passes today's check; if real days keep landing in the far tails, something in the model — the prior, the likelihood, or both — is missing a piece of the world, and no interval built on it deserves your decisions. It is the same instinct that made Part D stare at residuals: a model confesses in what it gets wrong, and a belief engine that cannot reproduce the shape of real days is telling you something before it costs you anything.",
+    60→    60→        "The second half of the lesson is the pharmacist's half. Belief is settled — a number on a dial — and an action must be chosen; but actions go wrong in more than one direction, and the directions are not priced alike. So write the price list first: every action's cost under every way you could be wrong, agreed before the day's mail arrives. Then average each action's price over your beliefs — that is its expected loss — and press the cheapest button. Two things about that arithmetic earn the rest of this lesson. The prices come from outside the data: what a destroyed email, a delayed one, and a polluted inbox each cost this particular business is a business fact, so two teams holding the identical belief can defensibly choose different actions. And the most-likely truth does not automatically get its favourite action: a small chance of an expensive mistake outweighs a large chance of a cheap one. Seventy percent sure an email is junk still means 'quarantine', not 'delete', when deleting a real message is the one mistake with no refund.",
+    61→    61→      ],
+    62→    62→
+    63→    63→      terminology: [
+    64→    64→        {
+    65→    65→          term: "Credible interval",
+    66→    66→          plain: "a band that holds 95% of your belief about the fixed unknown — the sentence people always wanted a confidence interval to license.",
+    67→    67→          formal: "An interval [L, U] taken from the posterior with P(L ≤ θ ≤ U | data) = 0.95; on a grid, the range of candidate values holding the middle 95% of normalized weight.",
+    68→    68→        },
+    69→    69→        {
+    70→    70→          term: "Posterior mean",
+    71→    71→          symbol: "E[θ | D]",
+    72→    72→          plain: "the balance point of the belief-hill — all candidate values averaged, each weighted by its belief.",
+    73→    73→          formal: "The expected value of the parameter under the posterior distribution; on a grid, Σ θᵢ × weightᵢ over the candidate values.",
+    74→    74→        },
+    75→    75→        {
+    76→    76→          term: "Posterior mode",
+    77→    77→          symbol: "MAP",
+    78→    78→          plain: "the single most-believed value — the hill's peak.",
+    79→    79→          formal: "The value that maximizes the posterior density (the maximum a posteriori estimate); on a grid, the candidate with the largest weight. It parts ways from the mean whenever the hill leans.",
+    80→    80→        },
+    81→    81→        {
+    82→    82→          term: "Posterior predictive distribution",
+    83→    83→          plain: "tomorrow's data, simulated from today's belief — the forecast a model owes you before you trust it.",
+    84→    84→          formal: "The distribution of future data averaged over the posterior: P(y_new | data) = ∫ P(y_new | θ) × P(θ | data) dθ — parameter uncertainty is folded into the forecast, not ignored.",
+    85→    85→        },
+    86→    86→        {
+    87→    87→          term: "Loss table",
+    88→    88→          symbol: "L(a, θ)",
+    89→    89→          plain: "the price list: what each action costs under each way you could be wrong — agreed before the decision, never invented after it.",
+    90→    90→          formal: "A function assigning a non-negative cost to every action–state pair; sd-04's Type I / II error table, generalized to unequal prices and any number of actions.",
+    91→    91→        },
+    92→    92→        {
+    93→    93→          term: "Expected loss and the Bayes action",
+    94→    94→          plain: "an action's average price over your beliefs; the Bayes action is the cheapest one on the list.",
+    95→    95→          formal: "EL(a) = Σ_states L(a, state) × P(state | data); the Bayes action minimizes expected loss — numbers in, decision out.",
+    96→    96→        },
+    97→    97→      ],
+    98→    98→
+    99→    99→      visuals: [
+   100→   100→        {
+   101→   101→          kind: "lab",
+   102→   102→          lab: "confidence",
+   103→   103→          title: "The confidence lab, one last time: one hundred bands, one truth — the career catch rate is the only 95% a confidence interval owns",
+   104→   104→        },
+   105→   105→        {
+   106→   106→          kind: "figure",
+   107→   107→          spec: {
+   108→   108→            svg: flowDiagram([
+   109→   109→              "Belief settles first: the posterior P(spam) = 0.70 (se-02's engine)",
+   110→   110→              "Price every mistake: the loss table L(action, truth)",
+   111→   111→              "Expected loss: each action's average price over beliefs",
+   112→   112→              "EL(delete) = 3.60   EL(quarantine) = 1.30   EL(deliver) = 3.50",
+   113→   113→              "Press the cheapest button: quarantine — the Bayes action",
+   114→   114→            ]),
+   115→   115→            caption:
+   116→   116→              "The decision pipeline. Note the order, because the order is the honesty: belief is computed from data, prices are agreed with the people who own the mistakes, and only then does the arithmetic run. The pipeline never lets a price impersonate a probability — and the green box is not statistics; it is what all the statistics was for.",
+   117→   117→            alt: "A vertical flow diagram of five steps: the posterior probability 0.70 for spam, then the loss table over actions and truths, then the expected losses 3.60 for delete, 1.30 for quarantine and 3.50 for deliver, ending in the Bayes action quarantine.",
+   118→   118→          },
+   119→   119→        },
+   120→   120→      ],
+   121→   121→
+   122→   122→      derivation: {
+   123→   123→        title: "Numbers in, decision out: the spam desk's loss table",
+   124→   124→        intro:
+   125→   125→          "Yesterday's machinery left a belief about one email: 70% spam, 30% real. Today's question is which of three buttons to press — and the answer is four multiplications and a comparison. The derivation runs it cold, then Example 2 generalizes it to every belief at once.",
+   126→   126→        steps: [
+   127→   127→          {
+   128→   128→            do: "Start from the belief se-02's engine produced for this one email.",
+   129→   129→            math: "P(spam) = 0.70 · P(real) = 0.30",
+   130→   130→            why: "The updating was last lesson's work; today the posterior is an input, not a topic.",
+   131→   131→          },
+   132→   132→          {
+   133→   133→            do: "Write the price list, agreed with the mailbox's owner before any mail arrived: each action's cost under each truth.",
+   134→   134→            math: "delete: 0 | 12 · quarantine: 1 | 2 · deliver: 5 | 0   (spam | real)",
+   135→   135→            why: "A destroyed real email (12) is six times quarantine's worst day (2); a polluted inbox (5) is bad but recoverable. The numbers are business facts, not statistics.",
+   136→   136→          },
+   137→   137→          {
+   138→   138→            do: "An action's expected loss: average its price over the two ways you could be wrong, weighted by belief.",
+   139→   139→            math: "EL(action) = L(action, spam) × 0.70 + L(action, real) × 0.30",
+   140→   140→            why: "An average of prices over beliefs — sb-05's expected value, aimed at mistakes.",
+   141→   141→          },
+   142→   142→          {
+   143→   143→            do: "Delete: free when right, catastrophic when wrong.",
+   144→   144→            math: "EL(delete) = 0 × 0.70 + 12 × 0.30 = 3.60",
+   145→   145→          },
+   146→   146→          {
+   147→   147→            do: "Quarantine: mildly wrong in both worlds, badly wrong in neither.",
+   148→   148→            math: "EL(quarantine) = 1 × 0.70 + 2 × 0.30 = 1.30",
+   149→   149→          },
+   150→   150→          {
+   151→   151→            do: "Deliver: free when right, expensive when wrong.",
+   152→   152→            math: "EL(deliver) = 5 × 0.70 + 0 × 0.30 = 3.50",
+   153→   153→          },
+   154→   154→          {
+   155→   155→            do: "The Bayes action is the minimum — and notice what did NOT decide it.",
+   156→   156→            math: "quarantine (1.30) < deliver (3.50) < delete (3.60)",
+   157→   157→            why: "Spam is the more likely truth, yet delete loses: the 0.30 chance of a 12-point mistake outweighs the 0.70 chance of a 5-point one. Belief supplies the weights; the prices pick the winner.",
+   158→   158→          },
+   159→   159→        ],
+   160→   160→        result:
+   161→   161→          "Quarantine, at expected loss 1.30 — not because the email is 'probably spam' (it is, at 70%), but because the mistakes are priced unequally. A loss table turns a dial reading into a button-press; Example 2 turns it into the two thresholds where the buttons change hands.",
+   162→   162→      },
+   163→   163→
+   164→   164→      examples: [
+   165→   165→        {
+   166→   166→          title: "Example 1 — Summarize last lesson's posterior, and say the legal sentence",
+   167→   167→          problem:
+   168→   168→            "se-02 ended with a posterior for a coin that landed heads three times in three flips, flat prior: a ramp of belief rising toward rate 1. Compress it — mean, mode, and the middle-95% band — then state the sentence the band licenses, and why the same sentence about a confidence interval is the misreading sc-05 shot on sight.",
+   169→   169→          steps: [
+   170→   170→            { do: "The hill in hand: weight at each candidate rate rises as p³, normalized — a ramp leaning right.", math: "posterior ∝ p³ on [0, 1] — the Beta(4, 1) ramp" },
+   171→   171→            { do: "The balance point: candidate rates averaged, weighted by belief.", math: "mean = ∫ p · 4p³ dp = 4/5 = 0.80" },
+   172→   172→            { do: "The peak: the single most-believed rate.", math: "mode = 1.00 — the ramp's top" },
+   173→   173→            { do: "The band: chop the least-believed 2.5% off each tail. The ramp's cumulative belief climbs as x⁴, so solve x⁴ = 0.025 and x⁴ = 0.975.", math: "0.025^0.25 = 0.398 · 0.975^0.25 = 0.994" },
+   174→   174→            { do: "Say the legal sentence, then name its forbidden twin.", math: "P(0.398 ≤ p ≤ 0.994 | 3 heads) = 0.95 — legal · the same words about a CI: sc-05's first misreading" },
+   175→   175→          ],
+   176→   176→          answer:
+   177→   177→            "Mean 0.80, mode 1.00, 95% credible band [0.398, 0.994]. The legal sentence: 'given three heads and a flat prior, there is a 95% chance this coin's head-rate lies between 0.40 and 0.99' — legal because the 95% is a share of stated belief about a fixed unknown, which is exactly what a posterior is. A confidence interval may not say those words: its 95% is the band-building procedure's career rate, and its one band has already caught or missed. And notice what the band admits: three flips narrowed almost nothing — a 6.25% chance remains that the coin is actually tail-biased. An interval that wide is the honesty, not a failure.",
+   178→   178→          check: {
+   179→   179→            code: "# se-02 left a posterior: 3 heads in 3 flips, flat prior -> Beta(4, 1), the ramp 4p^3\nmean = 4 / 5                      # posterior mean = a / (a + b)\nmode = 1.0                        # the ramp peaks at the top of the scale\nlo = 0.025 ** 0.25                # CDF of Beta(4,1) is x^4: solve x^4 = 0.025\nhi = 0.975 ** 0.25                # and x^4 = 0.975\np_below_half = 0.5 ** 4           # belief that the coin is actually tail-biased\nprint(f\"posterior mean {mean:.3f}   mode {mode:.2f}\")\nprint(f\"95% credible band [{lo:.3f}, {hi:.3f}]\")\nprint(f\"P(head-rate < 0.5) = {p_below_half:.4f}  - three flips bought a wide, honest band\")",
+   180→   180→            output: "posterior mean 0.800   mode 1.00\n95% credible band [0.398, 0.994]\nP(head-rate < 0.5) = 0.0625  - three flips bought a wide, honest band",
+   181→   181→            note: "Every summary is one honest sentence about belief: the mean balances the ramp, the band brackets 95% of it — and the 6.25% below the halfway mark is how little three flips actually taught us.",
+   182→   182→          },
+   183→   183→        },
+   184→   184→        {
+   185→   185→          title: "Example 2 — Where the buttons change hands",
+   186→   186→          problem:
+   187→   187→            "Keep the derivation's loss table (delete 0|12, quarantine 1|2, deliver 5|0) and let q = P(spam) roam the whole dial. At which beliefs does each action become the Bayes action — and what do the two thresholds say about who the loss table really serves?",
+   188→   188→          steps: [
+   189→   189→            { do: "Write each action's expected loss as a line of q.", math: "EL(delete) = 12(1−q) · EL(quarantine) = 2−q · EL(deliver) = 5q" },
+   190→   190→            { do: "Find where deliver stops beating quarantine: set the lines equal.", math: "5q = 2−q → q = 1/3 ≈ 0.333" },
+   191→   191→            { do: "Find where delete starts beating quarantine.", math: "12(1−q) = 2−q → 11q = 10 → q = 10/11 ≈ 0.909" },
+   192→   192→            { do: "Test one belief inside each zone to see the table at work.", math: "q = 0.34: quarantine 1.66 < deliver 1.70 · q = 0.92: delete 0.96 < quarantine 1.08" },
+   193→   193→          ],
+   194→   194→          answer:
+   195→   195→            "The loss table splits the belief dial into three zones: deliver below 1/3, quarantine between 1/3 and 10/11, delete only above 10/11 — you must be more than 91% sure before destroying an email, because a deleted real message (12) costs six times quarantine's worst day (2). The thresholds are the prices speaking. The mailbox's owner, whose real mail the table exists to protect, chose them — not the statistics.",
+   196→   196→          check: {
+   197→   197→            code: "# The same loss table as the derivation: where does each button win?\n# delete: 0 (spam) | 12 (ham)   quarantine: 1 | 2   deliver: 5 | 0\ndef expected_losses(q):                     # q = P(spam)\n    return {\n        \"delete\": 0 * q + 12 * (1 - q),\n        \"quarantine\": 1 * q + 2 * (1 - q),\n        \"deliver\": 5 * q + 0 * (1 - q),\n    }\n# crossovers: deliver = quarantine at q = 1/3; delete = quarantine at q = 10/11\nprint(f\"deliver takes over below q = 1/3 = {1/3:.4f}\")\nprint(f\"delete takes over above q = 10/11 = {10/11:.4f}\")\nprint(f\"{'q':>6}  \" + \"  \".join(f\"{a:>10}\" for a in (\"delete\", \"quarantine\", \"deliver\")) + \"  -> action\")\nfor q in (0.20, 0.34, 0.50, 0.70, 0.92, 0.95):\n    el = expected_losses(q)\n    best = min(el, key=el.get)\n    print(f\"{q:6.2f}  \" + \"  \".join(f\"{el[a]:>10.2f}\" for a in (\"delete\", \"quarantine\", \"deliver\")) + f\"  -> {best}\")",
+   198→   198→            output: "deliver takes over below q = 1/3 = 0.3333\ndelete takes over above q = 10/11 = 0.9091\n     q      delete  quarantine     deliver  -> action\n  0.20        9.60        1.80        1.00  -> deliver\n  0.34        7.92        1.66        1.70  -> quarantine\n  0.50        6.00        1.50        2.50  -> quarantine\n  0.70        3.60        1.30        3.50  -> quarantine\n  0.92        0.96        1.08        4.60  -> delete\n  0.95        0.60        1.05        4.75  -> delete",
+   199→   199→            note: "The two crossovers are exact — 1/3 and 10/11, read straight off the equalities — and between them the quarantine row quietly wins the whole middle of the dial.",
+   200→   200→          },
+   201→   201→        },
+   202→   202→      ],
+   203→   203→
+   204→   204→      programming: {
+   205→   205→        intro:
+   206→   206→          "One script, the second half of the lesson end to end: a grid posterior for a checkout rate (36 conversions in 500 pilot sessions, flat prior), squeezed into the three dashboard numbers, then priced against the old page's 6.5% — the regret of shipping a worse page versus the gain forgone by holding, and the button the arithmetic presses.",
+   207→   207→        code: "k, n, BAR = 36, 500, 0.065                      # pilot: conversions, sessions; old page's rate\ngrid = [i / 1000 for i in range(1001)]          # candidate conversion rates 0.000..1.000\nw = [p ** k * (1 - p) ** (n - k) for p in grid] # flat prior x likelihood: se-02's recipe\npost = [x / sum(w) for x in w]                  # normalize -> the posterior hill\nmean = sum(rate * wt for rate, wt in zip(grid, post))   # posterior mean\nmode = grid[post.index(max(post))]              # most believable single rate\ncum, lo, hi = 0.0, None, None\nfor rate, wt in zip(grid, post):                # middle 95%: chop 2.5% off each end\n    cum += wt\n    if cum >= 0.025 and lo is None: lo = rate\n    if cum >= 0.975 and hi is None: hi = rate\nel = {}\nfor name, sign in ((\"ship\", -1), (\"hold\", 1)):  # price each action: regret vs forgone gain\n    el[name] = sum(max(0.0, sign * (rate - BAR)) * wt for rate, wt in zip(grid, post))\nprint(f\"posterior: mean {mean:.4f}  mode {mode:.3f}  95% band [{lo:.3f}, {hi:.3f}]\")\nprint(f\"P(new > old) = {sum(wt for rate, wt in zip(grid, post) if rate > BAR):.3f}\")\nprint(f\"expected loss  ship {el['ship']:.5f}  vs  hold {el['hold']:.5f}\")\nprint(f\"Bayes action: {min(el, key=el.get)}\")",
+   208→   208→        output: "posterior: mean 0.0737  mode 0.072  95% band [0.053, 0.098]\nP(new > old) = 0.752\nexpected loss  ship 0.00140  vs  hold 0.01010\nBayes action: ship",
+   209→   209→        explanation: [
+   210→   210→          "The grid engine is se-02's whole ritual, unrolled: candidate rates, weight each by likelihood (the flat prior multiplies by 1 and vanishes), normalize — then the three dashboard numbers are a weighted average, an argmax, and one walk of the cumulative weights.",
+   211→   211→          "The band is exactly as sharp as the grid: chop the least-believed 2.5% from each end and report where the walk crossed — [0.053, 0.098] on a 1,001-point grid, honest to its 0.001 resolution.",
+   212→   212→          "The decision half runs the derivation on a whole hill instead of two states: shipping's expected loss averages max(0, old − new) over every candidate rate, weighted by belief; holding averages max(0, new − old).",
+   213→   213→          "The verdict: P(new beats old) = 0.752 — not a coin flip, not a coronation — and the pricing still says ship, because the forgone gain (0.01010) costs seven times the regret (0.00140). The sentence the dashboard owes its readers: 'ship, carrying a 25% chance the old page was better.'",
+   214→   214→        ],
+   215→   215→      },
+   216→   216→
+   217→   217→      practiceConnection: {
+   218→   218→        title: "Where belief numbers run the shop",
+   219→   219→        body: [
+   220→   220→          "Product dashboards live on posterior probabilities because their readers ask belief questions: what is the chance this feature is really better, the chance today's error rate is above the alert line, the chance the uplift survived the week. Those sentences are legal precisely because the numbers behind them are Bayesian — a share of stated belief, not a procedure's career rate. VWO's SmartStats mode ships exactly this reading for A/B tests (chance to win, plus the expected loss of each choice — this lesson's two halves, productised), and probabilistic weather and election forecasts print belief statements ('70% chance of rain', 'a 4-in-5 chance') that a confidence interval could never license. It is also why a dashboard and a journal article can honestly print different numbers about the same study: the dashboard's readers ask what to believe now; the journal's referees police error rates across a literature of studies. Belief questions get belief numbers; rate questions get rates.",
+   221→   221→          "The loss-table half is the quiet standard of operations work. Mail systems almost never hard-delete: the junk folder is quarantine, priced by exactly the table this lesson built — a destroyed real email costs so much more than a polluted inbox that 'delete' survives only above a very high bar. Fraud platforms default to hold-for-review rather than block, and clinical decision aids price treat / test / watch for the same reason: the prices of mistakes are the decision. And the checking habit — posterior predictive checks, simulating tomorrow from today's posterior — is the standard model-validation step of the Bayesian workflow in tools like Stan: a model that cannot reproduce the shape of real data does not get to price your decisions.",
+   222→   222→        ],
+   223→   223→        usedBy: [
+   224→   224→          "VWO SmartStats Bayesian A/B readouts",
+   225→   225→          "probabilistic weather and election forecasts",
+   226→   226→          "spam quarantining and fraud review queues",
+   227→   227→          "Bayesian workflow model checking (Stan)",
+   228→   228→          "clinical decision thresholds (treat / test / watch)",
+   229→   229→        ],
+   230→   230→      },
+   231→   231→
+   232→   232→      exercises: [
+   233→   233→        {
+   234→   234→          id: "se-03-e1",
+   235→   235→          tier: "beginner",
+   236→   236→          title: "Which report may say it?",
+   237→   237→          prompt:
+   238→   238→            "Two analysts report on the same random sample of 400 voters. Freya computes a 95% confidence interval for the share backing a levy: [48%, 57%]. Bela, with a prior declared from last election's result, computes a 95% credible interval that happens to land on the same numbers: [48%, 57%]. State which report may include the sentence 'there is a 95% probability that the true share lies between 48% and 57%' — and, in one sentence, what the other report's 95% names instead.",
+   239→   239→          hint: "Ask who owns the percentage: a method's career, or a stated belief.",
+   240→   240→          solution: {
+   241→   241→            approach: "Decide who owns the 95% in each report — a long-run property of a method, or a share of a declared belief — and the legality of the sentence follows from the owner.",
+   242→   242→            steps: [
+   243→   243→              { do: "Bela's interval is built from a posterior — a distribution of belief about the fixed share — so the sentence is a direct reading of it.", math: "P(0.48 ≤ share ≤ 0.57 | data, prior) = 0.95 — legal" },
+   244→   244→              { do: "Freya's interval comes from a sampling recipe whose 95% is a career rate; her one band has already caught or missed, and no probability may be attached to it.", math: "95% = the method's catch rate over studies — the sentence is illegal here" },
+   245→   245→            ],
+   246→   246→            answer:
+   247→   247→              "Bela may say it: his 95% is belief mass — the share of his posterior lying between 48% and 57%, given this data and the prior he declared. Freya may not: her 95% is the procedure's lifetime catch rate (about 19 of every 20 bands it builds enclose the truth), and her one band is a settled catch-or-miss she can never audit — sc-05's watchmaker, exactly. Identical edges, different owners.",
+   248→   248→          },
+   249→   249→        },
+   250→   250→        {
+   251→   251→          id: "se-03-e2",
+   252→   252→          tier: "intermediate",
+   253→   253→          title: "The fraud desk",
+   254→   254→          prompt:
+   255→   255→            "A payments team prices its three moves on a flagged transaction: freeze the card (loss 0 if it really is fraud, 8 if the cardholder is honest — a locked-out customer on a Friday night), hold for review (2 if fraud slips past for a day, 1 if an honest customer waits a day), allow (20 if the money is gone, 0 if honest). The transaction's signals leave the team 25% sure it is fraud. Compute each action's expected loss, name the Bayes action, and explain in one sentence why 'allow is safe, fraud is only 25% likely' is the wrong reading of the table.",
+   256→   256→          hint: "Average each row of prices over 25% fraud / 75% honest before comparing anything.",
+   257→   257→          solution: {
+   258→   258→            approach: "Run the derivation's arithmetic with a new table and a new belief: price every action under both truths, average over the belief, and take the cheapest mistake.",
+   259→   259→            steps: [
+   260→   260→              { do: "Freeze: cheap only in the 25% of worlds where the transaction is fraud.", math: "EL(freeze) = 0×0.25 + 8×0.75 = 6.00" },
+   261→   261→              { do: "Hold for review: mildly wrong in both worlds, badly wrong in neither.", math: "EL(review) = 2×0.25 + 1×0.75 = 1.25" },
+   262→   262→              { do: "Allow: cheap only in the 75% of worlds where the cardholder is honest.", math: "EL(allow) = 20×0.25 + 0×0.75 = 5.00" },
+   263→   263→              { do: "The cheapest mistake on the desk is the review queue.", math: "1.25 < 5.00 < 6.00 → hold for review" },
+   264→   264→            ],
+   265→   265→            answer:
+   266→   266→              "Hold for review, expected loss 1.25. 'Only 25% likely' names a belief, not a price: allowing averages to 5.00 and freezing to 6.00, so the review queue — wrong everywhere but never badly — wins. The 20-point cell is the table's scariest entry, but the table is averaged over belief, not scanned for its worst case: the prices pick the button, and they pick the boring one.",
+   267→   267→            check: {
+   268→   268→              code: "# The fraud desk: posterior 25% fraud / 75% honest, three actions, prices agreed\nq = 0.25\nprices = {                       # loss table: (fraud, honest) for each action\n    \"freeze card\": (0, 8),\n    \"hold for review\": (2, 1),\n    \"allow\": (20, 0),\n}\nfor action, (fraud, honest) in prices.items():\n    print(f\"{action:18s} expected loss {fraud * q + honest * (1 - q):5.2f}\")\nbest = min(prices, key=lambda a: prices[a][0] * q + prices[a][1] * (1 - q))\nprint(f\"Bayes action: {best}\")",
+   269→   269→              output: "freeze card        expected loss  6.00\nhold for review    expected loss  1.25\nallow              expected loss  5.00\nBayes action: hold for review",
+   270→   270→            },
+   271→   271→          },
+   272→   272→        },
+   273→   273→        {
+   274→   274→          id: "se-03-e3",
+   275→   275→          tier: "advanced",
+   276→   276→          title: "Tomorrow's data, today's belief",
+   277→   277→          prompt:
+   278→   278→            "Yesterday's coin landed heads three times in three flips; with a flat prior your posterior over its head-rate is the ramp Beta(4, 1). This morning it landed one head in five flips. Run a posterior predictive check: simulate 10,000 five-flip days from yesterday's posterior (one rate drawn per day, then five flips at that rate), find the share of days as bad as or worse than this morning's, and say what that share does and does not entitle you to conclude about the coin story. (Starter below.)",
+   279→   279→          hint: "Draw the rate once per simulated day — parameter uncertainty has to travel into the flips, not around them.",
+   280→   280→          starter: "import random\nfrom math import factorial\nrandom.seed(3)\n# TODO: 10,000 days: draw one rate from Beta(4, 1), then 5 flips at that rate\n# TODO: share of days with <= 1 head\n# TODO: exact share: 4*3!*5!/9! + 20*4!^2/9!  (the two ways a day can go that badly)\n",
+   281→   281→          solution: {
+   282→   282→            approach: "Simulate the world the posterior describes — one rate drawn per day, five flips at that rate — and ask how often that world produces a morning this bad. The exact share comes from the same integral the simulation approximates.",
+   283→   283→            steps: [
+   284→   284→              { do: "One simulated day = one rate from the posterior, then five flips at it (draw the rate per day, not per flip — parameter uncertainty must enter the flips).", math: "p ~ Beta(4, 1) · heads ~ 5 flips at p" },
+   285→   285→              { do: "Count the days at or below the real morning's single head.", math: "share(days with heads ≤ 1) = 0.0371 in this seeded run" },
+   286→   286→              { do: "The exact share: the two ways a day goes that badly, averaged over the ramp.", math: "E[(1−p)⁵] + E[5p(1−p)⁴] = 0.0079 + 0.0317 = 0.0397" },
+   287→   287→              { do: "Read it: one morning in 25 — inside what a healthy model produces.", math: "0.04 ≈ 1/25 — surprising, not damning" },
+   288→   288→            ],
+   289→   289→            answer:
+   290→   290→              "About 4% of posterior days look this bad or worse — the seeded simulation printed 3.71%, the exact integral 3.97%, within Monte Carlo wobble of each other. That is a raised eyebrow, not a refutation: a correct model throws a one-in-25 morning about once a month of daily flips. One such morning entitles you to note it and keep watching; a run of them would put the coin story in the dock — and the flat prior's generous trust of tail-biased coins in it with them.",
+   291→   291→            check: {
+   292→   292→              code: "import random\nfrom math import factorial\nrandom.seed(3)\n# today's posterior: Beta(4, 1) -- 3 heads in 3 flips, flat prior.\n# tomorrow showed 1 head in 5 flips. how surprising is that, under today's belief?\ndays = []\nfor _ in range(10_000):\n    p = random.betavariate(4, 1)                 # one rate from today's posterior...\n    days.append(sum(random.random() < p for _ in range(5)))   # ...then one day of 5 flips\nshare = sum(h <= 1 for h in days) / len(days)\nexact = 4 * factorial(3) * factorial(5) / factorial(9) + 20 * factorial(4) ** 2 / factorial(9)\nprint(f\"simulated days with <= 1 head: {share:.4f}\")\nprint(f\"exact share under the posterior: {exact:.4f}\")\nprint(\"one day in 25 - a raised eyebrow, not an alarm\")",
+   293→   293→              output: "simulated days with <= 1 head: 0.0371\nexact share under the posterior: 0.0397\none day in 25 - a raised eyebrow, not an alarm",
+   294→   294→            },
+   295→   295→          },
+   296→   296→        },
+   297→   297→      ],
+   298→   298→
+   299→   299→      quiz: [
+   300→   300→        {
+   301→   301→          id: "se-03-q1",
+   302→   302→          prompt: "Two analysts report 95% intervals for the same unknown share: Freya a confidence interval, Bela a credible interval. Which sentence is legal from Bela's report ONLY?",
+   303→   303→          options: [
+   304→   304→            "This procedure catches the true share in 95% of its uses over a career of studies",
+   305→   305→            "Given the data and my stated prior, there is a 95% probability that the true share lies inside this interval",
+   306→   306→            "Both reports license it — when the two intervals happen to be numerically close, their meanings coincide",
+   307→   307→            "Ninety-five percent of the observed data falls inside the interval",
+   308→   308→          ],
+   309→   309→          correctIndex: 1,
+   310→   310→          explanation:
+   311→   311→            "The probability sentence describes belief mass about a fixed unknown — exactly what a posterior is, so Bela may say it. Freya's 95% is her method's career catch rate; her one band has already caught or missed (sc-05's watchmaker). Option 4 is sc-05's second misreading: the band fences the parameter, not the data.",
+   312→   312→        },
+   313→   313→        {
+   314→   314→          id: "se-03-q2",
+   315→   315→          prompt: "The mail desk's posterior for one email is P(spam) = 0.70. The loss table: delete (0 if spam, 12 if real), quarantine (1, 2), deliver (5, 0). What does the arithmetic order, and why?",
+   316→   316→          options: [
+   317→   317→            "Delete — spam is the more likely truth, so act on the favourite",
+   318→   318→            "Deliver — mail belongs in the inbox unless proven otherwise beyond all doubt",
+   319→   319→            "Quarantine — expected loss 1.30 beats deliver's 3.50 and delete's 3.60, because a 30% chance of destroying a real email outweighs a 70% chance of a cheap win",
+   320→   320→            "It cannot be decided without a fresh experiment on the filter",
+   321→   321→          ],
+   322→   322→          correctIndex: 2,
+   323→   323→          explanation:
+   324→   324→            "Actions are priced, not voted: the Bayes action minimizes average loss over the posterior, and the 0.30 chance of the 12-point mistake makes delete the worst choice on the table at 70% — let alone at 57%. Deciding by the most-likely hypothesis ignores the prices, which is the whole content of the loss table.",
+   325→   325→        },
+   326→   326→        {
+   327→   327→          id: "se-03-q3",
+   328→   328→          prompt: "A posterior predictive check simulated 10,000 five-flip days from your posterior (built on three heads in three flips); about 4% of simulated days came out as bad as or worse than the real day's single head. The honest conclusion:",
+   329→   329→          options: [
+   330→   330→            "Mildly surprising — about one day in 25 under the model — worth noting, not refuting; a run of such days would indict the model",
+   331→   331→            "The model is refuted, because the observed day fell outside what the posterior allows",
+   332→   332→            "Nothing can be concluded, because random days are random",
+   333→   333→            "The posterior must be discarded and rebuilt with a different prior before any further use",
+   334→   334→          ],
+   335→   335→          correctIndex: 0,
+   336→   336→          explanation:
+   337→   337→            "A check that lands in the model's far tail once is a 1-in-25 event that a healthy model produces routinely — note it and keep watching. The posterior predictive spread includes parameter uncertainty, so the day was not impossible, just unusual; refutation needs a pattern, not a single tail landing.",
+   338→   338→        },
+   339→   339→      ],
+   340→   340→
+   341→   341→      misconceptions: [
+   342→   342→        {
+   343→   343→          myth: "A credible interval is a confidence interval computed with a prior — same reading, different recipe.",
+   344→   344→          why: "The two intervals often land within a hair of each other numerically, and '95% interval' sounds like one object with two spellings.",
+   345→   345→          reality:
+   346→   346→            "The percentage has a different owner: belief mass inside this band, versus a procedure's career catch rate. One sentence — 'there is a 95% probability the parameter is in this interval' — is legal for the credible interval and is exactly the misreading sc-05 shot on sight for the confidence interval.",
+   347→   347→        },
+   348→   348→        {
+   349→   349→          myth: "Decide by the most likely hypothesis: if the email is probably spam, delete it.",
+   350→   350→          why: "Probability training says go with the favourite, and decisions feel like predictions.",
+   351→   351→          reality:
+   352→   352→            "Actions are priced, not voted. At 70% spam, deleting loses to quarantining because the 0.30 chance of a 12-point mistake outweighs the 0.70 chance of a 5-point one. The loss table — not the posterior's peak — picks the button.",
+   353→   353→        },
+   354→   354→        {
+   355→   355→          myth: "Bayesian numbers are 'just beliefs', so they need no checking.",
+   356→   356→          why: "The vocabulary of belief sounds softer than the vocabulary of error rates, as if nothing could be falsified.",
+   357→   357→          reality:
+   358→   358→            "Beliefs can be wrong and models misspecified, and the field's answer is the posterior predictive check: simulate tomorrow from the posterior and compare it with the real tomorrow. A model that cannot reproduce the shape of real days does not deserve the decisions built on it.",
+   359→   359→        },
+   360→   360→        {
+   361→   361→          myth: "The loss table is a statistical input, so the analyst should supply it.",
+   362→   362→          why: "It sits inside the same derivation as the posterior, wearing the same notation, so it looks like it came from the data too.",
+   363→   363→          reality:
+   364→   364→            "Statistics supplies belief; the prices of mistakes come from the business, the ethics, the regulator — from outside the data. Two teams with one posterior can defensibly choose different actions, and the analyst's job is to make the prices explicit, never to invent them.",
+   365→   365→        },
+   366→   366→      ],
+   367→   367→
+   368→   368→      takeaways: [
+   369→   369→        "A posterior compresses honestly into three numbers: the balance point (mean), the peak (mode), and the middle-95% band.",
+   370→   370→        "'There is a 95% probability the parameter lies in THIS interval' is legal for a credible interval and illegal for a confidence interval — the 95% has a different owner.",
+   371→   371→        "Expected loss = Σ loss × posterior; the Bayes action is the cheapest mistake on the list, and the most-likely truth need not get its favourite action.",
+   372→   372→        "A loss table turns the belief dial into thresholds — 1/3 and 10/11 on the spam desk — and the thresholds come from prices, not from statistics.",
+   373→   373→        "Simulate tomorrow from today's posterior before trusting it: a model is judged by what it gets wrong, and it must be able to reproduce a bad day.",
+   374→   374→      ],
+   375→   375→    },
+   376→   376→];
+   377→   377→

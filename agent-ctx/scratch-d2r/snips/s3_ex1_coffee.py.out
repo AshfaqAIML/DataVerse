@@ -1,0 +1,4 @@
+mean = 230.0 ml, s = 2.87 ml, SE = s/sqrt(9) = 0.957 ml
+t = (230.0 - 240)/0.957 = -10.44   df = 8
+two-sided p = 6.1e-06
+95% CI for the mean fill: 227.8 to 232.2 ml

@@ -1,0 +1,1305 @@
+     1→/**
+     2→ * SCHOOL B — MATHEMATICS (B1–B11)
+     3→ *
+     4→ * The math a data career runs on, rebuilt from zero for people who missed
+     5→ * it, forgot it, or never trusted it: arithmetic and estimation through
+     6→ * fractions and percentages, algebra, equations, functions, exponents and
+     7→ * logarithms, trigonometry, vectors and matrices, linear algebra,
+     8→ * calculus, and optimization.
+     9→ *
+    10→ * Authoring rules for this school:
+    11→ * - Nothing is assumed from school math: every foundation is taught.
+    12→ * - Every formula is derived or built from a picture before it is drilled.
+    13→ * - Every idea is anchored to a question data people actually ask —
+    14→ *   percentages in reports, formulas in spreadsheets, slopes in trends,
+    15→ *   projections in regression, gradients in machine learning.
+    16→ * - Voice: honest, concrete, no fluff. Lesson titles name the idea.
+    17→ */
+    18→import { ch, exam, L, mod, proj } from "../../dsl";
+    19→import type { SubjectDef } from "../../types";
+    20→
+    21→export const schoolB: SubjectDef[] = [
+    22→  {
+    23→    slug: "arithmetic-foundations",
+    24→    school: "B",
+    25→    code: "B1",
+    26→    title: "Arithmetic Foundations",
+    27→    blurb: "The number sense data work quietly assumes — operations, factors, rounding, and the estimation reflex that catches bad numbers before they ship.",
+    28→    difficulty: "beginner",
+    29→    track: "foundation",
+    30→    prerequisites: [],
+    31→    softPrerequisites: [],
+    32→    objectives: [
+    33→      "Compute fluently with whole numbers, integers, and decimals — by hand and by head",
+    34→      "Factor numbers into primes and apply divisibility, GCD, and LCM to real problems",
+    35→      "Round, estimate, and sanity-check numbers the way working analysts do",
+    36→      "Convert units and compare rates and ratios without mixing denominators",
+    37→      "Approach unfamiliar quantitative problems with a repeatable strategy",
+    38→    ],
+    39→    outcomes: [
+    40→      "A learner can evaluate multi-step expressions with the correct order of operations",
+    41→      "A learner can factor any number into primes and use GCD or LCM to solve scheduling and simplification problems",
+    42→      "A learner can convert between units and compute unit rates to compare offers or quantities fairly",
+    43→      "A learner can estimate an unfamiliar quantity in steps and defend a verdict of plausible or implausible",
+    44→    ],
+    45→    modules: [
+    46→      mod(
+    47→        "Number Sense and the Number Line",
+    48→        "What numbers are, how big they are, and how to keep your footing on the number line — the ground floor every later subject stands on.",
+    49→        ["Locate, compare, and operate on numbers including negatives", "Round and judge magnitudes without losing the story in the digits"],
+    50→        ["calculation", "concept-check", "fill-in"],
+    51→        [
+    52→          ch("Numbers and Their Sizes", "Builds the feel for magnitude that every later sanity check relies on", [
+    53→            L("The Number Line: Numbers as Positions", 20, ["number line", "magnitude", "ordering"], "See every number as a point on a line — and comparison as left and right."),
+    54→            L("Place Value and Reading Large Numbers", 25, ["place value", "powers of ten", "digit groups"], "Read millions and billions without losing count of the zeros."),
+    55→            L("Rounding and Significant Digits", 25, ["rounding", "significant digits", "precision"], "Round to the precision the data actually supports — and say why you stopped there.", "concept", 3),
+    56→          ]),
+    57→          ch("Integers: Life Below Zero", "Builds signed-number fluency — the arithmetic of debt, drops, and deficits", [
+    58→            L("Negative Numbers as Direction", 25, ["negative number", "signed number", "opposite"], "Treat the sign as a direction so 'minus' stops being a mystery."),
+    59→            L("Adding and Subtracting Signed Numbers", 30, ["signed arithmetic", "net movement", "direction"], "Add and subtract negatives with the direction rule that finally sticks.", "worked-example", 3),
+    60→            L("Multiplying Signed Numbers", 25, ["sign rules", "sign product", "double negative"], "Learn the sign rules — and the real reason two negatives make a positive."),
+    61→          ]),
+    62→        ]
+    63→      ),
+    64→      mod(
+    65→        "The Arithmetic Engine Room",
+    66→        "The four operations, the order they must run in, and the traps that wait in every long expression.",
+    67→        ["Apply the order of operations reliably in multi-step calculations", "Choose the right operation from the words of a problem"],
+    68→        ["calculation", "predict-output", "multiple-choice"],
+    69→        [
+    70→          ch("Multiplication and Division", "Builds the two operations that scale and share — with the pictures behind them", [
+    71→            L("Multiplication as Scaling and Area", 25, ["multiplication", "scaling", "area model"], "See multiplication as scaling and as area — not just memorized tables."),
+    72→            L("Division, Quotients, and Remainders", 30, ["division", "quotient", "remainder"], "Divide by hand and decide what a remainder means in a real problem.", "worked-example", 3),
+    73→          ]),
+    74→          ch("Order of Operations", "Builds the grammar that makes long expressions unambiguous", [
+    75→            L("Why Operations Have an Order", 25, ["order of operations", "precedence", "grouping symbols"], "Understand why the order exists — grouping is the idea, PEMDAS is just the rhyme."),
+    76→            L("The Classic Operation Traps", 30, ["left-to-right rule", "implicit multiplication", "minus sign squared"], "Sidestep -3^2, 6/2(1+2), and subtraction's left-to-right rule for good.", "guided-practice", 3),
+    77→          ]),
+    78→        ]
+    79→      ),
+    80→      mod(
+    81→        "Factors, Primes, and Divisibility",
+    82→        "How numbers break apart — the hidden structure behind fractions, schedules, and modular thinking.",
+    83→        ["Factor any number into primes and explain why that matters", "Use divisibility rules, GCD, and LCM to solve practical problems"],
+    84→        ["calculation", "concept-check", "fill-in"],
+    85→        [
+    86→          ch("Factors and Primes", "Builds the atom-level view of whole numbers", [
+    87→            L("Factors, Multiples, and Divisors", 25, ["factor", "multiple", "divisor"], "Name every way a number divides — the vocabulary the rest of math reuses."),
+    88→            L("Prime Numbers and Factor Trees", 30, ["prime", "composite", "factor tree"], "Break numbers into atomic primes — the fingerprint every whole number carries.", "worked-example"),
+    89→            L("Divisibility Rules Worth Knowing", 25, ["divisibility rule", "digit sum", "last digit"], "Test divisibility by 2, 3, 5, 9, and 10 mentally — and see why each rule works."),
+    90→          ]),
+    91→          ch("GCD and LCM in Action", "Builds the two tools that make fractions and schedules click", [
+    92→            L("The Greatest Common Divisor", 30, ["gcd", "common factor", "simplifying fractions"], "Find the biggest shared factor and simplify fractions in one honest step.", "guided-practice", 3),
+    93→            L("The Least Common Multiple", 30, ["lcm", "common multiple", "scheduling"], "Line up repeating events with LCMs — the math behind schedules and common denominators.", "worked-example", 3),
+    94→          ]),
+    95→        ]
+    96→      ),
+    97→      mod(
+    98→        "Rates, Ratios, and Estimation in the Wild",
+    99→        "Decimals, unit conversion, and the estimation reflex that keeps every later course honest.",
+   100→        ["Convert units and compare rates without mixing denominators", "Estimate answers and catch implausible numbers before anyone else sees them"],
+   101→        ["calculation", "interpret-results", "case-analysis"],
+   102→        [
+   103→          ch("Decimals, Ratios, and Units", "Builds decimal fluency and the discipline of tracking units", [
+   104→            L("Decimal Arithmetic That Lines Up", 25, ["decimal", "place value", "decimal point"], "Add, subtract, multiply, and divide decimals with the point always in the right place.", "guided-practice", 3),
+   105→            L("Ratios and Unit Rates", 30, ["ratio", "rate", "unit rate"], "Compare prices and speeds honestly by computing per-one rates.", "worked-example", 3),
+   106→            L("Unit Conversion with Canceling Units", 30, ["unit conversion", "conversion factor", "dimensional analysis"], "Convert minutes to months and cents to thousands with units canceling visibly.", "guided-practice", 3),
+   107→          ]),
+   108→          ch("Estimation and Sanity Checks", "Builds the analyst's reflex: is this number even possible?", [
+   109→            L("Back-of-the-Envelope Estimation", 30, ["estimation", "Fermi problem", "order of magnitude"], "Estimate big quantities in checkable steps — the Fermi reflex every analyst needs.", "worked-example", 3),
+   110→            L("Catching Implausible Numbers", 25, ["sanity check", "plausible range", "error detection"], "Spot impossible results before they reach a report — with five repeatable questions.", "guided-practice", 3),
+   111→          ]),
+   112→        ]
+   113→      ),
+   114→    ],
+   115→    finalExam: exam("Arithmetic Foundations Final", 40, 16),
+   116→    projects: [
+   117→      proj(
+   118→        "The Sanity-Check Gazette",
+   119→        "Collect five numeric claims from real news or reports, estimate each from first principles by hand, and write a defensible verdict — plausible or implausible — with the arithmetic to back it.",
+   120→        3,
+   121→        "guided",
+   122→        [
+   123→          "A worksheet showing the estimation steps for each of the five claims",
+   124→          "A one-paragraph verdict per claim, citing the computed order of magnitude",
+   125→          "A short summary of the most common way these numbers go wrong",
+   126→        ],
+   127→        ["Estimation steps are shown, not just conclusions", "Each verdict cites a computed range or order of magnitude", "At least one claim is correctly defended as plausible"],
+   128→        ["paper", "calculator"]
+   129→      ),
+   130→    ],
+   131→    placementEligible: true,
+   132→    keywords: ["arithmetic", "integers", "order of operations", "primes", "estimation", "unit conversion", "ratios"],
+   133→  },
+   134→  {
+   135→    slug: "fractions-percentages",
+   136→    school: "B",
+   137→    code: "B2",
+   138→    title: "Fractions and Percentages",
+   139→    blurb: "From what a fraction actually is to the percent traps that mislead real reports — the arithmetic of honest comparison.",
+   140→    difficulty: "beginner",
+   141→    track: "foundation",
+   142→    prerequisites: ["arithmetic-foundations"],
+   143→    softPrerequisites: [],
+   144→    objectives: [
+   145→      "Explain what a fraction is and operate on fractions with confidence",
+   146→      "Convert fluently among fractions, decimals, and percentages",
+   147→      "Compute percent change and spot the traps that mislead reports",
+   148→      "Solve ratio and proportion problems, including real data-work cases",
+   149→      "Audit a percentage claim by identifying its base and rebuilding it",
+   150→    ],
+   151→    outcomes: [
+   152→      "A learner can add, subtract, multiply, and divide fractions and explain each step",
+   153→      "A learner can convert any fraction to a decimal or a percentage, and back",
+   154→      "A learner can compute percent change correctly and explain the reversal trap",
+   155→      "A learner can audit a reported percentage by naming its denominator",
+   156→    ],
+   157→    modules: [
+   158→      mod(
+   159→        "What a Fraction Actually Is",
+   160→        "The two meanings of a fraction — fair share and division — built before any arithmetic touches them.",
+   161→        ["Read a fraction as a share and as a division problem", "Compare fractions fairly, without guessing"],
+   162→        ["concept-check", "calculation", "fill-in"],
+   163→        [
+   164→          ch("Two Meanings of a Fraction", "Builds the dual intuition — part of a whole, and a division waiting to happen", [
+   165→            L("Fractions as Fair Shares", 20, ["fraction", "numerator", "denominator"], "See a fraction as a fair share — what the top and bottom really count."),
+   166→            L("Fractions as Division Problems", 25, ["division interpretation", "quotient", "bar notation"], "Read 3/4 as 'three divided by four' — the meaning that unlocks decimals."),
+   167→            L("Equivalent Fractions and Simplifying", 30, ["equivalent fractions", "common factor", "simplest form"], "Rename a fraction without changing its value — the move all fraction math rests on.", "guided-practice", 3),
+   168→          ]),
+   169→          ch("Comparing Fractions", "Builds fraction number sense before any formulas arrive", [
+   170→            L("Common Denominators for Fair Comparison", 25, ["common denominator", "comparison", "unlike units"], "Compare any two fractions on one ruler — and stop guessing which is bigger."),
+   171→            L("Benchmarks: Half, Zero, and One", 25, ["benchmark fraction", "estimation", "number sense"], "Estimate fractions against 0, 1/2, and 1 — the fastest sanity check in fraction land."),
+   172→          ]),
+   173→        ]
+   174→      ),
+   175→      mod(
+   176→        "Fraction Arithmetic",
+   177→        "Adding, subtracting, multiplying, and dividing — each rule earned, not decreed.",
+   178→        ["Add and subtract fractions via common denominators", "Multiply and divide fractions and explain why the rules work"],
+   179→        ["calculation", "concept-check", "multiple-choice"],
+   180→        [
+   181→          ch("Adding and Subtracting Fractions", "Builds the why behind common denominators", [
+   182→            L("Why Adding Needs a Common Denominator", 30, ["common denominator", "unit fraction", "like units"], "Add fractions only after they speak the same unit — the reason, not the ritual."),
+   183→            L("Mixed Numbers and Improper Fractions", 30, ["mixed number", "improper fraction", "conversion"], "Convert between mixed and improper forms and compute with either confidently.", "worked-example", 3),
+   184→          ]),
+   185→          ch("Multiplying and Dividing Fractions", "Builds the operations that feel odd but make perfect sense", [
+   186→            L("Multiplying: 'Of' Means Times", 25, ["multiplication as of", "area model", "product"], "See why two-thirds of three-quarters multiplies — with a picture that proves it."),
+   187→            L("Dividing: Flip and Multiply, and Why", 30, ["reciprocal", "division as multiplication", "flip rule"], "Understand invert-and-multiply instead of just performing it.", "worked-example"),
+   188→          ]),
+   189→        ]
+   190→      ),
+   191→      mod(
+   192→        "Fractions, Decimals, and Percentages",
+   193→        "The three costumes of a number, and the percent-change arithmetic every report uses — and misuses.",
+   194→        ["Convert among fraction, decimal, and percent forms fluently", "Compute percent change and explain the base it depends on"],
+   195→        ["calculation", "predict-output", "interpret-results"],
+   196→        [
+   197→          ch("The Three Costumes of a Number", "Builds fluent conversion between fractions, decimals, and percents", [
+   198→            L("Decimals Are Fractions in Disguise", 25, ["decimal expansion", "denominator 10", "conversion"], "Convert any decimal to a fraction and back — place value does all the work."),
+   199→            L("Repeating Decimals and Their Fractions", 30, ["repeating decimal", "bar notation", "conversion"], "Turn 0.333... and 0.727272... back into exact fractions with one algebra move."),
+   200→            L("Percent: The Fraction with Denominator 100", 25, ["percent", "per hundred", "conversion"], "Move among fraction, decimal, and percent forms without hesitation."),
+   201→          ]),
+   202→          ch("Percent Change", "Builds the arithmetic of growth and discount — and its famous traps", [
+   203→            L("Percent Of, More, and Less", 30, ["percent of", "increase", "discount"], "Compute '30% off', '20% raise', and '15% of' forward, from the base."),
+   204→            L("The Reversal Trap: Up Then Down", 30, ["percent change reversal", "base effect", "asymmetry"], "Discover why a 20% raise then a 20% cut leaves you short — the base changed.", "worked-example", 3),
+   205→          ]),
+   206→        ]
+   207→      ),
+   208→      mod(
+   209→        "Ratios, Proportions, and Data-Work Mistakes",
+   210→        "Scaling logic and the percent errors that make real reports lie — audited, not memorized.",
+   211→        ["Solve proportion problems two ways and know when each is faster", "Audit real percentage claims for base, direction, and meaning"],
+   212→        ["calculation", "case-analysis", "interpret-results"],
+   213→        [
+   214→          ch("Ratios and Proportions", "Builds scaling logic: the same ratio at different sizes", [
+   215→            L("Ratios, Rates, and Unit Rates", 25, ["ratio", "unit rate", "scaling"], "Scale recipes, maps, and samples by finding the per-one rate first."),
+   216→            L("Solving Proportions with Cross-Multiplication", 30, ["proportion", "cross-multiplication", "scaling factor"], "Solve 'x over 12 equals 3 over 4' two ways — and know when each is faster.", "guided-practice", 3),
+   217→          ]),
+   218→          ch("The Percent Mistakes Data People Make", "Builds the error-proofing every report needs", [
+   219→            L("Percentage Points vs Percent Change", 30, ["percentage point", "percent change", "reporting"], "Distinguish 'up 3 points' from 'up 3%' — the mistake that misleads executives."),
+   220→            L("The Denominator Is the Whole Story", 30, ["base rate", "denominator", "selection"], "Ask 'percent of what?' before believing any number — the question behind honest rates."),
+   221→            L("Case Study: Auditing a News Percentage", 30, ["conversion audit", "headline math", "back-solving"], "Take one real headline percentage apart, rebuild it, and check that it closes.", "worked-example", 3),
+   222→          ]),
+   223→        ]
+   224→      ),
+   225→    ],
+   226→    finalExam: exam("Fractions and Percentages Final", 45, 18),
+   227→    projects: [
+   228→      proj(
+   229→        "The Percentage Autopsy Report",
+   230→        "Take three real percentage claims — one marketing discount, one market-share or election change, one growth statistic — and audit each: rebuild the computation, identify the base, and write the honest version.",
+   231→        4,
+   232→        "independent",
+   233→        [
+   234→          "An audit sheet reconstructing each claim's arithmetic",
+   235→          "Corrected statements for any misleading claims",
+   236→          "A one-page cheat sheet of the percent traps covered in this subject",
+   237→        ],
+   238→        ["Bases and denominators are identified explicitly", "Reconstructions match the reported numbers or document the discrepancy", "The cheat sheet names each trap with a concrete example"],
+   239→        ["paper", "calculator", "spreadsheet"]
+   240→      ),
+   241→    ],
+   242→    placementEligible: true,
+   243→    keywords: ["fractions", "percentages", "percent change", "ratios", "proportions", "denominator"],
+   244→  },
+   245→
+   246→  {
+   247→    slug: "algebra-fundamentals",
+   248→    school: "B",
+   249→    code: "B3",
+   250→    title: "Algebra Foundations",
+   251→    blurb: "Variables, expressions, and the rearranging skills that make every spreadsheet formula and model equation yours instead of a stranger's.",
+   252→    difficulty: "beginner",
+   253→    track: "foundation",
+   254→    prerequisites: ["fractions-percentages"],
+   255→    softPrerequisites: [],
+   256→    objectives: [
+   257→      "Treat variables as placeholders and read expressions and equations as language",
+   258→      "Simplify expressions with combining, distributing, and factoring",
+   259→      "Rearrange any formula to solve for any variable — the algebra of column formulas",
+   260→      "Translate word problems into equations with defined variables",
+   261→      "Read spreadsheet formulas as algebra and audit them with test values",
+   262→    ],
+   263→    outcomes: [
+   264→      "A learner can evaluate and simplify multi-term expressions, including negatives and fractions",
+   265→      "A learner can rearrange a formula such as growth rate or a z-score for any chosen variable",
+   266→      "A learner can translate a word problem into an equation and solve it",
+   267→      "A learner can audit a spreadsheet formula by substituting test values",
+   268→    ],
+   269→    modules: [
+   270→      mod(
+   271→        "Variables and Expressions",
+   272→        "The core mental shift: letters as placeholders for numbers you don't know yet.",
+   273→        ["Read and evaluate expressions with confidence", "Distinguish expressions from equations at a glance"],
+   274→        ["concept-check", "calculation", "fill-in"],
+   275→        [
+   276→          ch("Letters That Stand for Numbers", "Builds the mental model that turns alphabet soup into meaning", [
+   277→            L("What a Variable Really Is", 25, ["variable", "placeholder", "unknown"], "See a letter as a labeled box — a number whose value we haven't pinned down yet."),
+   278→            L("Expressions vs Equations", 25, ["expression", "equation", "equality"], "Tell a recipe (expression) from a question (equation) — the distinction that organizes all algebra."),
+   279→            L("Evaluating Expressions by Substitution", 30, ["substitution", "evaluation", "order of operations"], "Plug values into formulas and compute in the right order — the daily work of every analyst.", "guided-practice", 3),
+   280→          ]),
+   281→          ch("The Language of Formulas", "Builds fluency reading and using the formulas data people meet", [
+   282→            L("Reading Formulas Like Sentences", 25, ["formula", "subscript", "summation notation"], "Decode formulas from real reports — what each symbol contributes and how to say it aloud."),
+   283→            L("Units Inside Formulas", 25, ["dimensional check", "unit consistency", "sanity"], "Check a formula's units before trusting its output — algebra's built-in lie detector."),
+   284→          ]),
+   285→        ]
+   286→      ),
+   287→      mod(
+   288→        "Simplifying: The Art of Cleaning Up",
+   289→        "Combining like terms, distributing, and factoring — the moves that make expressions manageable.",
+   290→        ["Simplify expressions by combining like terms", "Expand and factor with the distributive property"],
+   291→        ["calculation", "predict-output", "derive"],
+   292→        [
+   293→          ch("Combining and Distributing", "Builds the two moves that tame messy expressions", [
+   294→            L("Combining Like Terms", 30, ["like terms", "coefficient", "simplify"], "Collect 3x + 2x - x without fear — terms either add, or they don't."),
+   295→            L("The Distributive Property", 30, ["distributive property", "expansion", "area model"], "Expand 3(x + 4) with the area picture that makes sign errors obvious.", "worked-example", 3),
+   296→            L("Factoring: Distribution in Reverse", 30, ["factoring", "common factor", "undistributing"], "Pull out common factors to make expressions shorter and division possible."),
+   297→          ]),
+   298→          ch("Negatives and Fractions in Algebra", "Builds confidence where most algebra anxiety lives", [
+   299→            L("Subtracting Expressions: The Minus-Parentheses Trap", 30, ["negation", "sign error", "distributing minus"], "Survive a - (b - c) — the single most common algebra slip, fixed with one habit.", "guided-practice", 3),
+   300→            L("Clearing Fractions by Multiplying Through", 30, ["clearing denominators", "multiply through", "equivalent equation"], "Turn x/3 + x/4 = 7 into whole-number algebra with one multiplication.", "worked-example"),
+   301→          ]),
+   302→        ]
+   303→      ),
+   304→      mod(
+   305→        "Rearranging Formulas — The Algebra of Columns",
+   306→        "Make any quantity the subject of a formula: the power move behind reusable spreadsheets and models.",
+   307→        ["Undo operations layer by layer to isolate any letter", "Rearrange real analytical formulas on demand"],
+   308→        ["derive", "calculation", "interpret-results"],
+   309→        [
+   310→          ch("Solving for Any Letter", "Builds the mechanical skill of making any variable the subject", [
+   311→            L("Undo Operations in Reverse Order", 30, ["inverse operation", "isolate", "reverse PEMDAS"], "Peel operations off a chosen letter one layer at a time — solving, mechanically."),
+   312→            L("Rearranging Real Column Formulas", 35, ["change of subject", "rearrangement", "spreadsheet formula"], "Take growth_rate = (new - old)/old and solve for whichever cell the boss asks for.", "worked-example", 3),
+   313→          ]),
+   314→          ch("Ratios, Scales, and Proportion Formulas", "Builds the algebra of fair scaling", [
+   315→            L("Rearranging Proportions", 25, ["proportion", "cross-multiplication", "solve for x"], "Solve a/b = c/d for any of the four letters — the algebra behind every scaling problem."),
+   316→            L("The Z-Score Formula, Rearranged", 30, ["z-score", "rearrange", "plug-in"], "Take z = (x - mean)/sd and solve for x — meet your first formula from School C.", "guided-practice", 3),
+   317→          ]),
+   318→        ]
+   319→      ),
+   320→      mod(
+   321→        "From Words to Symbols",
+   322→        "Translation from English into algebra — the skill word problems actually test.",
+   323→        ["Translate key phrases into correct operations", "Set up and audit formulas in a spreadsheet as algebra"],
+   324→        ["case-analysis", "calculation", "multiple-choice"],
+   325→        [
+   326→          ch("Translating English into Algebra", "Builds the translation skill word problems demand", [
+   327→            L("Key Words and Their Operations", 25, ["translation", "keywords", "unknown choice"], "Map 'sum', 'less than', 'of', and 'per' to symbols — and choose your unknown deliberately."),
+   328→            L("Setting Up Equations from Stories", 30, ["word problem", "define variable", "equation setup"], "Turn a two-sentence story into one clean equation — the setup is 90% of the solve.", "guided-practice", 3),
+   329→            L("Common Translation Mix-Ups", 25, ["less than trap", "order matters", "per vs of"], "Fix 'five less than x' and 'x less than five' — the mix-ups that flip answers."),
+   330→          ]),
+   331→          ch("Algebra in the Spreadsheet", "Builds the bridge from paper algebra to working column formulas", [
+   332→            L("Cell References as Variables", 30, ["cell reference", "spreadsheet formula", "absolute reference"], "Read =B2*(1+C2) as algebra with named letters — spreadsheets are variables in production.", "code", 3),
+   333→            L("Debugging a Column Formula", 30, ["formula audit", "unit check", "test value"], "Audit a broken column formula with test values — algebra as a debugging tool.", "guided-practice", 3),
+   334→          ]),
+   335→        ]
+   336→      ),
+   337→    ],
+   338→    finalExam: exam("Algebra Foundations Final", 45, 20),
+   339→    projects: [
+   340→      proj(
+   341→        "The Formula Flip Book",
+   342→        "Start from five real spreadsheet formulas — growth rate, unit price, a conversion factor, and two more from your own work — and rearrange each to solve for every variable, verifying each rearrangement with two test values.",
+   343→        3,
+   344→        "guided",
+   345→        [
+   346→          "Five formulas, each rearranged for every variable",
+   347→          "A worked verification table with test values",
+   348→          "Short notes on which rearrangements felt risky and why",
+   349→        ],
+   350→        ["Every rearrangement passes its test values", "The original and rearranged forms are algebraically identical", "Work is shown step by step, not just final forms"],
+   351→        ["paper", "spreadsheet"]
+   352→      ),
+   353→      proj(
+   354→        "From Story to Formula",
+   355→        "Write your own eight word problems spanning discounts, rates, mixtures, and work — then translate, solve, and sanity-check each, solving every problem a second time with a different variable defined to confirm the answer.",
+   356→        5,
+   357→        "independent",
+   358→        [
+   359→          "Eight authored problems with their translations",
+   360→          "Full solutions with defined variables shown",
+   361→          "A reflection on which translations you got wrong first and why",
+   362→        ],
+   363→        ["Each translation matches the story's structure", "Solutions include a sanity check against the story", "Problems span at least four different real contexts"],
+   364→        ["paper", "calculator"]
+   365→      ),
+   366→    ],
+   367→    placementEligible: true,
+   368→    keywords: ["algebra", "variables", "expressions", "distributive property", "factoring", "rearranging formulas", "word problems"],
+   369→  },
+   370→  {
+   371→    slug: "equations-inequalities",
+   372→    school: "B",
+   373→    code: "B4",
+   374→    title: "Equations and Inequalities",
+   375→    blurb: "Solve for the unknown — linear equations, systems, inequalities, and the word problems that hide inside them.",
+   376→    difficulty: "beginner",
+   377→    track: "foundation",
+   378→    prerequisites: ["algebra-fundamentals"],
+   379→    softPrerequisites: [],
+   380→    objectives: [
+   381→      "Solve linear equations in one variable, including multi-step and fraction forms",
+   382→      "Solve systems of two linear equations by substitution, elimination, and graph",
+   383→      "Solve and graph linear inequalities, applying the sign-flip rule correctly",
+   384→      "Solve absolute value equations and check both branches",
+   385→      "Translate business and everyday scenarios into solvable equations and systems",
+   386→    ],
+   387→    outcomes: [
+   388→      "A learner can solve a multi-step equation and verify the solution",
+   389→      "A learner can set up and solve a two-equation system from a word problem",
+   390→      "A learner can solve and graph an inequality without sign errors",
+   391→      "A learner can interpret no-solution and infinite-solution outcomes correctly",
+   392→    ],
+   393→    modules: [
+   394→      mod(
+   395→        "Linear Equations in One Unknown",
+   396→        "The balance-scale model and the solving routine it produces.",
+   397→        ["Solve two-step and multi-step linear equations", "Recognize equations with no solution or infinitely many"],
+   398→        ["calculation", "concept-check", "fill-in"],
+   399→        [
+   400→          ch("The Logic of Solving", "Builds the balance-scale model that every solving technique rests on", [
+   401→            L("Equations as Balanced Scales", 25, ["balance model", "equality", "inverse operation"], "See an equation as a scale — do it to both sides, and it stays true."),
+   402→            L("Two-Step Equations", 25, ["two-step equation", "isolate", "inverse operations"], "Solve 3x + 7 = 25 and its relatives by peeling operations in reverse order.", "guided-practice", 3),
+   403→            L("Variables on Both Sides", 30, ["collect terms", "move terms", "identity"], "Gather letters to one side, numbers to the other — and know what 'no solution' looks like.", "worked-example", 3),
+   404→          ]),
+   405→          ch("Fractions and Decimals in Equations", "Builds cleanup skills so no equation format can intimidate", [
+   406→            L("Clearing Fractions First", 30, ["clear fractions", "multiply through", "lcd"], "Multiply an equation by its common denominator and make fractions disappear before solving."),
+   407→            L("Decimal Equations and Precision", 25, ["decimal equation", "precision", "rounding"], "Solve with decimals — and decide honestly how many digits the answer deserves."),
+   408→          ]),
+   409→        ]
+   410→      ),
+   411→      mod(
+   412→        "Multi-Step and Literal Equations",
+   413→        "The stamina for nested operations, and the habit of solving for letters before numbers.",
+   414→        ["Solve equations that need distributing and combining", "Rearrange multi-letter formulas for any chosen variable"],
+   415→        ["calculation", "derive", "multiple-choice"],
+   416→        [
+   417→          ch("Multi-Step Equations", "Builds the routine for real formulas with nested operations", [
+   418→            L("Distribute, Combine, Then Solve", 30, ["multi-step", "distribute", "combine like terms"], "Handle 2(x - 3) + 4x = x + 12 with the three-pass routine professionals use.", "guided-practice", 3),
+   419→            L("Equations with No Solution or Infinitely Many", 30, ["no solution", "identity", "classification"], "Recognize when solving ends in 0 = 5 or 0 = 0 — and what each verdict means."),
+   420→          ]),
+   421→          ch("Literal Equations and Formulas", "Builds the habit of solving for letters before numbers", [
+   422→            L("Solving Formulas for a Chosen Variable", 30, ["literal equation", "change of subject", "symbolic solve"], "Solve for any letter in a multi-letter formula — the skill behind every reusable template."),
+   423→            L("Rearranging the Analytical Toolkit", 30, ["conversion formula", "rate formula", "rearrangement"], "Rearrange percent-change and unit-cost formulas to answer the question actually asked.", "worked-example", 3),
+   424→          ]),
+   425→        ]
+   426→      ),
+   427→      mod(
+   428→        "Systems of Two Equations",
+   429→        "Two constraints, one meeting point — substitution, elimination, and the stories that produce them.",
+   430→        ["Solve 2x2 systems by substitution and elimination", "Model break-even and mixture scenarios as systems"],
+   431→        ["calculation", "case-analysis", "interpret-results"],
+   432→        [
+   433→          ch("Two Unknowns, Two Equations", "Builds the meeting point: where two constraints agree", [
+   434→            L("The Meeting Point Picture", 25, ["system", "intersection", "solution"], "See a system as two lines agreeing on one point — before any algebra."),
+   435→            L("Substitution Method", 30, ["substitution", "system solving", "back-substitute"], "Solve systems by replacing one letter with an expression — the method of least machinery.", "guided-practice", 3),
+   436→          ]),
+   437→          ch("Elimination and Real Systems", "Builds the faster route for messy real coefficients", [
+   438→            L("Elimination by Adding Equations", 30, ["elimination", "combine equations", "multiplying through"], "Cancel a variable by adding scaled equations — and know which scaling to use.", "worked-example", 3),
+   439→            L("Systems in the Wild: Break-Even and Mixes", 35, ["break-even", "mixture problem", "constraint pair"], "Set up and solve break-even and mixture systems from their stories alone.", "guided-practice", 3),
+   440→          ]),
+   441→        ]
+   442→      ),
+   443→      mod(
+   444→        "Inequalities and Absolute Value",
+   445→        "Solution ranges instead of single numbers — the answer style real constraints produce.",
+   446→        ["Solve and graph linear inequalities correctly", "Solve absolute value equations and check both branches"],
+   447→        ["calculation", "concept-check", "predict-output"],
+   448→        [
+   449→          ch("Inequalities and Their Rules", "Builds the range thinking real-world constraints demand", [
+   450→            L("Reading and Graphing Inequalities", 25, ["inequality", "solution set", "number line graph"], "Express 'at least', 'no more than', and 'between' as sets, not single numbers."),
+   451→            L("Solving Linear Inequalities", 30, ["solve inequality", "boundary", "test point"], "Solve inequalities like equations — then test the side that holds the answers.", "guided-practice", 3),
+   452→            L("The Flip Rule: Multiplying by Negatives", 30, ["flip rule", "sign reversal", "common error"], "Understand why dividing by a negative flips the sign — the most violated rule in the subject."),
+   453→          ]),
+   454→          ch("Absolute Value Equations", "Builds the two-branch thinking distance problems need", [
+   455→            L("Absolute Value as Distance", 25, ["absolute value", "distance", "symmetry"], "Read |x - 5| = 3 as 'how far from 5' — and get both answers for free."),
+   456→            L("Solving and Checking Both Branches", 30, ["two cases", "extraneous check", "verify"], "Solve both branches of an absolute value equation and verify each against the original.", "worked-example", 3),
+   457→          ]),
+   458→        ]
+   459→      ),
+   460→    ],
+   461→    finalExam: exam("Equations and Inequalities Final", 45, 20),
+   462→    projects: [
+   463→      proj(
+   464→        "Break-Even, Solved Three Ways",
+   465→        "Model a real pricing scenario — a coffee cart, an app subscription, a workshop: define cost and revenue equations from your own assumptions, solve the break-even system by substitution, elimination, and graph, then write a recommendation with a sensitivity check for one assumption moved by 10%.",
+   466→        6,
+   467→        "guided",
+   468→        [
+   469→          "Cost and revenue equations with stated assumptions",
+   470→          "The break-even solution shown three ways",
+   471→          "A one-page recommendation with a sensitivity note",
+   472→        ],
+   473→        ["Equations match the stated story exactly", "All three methods agree on the same answer", "Sensitivity analysis re-solves with a changed assumption"],
+   474→        ["paper", "graphing tool", "spreadsheet"]
+   475→      ),
+   476→    ],
+   477→    placementEligible: true,
+   478→    keywords: ["linear equations", "systems of equations", "inequalities", "absolute value", "substitution", "elimination", "word problems"],
+   479→  },
+   480→
+   481→  {
+   482→    slug: "functions-graphs",
+   483→    school: "B",
+   484→    code: "B5",
+   485→    title: "Functions and Graphs",
+   486→    blurb: "The machine model of functions, the slope-as-rate habit, and the graph-reading skills that turn pictures into evidence.",
+   487→    difficulty: "beginner",
+   488→    track: "foundation",
+   489→    prerequisites: ["algebra-fundamentals"],
+   490→    softPrerequisites: [],
+   491→    objectives: [
+   492→      "Explain what a function is and use function notation fluently",
+   493→      "Determine domain and range and decide what inputs a model honestly accepts",
+   494→      "Work with linear functions — slope as a rate, intercepts as meanings",
+   495→      "Sketch and interpret quadratics, including vertices, roots, and transformations",
+   496→      "Read professional graphs critically and model tiered rules as piecewise functions",
+   497→    ],
+   498→    outcomes: [
+   499→      "A learner can evaluate functions and identify their domain and range",
+   500→      "A learner can build a linear model from two points and interpret its slope and intercept",
+   501→      "A learner can sketch a parabola from its equation and find its vertex and roots",
+   502→      "A learner can read values, rates, and rate changes from a graph and flag misleading axes",
+   503→      "A learner can write and evaluate a piecewise model for a tiered pricing or tax scenario",
+   504→    ],
+   505→    modules: [
+   506→      mod(
+   507→        "What a Function Is",
+   508→        "One input, exactly one output — the machine model that organizes everything from formulas to lookups.",
+   509→        ["Read and evaluate functions in standard notation", "Determine the domain and range of a function"],
+   510→        ["concept-check", "multiple-choice", "fill-in"],
+   511→        [
+   512→          ch("The Machine Model", "Builds the definition of a function before any graph appears", [
+   513→            L("Functions as Machines", 25, ["function", "input", "output"], "Feed a function an input and get one deterministic output — the machine model."),
+   514→            L("Notation You Can Read Aloud", 25, ["function notation", "f(x)", "evaluation"], "Read f(3) = 11 as 'the function sends 3 to 11' — notation as language, not code."),
+   515→            L("Domain and Range", 30, ["domain", "range", "valid input"], "Decide which inputs make sense — and which outputs can ever come out.", "concept", 3),
+   516→          ]),
+   517→          ch("Testing Functionhood", "Builds the discipline of the vertical line test and why it works", [
+   518→            L("One Input, One Output", 25, ["vertical line test", "relation", "function definition"], "Separate functions from mere relations with the one-question vertical line test."),
+   519→            L("When Data Behaves Like a Function", 25, ["deterministic", "lookup", "mapping"], "See table lookups, unit conversions, and tax brackets as functions you already use."),
+   520→          ]),
+   521→        ]
+   522→      ),
+   523→      mod(
+   524→        "Linear Functions and Slope",
+   525→        "Straight lines as constant rates — the workhorse model behind trends, pricing, and change over time.",
+   526→        ["Build a linear model from two points", "Interpret slope and intercept in real terms"],
+   527→        ["calculation", "interpret-results", "concept-check"],
+   528→        [
+   529→          ch("Straight Lines and Their Stories", "Builds the workhorse model behind every trend line you will ever read", [
+   530→            L("Slope: The Rate the Graph Reports", 30, ["slope", "rate of change", "rise over run"], "Read any straight line as a constant rate — slope is the story in one number."),
+   531→            L("Intercepts and What They Mean", 25, ["y-intercept", "x-intercept", "starting value"], "Interpret the two crossings: the starting value and the zero moment."),
+   532→            L("Building Line Equations from Two Points", 30, ["point-slope form", "two-point form", "linear model"], "Take two data points and produce the line through both — the baby version of trend fitting.", "worked-example", 3),
+   533→          ]),
+   534→          ch("Reading and Using Linear Models", "Builds the analyst habit of interrogating a line before trusting it", [
+   535→            L("Predicting Inside the Data's Range", 25, ["interpolation", "extrapolation", "prediction"], "Predict with a line — and know when you've left the territory your data defends."),
+   536→            L("Linear Models on Real Data", 30, ["trend", "fit by hand", "residual"], "Fit a line by eye to a scatter, use it, and measure what it misses.", "guided-practice", 3),
+   537→          ]),
+   538→        ]
+   539→      ),
+   540→      mod(
+   541→        "Quadratics and Transformations",
+   542→        "Curvature arrives: parabolas, their landmarks, and the shifts and stretches that move them.",
+   543→        ["Sketch a parabola and find its vertex and roots", "Predict how shifts and stretches reshape a graph"],
+   544→        ["calculation", "predict-output", "interpret-results"],
+   545→        [
+   546→          ch("Parabolas and Their Landmarks", "Builds the curved function every regression and optimization lesson will reuse", [
+   547→            L("Squaring: The Simplest Curve", 25, ["quadratic", "parabola", "vertex"], "Graph y = x^2 and meet curvature — the parabola's vertex and symmetry."),
+   548→            L("Vertex and Roots: The Three Landmarks", 30, ["vertex form", "roots", "zeros"], "Locate the turning point and the zeros — the landmarks you navigate every parabola by."),
+   549→            L("Factoring Quadratics to Find Roots", 35, ["factoring", "zero product property", "roots"], "Solve x^2 - 5x + 6 = 0 by factoring — with the geometric picture of what you did.", "worked-example", 3),
+   550→          ]),
+   551→          ch("Transformations: Moving Graphs Around", "Builds the shifts and stretches that turn one graph into a family", [
+   552→            L("Shifts: Adding Outside and Inside", 30, ["vertical shift", "horizontal shift", "transformation"], "Predict what +3 inside vs outside does to a graph — before you plot a single point."),
+   553→            L("Stretches, Flips, and Reading the Combo", 30, ["stretch", "reflection", "parameter reading"], "Read an equation and sketch its graph from parameters alone — the graph-reading superpower.", "guided-practice", 3),
+   554→          ]),
+   555→        ]
+   556→      ),
+   557→      mod(
+   558→        "Graph Reading and Piecewise Thinking",
+   559→        "The professional skills: extracting honest claims from charts and writing models with multiple rules.",
+   560→        ["Extract values and rates from a printed curve", "Write and evaluate piecewise models with multiple rules"],
+   561→        ["interpret-results", "case-analysis", "calculation"],
+   562→        [
+   563→          ch("Professional Graph Reading", "Builds the skill of extracting exact claims from any chart's underlying curve", [
+   564→            L("Axis Scales: The First Thing to Check", 25, ["axis scale", "truncated axis", "chart honesty"], "Start every graph with its axes — where honest reading begins and misleading charts fail."),
+   565→            L("From Graph to Numbers: Reading Values", 30, ["reading values", "interpolation", "estimation from graph"], "Extract values, differences, and rates from a printed curve within tolerance.", "guided-practice", 3),
+   566→            L("Rate Changes: Flat, Rising, Bending", 30, ["increasing", "concavity", "rate of change"], "Describe where a curve rises, flattens, and bends — the vocabulary of trends."),
+   567→          ]),
+   568→          ch("Piecewise Functions and Step Thinking", "Builds the multi-rule model behind tax tables and tiered pricing", [
+   569→            L("Different Rules for Different Ranges", 30, ["piecewise", "domain intervals", "step function"], "Write tiered pricing and tax brackets as one piecewise formula."),
+   570→            L("Evaluating and Graphing Piecewise Models", 30, ["piecewise evaluation", "boundary", "seam check"], "Evaluate and sketch piecewise models — and check the seams between pieces.", "worked-example", 3),
+   571→          ]),
+   572→        ]
+   573→      ),
+   574→    ],
+   575→    finalExam: exam("Functions and Graphs Final", 50, 20),
+   576→    projects: [
+   577→      proj(
+   578→        "The Two-Point Trendline",
+   579→        "Collect a small real dataset (10 or more points) with a roughly linear relationship, fit a line by hand using two representative points, predict three unseen values, and measure the residuals against the true values.",
+   580→        4,
+   581→        "guided",
+   582→        [
+   583→          "A hand-fit line equation derived from two chosen points",
+   584→          "Three predictions with their residual errors",
+   585→          "A short write-up: when the line is trustworthy and when it isn't",
+   586→        ],
+   587→        ["Chosen points and derived slope are shown explicitly", "Residuals are computed correctly against actual values", "Extrapolation claims are flagged as such"],
+   588→        ["paper", "graphing tool", "spreadsheet"]
+   589→      ),
+   590→      proj(
+   591→        "A Family of Curves, Tamed",
+   592→        "Take y = a(x - h)^2 + k and annotate sketches for six different (a, h, k) combinations, writing down your prediction for each graph from the parameters alone before plotting it, then summarize what each parameter controls.",
+   593→        5,
+   594→        "independent",
+   595→        [
+   596→          "Six sketches with their parameter values",
+   597→          "The written prediction recorded before each plot",
+   598→          "A summary table: what a, h, and k each control",
+   599→        ],
+   600→        ["Predictions were recorded before plotting", "Each sketch matches its equation's actual shape", "The summary rules are correct and stated generally"],
+   601→        ["graphing tool", "paper"]
+   602→      ),
+   603→    ],
+   604→    placementEligible: true,
+   605→    keywords: ["functions", "domain and range", "slope", "linear functions", "parabola", "transformations", "piecewise functions", "graph reading"],
+   606→  },
+   607→  {
+   608→    slug: "exponents-logarithms",
+   609→    school: "B",
+   610→    code: "B6",
+   611→    title: "Exponents and Logarithms",
+   612→    blurb: "Powers, scientific notation, and logarithms — the mathematics of scale, growth, and the numbers too big or small to write plainly.",
+   613→    difficulty: "beginner",
+   614→    track: "foundation",
+   615→    prerequisites: ["algebra-fundamentals"],
+   616→    softPrerequisites: [],
+   617→    objectives: [
+   618→      "Derive and apply the exponent rules from the meaning of a power",
+   619→      "Work with zero, negative, and fractional exponents without hesitation",
+   620→      "Use scientific notation and orders of magnitude to keep big and small numbers honest",
+   621→      "Explain logarithms as inverse exponents and use log rules as their mirror",
+   622→      "Model exponential growth and decay, including doubling time and half-life",
+   623→    ],
+   624→    outcomes: [
+   625→      "A learner can simplify expressions with any exponents and justify each rule used",
+   626→      "A learner can compute in scientific notation and compare magnitudes by powers of ten",
+   627→      "A learner can solve exponential equations with logarithms",
+   628→      "A learner can estimate doubling time and half-life and convert between period and rate",
+   629→    ],
+   630→    modules: [
+   631→      mod(
+   632→        "Exponents and Their Rules",
+   633→        "Exponent fluency built from the meaning of a power — the rules derived, never decreed.",
+   634→        ["Simplify expressions using the core exponent rules", "Evaluate zero, negative, and fractional exponents correctly"],
+   635→        ["derive", "calculation", "concept-check"],
+   636→        [
+   637→          ch("Multiplication Shorthand Grows Up", "Builds exponent fluency from the meaning, not memory", [
+   638→            L("Exponents as Repeated Multiplication", 20, ["exponent", "base", "power"], "See 2^5 as five factors of 2 — the meaning every rule is derived from."),
+   639→            L("The Product, Quotient, and Power Rules", 30, ["product rule", "quotient rule", "power rule"], "Derive the three core rules by counting factors — never memorize what you can derive.", "worked-example", 3),
+   640→            L("The Same Base: Combining Rules", 25, ["exponent algebra", "simplify", "same base"], "Simplify expressions like (x^3)^2 · x^4 without breaking the rules you just derived.", "guided-practice", 3),
+   641→          ]),
+   642→          ch("Exponents Beyond Positive Integers", "Builds the strange exponents — zero, negative, fractional — from pattern logic", [
+   643→            L("Zero and Negative Exponents", 30, ["zero exponent", "negative exponent", "reciprocal"], "Discover why x^0 = 1 and x^-2 = 1/x^2 — the pattern forces it, no decree needed."),
+   644→            L("Fractional Exponents and Roots", 30, ["fractional exponent", "square root", "radical"], "Read x^(1/2) as the square root of x — the bridge between powers and roots.", "worked-example"),
+   645→          ]),
+   646→        ]
+   647→      ),
+   648→      mod(
+   649→        "Scientific Notation and Magnitude",
+   650→        "The notation for numbers too big or small for plain writing — and the log-scale thinking behind it.",
+   651→        ["Convert and compute in scientific notation", "Compare quantities by order of magnitude"],
+   652→        ["calculation", "interpret-results", "fill-in"],
+   653→        [
+   654→          ch("Big and Small Numbers, Written Honestly", "Builds the notation every computation with real-world scales depends on", [
+   655→            L("Scientific Notation: Mantissa Times a Power of Ten", 25, ["scientific notation", "mantissa", "power of ten"], "Write 4.2 billion and 0.000031 in one honest format — and know how big each is."),
+   656→            L("Computing in Scientific Notation", 30, ["multiply powers", "add exponents", "order of magnitude"], "Multiply and divide big numbers by handling mantissas and powers separately.", "guided-practice", 3),
+   657→          ]),
+   658→          ch("Log Scales and Orders of Magnitude", "Builds the log-scale thinking behind Richter, decibels, and pH", [
+   659→            L("Log Scales: When Multiplying Feels Like Adding", 30, ["log scale", "order of magnitude", "earthquake scale"], "Feel why a magnitude-7 earthquake is not 'a bit more' than a 5 — log scales turn ratios into steps."),
+   660→            L("Estimating with Orders of Magnitude", 25, ["order of magnitude", "estimation", "powers of ten"], "Compare anything — bytes, budgets, populations — by counting powers of ten.", "worked-example", 3),
+   661→          ]),
+   662→        ]
+   663→      ),
+   664→      mod(
+   665→        "Logarithms, Inverted",
+   666→        "The logarithm as the inverse question: what exponent produces this?",
+   667→        ["Evaluate logarithms and explain what they invert", "Apply log rules derived from exponent rules"],
+   668→        ["derive", "calculation", "concept-check"],
+   669→        [
+   670→          ch("The Logarithm as the Inverse Exponent", "Builds the question logarithms actually answer", [
+   671→            L("Logarithms: 'What Power Gives Me This?'", 30, ["logarithm", "inverse", "exponent unknown"], "Read log_10(1000) as 'ten to what power makes 1000?' — the inverse question."),
+   672→            L("Solving Exponential Equations with Logs", 30, ["exponential equation", "take the log", "unknown exponent"], "Solve 2^x = 40 exactly — the move that unlocks locked doors.", "worked-example", 3),
+   673→            L("The Log Rules Mirror the Exponent Rules", 30, ["log product rule", "log power rule", "mirror rules"], "Derive the log rules from the exponent rules — a mirror image, not a second memory load."),
+   674→          ]),
+   675→          ch("Logarithms in Computation", "Builds where logs live in data work: transformation and algorithms", [
+   676→            L("Log-Transforming Skewed Data", 30, ["log transform", "skew", "symmetry"], "Pull a long right tail back toward symmetric — the analyst's favorite transformation."),
+   677→            L("Logarithms in Algorithm Talk", 25, ["logarithmic growth", "binary search", "complexity language"], "Understand why 'log n' is the sound of halving — the vocabulary of fast algorithms."),
+   678→          ]),
+   679→        ]
+   680→      ),
+   681→      mod(
+   682→        "Exponential Growth and Decay",
+   683→        "Compounding, doubling time, and half-life — with the judgment to know when the model applies.",
+   684→        ["Model growth and decay with exponential functions", "Estimate doubling time and half-life fluently"],
+   685→        ["calculation", "interpret-results", "case-analysis"],
+   686→        [
+   687→          ch("The Exponential Pattern", "Builds the model behind interest, populations, and viral spread", [
+   688→            L("Growth at a Constant Rate, Compounded", 30, ["exponential growth", "compounding", "growth rate"], "Grow 100 by 5% per step and watch the curve take off — compounding, mechanically."),
+   689→            L("Doubling Time and the Rule of 70", 30, ["doubling time", "rule of 70", "growth rate"], "Estimate doubling time in your head — 70 divided by the percent rate, and why it works.", "worked-example", 3),
+   690→            L("Half-Life and Decay", 30, ["half-life", "decay", "exponential decrease"], "Model decay with half-lives — radioactive or reputational, the same mathematics."),
+   691→          ]),
+   692→          ch("Growth in the Real World", "Builds the judgment to apply growth models with their limits in view", [
+   693→            L("Linear vs Exponential: Which Story Is This?", 30, ["linear vs exponential", "second differences", "model choice"], "Tell additive from multiplicative growth from a table of numbers alone.", "guided-practice", 3),
+   694→            L("The Limits of Growth Models", 25, ["carrying capacity", "model validity", "forecast humility"], "Ask when exponential models stop applying — the honesty every forecast needs."),
+   695→          ]),
+   696→        ]
+   697→      ),
+   698→    ],
+   699→    finalExam: exam("Exponents and Logarithms Final", 45, 18),
+   700→    projects: [
+   701→      proj(
+   702→        "The Doubling-Time Detective",
+   703→        "Take three real growth series — a country's GDP, a platform's user count, a technology's adoption — classify each as linear or exponential with evidence, estimate doubling times with the Rule of 70, then compute exact doubling times with logarithms and compare the two methods' accuracy.",
+   704→        4,
+   705→        "independent",
+   706→        [
+   707→          "Classification of each series with the evidence cited",
+   708→          "Rule-of-70 estimates alongside exact log-based answers",
+   709→          "A short reflection on when the shortcut is good enough",
+   710→        ],
+   711→        ["Classifications cite ratios or differences from the data", "Exact doubling times are computed correctly with logarithms", "The comparison quantifies the Rule of 70's error"],
+   712→        ["spreadsheet", "calculator"]
+   713→      ),
+   714→    ],
+   715→    placementEligible: true,
+   716→    keywords: ["exponents", "scientific notation", "logarithms", "log rules", "exponential growth", "half-life", "log scales"],
+   717→  },
+   718→
+   719→  {
+   720→    slug: "trigonometry",
+   721→    school: "B",
+   722→    code: "B7",
+   723→    title: "Basic Trigonometry",
+   724→    blurb: "Right triangles, the unit circle, and the periodic functions that let you model seasonality and think in signals.",
+   725→    difficulty: "intermediate",
+   726→    track: "core",
+   727→    prerequisites: ["functions-graphs"],
+   728→    softPrerequisites: [],
+   729→    objectives: [
+   730→      "Define sine, cosine, and tangent from similar triangles and use them to solve for missing sides and angles",
+   731→      "Extend the ratios to all angles with the unit circle and radian measure",
+   732→      "Graph sine and cosine and read amplitude, period, and phase from an equation or a plot",
+   733→      "Model seasonality and other cyclical patterns with tuned sine functions",
+   734→      "Explain frequency and angle-based similarity in the language data work uses",
+   735→    ],
+   736→    outcomes: [
+   737→      "A learner can find unknown sides and angles in right triangles using trig ratios",
+   738→      "A learner can convert degrees to radians and evaluate trig functions in any quadrant",
+   739→      "A learner can tune amplitude, period, and phase to fit a cyclical pattern",
+   740→      "A learner can connect the unit circle to the identity sin^2 + cos^2 = 1",
+   741→    ],
+   742→    modules: [
+   743→      mod(
+   744→        "Right Triangles and the Ratios",
+   745→        "Where trigonometry starts: similar triangles, three ratios, and the problems they solve.",
+   746→        ["Solve right triangles for missing sides and angles", "Explain why the ratios depend only on the angle"],
+   747→        ["calculation", "concept-check", "fill-in"],
+   748→        [
+   749→          ch("The Geometry You Need", "Builds the triangle vocabulary everything else stands on", [
+   750→            L("Right Triangles: Hypotenuse and Legs", 20, ["right triangle", "hypotenuse", "legs"], "Name the sides correctly — the vocabulary every trigonometric ratio depends on."),
+   751→            L("Similar Triangles: Same Shape, Different Size", 25, ["similar triangles", "proportion", "scale"], "See why same-angle triangles keep the same side ratios — the fact that makes trig possible."),
+   752→          ]),
+   753→          ch("Sine, Cosine, Tangent", "Builds the three ratios that convert angles into numbers", [
+   754→            L("SOH-CAH-TOA, Derived Not Memorized", 30, ["sine", "cosine", "tangent"], "Define sin, cos, and tan as side ratios — and see why similar triangles make them functions of the angle alone."),
+   755→            L("Finding Missing Sides", 30, ["solve triangle", "angle given", "ratio use"], "Given one side and one angle, find every side — the classic use of trig ratios.", "guided-practice", 3),
+   756→            L("Finding Missing Angles: Inverse Trig", 30, ["inverse sine", "arcsin", "arctan"], "Reverse the ratios to recover angles — arcsin, arccos, arctan and what they return.", "worked-example", 3),
+   757→          ]),
+   758→        ]
+   759→      ),
+   760→      mod(
+   761→        "The Unit Circle and Radians",
+   762→        "The circular picture that extends trig beyond right triangles — and the angle measure calculus prefers.",
+   763→        ["Read sine and cosine as unit-circle coordinates", "Convert fluently between degrees and radians"],
+   764→        ["calculation", "concept-check", "derive"],
+   765→        [
+   766→          ch("Circles as Trigonometry's Home", "Builds the circular picture that extends trig beyond right triangles", [
+   767→            L("The Unit Circle: Coordinates as Cosine and Sine", 30, ["unit circle", "cosine as x", "sine as y"], "Place any angle on a radius-1 circle and read cos and sin as coordinates."),
+   768→            L("Radians: Angles Measured by Arc", 30, ["radian", "arc length", "pi"], "Measure angles by the arc they cut — why a full turn is 2π and why radians keep the math clean."),
+   769→            L("Degrees and Radians: Fluent Conversion", 25, ["degree", "radian conversion", "special angles"], "Convert both directions and memorize only the five special angles worth knowing.", "guided-practice", 3),
+   770→          ]),
+   771→          ch("Extending Beyond 90 Degrees", "Builds sine and cosine for all angles — including the awkward quadrants", [
+   772→            L("Signs and Reference Angles in Four Quadrants", 30, ["quadrant", "reference angle", "cast rule"], "Find any angle's ratio by quadrant sign and reference angle — no giant table needed."),
+   773→            L("The Pythagorean Identity", 25, ["sine squared plus cosine squared", "identity", "unit circle proof"], "Prove sin^2(θ) + cos^2(θ) = 1 from the circle — the identity that keeps showing up.", "worked-example"),
+   774→          ]),
+   775→        ]
+   776→      ),
+   777→      mod(
+   778→        "Periodic Functions and Data",
+   779→        "Sine and cosine as working models for anything that repeats — from tides to monthly sales.",
+   780→        ["Tune a sine model with amplitude, period, and phase", "Recognize cyclic patterns in real series"],
+   781→        ["calculation", "interpret-results", "case-analysis"],
+   782→        [
+   783→          ch("Waves: Sine and Cosine as Functions", "Builds the graph shapes that model anything cyclical", [
+   784→            L("Graphing Sine and Cosine", 30, ["period", "amplitude", "wave"], "Sketch the waves from the circle — amplitude, period, and the meaning of each."),
+   785→            L("Amplitude, Period, Phase: Tuning a Wave", 30, ["amplitude", "phase shift", "frequency"], "Tune a sine model with three parameters — how high, how fast, where it starts.", "guided-practice", 3),
+   786→            L("Modeling Seasonality in Data", 35, ["seasonality", "periodic model", "detrending"], "Model monthly sales or temperature cycles with a tuned sine — the seasonal pattern hunter's tool.", "guided-practice", 3),
+   787→          ]),
+   788→          ch("Angles and Signals in Data Work", "Builds the signal-thinking payoff: cycles, frequency, and rotation", [
+   789→            L("Frequency: How Many Cycles Per Unit", 25, ["frequency", "period", "sampling"], "Convert between period and frequency — the two ways to describe how often something repeats."),
+   790→            L("Similarity by Angle: The Cosine Preview", 30, ["cosine similarity preview", "angle between vectors", "signal alignment"], "Meet the idea that angles measure alignment — a preview of cosine similarity in machine learning."),
+   791→          ]),
+   792→        ]
+   793→      ),
+   794→    ],
+   795→    finalExam: exam("Basic Trigonometry Final", 45, 16),
+   796→    projects: [
+   797→      proj(
+   798→        "The Seasonality Model",
+   799→        "Take a real monthly series with visible seasonality — city temperatures, retail sales, website traffic — fit a sine model by choosing amplitude, period, and phase from the data, and report how well the tuned curve tracks the peaks, including one peak the model misses.",
+   800→        5,
+   801→        "independent",
+   802→        [
+   803→          "A table of the raw data with its identified period",
+   804→          "A tuned sine model with all three parameters justified",
+   805→          "An error report comparing model predictions to actual values",
+   806→        ],
+   807→        ["Period is justified from the data, not assumed", "Parameters are chosen from measured peaks and troughs", "The error discussion is quantitative, not narrative"],
+   808→        ["spreadsheet", "graphing tool"]
+   809→      ),
+   810→    ],
+   811→    placementEligible: true,
+   812→    keywords: ["trigonometry", "sine", "cosine", "tangent", "unit circle", "radians", "periodic functions", "seasonality"],
+   813→  },
+   814→  {
+   815→    slug: "vectors-matrices",
+   816→    school: "B",
+   817→    code: "B8",
+   818→    title: "Vectors and Matrices",
+   819→    blurb: "Arrows, lists of numbers, and grids that move space — the concrete geometry behind similarity scores and every linear model.",
+   820→    difficulty: "beginner",
+   821→    track: "foundation",
+   822→    prerequisites: ["algebra-fundamentals"],
+   823→    softPrerequisites: [],
+   824→    objectives: [
+   825→      "Represent vectors as arrows and as lists, and compute magnitude and direction",
+   826→      "Add and scale vectors, and compute dot products with their geometric meaning",
+   827→      "Use cosine similarity to compare real data records meaningfully",
+   828→      "Interpret matrices as transformations and multiply matrix by vector and by matrix",
+   829→      "See data tables as matrices and read matrix notation in the wild",
+   830→    ],
+   831→    outcomes: [
+   832→      "A learner can compute vector magnitude and the dot product, and interpret both",
+   833→      "A learner can find the angle between two vectors and score their alignment",
+   834→      "A learner can apply a 2x2 matrix to a vector and predict where it lands",
+   835→      "A learner can frame a scoring model as a matrix-vector product",
+   836→    ],
+   837→    modules: [
+   838→      mod(
+   839→        "Vectors: Arrows and Lists",
+   840→        "The dual picture — arrow in space, list of numbers — that all linear algebra moves between.",
+   841→        ["Compute with vectors as arrows and as lists", "Interpret magnitude and direction in real terms"],
+   842→        ["calculation", "concept-check", "fill-in"],
+   843→        [
+   844→          ch("Two Ways to See a Vector", "Builds the dual picture every later lesson moves between", [
+   845→            L("The Arrow: Magnitude and Direction", 25, ["vector", "magnitude", "direction"], "Treat quantities that point — velocity, displacement, change — as arrows with size and heading."),
+   846→            L("The List: Coordinates as Instructions", 25, ["components", "coordinates", "ordered list"], "Read (3, 4) as 'three over, four up' — the list view that computers actually store."),
+   847→            L("Magnitude: Pythagoras Returns", 30, ["vector norm", "pythagorean theorem", "length"], "Compute a vector's length from its components — the Pythagorean theorem, promoted.", "worked-example"),
+   848→          ]),
+   849→          ch("Vector Arithmetic", "Builds addition and scaling — the two operations vectors were born for", [
+   850→            L("Adding Vectors: Tip to Tail", 30, ["vector addition", "tip-to-tail", "resultant"], "Add arrows by walking them in sequence — and add lists component by component.", "guided-practice", 3),
+   851→            L("Scaling Vectors: Stretch and Flip", 25, ["scalar multiplication", "stretch", "direction reversal"], "Multiply a vector by a number — stretch it, shrink it, or point it the other way."),
+   852→          ]),
+   853→        ]
+   854→      ),
+   855→      mod(
+   856→        "The Dot Product and What It Measures",
+   857→        "One number that captures how aligned two vectors are — the seed of similarity scoring.",
+   858→        ["Compute the dot product two ways", "Turn dot products into angles and similarity scores"],
+   859→        ["calculation", "interpret-results", "case-analysis"],
+   860→        [
+   861→          ch("Direction Meets Length", "Builds the one number that captures alignment between two vectors", [
+   862→            L("The Dot Product: Direction Meets Length", 30, ["dot product", "alignment", "projection"], "Compute the dot product by components and by geometry — and learn what it measures."),
+   863→            L("Angles Between Vectors", 30, ["angle between vectors", "cosine", "orthogonality"], "Turn dot products into angles — and meet perpendicularity as a zero, not a picture.", "worked-example", 3),
+   864→          ]),
+   865→          ch("Similarity: The Data Payoff", "Builds the similarity measure behind search, recommendations, and embeddings", [
+   866→            L("Cosine Similarity for Data People", 30, ["cosine similarity", "similarity score", "normalization"], "Score how alike two records are by direction alone — the trick behind recommendation systems."),
+   867→            L("Case Study: Comparing Customer Profiles", 30, ["feature vector", "similarity ranking", "nearest neighbor"], "Rank customers by profile similarity with cosine scores — your first taste of vectorized data.", "worked-example", 3),
+   868→          ]),
+   869→        ]
+   870→      ),
+   871→      mod(
+   872→        "Matrices as Transformations",
+   873→        "Grids of numbers as instructions for moving space — rotation, reflection, and the rest.",
+   874→        ["Read a matrix as a transformation of space", "Multiply matrices by vectors and by matrices"],
+   875→        ["calculation", "predict-output", "concept-check"],
+   876→        [
+   877→          ch("What a Matrix Is", "Builds the grid-of-numbers view and the movement it encodes", [
+   878→            L("Matrices: Grids with Meaning", 25, ["matrix", "rows", "columns"], "Read a matrix as a stack of row-vectors or a row of column-vectors — two views, one grid."),
+   879→            L("Matrices as Movement: Where Do the Axes Go?", 30, ["linear transformation", "basis images", "columns as images"], "See a 2x2 matrix as an instruction: where the x-axis and y-axis land — transformation, not table."),
+   880→            L("Rotations and Reflections in a Grid", 30, ["rotation matrix", "reflection", "transformation geometry"], "Write the matrices for common moves — rotations, flips, stretches — and test them on corners.", "worked-example", 3),
+   881→          ]),
+   882→          ch("Matrix Multiplication", "Builds the composition move that makes matrices a language", [
+   883→            L("Multiplying Matrix by Vector", 30, ["matrix-vector product", "transformation applied", "weighted combination"], "Apply a matrix to a vector — the computation every neural-network layer repeats millions of times.", "guided-practice", 3),
+   884→            L("Matrix by Matrix: Two Moves in One", 30, ["matrix multiplication", "composition", "order matters"], "Compose transformations and discover why AB is not BA — order is meaning."),
+   885→          ]),
+   886→        ]
+   887→      ),
+   888→      mod(
+   889→        "Matrices in Data Work",
+   890→        "Rows as records, columns as features — the bridge from spreadsheet thinking to matrix thinking.",
+   891→        ["Frame tidy data as a matrix", "Read matrix formulas and check shapes before multiplying"],
+   892→        ["calculation", "case-analysis", "concept-check"],
+   893→        [
+   894→          ch("Data Tables as Matrices", "Builds the bridge from spreadsheet thinking to matrix thinking", [
+   895→            L("Rows as Records, Columns as Features", 25, ["data matrix", "records", "features"], "See any tidy table as a matrix — rows are records, columns are measured features."),
+   896→            L("Weighted Sums: The Matrix-Vector Pattern", 30, ["weighted sum", "scoring model", "linear score"], "Compute scores as weighted sums — the matrix-vector product hiding inside every scoring model.", "guided-practice", 3),
+   897→            L("Transposes and Shapes", 25, ["transpose", "shape", "dimension check"], "Flip rows and columns and check shapes before multiplying — the habit that prevents silent disasters.", "code", 3),
+   898→          ]),
+   899→          ch("Matrices in Practice", "Builds the fluency to read matrix formulas in the wild without panic", [
+   900→            L("Reading Matrix Formulas in the Wild", 30, ["notation fluency", "formula reading", "dimensional reasoning"], "Decode matrix expressions from books and docs — shapes tell you what's computable."),
+   901→            L("Limits of the Grid: What Matrices Can't Do", 25, ["nonlinearity", "limitations", "model framing"], "Name what linear transformations can't express — where the linear world ends."),
+   902→          ]),
+   903→        ]
+   904→      ),
+   905→    ],
+   906→    finalExam: exam("Vectors and Matrices Final", 45, 18),
+   907→    projects: [
+   908→      proj(
+   909→        "A Similarity Engine for Real Records",
+   910→        "Represent ten real items — songs, movies, products — as feature vectors built from measurable attributes, compute the full grid of cosine similarities, and use the scores to answer: which pair is most alike, which is most opposite, and one ranking your engine produces that a human would question.",
+   911→        5,
+   912→        "independent",
+   913→        [
+   914→          "A feature table with units and justified scales",
+   915→          "The full similarity matrix, computed and shown",
+   916→          "Findings: closest pair, most opposite pair, and one questionable ranking",
+   917→        ],
+   918→        ["Feature scales are justified or normalized before scoring", "Similarity computations are correct for every pair", "The questionable-ranking critique references specific vectors"],
+   919→        ["spreadsheet", "calculator"]
+   920→      ),
+   921→    ],
+   922→    placementEligible: true,
+   923→    keywords: ["vectors", "dot product", "cosine similarity", "matrices", "matrix multiplication", "linear transformations", "feature vectors"],
+   924→  },
+   925→
+   926→  {
+   927→    slug: "linear-algebra",
+   928→    school: "B",
+   929→    code: "B9",
+   930→    title: "Linear Algebra",
+   931→    blurb: "Systems, inverses, span, eigenvalues, and the geometry of least squares — the mathematics every model quietly runs on.",
+   932→    difficulty: "intermediate",
+   933→    track: "core",
+   934→    prerequisites: ["vectors-matrices"],
+   935→    softPrerequisites: [],
+   936→    objectives: [
+   937→      "Solve linear systems with Gaussian elimination and read the shape of their solutions",
+   938→      "Compute matrix inverses and determinants, and diagnose when inversion fails",
+   939→      "Reason about span, linear independence, and subspaces geometrically",
+   940→      "Compute eigenvalues and eigenvectors of small matrices and explain their ML payoff",
+   941→      "Explain least squares as projection onto a column space",
+   942→    ],
+   943→    outcomes: [
+   944→      "A learner can solve a 3x3 system by elimination and classify systems with no or infinitely many solutions",
+   945→      "A learner can invert a 2x2 matrix by hand and say when that's impossible and why",
+   946→      "A learner can test a set of vectors for linear independence and describe its span",
+   947→      "A learner can find the eigenvalues of a 2x2 matrix and verify an eigenvector",
+   948→      "A learner can draw the least-squares solution as a projection with an orthogonal residual",
+   949→    ],
+   950→    modules: [
+   951→      mod(
+   952→        "Solving Systems with Matrices",
+   953→        "From equations to grids and back — elimination as the algorithm computers actually run.",
+   954→        ["Solve systems with matrix elimination", "Classify systems as unique, inconsistent, or underdetermined"],
+   955→        ["calculation", "concept-check", "derive"],
+   956→        [
+   957→          ch("From Equations to Grids", "Builds the leap from systems to matrix form — and back", [
+   958→            L("Writing Systems as Ax = b", 25, ["coefficient matrix", "system of equations", "matrix form"], "Pack a system of equations into three objects — A, x, b — and read it back out fluently."),
+   959→            L("Gaussian Elimination, by Hand", 35, ["gaussian elimination", "row operations", "back-substitution"], "Solve systems by systematic elimination — the algorithm under every solver you'll ever call.", "guided-practice", 3),
+   960→            L("Row Echelon Form and Reading the Answer", 30, ["echelon form", "pivots", "solution structure"], "Know when elimination ends with one answer, none, or infinitely many — and how to tell which."),
+   961→          ]),
+   962→          ch("When Systems Misbehave", "Builds the diagnosis skills for singular and underdetermined cases", [
+   963→            L("No Solution and Infinitely Many", 30, ["inconsistent system", "underdetermined", "free variable"], "Interpret the systems that break — geometrically as line configurations, algebraically as elimination outcomes."),
+   964→            L("Overdetermined Systems: Too Many Equations", 30, ["overdetermined", "inconsistent data", "need for least squares"], "Meet the system real data always gives you — too many equations, none agreeing — and why least squares must exist."),
+   965→          ]),
+   966→        ]
+   967→      ),
+   968→      mod(
+   969→        "Inverses and Determinants",
+   970→        "Undoing a transformation — when you can, when you can't, and the number that tells you.",
+   971→        ["Invert small matrices and verify the result", "Use determinants to detect singularity and scale change"],
+   972→        ["calculation", "derive", "interpret-results"],
+   973→        [
+   974→          ch("Undoing a Matrix", "Builds the inverse — what it is, when it exists, why it fails", [
+   975→            L("The Identity Matrix and What Undoing Means", 25, ["identity matrix", "inverse", "undo transformation"], "Meet I, the do-nothing matrix, and define the inverse as the move that reverses another."),
+   976→            L("Computing a 2x2 Inverse", 30, ["2x2 inverse", "ad minus bc", "verify by multiplying"], "Invert small matrices by hand and verify your result by multiplying back.", "worked-example", 3),
+   977→            L("When the Inverse Fails: Singular Matrices", 30, ["singular matrix", "zero determinant", "collapsing dimensions"], "See why some matrices can't be undone — a whole dimension collapses to nothing.", "concept", 3),
+   978→          ]),
+   979→          ch("The Determinant", "Builds the one number that measures how a transformation scales area", [
+   980→            L("Determinant as Area Scale Factor", 30, ["determinant", "area scaling", "2x2 determinant"], "Compute det(A) and read it as: this matrix multiplies areas by |det| — and flips space if it's negative."),
+   981→            L("Determinants in Practice", 25, ["singularity test", "volume scaling", "conditioning hint"], "Use determinants to test invertibility and volume change — including what 'close to zero' warns you about.", "concept", 3),
+   982→          ]),
+   983→        ]
+   984→      ),
+   985→      mod(
+   986→        "Span, Independence, and Subspaces",
+   987→        "The vocabulary that separates rich data from redundant data — taught as geometry, not ritual.",
+   988→        ["Determine what a set of vectors can reach", "Test for redundancy and project onto subspaces"],
+   989→        ["derive", "concept-check", "calculation"],
+   990→        [
+   991→          ch("Building Blocks of Space", "Builds the vocabulary that separates rich data from redundant data", [
+   992→            L("Linear Combinations and Span", 30, ["linear combination", "span", "generating"], "Ask what a set of vectors can reach — and whether your columns reach everything."),
+   993→            L("Linear Independence: No Free Riders", 30, ["linear independence", "redundant vector", "dependence"], "Detect vectors that add nothing — the redundancy test data cleaning echoes."),
+   994→            L("Basis: The Minimal Complete Team", 30, ["basis", "dimension", "coordinate system"], "Find the smallest team of vectors that still reaches everywhere — what dimension really counts.", "worked-example"),
+   995→          ]),
+   996→          ch("Projections and Subspaces", "Builds the geometry of dropping perpendiculars — the heart of least squares", [
+   997→            L("Subspaces: Lines and Planes Through the Origin", 30, ["subspace", "column space", "null space"], "Meet the spaces a matrix's vectors generate — the column space and its shadow partner."),
+   998→            L("Projection: The Closest Point in a Subspace", 35, ["projection", "orthogonal", "closest point"], "Project a point onto a line or plane — the geometry that makes regression work.", "worked-example", 3),
+   999→          ]),
+  1000→        ]
+  1001→      ),
+  1002→      mod(
+  1003→        "Eigenvalues and the Geometry of Least Squares",
+  1004→        "The special directions a matrix doesn't turn, and the picture every regression will hang on.",
+  1005→        ["Compute eigenvalues and eigenvectors of small matrices", "Explain least squares as projection and connect it to regression"],
+  1006→        ["derive", "interpret-results", "case-analysis"],
+  1007→        [
+  1008→          ch("Eigenvalues and Eigenvectors", "Builds the special directions a transformation doesn't turn — and the ML payoff", [
+  1009→            L("The Directions a Matrix Keeps", 30, ["eigenvector", "eigenvalue", "fixed direction"], "Find the vectors a matrix only stretches — the directions that define its behavior."),
+  1010→            L("Computing Eigenvalues for 2x2 Matrices", 35, ["characteristic equation", "eigenvalue computation", "trace and determinant"], "Solve for eigenvalues by hand — the characteristic equation, and what trace and det already tell you.", "worked-example", 3),
+  1011→            L("The Machine-Learning Payoff", 30, ["PCA idea", "covariance directions", "variance capture"], "See how PCA finds the directions of maximum spread — eigenvectors of the covariance matrix, in plain sight."),
+  1012→          ]),
+  1013→          ch("The Geometry of Least Squares", "Builds the picture every regression in the Academy hangs on", [
+  1014→            L("The Closest Reachable Point", 30, ["least squares", "projection of data", "residual orthogonality"], "See regression as projection: the closest point your columns can reach to the data's answer."),
+  1015→            L("Putting the Geometry to Work", 35, ["normal equations idea", "fit context", "residual vector"], "Connect projection geometry to the regression formula — the bridge from B9 to every model in School F.", "review", 3),
+  1016→          ]),
+  1017→        ]
+  1018→      ),
+  1019→    ],
+  1020→    finalExam: exam("Linear Algebra Final", 50, 22),
+  1021→    projects: [
+  1022→      proj(
+  1023→        "A Geometry-of-Data Notebook",
+  1024→        "For a small real dataset — two variables, twelve or more points — trace the full geometric story by hand: represent the fit as a projection, compute the least-squares line two independent ways, and visualize the residual vector with the geometry annotated.",
+  1025→        6,
+  1026→        "guided",
+  1027→        [
+  1028→          "An annotated sketch of the projection geometry",
+  1029→          "The least-squares solution computed two independent ways",
+  1030→          "The residual vector drawn and its orthogonality verified numerically",
+  1031→        ],
+  1032→        ["Both computations agree to rounding", "The sketch labels column space and projection correctly", "Orthogonality of residuals is verified with a dot product"],
+  1033→        ["paper", "calculator", "spreadsheet"]
+  1034→      ),
+  1035→      proj(
+  1036→        "Eigenvectors of a Real Covariance Matrix",
+  1037→        "Compute the 2x2 covariance matrix of a real two-variable dataset, find its eigenvalues and eigenvectors by hand, plot the data with both eigenvector directions drawn, and report which direction captures more spread and how much.",
+  1038→        6,
+  1039→        "independent",
+  1040→        [
+  1041→          "The covariance matrix computed from the data",
+  1042→          "Eigenvalues and unit eigenvectors, worked by hand",
+  1043→          "A plot with the data and both eigenvector axes, plus the variance shares",
+  1044→        ],
+  1045→        ["Covariance entries are computed correctly from centered data", "Eigenvectors satisfy Av = λv when checked", "Variance shares are reported as proportions that sum to one"],
+  1046→        ["spreadsheet", "graphing tool", "calculator"]
+  1047→      ),
+  1048→    ],
+  1049→    placementEligible: true,
+  1050→    keywords: ["linear algebra", "gaussian elimination", "matrix inverse", "determinant", "linear independence", "eigenvalues", "least squares", "projection"],
+  1051→  },
+  1052→  {
+  1053→    slug: "calculus",
+  1054→    school: "B",
+  1055→    code: "B10",
+  1056→    title: "Calculus",
+  1057→    blurb: "Rates of change and accumulated change — the calculus behind gradients, optimization, probability mass, and expectation.",
+  1058→    difficulty: "intermediate",
+  1059→    track: "core",
+  1060→    prerequisites: ["functions-graphs", "exponents-logarithms"],
+  1061→    softPrerequisites: [],
+  1062→    objectives: [
+  1063→      "Explain limits and continuity intuitively and why calculus needs them",
+  1064→      "Compute derivatives with the power, product, quotient, and chain rules",
+  1065→      "Use first and second derivatives to find and classify extreme values",
+  1066→      "Explain the gradient as a multivariable derivative and its role in machine learning",
+  1067→      "Interpret definite integrals as accumulation — area, probability mass, and expectation",
+  1068→    ],
+  1069→    outcomes: [
+  1070→      "A learner can evaluate a limit numerically and identify discontinuities from a graph",
+  1071→      "A learner can differentiate polynomials and composite functions correctly",
+  1072→      "A learner can locate and classify a function's extrema and check boundaries",
+  1073→      "A learner can approximate a definite integral with Riemann sums",
+  1074→      "A learner can explain why probability between two values is an area and compute simple cases",
+  1075→    ],
+  1076→    modules: [
+  1077→      mod(
+  1078→        "Limits and Continuity, Intuitively",
+  1079→        "Approaching without arriving — the idea that defines everything else in calculus.",
+  1080→        ["Evaluate limits numerically and graphically", "Explain why the tangent and area problems need limits"],
+  1081→        ["concept-check", "calculation", "interpret-results"],
+  1082→        [
+  1083→          ch("Approaching Without Arriving", "Builds the limit idea that defines everything else in calculus", [
+  1084→            L("Limits: What the Values Approach", 30, ["limit", "approach", "table of values"], "Watch outputs settle toward a value as inputs close in — the limit, seen before defined."),
+  1085→            L("Continuity and the Functions That Lack It", 30, ["continuity", "jump", "asymptote"], "Meet the functions that break — jumps, holes, and runaway ends — and what continuity promises."),
+  1086→          ]),
+  1087→          ch("Why Limits Matter", "Builds the two problems limits were invented to solve", [
+  1088→            L("The Slope of a Curve Problem", 30, ["tangent problem", "instantaneous rate", "secant line"], "Ask for a curve's slope at a single point — the question that forces limits to exist."),
+  1089→            L("The Area Under a Curve Problem", 30, ["area problem", "accumulation", "slicing"], "Ask for a curved region's area — the second question limits must answer."),
+  1090→          ]),
+  1091→        ]
+  1092→      ),
+  1093→      mod(
+  1094→        "The Derivative",
+  1095→        "Instantaneous rate of change, made precise — then made fast with the rules.",
+  1096→        ["Compute derivatives with the standard rules", "Interpret derivative values in real units"],
+  1097→        ["derive", "calculation", "predict-output"],
+  1098→        [
+  1099→          ch("Rate of Change, Made Precise", "Builds the derivative as the limit of average rates", [
+  1100→            L("The Derivative as Instantaneous Rate", 30, ["derivative", "difference quotient", "limit of slopes"], "Shrink the interval until the average rate becomes the instant's rate — the derivative, derived."),
+  1101→            L("Derivative as Slope of the Tangent", 25, ["tangent slope", "local linearity", "zoom in"], "Zoom into a curve until it looks like a line — the local linearity every optimization method exploits."),
+  1102→            L("Reading Derivatives in Units", 30, ["marginal", "rate interpretation", "units of derivative"], "Interpret a derivative in units — 'dollars per additional customer' — the reading that turns math into decisions.", "concept", 3),
+  1103→          ]),
+  1104→          ch("Computing Derivatives: The Rules", "Builds the toolkit that makes differentiation fast", [
+  1105→            L("The Power Rule and Constant Rules", 30, ["power rule", "constant multiple", "sum rule"], "Differentiate polynomials in seconds — with the rule derived once so you trust it forever.", "worked-example", 3),
+  1106→            L("Products, Quotients, and Chains", 35, ["product rule", "quotient rule", "chain rule"], "Differentiate composite expressions — the chain rule as 'rates multiply through links'.", "worked-example", 3),
+  1107→          ]),
+  1108→        ]
+  1109→      ),
+  1110→      mod(
+  1111→        "Using Derivatives",
+  1112→        "Finding peaks, classifying valleys, and the gradient vocabulary machine learning speaks.",
+  1113→        ["Find and classify critical points", "Connect derivatives to the language of loss landscapes"],
+  1114→        ["calculation", "interpret-results", "case-analysis"],
+  1115→        [
+  1116→          ch("Finding and Classifying Extremes", "Builds the optimization moves every training loop runs", [
+  1117→            L("Where the Slope Vanishes: Critical Points", 30, ["critical point", "stationary point", "first derivative test"], "Find where a function's peaks and valleys live — where the flat spots are."),
+  1118→            L("The Second Derivative and Curvature", 30, ["second derivative", "concavity", "inflection"], "Ask not just 'is it flat?' but 'which way does it bend?' — curvature as the classifier."),
+  1119→            L("Optimizing with Derivatives, End to End", 35, ["optimization procedure", "boundary check", "global vs local"], "Solve real optimization problems start to finish — set up, differentiate, solve, verify boundaries.", "guided-practice", 3),
+  1120→          ]),
+  1121→          ch("Why Data Science Cares", "Builds the bridge from derivative mechanics to ML vocabulary", [
+  1122→            L("Gradients: Derivatives in Many Dimensions", 30, ["gradient", "partial derivative", "steepest ascent"], "Meet the gradient — the vector of partial derivatives pointing uphill fastest."),
+  1123→            L("The Language of Loss Landscapes", 25, ["loss landscape", "descent direction", "slope to cost"], "Read ML talk about 'descending the loss surface' as plain calculus — slopes, downhill, nothing more."),
+  1124→          ]),
+  1125→        ]
+  1126→      ),
+  1127→      mod(
+  1128→        "Integrals and the Area Under Curves",
+  1129→        "Accumulated change — area under curves, probability as area, and expectation as a weighted average.",
+  1130→        ["Compute and approximate definite integrals", "Interpret area as probability and expectation"],
+  1131→        ["derive", "calculation", "interpret-results"],
+  1132→        [
+  1133→          ch("Accumulation and the Integral", "Builds the integral as the answer to 'how much accumulated?'", [
+  1134→            L("The Definite Integral as Signed Area", 30, ["definite integral", "signed area", "accumulation"], "Add up infinitely many thin slices — the integral as total accumulation."),
+  1135→            L("The Antiderivative and the Fundamental Theorem", 30, ["antiderivative", "fundamental theorem", "area from antiderivative"], "Compute areas with antiderivatives — the theorem that ties the two halves of calculus together.", "worked-example", 3),
+  1136→            L("Approximating Areas When Formulas Fail", 30, ["riemann sums", "numeric integration", "trapezoid rule"], "Estimate areas for curves with no neat antiderivative — the method computers fall back on.", "guided-practice", 3),
+  1137→          ]),
+  1138→          ch("Integrals in Data Reasoning", "Builds the probability-and-expectation payoff of accumulation", [
+  1139→            L("Probability Mass as Area", 30, ["probability density", "area under density curve", "probability as area"], "See why probability between two values is an area — the reading that unlocks the distributions of School C."),
+  1140→            L("Expectation: The Weighted Average Integral", 30, ["expected value", "weighted average", "mean of distribution"], "Compute expectation as an integral — the average the whole field of statistics centers on.", "worked-example", 3),
+  1141→          ]),
+  1142→        ]
+  1143→      ),
+  1144→    ],
+  1145→    finalExam: exam("Calculus Final", 55, 22),
+  1146→    projects: [
+  1147→      proj(
+  1148→        "The Optimization Write-Up, by Hand",
+  1149→        "Take a real constrained quantity to optimize — box dimensions for maximum volume under fixed material, or a pricing scenario from given demand data — set up the function, differentiate, find and classify the critical point, check the boundaries, and write the argument as a mathematical memo a manager could follow.",
+  1150→        4,
+  1151→        "guided",
+  1152→        [
+  1153→          "The objective function with its setup explained",
+  1154→          "Differentiation and critical-point analysis, shown step by step",
+  1155→          "A one-page memo stating the optimum and why it is truly optimal",
+  1156→        ],
+  1157→        ["The setup matches the stated constraint exactly", "The critical point is verified with the second-derivative test", "Boundaries are checked, not ignored"],
+  1158→        ["paper", "calculator"]
+  1159→      ),
+  1160→      proj(
+  1161→        "Areas, Sliced Two Ways",
+  1162→        "Choose a region under a curve that matters to data work and has no elementary antiderivative — for example a Gaussian between two z-values — approximate it with Riemann sums at three resolutions, compare against the exact or table value, and report how accuracy scales with slice width.",
+  1163→        5,
+  1164→        "independent",
+  1165→        [
+  1166→          "Three Riemann-sum approximations at different resolutions",
+  1167→          "An error table comparing each approximation to the reference value",
+  1168→          "A short conclusion on the accuracy-vs-computation trade-off",
+  1169→        ],
+  1170→        ["Slices are set up correctly with visible width choices", "The error table quantifies improvement with finer slices", "Conclusions reference the actual error numbers"],
+  1171→        ["spreadsheet", "calculator"]
+  1172→      ),
+  1173→    ],
+  1174→    placementEligible: true,
+  1175→    keywords: ["calculus", "limits", "derivatives", "tangent line", "second derivative", "integrals", "gradient"],
+  1176→  },
+  1177→
+  1178→  {
+  1179→    slug: "optimization",
+  1180→    school: "B",
+  1181→    code: "B11",
+  1182→    title: "Optimization",
+  1183→    blurb: "The mathematics of finding the best — gradient descent from its calculus bones, convexity, learning rates, and honest convergence.",
+  1184→    difficulty: "advanced",
+  1185→    track: "specialization",
+  1186→    prerequisites: ["linear-algebra", "calculus"],
+  1187→    softPrerequisites: [],
+  1188→    objectives: [
+  1189→      "Frame any optimization problem: objective, decision variables, constraints",
+  1190→      "Explain convexity, the guarantee it buys, and when you lack it",
+  1191→      "Derive, implement, and diagnose gradient descent from its calculus foundations",
+  1192→      "Choose learning rates with evidence and recognize convergence and divergence behavior",
+  1193→      "Apply practical hygiene: scaling, conditioning, restarts, and honest stopping rules",
+  1194→    ],
+  1195→    outcomes: [
+  1196→      "A learner can frame a real scenario as an optimization problem with named parts",
+  1197→      "A learner can run gradient descent by hand for several iterations and in code",
+  1198→      "A learner can select and justify a learning rate, and demonstrate divergence when it is too large",
+  1199→      "A learner can recognize saddle points and plateaus and explain workarounds",
+  1200→      "A learner can describe constrained optima and the intuition behind Lagrange multipliers",
+  1201→    ],
+  1202→    modules: [
+  1203→      mod(
+  1204→        "The Shape of Optimization Problems",
+  1205→        "Objectives, constraints, and the landscapes where optima hide — the vocabulary before the algorithms.",
+  1206→        ["Frame problems with objective, variables, and constraints", "Read contour plots and distinguish landscapes"],
+  1207→        ["concept-check", "interpret-results", "multiple-choice"],
+  1208→        [
+  1209→          ch("What Optimization Means", "Builds the vocabulary of objectives, decision variables, and constraints", [
+  1210→            L("Objective, Variables, and Constraints", 25, ["objective function", "decision variable", "constraint"], "Name the three parts of every optimization problem — the framing that makes problems solvable."),
+  1211→            L("Minima, Maxima, and Where They Hide", 30, ["minimum", "maximum", "feasible region"], "Locate the best value on a graph — and see that 'best' only exists where constraints allow."),
+  1212→            L("Local vs Global: The Treacherous Difference", 30, ["local minimum", "global minimum", "multimodal landscape"], "Meet landscapes with many valleys — why finding some minimum is easy and finding the best one is not."),
+  1213→          ]),
+  1214→          ch("Reading Loss Landscapes", "Builds the geometric intuition every algorithm in this subject relies on", [
+  1215→            L("Visualizing Functions of Two Variables", 30, ["contour plot", "level curve", "surface"], "Read contour maps of functions — the landscape view where all optimization wanders.", "guided-practice", 3),
+  1216→            L("Convexity: Bowls vs Saddle Country", 30, ["convex function", "bowl shape", "saddle point"], "Tell a bowl from a saddle at a glance — the shape that decides how hard your problem is."),
+  1217→          ]),
+  1218→        ]
+  1219→      ),
+  1220→      mod(
+  1221→        "Convexity and Why It Matters",
+  1222→        "The property that makes one minimum the only minimum — and the survival kit when it's absent.",
+  1223→        ["Explain the convexity guarantee and where it comes from", "Recognize the failure modes of non-convex landscapes"],
+  1224→        ["concept-check", "case-analysis", "derive"],
+  1225→        [
+  1226→          ch("The Geometry of Easy Problems", "Builds the property that makes one minimum the only minimum", [
+  1227→            L("Convex Functions: One Valley, No False Floors", 30, ["convexity", "unique minimum", "chord property"], "Understand the convex promise — any local minimum is the global one — and why that is worth gold."),
+  1228→            L("Why Machine Learning Prays for Convexity", 30, ["convex loss", "linear regression loss", "guarantee vs hope"], "See which standard losses are convex and which merely wish they were — the honesty chapter of ML.", "concept", 3),
+  1229→          ]),
+  1230→          ch("When Life Isn't Convex", "Builds the survival kit for non-convex landscapes", [
+  1231→            L("Saddle Points and Plateaus", 30, ["saddle point", "plateau", "flat region"], "Recognize the places training gets stuck — the geometry of false progress."),
+  1232→            L("Multi-Start and Other Workarounds", 25, ["random restart", "initialization", "practical tactics"], "Learn the field's honest answers to non-convexity — restarts, inits, and lowered expectations."),
+  1233→          ]),
+  1234→        ]
+  1235→      ),
+  1236→      mod(
+  1237→        "Gradient Descent from Scratch",
+  1238→        "The algorithm on paper and in code — every symbol traced back to the calculus it rests on.",
+  1239→        ["Derive the update rule from the derivative's meaning", "Run and diagnose gradient descent with different learning rates"],
+  1240→        ["derive", "calculation", "predict-output"],
+  1241→        [
+  1242→          ch("The Algorithm on Paper", "Builds gradient descent from its calculus bones", [
+  1243→            L("Downhill in Steps: The Core Idea", 30, ["gradient descent", "iterative improvement", "downhill direction"], "Follow the negative gradient one step at a time — the algorithm in one sentence and one picture."),
+  1244→            L("The Update Rule, Derived", 35, ["update rule", "learning rate", "gradient step"], "Derive w_new = w - η∇f from the derivative's meaning — every symbol accounted for.", "worked-example", 3),
+  1245→            L("Gradient Descent by Hand: Three Rounds", 35, ["hand computation", "iteration table", "convergence watch"], "Run gradient descent on paper for three steps on a real function — and watch the path descend.", "guided-practice", 4),
+  1246→          ]),
+  1247→          ch("The Learning Rate", "Builds the parameter that decides between convergence and chaos", [
+  1248→            L("Too Small, Too Large, Just Right", 30, ["learning rate", "overshoot", "divergence"], "Feel the three regimes of step size — crawl, converge, explode — with traced examples.", "guided-practice", 3),
+  1249→            L("Convergence: How Do You Know You're Done?", 30, ["convergence criterion", "tolerance", "iteration cap"], "Define 'done' before you start — tolerance thresholds and honest stopping rules."),
+  1250→            L("Gradient Descent in Code", 35, ["python loop", "numpy gradient", "trace the loss"], "Implement gradient descent for a quadratic in fifteen lines and plot the loss falling.", "code", 3),
+  1251→          ]),
+  1252→        ]
+  1253→      ),
+  1254→      mod(
+  1255→        "Beyond Vanilla: Constraints and Hygiene",
+  1256→        "Optimizing inside fences, and the professional habits that keep optimization work trustworthy.",
+  1257→        ["Explain constrained optima at intuition level", "Apply the hygiene that keeps optimizers honest"],
+  1258→        ["case-analysis", "interpret-results", "concept-check"],
+  1259→        [
+  1260→          ch("Constrained Optimization, Intuitively", "Builds the intuition for optimizing inside fences", [
+  1261→            L("Boundaries: When the Best Isn't Interior", 30, ["boundary optimum", "active constraint", "projected direction"], "Find optima that sit on the fence — and know why the unconstrained answer doesn't apply."),
+  1262→            L("Lagrange Multipliers at Intuition Level", 35, ["lagrangian intuition", "shadow price", "gradient alignment"], "Understand why a constrained optimum means aligned gradients — the idea, not the machinery.", "concept", 3),
+  1263→          ]),
+  1264→          ch("Practical Optimization Hygiene", "Builds the professional habits that keep optimization work trustworthy", [
+  1265→            L("Scaling and Conditioning", 30, ["feature scaling", "ill-conditioning", "elongated valleys"], "See how badly scaled variables bend landscapes into canyons — and why scaling is the first fix."),
+  1266→            L("Momentum and Smarter Steps: A Tour", 25, ["momentum", "adaptive rates", "optimizer zoo"], "Tour the famous variants — momentum, AdaGrad, Adam — as engineering fixes to real failure modes."),
+  1267→            L("Testing an Optimizer Honestly", 30, ["test function", "diagnostic plot", "failure analysis"], "Stress-test optimizers on standard tricky functions — the quality-control habits of the trade.", "guided-practice", 3),
+  1268→          ]),
+  1269→        ]
+  1270→      ),
+  1271→    ],
+  1272→    finalExam: exam("Optimization Final", 50, 20),
+  1273→    projects: [
+  1274→      proj(
+  1275→        "Gradient Descent by Hand and in Code",
+  1276→        "Implement gradient descent twice — once by hand on paper for three iterations on a given quadratic, once in a fifteen-line script on the same function — then reconcile the two traces step by step and demonstrate one learning rate that diverges.",
+  1277→        8,
+  1278→        "capstone",
+  1279→        [
+  1280→          "The paper trace: three hand-computed iterations with gradients shown",
+  1281→          "The working script with its loss curve plotted",
+  1282→          "A comparison of the paper and code paths, plus one diverging learning-rate demo",
+  1283→        ],
+  1284→        ["Hand computations match the script's first three steps exactly", "The diverging run is explained with the update rule's behavior", "The loss curve shows genuine convergence for the chosen learning rate"],
+  1285→        ["python", "numpy", "matplotlib"]
+  1286→      ),
+  1287→      proj(
+  1288→        "Diagnosing an Optimizer on Hostile Terrain",
+  1289→        "Run your gradient descent implementation against three classic hard cases — a steep elongated valley, a saddle region, and a noisy near-flat bowl — and write a diagnostic report: where it stalls, why, and which single fix (scaling, momentum, or step schedule) helps most for each case.",
+  1290→        6,
+  1291→        "independent",
+  1292→        [
+  1293→          "Diagnostic plots for all three test functions",
+  1294→          "A failure-mode table linking each stall to its geometric cause",
+  1295→          "A recommendation with evidence for each terrain's best fix",
+  1296→        ],
+  1297→        ["Stalls are explained geometrically, not just observed", "Each recommended fix is demonstrated with a rerun", "The report distinguishes symptoms (flat loss) from causes (saddle, scaling)"],
+  1298→        ["python", "numpy", "matplotlib"]
+  1299→      ),
+  1300→    ],
+  1301→    placementEligible: true,
+  1302→    keywords: ["optimization", "gradient descent", "convexity", "learning rate", "local minima", "constraints", "convergence", "lagrange multipliers"],
+  1303→  },
+  1304→];
+  1305→

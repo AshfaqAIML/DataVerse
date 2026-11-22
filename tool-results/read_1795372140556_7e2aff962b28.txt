@@ -1,0 +1,371 @@
+     1→/**
+     2→ * PART D — TESTING AND RELATIONSHIPS, fragment 5 (chunk SC-D5): lessons
+     3→ * sd-09 (Reading a Regression Honestly) and sd-10 (Multiple Regression).
+     4→ *
+     5→ * sd-09 judges the line sd-08 fitted: the residual plot as the model's
+     6→ * confession (bends say curvature, funnels say unequal spread), the four
+     7→ * quiet promises read off it, extrapolation past the data's edge priced on
+     8→ * the 40-km airport leg, and R² worship demolished twice — a bent
+     9→ * ad-spend cloud wearing R² = 0.90, and the airport leg RAISING R² to
+    10→ * 0.978 while dragging the slope from 1.00 to 1.68 min/km away from the
+    11→ * six in-town deliveries it was hired to describe.
+    12→ *
+    13→ * sd-10 mechanizes sd-07's cure: the partial slope is 'holding fixed' with
+    14→ * arithmetic attached. On a 4-run dispatch dataset (km + stops) the
+    15→ * 2-predictor normal equations are solved by hand with clean integers
+    16→ * (b₀ = 10, b₁ = 1 min/km, b₂ = 4 min/stop), the pooled slope 1.40 is
+    17→ * decomposed exactly as 1.00 + 4.00 × 0.10 (the confounder's path: each
+    18→ * extra km carries 0.1 extra stops), and collinearity is shown for what
+    19→ * it is — a seesaw the data cannot balance: across seeds b₁ swings
+    20→ * 0.71–1.12 while b₁ + 2b₂ = 1.80 and every prediction holds still.
+    21→ *
+    22→ * Every Python output below is the real stdout of the snippet, produced by
+    23→ * running it on CPython (chunk-protocol amendment to the master brief).
+    24→ */
+    25→import type { StatLesson } from "@/lib/statscourse/types";
+    26→import { flowDiagram } from "@/lib/mathcourse/svgfig";
+    27→
+    28→export const fragD5: StatLesson[] = [
+    29→    // =========================================================================
+    30→    // sd-09 — READING A REGRESSION HONESTLY
+    31→    // =========================================================================
+    32→    {
+    33→      slug: "sd-09",
+    34→      title: "Reading a Regression Honestly",
+    35→      minutes: 30,
+    36→      summary:
+    37→        "A fitted line gets one job: swallow the pattern and leave the leftovers patternless. The residual plot is where it confesses — bends mean curvature, funnels mean unequal spread, long same-sign runs mean the line missed something systematic. Extrapolation past the data's edge prices on the 40-km airport leg, leverage and influence settle by fit-remove-compare, and R² worship falls twice: a bent cloud wearing R² = 0.90, and a dragged line whose R² ROSE to 0.978.",
+    38→      objectives: [
+    39→        "Read a residual plot as the model's confession: name the bend (curvature), the funnel (unequal spread), and the clean scatter that lets a line pass",
+    40→        "State the four quiet promises of least squares in plain words — straight-line form, independent misses, equal spread, roughly normal residuals — and say where each is checked",
+    41→        "Explain why extrapolation past the data's edge is a guess wearing an equation, and price it on the 40-km airport leg (quoted 50 min, actual 74)",
+    42→        "Apply fit-remove-compare to a high-leverage point, and report both lines instead of silently deleting data or silently trusting the dragged fit",
+    43→        "Demolish R² worship: a high R² decorates bent clouds and dragged lines alike — tightness is not truth",
+    44→      ],
+    45→      prerequisites: ["sd-08"],
+    46→
+    47→      analogy: {
+    48→        scene:
+    49→          "Two teachers mark the same multiple-choice exam against the same answer key. The first flips through counting ticks and crosses and files the score: 78%. The second pushes the score aside and lays the crossed-out questions out in order on the desk. Half of them are wrong answers to questions 11 through 15 — the word-problem chapter — while the arithmetic chapter is nearly clean. That is not a student who slips at random; that is a student who never learned one chapter, and no single number was ever going to say so. The pattern of the misses is the diagnosis. A scatter of crosses spread evenly across every chapter is just being human; a block of crosses in one place is a syllabus with a hole in it, and the second teacher knows exactly what to reteach on Monday.",
+    50→        bridge:
+    51→          "A regression line is the answer key, and its residuals are the crosses. The line's whole job is to swallow the pattern and leave leftovers that look like careless slips — if the leftovers instead form blocks, bows or funnels, the model has a chapter it never learned. This lesson is the teacher who lays the misses out in order: the residual plot, the four promises it audits, the edge of the data it refuses to cross, and the far points that steer the whole line while the R² stands there applauding.",
+    52→      },
+    53→
+    54→      intuition: [
+    55→        "Yesterday's line looked finished: ŷ = 10 + 1.0·x, through the centre of gravity, misses summing to zero. Today comes the audit. Take each delivery's miss — how many minutes the line was wrong by — and plot those misses against distance, in order. That picture is the model's confession. The line had exactly one job: swallow the pattern and leave leftovers that look like careless slips, random scatters with no shape of their own. If the leftovers have a shape — if they bow like a rainbow, or fan out like a funnel, or run negative for a stretch then positive for a stretch — the model left a chapter unlearned, and the shape tells you which one. The line's score (R² = 0.71) never mentions it; the misses do.",
+    56→        "In delivery terms, the four quiet promises. Form: kilometres and minutes really do travel in a straight line — one rate for every distance, not one rate in town and another on the highway; a bow of misses says the rate changes and the line averaged across it. Independence: the misses don't pass messages along the rows — Tuesday's miss tells you nothing about Wednesday's; a zigzag with rhythm says order matters (a traffic wave the line ignored). Equal spread: the misses' width is the same at 2 km as at 12 — a funnel says long runs are wilder than short ones, and a single ±3-minute quote for everything is fiction. And roughly normal residuals: no runaway tails, which is the promise the interval arithmetic leans on. Here is the honest footnote: with six dots, almost none of this is checkable. The promises are not a gate you pass once — they are a commitment to re-audit every time the data grows.",
+    57→        "The edge of the data is a cliff. The six deliveries run 2 to 12 km, and inside that range the line has standing: it was born there. At 40 km — the airport leg — it is a guess wearing an equation. Nothing in six in-town dots ever tested the world of airport runs: the highway stretch, the cargo check, the toll plaza at 8 a.m. The line quotes 50 minutes; the run takes 74. That 24-minute miss is not the line's failure — it is the analyst's, for asking a question outside the only territory the data ever surveyed. And the mirror trap is worse: the airport leg, if you ADD it to the data, drags the slope from 1.00 to 1.68 min/km — one far point steers the whole line, because least squares gives far-x points a long lever arm. The honest procedure is always the same three moves: fit, remove, compare — then report both lines and say why they differ. Never silently delete real data; never silently trust the dragged fit either.",
+    58→        "And R² — the number everyone quotes first — measures tightness, not truth. Watch it fail twice. A saturating ad-spend cloud (sign-ups flattening as spend rises) wears a straight line with R² = 0.90, and the line is still dishonest: its misses run negative, positive, negative in blocks — the bow of a curve pressed into a ruler — so the line under-predicts the middle and over-promises at both ends. And the airport leg RAISES the six deliveries' R² from 0.714 to 0.978 while dragging the line away from every in-town run it was hired to describe. A high R² is a good sign about how tightly SOMETHING fits the dots — and it will happily decorate a bent line, a dragged line, a line predicting the past from the future. The residual plot is the audit; R² is the brochure.",
+    59→      ],
+    60→
+    61→      terminology: [
+    62→        {
+    63→          term: "Residual",
+    64→          symbol: "e = y − ŷ",
+    65→          plain: "the miss: how far off the line was on this particular dot — actual minus predicted.",
+    66→          formal:
+    67→            "The difference between the observed response and the fitted value, eᵢ = yᵢ − (b₀ + b₁xᵢ). Residuals sum to zero by construction (the mean-point anchor from sd-08) and are the raw material of every diagnostic in this lesson.",
+    68→        },
+    69→        {
+    70→          term: "Residual plot",
+    71→          plain: "the model's confession: the misses plotted against x (or against the predictions), where shapes mean broken promises.",
+    72→          formal:
+    73→            "A scatterplot of residuals eᵢ against the predictor (or fitted values ŷᵢ). A shapeless vertical band supports the line; a bow indicates curvature (violated form), a fan indicates unequal spread, rhythm or runs indicate order effects (violated independence), and runaway tails threaten the normality the interval arithmetic leans on.",
+    74→        },
+    75→        {
+    76→          term: "Residual standard error",
+    77→          symbol: "sₑ",
+    78→          plain: "the typical size of a miss — the line's honest plus-or-minus inside the data's range.",
+    79→          formal:
+    80→            "sₑ = √(SSE ÷ (n − 2)) for a line: the square root of the averaged squared residual, with two degrees of freedom spent because the same n dots estimated both b₀ and b₁. The honest plus-or-minus to quote on predictions — and the quantity that widens if the promises break.",
+    81→        },
+    82→        {
+    83→          term: "Leverage",
+    84→          plain: "a far-from-average x gives a dot a long lever arm — it steers the line mechanically, miss or no miss.",
+    85→          formal:
+    86→            "The mechanical pull a point exerts by sitting far from x̄: the fitted line is forced to pass near it because squared distance grows with the lever arm. A high-leverage point with a small miss does little; one with a big miss changes the fit — which is the next term's business.",
+    87→        },
+    88→        {
+    89→          term: "Influence",
+    90→          plain: "leverage × misfit: how much the line actually moves when this dot is in the file.",
+    91→          formal:
+    92→            "The realized effect of a point on the fitted coefficients, combining its leverage with its residual. The operational test is fit, remove, compare: refit without the point and measure how much b₀, b₁ and the predictions move. Standard tooling automates this (Cook's distance is the classic one-number version).",
+    93→        },
+    94→        {
+    95→          term: "Extrapolation",
+    96→          plain: "asking the line about x's it never saw — a guess wearing an equation.",
+    97→          formal:
+    98→            "Predicting ŷ at x values outside the observed range of the predictor. The fit carries no information about behaviour beyond the data's edge, and error there is unbounded and unpriced by sₑ: the 40-km airport leg quoted at 50 minutes against an actual 74.",
+    99→        },
+   100→      ],
+   101→
+   102→      visuals: [
+   103→        {
+   104→          kind: "lab",
+   105→          lab: "regression",
+   106→          title: "The regression lab: drag a point far out and watch the line obey it",
+   107→        },
+   108→        {
+   109→          kind: "figure",
+   110→          spec: {
+   111→            svg: flowDiagram([
+   112→              "Form: the cloud hugs a straight line — residuals show no bow",
+   113→              "Independence: the misses pass no messages along the rows",
+   114→              "Equal spread: the misses' width stays the same at every x",
+   115→              "Roughly normal residuals: no runaway tails, so intervals behave",
+   116→            ]),
+   117→            caption:
+   118→              "The four quiet promises a least-squares line makes, and where each is audited: the residual plot. A bow breaks the first, rhythm breaks the second, a funnel breaks the third, tails break the fourth. The honest footnote from the intuition stands: at n = 6 almost none of this is checkable — these are commitments to re-audit as the data grows, not boxes to tick once.",
+   119→            alt: "A vertical flow diagram of the four regression assumptions: straight-line form checked by looking for bows in the residuals; independence checked by looking for rhythm or runs; equal spread checked by looking for funnels; roughly normal residuals checked for runaway tails.",
+   120→          },
+   121→        },
+   122→      ],
+   123→
+   124→      derivation: {
+   125→        title: "The sd-08 fit, judged: residuals computed and read",
+   126→        intro:
+   127→          "Yesterday's derivation fitted the line; today's audits it. The six deliveries, the same ŷ = 10 + 1.0·x, and one new column: the miss. Every number below comes from the fit you already own — the audit is three computations and one honest look.",
+   128→        steps: [
+   129→          {
+   130→            do: "Recall the fit and its guarantee: ŷ = 10 + 1.0·x through (x̄, ȳ) = (7, 17), squared misses totalling SSE = 28.",
+   131→            math: "ŷ = 10 + 1.0·x   ·   Σeᵢ = 0 (the anchor's promise)   ·   SSE = 28",
+   132→            why: "The residuals sum to zero by construction — sd-08's mean-point anchor — so zero-total is a property of the fit, not evidence of health. Shape is the evidence.",
+   133→          },
+   134→          {
+   135→            do: "Compute each miss: actual minus predicted, at every x.",
+   136→            math: "e = +1, −3, +3, −2, +2, −1   (at x = 2, 4, 6, 8, 10, 12)",
+   137→            why: "Six misses, summing to +0: three high, three low, none larger than 3 minutes on a line whose typical quote is 17.",
+   138→          },
+   139→          {
+   140→            do: "Size the typical miss: the residual standard error, with n − 2 because the same six dots paid for two coefficients.",
+   141→            math: "sₑ = √(SSE ÷ (n − 2)) = √(28 ÷ 4) = 2.65 min",
+   142→            why: "The honest plus-or-minus on in-range predictions: quote 17 minutes at 7 km, expect to be wrong by about ±2.65. Every prediction interval in the regression world grows from this number.",
+   143→          },
+   144→          {
+   145→            do: "Standardize the misses so runaway tails stand out: each residual in units of sₑ.",
+   146→            math: "e ÷ sₑ = ±0.38, ±1.13, ±0.76 — all inside ±2",
+   147→            why: "A miss bigger than about 2–3 sₑ is a tail worth interrogating (Part A's z-outlier habit, repurposed). Nothing here comes close; the six-dot fit has no runaway.",
+   148→          },
+   149→          {
+   150→            do: "Plot in words: the misses against x, and read the shape.",
+   151→            math: "signs + − + − + − (no same-sign run of length 2) · magnitudes 1–3 min at every x (no funnel)",
+   152→            why: "No bow: a bend would show as a block of same-signed misses at one end or the middle. No funnel: the misses stay the same width at 2 km and at 12. At this size nothing more is honestly checkable — the verdict is 'clean, keep auditing'.",
+   153→          },
+   154→        ],
+   155→        result:
+   156→          "The audit passes: residuals +1, −3, +3, −2, +2, −1, interleaved signs with no bow and no funnel, all within ±1.13 sₑ of zero with sₑ = 2.65 min. The line's confession is 'the straight line honestly describes these six dots, inside 2–12 km, ±2.65 minutes.' Everything this lesson warns about — bows, funnels, far points, the cliff at the edge — is what happens to bigger, realer datasets.",
+   157→      },
+   158→
+   159→      examples: [
+   160→        {
+   161→          title: "Example 1 — R² worship, demolished: the saturating ad-spend cloud",
+   162→          problem:
+   163→            "A growth analyst fits sign-ups on weekly ad spend ($1,000s) across eight weeks: spend 0–7, sign-ups 5, 25, 43, 56, 65, 71, 74, 76. The software prints ŷ = 17.08 + 9.94x with R² = 0.90, and the analyst proposes doubling spend to 14, 'projecting +69 sign-ups'. Audit the fit and write the honest reply.",
+   164→          steps: [
+   165→            { do: "Start from the brochure: the fit and its R².", math: "ŷ = 17.08 + 9.94x   ·   R² = 0.897" },
+   166→            { do: "Compute the misses: actual minus predicted, in spend order.", math: "e = −12.1, −2.0, +6.0, +9.1, +8.2, +4.2, −2.7, −10.7" },
+   167→            { do: "Count sign runs: − − | + + + + | − −  — three blocks where random scatter averages about five runs in eight misses.", math: "3 sign runs (expected ≈ 5): a BOW, not noise" },
+   168→            { do: "Name the shape: the line under-predicts the middle and over-predicts both ends — the signature of a curve pressed into a ruler.", math: "saturation: each extra $1k buys fewer sign-ups than the last" },
+   169→            { do: "The projection, judged: at spend 14 the line is extrapolating PAST the edge (data ends at 7) on top of a bent fit.", math: "two broken promises at once: form and range" },
+   170→          ],
+   171→          answer:
+   172→            "R² = 0.90 is true and beside the point: the residual plot confesses a bow (− − | + + + + | − −), the signature of saturation — each extra thousand buys fewer sign-ups than the last, and a straight line cannot say that. The projection to spend 14 stacks a second sin on the first: extrapolation past the 7k edge on a fit that already missed by 11 sign-ups inside the range it saw. The honest reply: 'the trend is real and flattening; the linear model over-promises at both ends; and spending 14 is a question this data cannot answer. Report the curve, quote ±8.9 sign-ups (sₑ) even in-range, and pilot the higher spend before promising it.'",
+   173→          check: {
+   174→            code: "spend = [0, 1, 2, 3, 4, 5, 6, 7]\nsignups = [5, 25, 43, 56, 65, 71, 74, 76]\nn = len(spend)\nxb, yb = sum(spend) / n, sum(signups) / n\nsxy = sum((x - xb) * (y - yb) for x, y in zip(spend, signups))\nsxx = sum((x - xb) ** 2 for x in spend)\nb1, b0 = sxy / sxx, yb - (sxy / sxx) * xb\nresid = [y - (b0 + b1 * x) for x, y in zip(spend, signups)]\nsse = sum(e * e for e in resid)\nsst = sum((y - yb) ** 2 for y in signups)\nruns, cur = 0, 0\nfor e in resid:\n    sign = 1 if e > 0 else -1\n    runs += sign != cur\n    cur = sign\nprint(f\"line: yhat = {b0:.2f} + {b1:.2f} x    R^2 = {1 - sse / sst:.4f}\")\nprint(\"residuals:\", \" \".join(f\"{e:+.1f}\" for e in resid))\nprint(f\"sign runs: {runs} of 8 misses (random scatter averages about 5)\")\nprint(f\"residual SE: {(sse / (n - 2)) ** 0.5:.1f} sign-ups\")",
+   175→            output: "line: yhat = 17.08 + 9.94 x    R^2 = 0.8974\nresiduals: -12.1 -2.0 +6.0 +9.1 +8.2 +4.2 -2.7 -10.7\nsign runs: 3 of 8 misses (random scatter averages about 5)\nresidual SE: 8.9 sign-ups",
+   176→            note: "The number that sank the proposal never appeared in the software's summary: three sign runs in eight misses is the bow, and 8.9 sign-ups is the honest plus-or-minus even INSIDE the range.",
+   177→          },
+   178→        },
+   179→        {
+   180→          title: "Example 2 — The airport leg: leverage, influence, and the R² that rose",
+   181→          problem:
+   182→            "The 40-km airport leg (actual 74 min) is added to the six-delivery file and the line refitted. (a) Compute both lines — six dots and seven. (b) Report the slope change, the R² change, and what happened to the 12-km in-town quote. (c) Write the honest report: which line serves which question, and why the rising R² proves nothing.",
+   183→          steps: [
+   184→            { do: "The six-dot line, from sd-08.", math: "ŷ = 10.00 + 1.00·x   ·   R² = 0.714" },
+   185→            { do: "The seven-dot line: one far point, one long lever arm.", math: "ŷ = 5.50 + 1.677·x   ·   R² = 0.978" },
+   186→            { do: "The damage report: slope, R², and the in-town quote.", math: "slope +67.7% (1.00 → 1.677) · R² UP (0.714 → 0.978) · 12-km quote 22.0 → 25.6 min (+3.6)" },
+   187→            { do: "The two questions, named: the seven-dot line is the better summary OF A WORLD WITH AIRPORT RUNS; the six-dot line is the only fit for in-town dispatch.", math: "40-km quote: six-only 50.0 (misses by 24) · seven-point 72.6 (misses by 1.4)" },
+   188→          ],
+   189→          answer:
+   190→            "Fit, remove, compare: the airport leg drags the slope from 1.00 to 1.677 min/km (+68%), lifts the 12-km in-town quote by 3.6 minutes, and RAISES R² to 0.978 — the far point is fitted almost perfectly because least squares gives it a long lever arm, so tightness improved while every in-town run it was hired to describe got a worse quote. The honest report carries both lines and names the territory: for airport runs (and anything past 12 km) the six-dot line is a 24-minute error; for in-town dispatch the seven-dot line quietly over-quotes every short run; and no single line serves a world that is really two regimes. Deleting the leg is not an option — it is real data; the dishonesty would be hiding that the file contains two kinds of delivery.",
+   191→          check: {
+   192→            code: "km6, min6 = [2, 4, 6, 8, 10, 12], [13, 11, 19, 16, 22, 21]\nkm7, min7 = km6 + [40], min6 + [74]\ndef fit(xs, ys):\n    n = len(xs)\n    xb, yb = sum(xs) / n, sum(ys) / n\n    sxy = sum((x - xb) * (y - yb) for x, y in zip(xs, ys))\n    sxx = sum((x - xb) ** 2 for x in xs)\n    sst = sum((y - yb) ** 2 for y in ys)\n    b1 = sxy / sxx\n    b0 = yb - b1 * xb\n    sse = sum((y - b0 - b1 * x) ** 2 for x, y in zip(xs, ys))\n    return b0, b1, 1 - sse / sst\nfor label, xs, ys in ((\"six\", km6, min6), (\"seven\", km7, min7)):\n    b0, b1, r2 = fit(xs, ys)\n    print(f\"{label:5s}: yhat = {b0:5.2f} + {b1:.3f} x   R^2 = {r2:.4f}\")\nb0a, b1a, _ = fit(km6, min6)\nb0b, b1b, _ = fit(km7, min7)\nprint(f\"slope change {(b1b - b1a) / b1a:+.1%}; 12-km quote {b0a + b1a * 12:.1f} -> {b0b + b1b * 12:.1f} min\")\nprint(f\"40-km quote: six-only {b0a + b1a * 40:.1f}, seven-point {b0b + b1b * 40:.1f}, actual 74\")",
+   193→            output: "six  : yhat = 10.00 + 1.000 x   R^2 = 0.7143\nseven: yhat =  5.50 + 1.677 x   R^2 = 0.9783\nslope change +67.7%; 12-km quote 22.0 -> 25.6 min\n40-km quote: six-only 50.0, seven-point 72.6, actual 74",
+   194→            note: "R² rose from 0.714 to 0.978 while the fit got worse for every in-town run: tightness is not truth, and the fit-remove-compare report — not the brochure number — is what a reviewer needs.",
+   195→          },
+   196→        },
+   197→      ],
+   198→
+   199→      programming: {
+   200→        intro:
+   201→          "The teacher's desk, mechanized: fit the line, list every miss in order, count the sign runs, size the typical miss, and print the verdict in words. Eight lines of data, ten lines of audit — and the pattern that R² hid becomes the headline of the printout. This is the loop a careful analyst runs on every fitted line, in every tool, forever.",
+   202→        code: "spend = [0, 1, 2, 3, 4, 5, 6, 7]\nsignups = [5, 25, 43, 56, 65, 71, 74, 76]\nn = len(spend)\nxb, yb = sum(spend) / n, sum(signups) / n\nsxy = sum((x - xb) * (y - yb) for x, y in zip(spend, signups))\nsxx = sum((x - xb) ** 2 for x in spend)\nb1, b0 = sxy / sxx, yb - (sxy / sxx) * xb\nresid = [y - (b0 + b1 * x) for x, y in zip(spend, signups)]\nsse, sst = sum(e * e for e in resid), sum((y - yb) ** 2 for y in signups)\nruns, cur = 0, 0\nfor e in resid:\n    sign = 1 if e > 0 else -1\n    runs += sign != cur\n    cur = sign\nprint(f\"line: yhat = {b0:.2f} + {b1:.2f} x    R^2 = {1 - sse / sst:.4f}\")\nprint(\"residuals:\", \" \".join(f\"{e:+.1f}\" for e in resid))\nprint(f\"sign runs: {runs} of 8 misses (random scatter averages about 5)\")\nprint(\"verdict: high R^2, bent residuals -- the line under-predicts the middle,\")\nprint(\"         over-predicts both ends: a straight line cannot follow saturation.\")",
+   203→        output: "line: yhat = 17.08 + 9.94 x    R^2 = 0.8974\nresiduals: -12.1 -2.0 +6.0 +9.1 +8.2 +4.2 -2.7 -10.7\nsign runs: 3 of 8 misses (random scatter averages about 5)\nverdict: high R^2, bent residuals -- the line under-predicts the middle,\n         over-predicts both ends: a straight line cannot follow saturation.",
+   204→        explanation: [
+   205→          "The audit is four numbers the software does not print by default: the residual list in order (−12.1 … −10.7), the sign-run count (3, against an expectation near 5 for patternless misses), the bow it names, and the verdict line a stakeholder can read aloud.",
+   206→          "The sign-run logic is deliberately transparent: a bend shows up as blocks of same-signed misses, so counting direction changes is a curvature detector you can write from scratch — the same idea a correlation-of-residuals-on-x check automates at scale.",
+   207→          "Run this loop on yesterday's six deliveries and it passes (signs interleave, no funnel, sₑ = 2.65); run it here and it fails — the audit, not R², is what changed the decision.",
+   208→        ],
+   209→      },
+   210→
+   211→      practiceConnection: {
+   212→        title: "Where the residual audit runs daily",
+   213→        body: [
+   214→          "Every serious regression workflow institutionalizes this lesson. Statistical tooling ships residual plots as a standard diagnostic pane because bows and funnels are the most common way a linear model lies politely; forecasting teams go further and audit residual ORDER — if yesterday's forecast miss predicts today's, the model is ignoring a rhythm, and inventory systems feel that as systematic over- and under-stocking weeks apart. The influence half is mechanized too: standard tools print a one-number influence measure per row (Cook's distance is the classic), so 'which rows are steering this fit' is a sorted column, not a manual refit.",
+   215→          "Model validation in machine learning is this lesson at population scale: train on one pile of data, then read the misses on a pile the model never saw, because residuals on training data flatter the fit (the model was free to memorize there). A/B and pricing teams apply the edge-of-the-data rule constantly — a demand curve fitted on prices between $9 and $19 says nothing honest about $29, exactly as the in-town line said nothing about the airport run. The habit being trained here is the professional's reflex: before quoting any model, ask what its misses look like, which rows steered it, and where its data ends.",
+   216→        ],
+   217→        usedBy: [
+   218→          "residual diagnostics in regression tooling",
+   219→          "forecast audits (residual autocorrelation checks)",
+   220→          "influence measures (fit-remove-compare, Cook's distance)",
+   221→          "held-out model validation",
+   222→        ],
+   223→      },
+   224→
+   225→      exercises: [
+   226→        {
+   227→          id: "sd-09-e1",
+   228→          tier: "beginner",
+   229→          title: "Three residual plots, three diagnoses",
+   230→          prompt:
+   231→            "An analyst fits three lines and describes each residual plot: (A) the misses run −, −, −, +, +, + as x grows — all negative early, all positive late; (B) the misses stay within ±1 minute at low x but balloon to ±10 minutes at high x; (C) the misses interleave +, −, +, −, + with no visible shape. Match each plot to its diagnosis — curvature, unequal spread, or no complaint — and for each, write the one question the analyst should ask next.",
+   232→          hint: "What shape does each broken promise leave in the misses — a bow, a funnel, or nothing at all?",
+   233→          solution: {
+   234→            approach:
+   235→              "Translate each description into the promise it breaks: same-signed blocks are a bow (the rate changed along x), widening magnitude is a funnel (spread grows with x), and interleaved shapeless misses are what the line was supposed to leave behind.",
+   236→            steps: [
+   237→              { do: "Plot A: a block of negatives then a block of positives — the line is systematically low early and high late.", math: "A → curvature: the straight line averaged across a changing rate" },
+   238→              { do: "Plot B: same width early, ballooning late — the misses' spread grows with x.", math: "B → unequal spread: quotes at high x deserve wider error bars" },
+   239→              { do: "Plot C: interleaved signs, stable width — patternless leftovers.", math: "C → no complaint: the line swallowed the pattern as hired" },
+   240→            ],
+   241→            answer:
+   242→              "A is curvature: the next question is 'does the story contain a threshold or saturation — one rate early, another late?' (the ad-spend cloud's bow). B is unequal spread: the next question is 'how wild are large-x cases, and should predictions there carry wider uncertainty than sₑ alone?' C is a pass — shapeless, stable-width misses are exactly what an honest line leaves behind, so the audit moves on to the edge of the data and the far points.",
+   243→          },
+   244→        },
+   245→        {
+   246→          id: "sd-09-e2",
+   247→          tier: "intermediate",
+   248→          title: "Fit, remove, compare: the airport leg by hand",
+   249→          prompt:
+   250→            "The delivery file gains its 40-km airport leg (74 minutes). (a) Refit the line on all seven runs. (b) Report the slope change, the R² change, and the change in the 12-km in-town quote. (c) In three sentences, write the honest report a dispatcher needs: which line serves which territory, and what the rising R² does and does not prove.",
+   251→          hint: "The six-dot fit is ŷ = 10 + 1.0·x with R² = 0.714. The check code does the arithmetic — your job is the fit-remove-compare reading.",
+   252→          starter: "km, mins = [2, 4, 6, 8, 10, 12], [13, 11, 19, 16, 22, 21]\n# TODO: append the airport leg (40 km, 74 min), refit, and print slope, intercept, R^2\n# TODO: print the 12-km quote under both lines and the 40-km quote under both\n# TODO: compute the slope change and the R^2 change\n",
+   253→          solution: {
+   254→            approach:
+   255→              "Run the three moves on real numbers: fit with the point, fit without it, and put the differences in a sentence. The trap to avoid is treating the rising R² as a verdict — tightness improved because the far point got a long lever arm, not because the line got truer.",
+   256→            steps: [
+   257→              { do: "Fit, remove, compare: the seven-dot line against sd-08's six-dot line.", math: "six: ŷ = 10.00 + 1.000x, R² = 0.714 · seven: ŷ = 5.50 + 1.677x, R² = 0.978" },
+   258→              { do: "The damage report.", math: "slope +67.7% · R² up 0.264 · 12-km quote +3.6 min (22.0 → 25.6)" },
+   259→              { do: "The two territories: at 40 km the six-dot line misses by 24 minutes; the seven-dot line misses by 1.4 — but in town it over-quotes every run by minutes.", math: "40-km quotes: 50.0 vs 72.6, actual 74" },
+   260→            ],
+   261→            answer:
+   262→              "(a) Seven-dot line: ŷ = 5.50 + 1.677·x, R² = 0.978. (b) The slope jumps 68%, R² rises from 0.714 to 0.978, and the 12-km in-town quote rises from 22.0 to 25.6 minutes. (c) The honest report: the file now contains two regimes — in-town runs (2–12 km) and one airport run — and no single straight line serves both; the six-dot line is the in-town tool and a 24-minute error at the airport, the seven-dot line serves the airport territory and quietly over-quotes every short run. The rising R² proves nothing: the far point's long lever arm lets the fit pass nearly through it, so tightness improved while the line got worse for the runs it was originally hired to quote. Report both lines, name the regimes, and collect more airport runs before quoting that territory at all.",
+   263→            check: {
+   264→              code: "km6, min6 = [2, 4, 6, 8, 10, 12], [13, 11, 19, 16, 22, 21]\nkm7, min7 = km6 + [40], min6 + [74]\ndef fit(xs, ys):\n    n = len(xs)\n    xb, yb = sum(xs) / n, sum(ys) / n\n    sxy = sum((x - xb) * (y - yb) for x, y in zip(xs, ys))\n    sxx = sum((x - xb) ** 2 for x in xs)\n    b1 = sxy / sxx\n    sse = sum((y - b1 * x - (yb - b1 * xb)) ** 2 for x, y in zip(xs, ys))\n    sst = sum((y - yb) ** 2 for y in ys)\n    return yb - b1 * xb, b1, 1 - sse / sst\nfor label, xs, ys in ((\"six\", km6, min6), (\"seven\", km7, min7)):\n    b0, b1, r2 = fit(xs, ys)\n    print(f\"{label:5s}: yhat = {b0:5.2f} + {b1:.3f} x   R^2 = {r2:.4f}\")\nb0a, b1a, _ = fit(km6, min6)\nb0b, b1b, _ = fit(km7, min7)\nprint(f\"slope {(b1b - b1a) / b1a:+.1%}; 12-km quote {b0a + b1a * 12:.1f} -> {b0b + b1b * 12:.1f} min\")\nprint(f\"40-km quote: six-only {b0a + b1a * 40:.1f}, seven-point {b0b + b1b * 40:.1f}, actual 74\")",
+   265→              output: "six  : yhat = 10.00 + 1.000 x   R^2 = 0.7143\nseven: yhat =  5.50 + 1.677 x   R^2 = 0.9783\nslope +67.7%; 12-km quote 22.0 -> 25.6 min\n40-km quote: six-only 50.0, seven-point 72.6, actual 74",
+   266→            },
+   267→          },
+   268→        },
+   269→        {
+   270→          id: "sd-09-e3",
+   271→          tier: "advanced",
+   272→          title: "Price the bow: two half-lines against one straight line",
+   273→          prompt:
+   274→            "Back on the ad-spend data (spend 0–7 thousand, sign-ups 5, 25, 43, 56, 65, 71, 74, 76): (a) fit the single straight line and report its slope and R². (b) Fit separate lines to the first half (spend 0–3) and the second half (spend 4–7) and report both slopes. (c) Use the three slopes to quantify the saturation in one sentence a CMO can repeat, and write the honest verdict on 'doubling spend to 14 buys +69 sign-ups'.",
+   275→          hint: "If the cloud were truly straight, the two half-slopes would agree with each other and with the whole-line slope. Watch what they do instead.",
+   276→          starter: "spend = [0, 1, 2, 3, 4, 5, 6, 7]\nsignups = [5, 25, 43, 56, 65, 71, 74, 76]\n# TODO: fit the full line; then fit halves spend[:4] and spend[4:] separately\n# TODO: print the three slopes (sign-ups per extra $1k) and the full-line R^2\n",
+   277→          solution: {
+   278→            approach:
+   279→              "The half-slopes are curvature made arithmetic: on a straight cloud, the halves agree; on a saturating one, the early slope towers over the late slope, and their gap IS the missing chapter the residual bow was hinting at.",
+   280→            steps: [
+   281→              { do: "The whole-line fit: one slope averaged across a bending world.", math: "ŷ = 17.08 + 9.94x   ·   R² = 0.897" },
+   282→              { do: "The early half (spend 0–3): where the curve is steepest.", math: "slope = 17.1 sign-ups per extra $1k" },
+   283→              { do: "The late half (spend 4–7): where the curve is flattening.", math: "slope = 3.6 sign-ups per extra $1k" },
+   284→              { do: "The honest sentence and the verdict on the projection.", math: "17.1 → 3.6: the marginal sign-up per $1k fell by 79% inside the observed range — and spend 14 is past the edge on top of it" },
+   285→            ],
+   286→            answer:
+   287→              "(a) ŷ = 17.08 + 9.94x with R² = 0.897 — a healthy-looking average over a bending world. (b) Early half: 17.1 sign-ups per extra $1k; late half: 3.6 — a 79% collapse in the marginal return, measured inside a range where the straight line pretended one rate ruled throughout. (c) The CMO sentence: 'the first thousands bought five times more sign-ups than the last thousands, and the flattening is still accelerating — so the honest expectation for doubling spend is nowhere near +69.' The projection fails twice over: it quotes a slope the data outgrew, at a spend (14) past the 7k edge where even the honest shape is unknown. The pilot study — spend 8 or 9 and measure — prices the answer instead of guessing it.",
+   288→            check: {
+   289→              code: "spend = [0, 1, 2, 3, 4, 5, 6, 7]\nsignups = [5, 25, 43, 56, 65, 71, 74, 76]\ndef fit(xs, ys):\n    n = len(xs)\n    xb, yb = sum(xs) / n, sum(ys) / n\n    sxy = sum((x - xb) * (y - yb) for x, y in zip(xs, ys))\n    sxx = sum((x - xb) ** 2 for x in xs)\n    b1 = sxy / sxx\n    sse = sum((y - b1 * x - (yb - b1 * xb)) ** 2 for x, y in zip(xs, ys))\n    sst = sum((y - yb) ** 2 for y in ys)\n    return yb - b1 * xb, b1, 1 - sse / sst\n_, b1_full, r2 = fit(spend, signups)\n_, b1_early, _ = fit(spend[:4], signups[:4])\n_, b1_late, _ = fit(spend[4:], signups[4:])\nprint(f\"full line: slope {b1_full:.1f} sign-ups per extra $1k   (R^2 = {r2:.3f})\")\nprint(f\"early half (spend 0-3): slope {b1_early:.1f} per extra $1k\")\nprint(f\"late half  (spend 4-7): slope {b1_late:.1f} per extra $1k\")\nprint(f\"marginal return fell {(b1_early - b1_late) / b1_early:.0%} from early to late inside the range\")",
+   290→              output: "full line: slope 9.9 sign-ups per extra $1k   (R^2 = 0.897)\nearly half (spend 0-3): slope 17.1 per extra $1k\nlate half  (spend 4-7): slope 3.6 per extra $1k\nmarginal return fell 79% from early to late inside the range",
+   291→            },
+   292→          },
+   293→        },
+   294→      ],
+   295→
+   296→      quiz: [
+   297→        {
+   298→          id: "sd-09-q1",
+   299→          prompt:
+   300→            "A line's residual plot shows misses running −, −, −, +, +, + as x increases. What is the plot telling you?",
+   301→          options: [
+   302→            "Nothing — residuals are supposed to be negative sometimes and positive other times",
+   303→            "The line contains a bow: the relationship curves, and one straight rate is averaging across two regimes — curvature the model must handle, not noise",
+   304→            "The outliers should be deleted so the remaining residuals look cleaner",
+   305→            "The R² must be too low; recompute it and the pattern will disappear",
+   306→          ],
+   307→          correctIndex: 1,
+   308→          explanation:
+   309→            "Same-signed blocks are the bend's signature: the line sits systematically low on one stretch and high on another, which random misses almost never do (random scatter of 8 averages about 5 sign runs; the bow delivered 3). Deleting the 'outliers' would hide the model's one honest confession, and no recomputed R² removes a shape — the ad-spend cloud kept its R² = 0.90 and its bow at the same time.",
+   310→        },
+   311→        {
+   312→          id: "sd-09-q2",
+   313→          prompt:
+   314→            "One high-leverage point (the 40-km airport leg) dragged the delivery line's slope from 1.00 to 1.68 min/km. What is the honest procedure?",
+   315→          options: [
+   316→            "Trust the new line — more data is more truth, and R² rose from 0.71 to 0.98",
+   317→            "Delete the point — any point that changes the fit this much is an outlier by definition",
+   318→            "Fit, remove, compare: report both lines, name the two territories they serve, and collect more data in the far region before quoting it",
+   319→            "Average the two slopes and use the middle line for everything",
+   320→          ],
+   321→          correctIndex: 2,
+   322→          explanation:
+   323→            "Fit-remove-compare is the discipline: the leg is real data (deleting it silently hides that airport runs exist), the dragged line is real too (it serves the airport territory, where the old line was a 24-minute error). The file contains two regimes; the honest report says so — and averaging the slopes produces a line that serves neither territory. The rising R² proves tightness, not truth.",
+   324→        },
+   325→        {
+   326→          id: "sd-09-q3",
+   327→          prompt:
+   328→            "Two models have the same R² = 0.95 on their own data. What can you conclude about their honesty?",
+   329→          options: [
+   330→            "Both models are honest — 0.95 is a passing grade",
+   331→            "R² measures tightness of fit, not honesty: one could be a straight line on a truly straight cloud and the other a straight line bolted onto a saturating curve — only the residual plots decide",
+   332→            "Neither model can be trusted without a p-value",
+   333→            "The model with the higher R² on NEW data is the honest one — same number, same meaning",
+   334→          ],
+   335→          correctIndex: 1,
+   336→          explanation:
+   337→            "R² is a brochure number: it decorates whatever line you fitted, including a bent cloud (the ad-spend fit: R² = 0.90 with a visible bow) and a dragged line (the airport fit: R² = 0.978 while in-town quotes worsened). The residual audit — shapes, runs, funnels, edge of the data, steering points — is what separates an honest 0.95 from a decorated one.",
+   338→        },
+   339→      ],
+   340→
+   341→      misconceptions: [
+   342→        {
+   343→          myth: "R² = 0.95 means the model is right.",
+   344→          why: "It is the headline number in every summary printout, so it reads like a grade on the model's truth.",
+   345→          reality:
+   346→            "R² measures tightness, not truth: a bent ad-spend cloud wore R² = 0.90 under a wrong line, and the airport leg RAISED the delivery fit's R² to 0.978 while dragging it away from the runs it was hired to quote. The residual plot is the audit; R² is the brochure.",
+   347→        },
+   348→        {
+   349→          myth: "A big residual flags an outlier that should be removed.",
+   350→          why: "A 24-minute miss on the airport leg looks exactly like a data error, and 'cleaning' it feels responsible.",
+   351→          reality:
+   352→            "The airport leg's miss was the truth: airport runs really are different, and the far point was the only data that said so. The procedure is fit-remove-compare and a named report — never silent deletion, and never silent trust in the dragged fit either.",
+   353→        },
+   354→        {
+   355→          myth: "The fitted line can quote any x you hand it.",
+   356→          why: "The equation accepts any number, so the software prints a prediction — it looks like the model is answering.",
+   357→          reality:
+   358→            "Inside 2–12 km the delivery line has standing: it was born in that range. At 40 km it is a guess wearing an equation — nothing in six in-town dots ever tested the highway, the cargo check, or the toll plaza — and the 50-minute quote met a 74-minute reality. The data's edge is the line's edge.",
+   359→        },
+   360→      ],
+   361→
+   362→      takeaways: [
+   363→        "The residual plot is the model's confession: bows mean curvature, funnels mean unequal spread, rhythm means order effects — patternless misses are the line passing its audit.",
+   364→        "The four quiet promises — straight form, independent misses, equal spread, roughly normal residuals — are commitments to re-audit as data grows, not boxes to tick at n = 6.",
+   365→        "The residual standard error sₑ = √(SSE ÷ (n − 2)) is the honest plus-or-minus on in-range predictions; two coefficients were paid for from the same n dots.",
+   366→        "Far-x points carry long lever arms: fit, remove, compare — then report both lines and name the territories, because deleting real data and trusting dragged fits are the same sin in opposite clothes.",
+   367→        "R² measures tightness, not truth: it will decorate a bent line and a dragged line as happily as an honest one — the misses decide, not the brochure.",
+   368→      ],
+   369→    },
+   370→];
+   371→

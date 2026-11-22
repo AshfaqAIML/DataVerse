@@ -1,0 +1,2002 @@
+     1→/**
+     2→ * PART B — ALGEBRA: Letters That Stand for Numbers
+     3→ *
+     4→ * Nine lessons: variables, expressions, equations, inequalities, linear and
+     5→ * quadratic equations, functions, graphs, polynomials — the grammar every
+     6→ * model, loss function and formula in data science is written with.
+     7→ *
+     8→ * Authoring rules (mirrored in scripts/verify-math-outputs.ts):
+     9→ *   - Every Python output is computed, never hand-written (COMPUTE + --fix).
+    10→ *   - Every lesson walks all ten pedagogical steps.
+    11→ *   - Prerequisites: each lesson includes the previous one (the spine);
+    12→ *     b-01 is pinned to a-09, the last lesson of Part A.
+    13→ */
+    14→import type { MathPart } from "@/lib/mathcourse/types";
+    15→import { numberline, flowDiagram, balanceScale, coordFigure } from "@/lib/mathcourse/svgfig";
+    16→
+    17→export const partB: MathPart = {
+    18→  letter: "B",
+    19→  title: "Algebra: Letters That Stand for Numbers",
+    20→  tagline: "From mystery symbols to the machinery every model is built with",
+    21→  description:
+    22→    "Somewhere in school, letters invaded your arithmetic and the whole subject stopped making sense. This part " +
+    23→    "takes algebra back to what it always was: named boxes, recipes written once, and puzzles you solve by keeping " +
+    24→    "a balance level. If you have ever written a line of Python with a variable in it, you already think this way — " +
+    25→    "here you learn to read and solve the letter-shaped formulas every model, loss function and metric is built from.",
+    26→  outcomes: [
+    27→    "Read a formula with letters in it and know exactly what each letter is doing there",
+    28→    "Solve and check linear equations and inequalities, including the sign-flip trap",
+    29→    "Work confidently with straight lines, parabolas, functions and their graphs",
+    30→    "Turn word problems — costs, budgets, break-evens — into equations you can solve",
+    31→  ],
+    32→  lessons: [
+    33→    // =========================================================================
+    34→    // b-01 — VARIABLES
+    35→    // =========================================================================
+    36→    {
+    37→      slug: "b-01",
+    38→      title: "Variables: Boxes With Unknown Contents",
+    39→      minutes: 35,
+    40→      summary:
+    41→        "Letters in math are just labelled boxes — this lesson rebuilds algebra from that one idea, and shows that anyone who has written a line of code has been doing algebra all along.",
+    42→      objectives: [
+    43→        "Explain what a letter in a formula actually stands for (a named box, not a mystery)",
+    44→        "Write a cost or total as a relationship with letters that works for every input",
+    45→        "Evaluate a letter formula for a concrete value by substitution",
+    46→        "Recognise variables in code and in spreadsheets as the same idea you meet in algebra",
+    47→      ],
+    48→      prerequisites: ["a-09"],
+    49→
+    50→      analogy: {
+    51→        scene:
+    52→          "You are helping a friend pack for a move. Every carton is labelled in thick marker: KITCHEN, BOOKS, WINTER CLOTHES. You have no idea what is inside any of them — but the labels still let you have a full conversation. 'Put BOOKS in the van first, KITCHEN last, and don't stack anything on WINTER CLOTHES.' Nobody needs to open a single box to plan the move. The label is enough, because the label promises the contents stay put until you choose to look.",
+    53→        bridge:
+    54→          "A letter in algebra is exactly such a label: a named box whose contents you may not know yet, but can talk about, move around, and fill in later. Everything else in this part is just learning the rules for moving labelled boxes around without lying about what is inside them.",
+    55→      },
+    56→
+    57→      intuition: [
+    58→        "Think about how a spreadsheet tracks your coffee spending. One cell holds today's price of a flat white; another holds how many you bought. The total cell does not hold a number — it holds the relationship 'price times count, plus the tip jar'. Tomorrow the price changes, the count changes, and the total updates itself, because the relationship was written once, in terms of named things, rather than as today's numbers. Algebra is the skill of writing that relationship down once so it stays true every day.",
+    59→        "Letters are the names. When a formula says 'take the box called p, take the box called c, and combine them this way', the letters are doing the same job as the words KITCHEN and BOOKS on the moving cartons. Nothing about the letter itself is mathematical — it is a label. The magic is that the relationship you write with labels keeps working no matter what you later discover is inside the boxes. Write it once, use it forever.",
+    60→        "Here is the part nobody told you at school: if you have ever written a line of code, you already do this daily. A line that says total = price * count is pure algebra — you just happened to run it on a machine. The frightening alphabet soup of a maths textbook is the same idea with worse typography. And when a letter's contents are fixed but secret, the letter is not 'unknown' in a spooky way: it is a box you are invited to deduce the contents of, using the promise that the relationship holds.",
+    61→        "The two moves you will make over and over in this course are exactly the two moves of the moving day. Substitute: open a box, read the contents, and put the number where the label was. Generalise: notice a pattern in today's numbers and write the version with labels so it survives tomorrow. Every model in data science is the second move; every prediction you make with it is the first.",
+    62→      ],
+    63→
+    64→      terminology: [
+    65→        {
+    66→          term: "Variable",
+    67→          symbol: "x, p, n…",
+    68→          plain: "A labelled box: a name standing for a number that can change, or that you do not know yet.",
+    69→          formal: "A named symbol representing a quantity that may take different values in different situations.",
+    70→        },
+    71→        {
+    72→          term: "Constant",
+    73→          plain: "A number written straight out, like 12 or 0.75 — it never changes its mind.",
+    74→          formal: "A fixed value that does not vary within the problem, written as a literal number.",
+    75→        },
+    76→        {
+    77→          term: "Substitution",
+    78→          plain: "Opening the box: replacing a letter with an actual number so you can compute a total.",
+    79→          formal: "Replacing a variable with a specific value and carrying out the resulting arithmetic.",
+    80→        },
+    81→        {
+    82→          term: "Unknown",
+    83→          plain: "A box whose contents are secret for now — the puzzle is to deduce them.",
+    84→          formal: "A variable whose value is constrained by a statement and must be found, not chosen.",
+    85→        },
+    86→        {
+    87→          term: "Algebraic expression",
+    88→          plain: "A recipe written with labels and numbers, like 'the price times the count, plus the tip'.",
+    89→          formal: "A combination of variables, constants and operations; it has a value once every variable has one.",
+    90→        },
+    91→      ],
+    92→
+    93→      visuals: [
+    94→        {
+    95→          kind: "lab",
+    96→          lab: "number-line",
+    97→          title: "Place the unknown between numbers you trust",
+    98→        },
+    99→        {
+   100→          kind: "graph",
+   101→          spec: {
+   102→            xMin: -5,
+   103→            xMax: 5,
+   104→            yMin: -6,
+   105→            yMax: 6,
+   106→            curves: [{ expr: "a * x + b", label: "a·x + b", color: "#7c3aed" }],
+   107→            params: [
+   108→              { name: "a", label: "a (steepness)", min: -3, max: 3, step: 0.5, initial: 1.5 },
+   109→              { name: "b", label: "b (starting height)", min: -5, max: 5, step: 1, initial: 2 },
+   110→            ],
+   111→            caption:
+   112→              "Two letters, one line. a decides how fast it climbs, b decides where it starts. Slide them: the picture changes, the recipe a·x + b stays the same.",
+   113→          },
+   114→        },
+   115→        {
+   116→          kind: "figure",
+   117→          spec: {
+   118→            svg: balanceScale("x + 4", "7"),
+   119→            caption:
+   120→              "The balance x + 4 = 7. The left pan holds a mystery box plus four weights; the right pan holds seven. The scale is level — so the box must contain 3. Same balance as 3 + 4 = 7, one hidden side.",
+   121→            alt: "A balanced scale: the left pan holds x plus 4, the right pan holds 7.",
+   122→          },
+   123→        },
+   124→      ],
+   125→
+   126→      derivation: {
+   127→        title: "Where the letter comes from: from 3 + 4 = 7 to x + 4 = 7",
+   128→        intro:
+   129→          "Letters are not a new kind of mathematics — they are arithmetic with one number hidden under a label. Watch the same true statement survive the hiding.",
+   130→        steps: [
+   131→          {
+   132→            do: "Start with arithmetic you can check on your fingers.",
+   133→            math: "3 + 4 = 7",
+   134→          },
+   135→          {
+   136→            do: "Hide the 3 inside a labelled box. Nothing else moves, so the statement about the two sides still holds for whatever is in the box.",
+   137→            math: "x + 4 = 7      (x is the hidden 3)",
+   138→          },
+   139→          {
+   140→            do: "The balance stays level because it was level before the hiding, and hiding changes nothing about the weights.",
+   141→            math: "x + 4 = 7   is the same balance as   3 + 4 = 7",
+   142→            why: "Equality is a claim about the two sides, not about whether we can see every number.",
+   143→          },
+   144→          {
+   145→            do: "Ask the honest question: what must be inside the box for the claim to stay true?",
+   146→            math: "x = 3   (the only contents that keep both sides equal)",
+   147→          },
+   148→        ],
+   149→        result:
+   150→          "A letter is a named box standing where a number used to stand. The statement stays true exactly when the box holds the right number — which is what 'solving' will mean in b-03.",
+   151→      },
+   152→
+   153→      examples: [
+   154→        {
+   155→          title: "Example 1 — The phone plan, written once",
+   156→          problem:
+   157→            "A phone plan charges a 19 euro base fee each month plus 1.50 euro per gigabyte of data. Write the monthly cost with letters, then compute the bill for a month with 8 GB of data.",
+   158→          steps: [
+   159→            { do: "Name the boxes: let n be the gigabytes used that month.", math: "n = gigabytes" },
+   160→            { do: "Write the relationship once: base fee plus 1.50 for every gigabyte.", math: "cost = 19 + 1.50·n" },
+   161→            { do: "Substitute the month's actual usage: open the box, put 8 in its place.", math: "cost = 19 + 1.50 × 8" },
+   162→            { do: "Finish the arithmetic.", math: "cost = 19 + 12 = 31.00" },
+   163→          ],
+   164→          answer: "cost = 19 + 1.50·n euros; for 8 GB the bill is 31.00 euros. Next month you reuse the same formula with a new n.",
+   165→          check: {
+   166→            code: "base = 19\nper_gb = 1.50\nfor n in (2, 8, 20):\n    print(f'{n} GB -> {base + per_gb * n:.2f} euros')",
+   167→            output: "COMPUTE",
+   168→            note: "Same letters, three different box contents — the formula never changes.",
+   169→          },
+   170→        },
+   171→        {
+   172→          title: "Example 2 — The cloud bill nobody will quote you",
+   173→          problem:
+   174→            "A cloud server costs 0.042 euro per hour to run, and hours are the only thing that varies. Write the monthly cost with a letter, then evaluate it for a 31-day month that runs the server non-stop (31 × 24 = 744 hours… use 730, the usual 30-day accounting figure).",
+   175→          steps: [
+   176→            { do: "Name the box: h is the hours run this month.", math: "h = hours" },
+   177→            { do: "The relationship: rate times hours, nothing else.", math: "cost = 0.042·h" },
+   178→            { do: "Substitute h = 730.", math: "cost = 0.042 × 730" },
+   179→            { do: "Multiply.", math: "cost = 30.66" },
+   180→          ],
+   181→          answer: "cost = 0.042·h euros, so 730 hours cost 30.66 euros. Change h and the same line of algebra prices any month.",
+   182→          check: {
+   183→            code: "rate = 0.042\nfor h in (730, 500, 1000):\n    print(f'{h} h -> {rate * h:.2f} euros')",
+   184→            output: "COMPUTE",
+   185→          },
+   186→        },
+   187→      ],
+   188→
+   189→      programming: {
+   190→        intro:
+   191→          "Variables in code and variables in algebra are the same species. Here is the coffee-shop till written as a Python program: name the boxes, fill some of them, compute, then refill one box and watch the total update itself — the whole point of writing relationships with letters.",
+   192→        code: "price = 3.40      # one flat white, euros\npastries = 2.10   # one croissant\ndrinks = 12       # flat whites sold this morning\nsnacks = 7        # croissants sold\n\ntill = drinks * price + snacks * pastries\nprint('morning till:', till)\n\ndrinks = 15       # a tour bus stops by: same boxes, new contents\ntill = drinks * price + snacks * pastries\nprint('after the bus:', till)",
+   193→        output: "COMPUTE",
+   194→        explanation: [
+   195→          "`price`, `pastries`, `drinks`, `snacks` are named boxes — Python calls them variables, algebra calls them variables; the idea is identical.",
+   196→          "The formula `drinks * price + snacks * pastries` was written once. Re-filling a single box (`drinks = 15`) recomputes the till without touching the recipe.",
+   197→          "Notice the names carry meaning: `drinks` tells you what the box holds. The letter x in a textbook is the same thing with a lazier label.",
+   198→        ],
+   199→      },
+   200→
+   201→      mlConnection: {
+   202→        title: "Where machine learning feels this lesson",
+   203→        body: [
+   204→          "Every dataset column is a variable waiting to be named, and every model is a formula written in those names. A linear regression predicts house prices with a formula like price ≈ w₁ × size + w₂ × age + b, where the w's and b are boxes the training process fills with numbers. The prediction step — feeding a new house's size and age into the formula — is substitution, exactly the move you practised with the phone plan.",
+   205→          "The letters also explain why data people obsess over naming and units. If 'n' sometimes means gigabytes and sometimes minutes, the formula is a lie. Feature engineering is the disciplined work of deciding what each box means, how it is measured, and what its allowed range is — before any model is allowed to touch it. The model can only ever be as honest as the boxes it reads.",
+   206→        ],
+   207→        usedBy: ["linear regression (its w and b are filled-in variables)", "feature engineering (naming the boxes)", "prediction = substitution"],
+   208→      },
+   209→
+   210→      exercises: [
+   211→        {
+   212→          id: "b-01-e1",
+   213→          tier: "beginner",
+   214→          title: "Gym membership",
+   215→          prompt:
+   216→            "A gym charges a 25 euro joining fee plus 12 euro per month of membership. (a) Write the total cost with a letter for the number of months. (b) Substitute m = 6 and compute the total. (c) Say, in everyday words, what each letter and each number in your formula means.",
+   217→          hint: "One letter for months; the 25 is a constant — it is paid once, not per month.",
+   218→          solution: {
+   219→            approach:
+   220→              "Name the changing quantity with a letter, add the one-off constant, then open the box for six months and finish the arithmetic.",
+   221→            steps: [
+   222→              { do: "Name the box: m is the number of months.", math: "m = months" },
+   223→              { do: "Write the relationship: joining fee once, monthly fee m times.", math: "cost = 25 + 12·m" },
+   224→              { do: "Substitute m = 6.", math: "cost = 25 + 12 × 6" },
+   225→              { do: "Multiply first, then add — order matters.", math: "cost = 25 + 72 = 97" },
+   226→            ],
+   227→            answer: "cost = 25 + 12·m euros; for 6 months the total is 97 euros. (c) m counts months, 25 is the one-off joining fee, 12 is the monthly rate.",
+   228→            check: {
+   229→              code: "print('6 months:', 25 + 12 * 6)\nprint('12 months:', 25 + 12 * 12)",
+   230→              output: "COMPUTE",
+   231→            },
+   232→          },
+   233→        },
+   234→        {
+   235→          id: "b-01-e2",
+   236→          tier: "intermediate",
+   237→          title: "The rented GPU",
+   238→          prompt:
+   239→            "A rented GPU costs 0.09 euro per hour, with no fixed fee. (a) Write the cost with a letter for hours. (b) Compute the cost of a 730-hour month. (c) You have a 50 euro budget: what is the largest whole number of hours you can pay for, and how much money is left unspent?",
+   240→          hint: "For (c), divide the budget by the hourly rate and round DOWN — a partial hour is not yours.",
+   241→          solution: {
+   242→            approach:
+   243→              "The formula is a single multiplication. For the budget question, divide the budget by the rate and take the whole hours that still fit; verify by multiplying back.",
+   244→            steps: [
+   245→              { do: "Name the box: h is hours rented.", math: "cost = 0.09·h" },
+   246→              { do: "Substitute h = 730.", math: "cost = 0.09 × 730 = 65.70" },
+   247→              { do: "Budget: 50 euro buys 50 ÷ 0.09 hours.", math: "50 ÷ 0.09 ≈ 555.6" },
+   248→              { do: "You can only pay for whole hours: 555.", math: "0.09 × 555 = 49.95   (556 hours would cost 50.04 — over budget)" },
+   249→              { do: "Money left unspent.", math: "50 − 49.95 = 0.05" },
+   250→            ],
+   251→            answer: "cost = 0.09·h; a 730-hour month costs 65.70 euro; a 50 euro budget buys 555 whole hours, leaving 0.05 euro unspent.",
+   252→            check: {
+   253→              code: "rate = 0.09\nprint('730 h costs:', round(rate * 730, 2))\nhours = int(50 / rate)\nprint('whole hours in 50 euro:', hours)\nprint('spent:', round(rate * hours, 2), ' leftover:', round(50 - rate * hours, 2))",
+   254→              output: "COMPUTE",
+   255→            },
+   256→          },
+   257→        },
+   258→        {
+   259→          id: "b-01-e3",
+   260→          tier: "advanced",
+   261→          title: "The annual streaming audit",
+   262→          prompt:
+   263→            "A streaming service charges 8.99 euro per month plus 2.49 euro per rented movie. Over one year a household rents 38 movies. (a) Write the annual cost with letters. (b) Compute it for 38 movies. (c) The household caps entertainment at 180 euro per year: what is the largest whole number of movies they can rent, and what do they spend in total then?",
+   264→          hint: "The monthly fee is paid 12 times — it is a constant per month, not per year. Build the year fee first, then see what remains for movies.",
+   265→          solution: {
+   266→            approach:
+   267→              "Split the yearly spend into the fixed part (twelve monthly fees) and the per-movie part. The budget question subtracts the fixed part first, then divides what remains by the per-movie price and rounds down.",
+   268→            steps: [
+   269→              { do: "Name the boxes: n is movies rented in the year.", math: "year cost = 12 × 8.99 + 2.49·n" },
+   270→              { do: "Compute the fixed part.", math: "12 × 8.99 = 107.88" },
+   271→              { do: "Substitute n = 38.", math: "cost = 107.88 + 2.49 × 38 = 107.88 + 94.62 = 202.50" },
+   272→              { do: "Budget: subtract the fixed part.", math: "180 − 107.88 = 72.12" },
+   273→              { do: "Divide by the per-movie price and round down.", math: "72.12 ÷ 2.49 ≈ 28.96  →  28 movies" },
+   274→              { do: "The total then spent.", math: "107.88 + 2.49 × 28 = 107.88 + 69.72 = 177.60" },
+   275→            ],
+   276→            answer: "Annual cost = 107.88 + 2.49·n; with 38 movies it is 202.50 euro. Under a 180 euro cap the household can rent at most 28 movies, spending 177.60 euro.",
+   277→            check: {
+   278→              code: "year_fee = 12 * 8.99\nprint('year with 38 movies:', round(year_fee + 2.49 * 38, 2))\nn = int((180 - year_fee) / 2.49)\nprint('max movies in budget:', n, '-> total', round(year_fee + 2.49 * n, 2))",
+   279→              output: "COMPUTE",
+   280→            },
+   281→          },
+   282→        },
+   283→      ],
+   284→
+   285→      quiz: [
+   286→        {
+   287→          id: "b-01-q1",
+   288→          prompt: "A letter like m in a formula such as cost = 19 + 1.50·m is best described as:",
+   289→          options: [
+   290→            "a number whose value is fixed forever",
+   291→            "a labelled box holding a number that can change or be filled in later",
+   292→            "a typographical error that should be a digit",
+   293→            "an instruction to multiply by m",
+   294→          ],
+   295→          correctIndex: 1,
+   296→          explanation:
+   297→            "The letter is a name for a quantity — gigabytes, months, hours — that varies or is not yet known. The formula is the relationship; the letter is the label on the box.",
+   298→        },
+   299→        {
+   300→          id: "b-01-q2",
+   301→          prompt: "With cost = 19 + 1.50·n, what is the cost when n = 7?",
+   302→          options: ["29.50", "20.50", "27.00", "73.50"],
+   303→          correctIndex: 0,
+   304→          explanation:
+   305→            "Substitute: 19 + 1.50 × 7 = 19 + 10.50 = 29.50. Answering 73.50 comes from computing (19 + 1.50) × 7 — multiplying the whole thing instead of just the per-unit part.",
+   306→        },
+   307→        {
+   308→          id: "b-01-q3",
+   309→          prompt: "Why do data workers write formulas with letters instead of just using numbers?",
+   310→          options: [
+   311→            "To make the formulas harder for outsiders to read",
+   312→            "Because a letter formula describes the relationship once, for every possible input",
+   313→            "Because software refuses to accept plain numbers",
+   314→            "Because letters compute faster",
+   315→          ],
+   316→          correctIndex: 1,
+   317→          explanation:
+   318→            "Numbers describe one day; letters describe every day. Writing the relationship once and substituting later is exactly what makes a formula reusable — and what makes a model a model.",
+   319→        },
+   320→      ],
+   321→
+   322→      misconceptions: [
+   323→        {
+   324→          myth: "Letters in mathematics are mysterious objects with no meaning.",
+   325→          why: "Nobody ever said out loud that x was just a label on a box.",
+   326→          reality: "The letter is the label; the mathematics lives in the relationship around it. Whenever a formula confuses you, say it aloud with the labels as words: 'the price times the count, plus the fee'.",
+   327→        },
+   328→        {
+   329→          myth: "A variable is 'unknown', so you can never actually know it.",
+   330→          why: "Teachers keep saying 'solve for the unknown', which sounds like chasing a ghost.",
+   331→          reality: "Unknown means 'not yet filled in'. You often deduce it in one or two honest moves (that is b-03), and sometimes it is not secret at all — it is a quantity that genuinely varies, like hours or gigabytes.",
+   332→        },
+   333→        {
+   334→          myth: "3 + 4 = 7 and x + 4 = 7 are different kinds of statement.",
+   335→          why: "One is full of numbers you can see; the other has a letter in it, so it feels like a different subject.",
+   336→          reality: "They are the same balance with one weight hidden. Everything true of the first is true of the second; hiding a number does not create new mathematics.",
+   337→        },
+   338→      ],
+   339→
+   340→      takeaways: [
+   341→        "A letter is a labelled box: a name for a number that varies or is not yet known.",
+   342→        "Write the relationship once with letters and it stays true for every input — that is the whole point of algebra.",
+   343→        "Substitution is opening the box: put the number where the label was, then finish the arithmetic.",
+   344→        "If you have written total = price * count in any language, you have already been doing algebra for years.",
+   345→      ],
+   346→    },
+   347→    // =========================================================================
+   348→    // b-02 — EXPRESSIONS
+   349→    // =========================================================================
+   350→    {
+   351→      slug: "b-02",
+   352→      title: "Expressions: Recipes Written With Letters",
+   353→      minutes: 30,
+   354→      summary:
+   355→        "Expressions are recipes — combinations of labelled boxes and fixed numbers — and this lesson teaches the two moves that keep them tidy: combining like terms and handing multiplication out through brackets.",
+   356→      objectives: [
+   357→        "Name the parts of an expression: terms, coefficients, like terms",
+   358→        "Simplify expressions by combining like terms and expanding brackets",
+   359→        "Evaluate an expression at a value, in the right order, and check the simplification kept the value",
+   360→        "Explain the distributive law as a picture (a rectangle cut into patches)",
+   361→      ],
+   362→      prerequisites: ["b-01"],
+   363→
+   364→      analogy: {
+   365→        scene:
+   366→          "Your grandmother's pancake recipe is written for one person: one egg, 30 grams of flour, a splash of milk. When nine cousins descend on a Sunday, you do not rewrite the recipe from scratch — you multiply every ingredient by nine, once, in the margin. The card itself still says 'per person'. The recipe is the pattern; the guests decide the scale. A cook who understood that card understands more algebra than they think.",
+   367→        bridge:
+   368→          "An expression is a recipe card written with letters: it says what to do with each ingredient, once, for any number of guests. Simplifying an expression is reorganising the same recipe into a tidier card that cooks exactly the same meal.",
+   369→      },
+   370→
+   371→      intuition: [
+   372→        "A recipe lists ingredients and what to do with them. A maths expression does the same: 3·c + 1.40·t reads as 'three euro per coffee times the coffees, plus one-forty per tea times the teas'. The pieces being added or subtracted are called terms; each term is one line of the ingredient list. You do not need to know how many coffees sold to know what the recipe means — the meaning is in the pattern, not in today's numbers.",
+   373→        "Some ingredients are the same thing and can be merged. If the morning recipe says 3·c and the afternoon adds 5·c, nobody needs two lines: eight lots of c is one honest line, 8·c. That move — merging terms that hold the same kind of box — is called combining like terms. Three crates of apples plus five crates of apples is eight crates of apples; the crate label has to match, though. Coffees and teas do not merge, and neither do boxes and loose bottles.",
+   374→        "The other everyday move is handing things out. If every guest at the table gets a fork AND a knife, then setting seven places means seven forks and seven knives — the 'seven' reaches every item on the per-person list. When a number sits outside a bracket, it is holding out copies to every term inside: 6 × (10 + 3) is six copies of the ten and six copies of the three. Cooks do this when they scale recipes; cashiers do it when they total a round of drinks; the name for it comes in step three.",
+   375→        "The discipline that keeps all this honest is checking. A tidied recipe must cook the same meal: evaluate the old card and the new card at a couple of test values, and if the totals disagree, the tidying broke something. In this course you will never trust a simplification you have not checked — and Python will do the checking for you.",
+   376→      ],
+   377→
+   378→      terminology: [
+   379→        {
+   380→          term: "Term",
+   381→          plain: "One line of the ingredient list — a piece separated from its neighbours by plus or minus.",
+   382→          formal: "A part of an expression added to or subtracted from its neighbours, e.g. 3x, 5, or −2x².",
+   383→        },
+   384→        {
+   385→          term: "Coefficient",
+   386→          symbol: "the 3 in 3x",
+   387→          plain: "How many copies of the box the term counts — the number stuck to the front of a term.",
+   388→          formal: "The constant factor multiplying the variable part of a term.",
+   389→        },
+   390→        {
+   391→          term: "Like terms",
+   392→          plain: "Terms with matching boxes (and matching powers): 3x and 5x are like; 3x and 3x² are not.",
+   393→          formal: "Terms whose variable factors are identical; only like terms can be combined into a single term.",
+   394→        },
+   395→        {
+   396→          term: "Distributive law",
+   397→          symbol: "a·(b + c) = a·b + a·c",
+   398→          plain: "The round-of-drinks rule: the multiplier outside reaches every term inside the brackets.",
+   399→          formal: "Multiplication distributes over addition: a(b + c) = ab + ac.",
+   400→        },
+   401→        {
+   402→          term: "Simplify",
+   403→          plain: "Rewrite the recipe in its tidiest form without changing what it cooks.",
+   404→          formal: "Rewrite an expression as an equivalent one with fewer or combined terms, valid for every value of the variables.",
+   405→        },
+   406→      ],
+   407→
+   408→      visuals: [
+   409→        {
+   410→          kind: "graph",
+   411→          spec: {
+   412→            xMin: -4,
+   413→            xMax: 4,
+   414→            yMin: -5,
+   415→            yMax: 6,
+   416→            curves: [{ expr: "a * x**2 + b * x + c", label: "a·x² + b·x + c", color: "#7c3aed" }],
+   417→            params: [
+   418→              { name: "a", label: "a (curvature)", min: -2, max: 2, step: 0.1, initial: 1 },
+   419→              { name: "b", label: "b (tilt)", min: -6, max: 6, step: 0.5, initial: -2 },
+   420→              { name: "c", label: "c (height)", min: -6, max: 6, step: 0.5, initial: -3 },
+   421→            ],
+   422→            caption:
+   423→              "One expression, three labelled boxes. Every setting of a, b, c is the same recipe evaluated at every x at once — a whole family of curves from one line of algebra.",
+   424→          },
+   425→        },
+   426→        {
+   427→          kind: "figure",
+   428→          spec: {
+   429→            svg: flowDiagram([
+   430→              "Recipe: 2 × (n + 4)",
+   431→              "Pour in n = 6",
+   432→              "2 × (6 + 4)",
+   433→              "Brackets first: 2 × 10",
+   434→              "Same meal: 20",
+   435→            ]),
+   436→            caption:
+   437→              "Substitution flows left to right: fill the box, then follow the recipe's order of operations. Brackets first, then multiplication, then addition.",
+   438→            alt: "A flow diagram showing the expression 2 times (n plus 4) evaluated at n equals 6, step by step to 20.",
+   439→          },
+   440→        },
+   441→      ],
+   442→
+   443→      derivation: {
+   444→        title: "Where the distributive law comes from: a rectangle, cut once",
+   445→        intro:
+   446→          "The most-used move in algebra — multiplying out brackets — is not a rule to memorise. It is a fact about cutting a rectangle into two pieces and counting the area both ways.",
+   447→        steps: [
+   448→          {
+   449→            do: "Draw a rectangle: height a, total width b + c. Its whole area is height times total width.",
+   450→            math: "area = a × (b + c)",
+   451→          },
+   452→          {
+   453→            do: "Cut it once, vertically, into a piece of width b and a piece of width c. Same ink, two patches.",
+   454→            math: "piece 1 area = a × b      piece 2 area = a × c",
+   455→          },
+   456→          {
+   457→            do: "Pieces sitting side by side, with no overlap and no gap, add up to the whole.",
+   458→            math: "a × b + a × c = the same rectangle",
+   459→            why: "Area is additive: slicing a shape never changes its total area.",
+   460→          },
+   461→          {
+   462→            do: "One rectangle, counted two ways — the total cannot depend on how we count it.",
+   463→            math: "a × (b + c) = a × b + a × c",
+   464→          },
+   465→          {
+   466→            do: "Try it with numbers so it never feels like a trick: 6 × 13, split the 13.",
+   467→            math: "6 × 13 = 78   and   6 × 10 + 6 × 3 = 60 + 18 = 78",
+   468→          },
+   469→        ],
+   470→        result:
+   471→          "a·(b + c) = a·b + a·c — the distributive law. Multiplication hands itself out to every piece of a sum; 'expanding the brackets' is just this, repeated.",
+   472→      },
+   473→
+   474→      examples: [
+   475→        {
+   476→          title: "Example 1 — Combining like terms, then checking",
+   477→          problem:
+   478→            "A kiosk's morning ledger shows 3·c euros of coffee sales and its afternoon shows 5·c more (c is the coffee price — same box all day). Write the day's coffee revenue as one term, and check the simplification at c = 7.",
+   479→          steps: [
+   480→            { do: "Write the day's total as the two pieces.", math: "day = 3·c + 5·c" },
+   481→            { do: "Same box in both terms: eight lots of c.", math: "day = 8·c" },
+   482→            { do: "Check at c = 7 the untidy way.", math: "3 × 7 + 5 × 7 = 21 + 35 = 56" },
+   483→            { do: "Check the tidied recipe.", math: "8 × 7 = 56 ✓" },
+   484→          ],
+   485→          answer: "The day's coffee revenue is 8·c; at c = 7 that is 56 euros, and both versions agree — the simplification changed nothing.",
+   486→          check: {
+   487→            code: "c = 7\nprint(3 * c + 5 * c, '==', 8 * c)",
+   488→            output: "COMPUTE",
+   489→          },
+   490→        },
+   491→        {
+   492→          title: "Example 2 — Expanding a bracket, then checking",
+   493→          problem:
+   494→            "A delivery service charges 2 euro per parcel plus a 4 euro base, and a courier carries n batches of that exact tariff (think: n clients, each billed the same way). Write the total, expand it, and verify both forms at n = 6.",
+   495→          steps: [
+   496→            { do: "Write the per-batch tariff inside brackets: n copies of (2 per parcel + 4 base).", math: "total = n × (2 + 4)" },
+   497→            { do: "Hand the n out to both pieces — the distributive law.", math: "total = 2·n + 4·n" },
+   498→            { do: "Combine the like terms.", math: "total = 6·n" },
+   499→            { do: "Check at n = 6.", math: "6 × (2 + 4) = 36   and   6 × 6 = 36 ✓" },
+   500→          ],
+   501→          answer: "n × (2 + 4) = 6·n; at n = 6 both forms give 36. Expanding and re-combining kept the value at every n.",
+   502→          check: {
+   503→            code: "n = 6\nprint(2 * (n + 4), '==', 2 * n + 8)",
+   504→            output: "COMPUTE",
+   505→            note: "A second, brisker check of the same move: 2(n + 4) = 2n + 8.",
+   506→          },
+   507→        },
+   508→      ],
+   509→
+   510→      programming: {
+   511→        intro:
+   512→          "Expressions become most alive when a computer evaluates them at many inputs at once. Here is a shipping-tariff expression evaluated across an order book — one recipe, four order sizes, zero re-typing.",
+   513→        code: "def shipping(items):\n    return 4.50 + 2.25 * items   # base plus per item\n\nfor n in (0, 1, 4, 10):\n    print(f'{n} items -> {shipping(n):.2f} euros')",
+   514→        output: "COMPUTE",
+   515→        explanation: [
+   516→          "The expression 4.50 + 2.25 × items is the recipe; the function is its name. Calling it with different box contents is substitution, automated.",
+   517→          "The pattern 'one expression, many inputs' is exactly what a spreadsheet column does — and exactly what a model does when it scores a whole dataset.",
+   518→        ],
+   519→      },
+   520→
+   521→      mlConnection: {
+   522→        title: "Where machine learning feels this lesson",
+   523→        body: [
+   524→          "The workhorse of machine learning is a weighted sum: score = w₁·x₁ + w₂·x₂ + … + wₙ·xₙ + b. That is an expression whose terms are (coefficient, box) pairs — and reading one fluently, term by term, is the skill of this lesson. A logistic-regression credit model is this expression with nine or ninety terms; the coefficients are what training computes.",
+   525→          "The distributive law earns its keep the moment features interact. Polynomial feature expansion — feeding a model x and x², or the product of two raw columns — is the deliberate creation of new terms, and expanding products like (a + b)² = a² + 2ab + b² is what makes such features honest rather than magical. Text models do the same when a bigram feature multiplies two word counts into one term.",
+   526→        ],
+   527→        usedBy: ["linear and logistic regression (weighted-sum expressions)", "polynomial feature expansion", "cosine similarity (a ratio of two expressions)"],
+   528→      },
+   529→
+   530→      exercises: [
+   531→        {
+   532→          id: "b-02-e1",
+   533→          tier: "beginner",
+   534→          title: "Tidy the ledger",
+   535→          prompt:
+   536→            "A stall's ledger records ticket revenue as 7·t + 2·t − 4·t across three sessions (t is the ticket price, the same box every time). (a) Combine the like terms into one. (b) Evaluate both the original and the tidied form at t = 12 to prove the tidying changed nothing. (c) Why can these three terms be merged when 7·t and 7·s (a different box) could not?",
+   537→          hint: "All three terms count the same box: seven of them, plus two more, minus four.",
+   538→          solution: {
+   539→            approach:
+   540→              "Terms sharing the same box merge by adding their coefficients: 7 + 2 − 4 lots of t. Then substitute a test value into both versions to prove the values match.",
+   541→            steps: [
+   542→              { do: "Add the coefficients: 7 + 2 − 4.", math: "7·t + 2·t − 4·t = 5·t" },
+   543→              { do: "Evaluate the original at t = 12.", math: "7 × 12 + 2 × 12 − 4 × 12 = 84 + 24 − 48 = 60" },
+   544→              { do: "Evaluate the tidied form.", math: "5 × 12 = 60 ✓" },
+   545→              { do: "Why merging is legal here: every term counts the same box, so the coefficients are just crate counts being regrouped.", math: "(7 + 2 − 4)·t = 5·t" },
+   546→            ],
+   547→            answer: "5·t; both forms give 60 at t = 12. Different boxes (t versus s) count different things, so their terms never merge — only matching boxes combine.",
+   548→            check: {
+   549→              code: "t = 12\nprint(7 * t + 2 * t - 4 * t, '==', (7 + 2 - 4) * t)",
+   550→              output: "COMPUTE",
+   551→            },
+   552→          },
+   553→        },
+   554→        {
+   555→          id: "b-02-e2",
+   556→          tier: "intermediate",
+   557→          title: "Expand, then prove it with numbers",
+   558→          prompt:
+   559→            "A workshop charges a flat 9 euro materials fee per attendee, plus the venue bills 6 euro per attendee for the room. A company books n attendees. (a) Write the total per attendee inside brackets, then the whole booking as n × (that). (b) Expand with the distributive law. (c) Check both forms at n = 15. (d) Which form makes it easier to see the cost per extra attendee?",
+   560→          hint: "Per attendee the cost is (6 + 9); the booking is n copies of that.",
+   561→          solution: {
+   562→            approach:
+   563→              "Write the per-person cost as a bracketed sum, multiply the whole booking by n, then hand n out to both pieces. Finish with a numeric check at fifteen attendees.",
+   564→            steps: [
+   565→              { do: "Per attendee: room plus materials.", math: "per person = 6 + 9" },
+   566→              { do: "The booking: n copies of the per-person cost.", math: "total = n × (6 + 9)" },
+   567→              { do: "Hand the n out to both pieces.", math: "total = 6·n + 9·n" },
+   568→              { do: "Combine the like terms.", math: "total = 15·n" },
+   569→              { do: "Check at n = 15.", math: "15 × (6 + 9) = 225   and   15 × 15 = 225 ✓" },
+   570→            ],
+   571→            answer: "n × (6 + 9) = 15·n; both forms give 225 euro at n = 15. The expanded form shows instantly that each extra attendee costs 15 euro more.",
+   572→            check: {
+   573→              code: "n = 15\nprint(6 * (n + 9), '==', 6 * n + 54)",
+   574→              output: "COMPUTE",
+   575→              note: "And the booking version: 15 * (6 + 9) == 15 * 15.",
+   576→            },
+   577→          },
+   578→        },
+   579→        {
+   580→          id: "b-02-e3",
+   581→          tier: "advanced",
+   582→          title: "The full café day",
+   583→          prompt:
+   584→            "A café sells coffees at 3.20 euro and teas at 1.40 euro. In the morning it sells c coffees and t teas. The afternoon sells exactly twice as many of each. (a) Write the day's revenue as one expression in c and t, using a bracket for the afternoon. (b) Expand and simplify to at most two terms. (c) Evaluate at c = 40, t = 25. (d) Explain why the simplified form is safer to type into a calculator.",
+   585→          hint: "Day = morning (3.20·c + 1.40·t) + afternoon 2 × (3.20·c + 1.40·t).",
+   586→          solution: {
+   587→            approach:
+   588→              "Write morning and afternoon as two pieces, the afternoon being two copies of the morning pattern. Expand the bracket, then merge the coffee terms together and the tea terms together.",
+   589→            steps: [
+   590→              { do: "Morning piece.", math: "morning = 3.20·c + 1.40·t" },
+   591→              { do: "Afternoon piece: twice the pattern.", math: "afternoon = 2 × (3.20·c + 1.40·t)" },
+   592→              { do: "Day total.", math: "day = (3.20·c + 1.40·t) + 2 × (3.20·c + 1.40·t)" },
+   593→              { do: "Expand the bracket with the distributive law.", math: "day = 3.20·c + 1.40·t + 6.40·c + 2.80·t" },
+   594→              { do: "Merge like terms: coffees with coffees, teas with teas.", math: "day = 9.60·c + 4.20·t" },
+   595→              { do: "Evaluate at c = 40, t = 25.", math: "9.60 × 40 + 4.20 × 25 = 384 + 105 = 489" },
+   596→            ],
+   597→            answer: "The day's revenue is 9.60·c + 4.20·t euros; at 40 coffees and 25 teas that is 489.00 euro. The simplified form has two multiplications instead of six, so there are fewer places to mistype.",
+   598→            check: {
+   599→              code: "c, t = 40, 25\nlong_way = (3.20 * c + 1.40 * t) + 2 * (3.20 * c + 1.40 * t)\nshort_way = 9.60 * c + 4.20 * t\nprint(round(long_way, 2), '==', round(short_way, 2))",
+   600→              output: "COMPUTE",
+   601→            },
+   602→          },
+   603→        },
+   604→      ],
+   605→
+   606→      quiz: [
+   607→        {
+   608→          id: "b-02-q1",
+   609→          prompt: "Simplify 4x + 9x.",
+   610→          options: ["13x", "13x²", "36x", "They cannot be combined"],
+   611→          correctIndex: 0,
+   612→          explanation:
+   613→            "Like terms add their coefficients: four boxes plus nine boxes is thirteen boxes. Answering 13x² multiplies the boxes as well — the power stays what it was, only the count changes.",
+   614→        },
+   615→        {
+   616→          id: "b-02-q2",
+   617→          prompt: "In the term 7n, the 7 is called:",
+   618→          options: ["the variable", "the coefficient — how many n's the term counts", "the exponent", "a constant term"],
+   619→          correctIndex: 1,
+   620→          explanation:
+   621→            "The coefficient counts copies of the box: 7n is 'seven of n'. The variable is the n itself; a constant term would be a loose number with no box attached.",
+   622→        },
+   623→        {
+   624→          id: "b-02-q3",
+   625→          prompt: "Expand 5 × (k + 3).",
+   626→          options: ["5k + 3", "5k + 15", "5k + 8", "8k"],
+   627→          correctIndex: 1,
+   628→          explanation:
+   629→            "The 5 hands itself out to every term inside: 5 × k and 5 × 3. Answering 5k + 3 forgets to multiply the second term — the round of drinks where one guest gets no drink.",
+   630→        },
+   631→      ],
+   632→
+   633→      misconceptions: [
+   634→        {
+   635→          myth: "3x + 5x = 8x².",
+   636→          why: "When two things sit next to each other in algebra, multiplying feels like the safe bet.",
+   637→          reality: "Combining like terms adds the counts, not the boxes: 8x. The square would mean each box got multiplied by another box — a different (and bigger) idea entirely.",
+   638→        },
+   639→        {
+   640→          myth: "3x + 4 is unfinished, because you cannot add a number to a letter.",
+   641→          why: "It looks like an incomplete sum — a plus sign with nothing resolved.",
+   642→          reality: "It is a finished recipe: three boxes plus four loose units. It becomes a single number the moment you substitute a value for the box. Different kinds of terms coexist peacefully; they just never merge.",
+   643→        },
+   644→        {
+   645→          myth: "Simplifying an expression changes its value.",
+   646→          why: "The tidied version looks completely different, so it feels like a different thing.",
+   647→          reality: "A correct simplification keeps the value at every input — that is its definition. When in doubt, substitute two test values into both versions: matching outputs are the receipt.",
+   648→        },
+   649→      ],
+   650→
+   651→      takeaways: [
+   652→        "An expression is a recipe: terms are its ingredient lines, coefficients count the copies.",
+   653→        "Only like terms merge — matching boxes, matching powers; everything else coexists.",
+   654→        "a·(b + c) = a·b + a·c: multiplication hands itself out to every piece of a sum, because a sliced rectangle keeps its area.",
+   655→        "Never trust a simplification you have not checked at a test value.",
+   656→      ],
+   657→    },
+   658→    // =========================================================================
+   659→    // b-03 — EQUATIONS
+   660→    // =========================================================================
+   661→    {
+   662→      slug: "b-03",
+   663→      title: "Equations: Puzzles With One Answer",
+   664→      minutes: 35,
+   665→      summary:
+   666→        "An equation is a true statement with a secret inside. Solving means undoing the recipe in reverse order — shoes off before socks — and always ends with the same honest ritual: put the answer back in and check.",
+   667→      objectives: [
+   668→        "Read an equation as a claim: 'this relationship holds for some secret number'",
+   669→        "Solve one- and two-step equations by undoing operations in reverse order",
+   670→        "Apply the balance principle: whatever you do to one side, do to the other",
+   671→        "Check any solution by substituting it back into the original equation",
+   672→      ],
+   673→      prerequisites: ["b-02"],
+   674→
+   675→      analogy: {
+   676→        scene:
+   677→          "At a market stall, three identical unmarked sacks of rice sit on one side of a brass balance; the seller adds a one-kilo tin to their pan, then loads the other pan with a seven-kilo weight. The beam settles level. You never opened a sack — but you now know something exact about every one of them: take away the tin, and the three sacks together weigh six kilos, so each sack is two. The balance told you the contents of boxes you never touched.",
+   678→        bridge:
+   679→          "An equation is that balanced scale with a secret on one side. Solving is removing weights symmetrically from both pans until a single mystery sack sits alone — at which point the other pan reads off its contents.",
+   680→      },
+   681→
+   682→      intuition: [
+   683→        "A formula can be a recipe, but an equation is a claim. It says: somewhere out there is a number that, when you do this to it, gives you that. Four copies of the mystery number, plus three, comes to twenty-three — and the equals sign promises this claim is true. Your job is not to compute; it is to un-compute. You are running the recipe backwards to expose what was fed into it.",
+   684→        "The one rule that makes everything legal is fairness between the pans. Whatever you remove from one side, remove from the other; whatever you add, double, or halve on one side, do the same on the other. The balance stays level through every move, so when the mystery box finally stands alone on the left, whatever sits on the right must be its contents. Every 'move the number across and flip its sign' shortcut you half-remember from school is this fairness rule wearing a costume.",
+   685→        "Order is where people slip, and the fix is a picture you already own: getting undressed. You put your socks on before your shoes, so the shoes come off first. A recipe that says 'double it, then add three' is undone the opposite way round: remove the three first, then halve what is left. Undo the last step first, always, and even fierce-looking equations come apart in two or three gentle moves.",
+   686→        "And then — always — the ritual that separates honest solvers from lucky ones: put your answer back into the original claim and see if both sides really match. It takes ten seconds, it catches every arithmetic slip, and in this course a Python check will do it for you so that no solution ever has to be taken on faith.",
+   687→      ],
+   688→
+   689→      terminology: [
+   690→        {
+   691→          term: "Equation",
+   692→          symbol: "4x + 3 = 23",
+   693→          plain: "A claim that two things balance — one side usually hiding a secret number.",
+   694→          formal: "A statement that two expressions are equal, typically constraining an unknown value.",
+   695→        },
+   696→        {
+   697→          term: "Solution",
+   698→          plain: "The contents of the mystery box: the number that makes the claim true.",
+   699→          formal: "The value of the unknown for which both sides of the equation are equal.",
+   700→        },
+   701→        {
+   702→          term: "Balance principle",
+   703→          plain: "Fairness between the pans: do the same thing to both sides and the claim stays true.",
+   704→          formal: "Applying the same operation to both sides of an equation preserves all its solutions.",
+   705→        },
+   706→        {
+   707→          term: "Inverse operations",
+   708→          plain: "Undo pairs: adding and subtracting, multiplying and dividing.",
+   709→          formal: "Operations that cancel each other: a + b − b = a and a × b ÷ b = a (for b ≠ 0).",
+   710→        },
+   711→        {
+   712→          term: "Isolate",
+   713→          plain: "Get the mystery box standing alone on one side — socks off, as it were.",
+   714→          formal: "Rewrite the equation so the unknown appears exactly once, with coefficient 1.",
+   715→        },
+   716→      ],
+   717→
+   718→      visuals: [
+   719→        {
+   720→          kind: "lab",
+   721→          lab: "linear-system",
+   722→          title: "One unknown, two sides: slide the knobs to the crossing point",
+   723→        },
+   724→        {
+   725→          kind: "figure",
+   726→          spec: {
+   727→            svg: balanceScale("4x + 3", "23"),
+   728→            caption:
+   729→              "4x + 3 = 23 as a balance. Remove the 3 from the left pan and the 23 becomes 20 on the right; then share the 20 across the four copies of x — each holds 5. Check: 4 × 5 + 3 = 23.",
+   730→            alt: "A balanced scale: the left pan holds 4x plus 3, the right pan holds 23.",
+   731→          },
+   732→        },
+   733→      ],
+   734→
+   735→      derivation: {
+   736→        title: "Solving the family a·x + b = c once and for all",
+   737→        intro:
+   738→          "Almost every equation in this course is, at heart, 'some number was multiplied, then something was added, and here is the result'. Solve that shape once, in symbols, and you own a machine for all of them.",
+   739→        steps: [
+   740→          {
+   741→            do: "State the puzzle: a copies of the secret, plus b, comes to c.",
+   742→            math: "a·x + b = c",
+   743→          },
+   744→          {
+   745→            do: "Undo the LAST thing first: the adding of b. Remove b from both pans.",
+   746→            math: "a·x + b − b = c − b",
+   747→            why: "Balance principle: subtracting the same amount from both sides keeps the beam level.",
+   748→          },
+   749→          {
+   750→            do: "Tidy both sides: the + b and − b on the left annihilate each other.",
+   751→            math: "a·x = c − b",
+   752→          },
+   753→          {
+   754→            do: "Undo the multiplying: give every copy on the left and every unit on the right an equal share — divide both sides by a.",
+   755→            math: "a·x ÷ a = (c − b) ÷ a",
+   756→            why: "Dividing both sides by the same non-zero number preserves the balance.",
+   757→          },
+   758→          {
+   759→            do: "On the left, a copies split into a shares of one copy each: the box stands alone.",
+   760→            math: "x = (c − b) ÷ a",
+   761→          },
+   762→          {
+   763→            do: "Check it, by substitution, in symbols.",
+   764→            math: "a·((c − b) ÷ a) + b = (c − b) + b = c ✓",
+   765→          },
+   766→        ],
+   767→        result:
+   768→          "x = (c − b) ÷ a. Two moves — subtract b, divide by a — solve every equation of this shape, in this order, forever.",
+   769→      },
+   770→
+   771→      examples: [
+   772→        {
+   773→          title: "Example 1 — The coffee card",
+   774→          problem:
+   775→            "A prepaid coffee card was bought for 3 euro and loaded with enough credit for c coffees at 4 euro each; the receipt says the card cost 23 euro in total. How many coffees did the buyer prepay?",
+   776→          steps: [
+   777→            { do: "Translate the claim: 4 per coffee, times c coffees, plus the 3 euro card fee, is 23.", math: "4·c + 3 = 23" },
+   778→            { do: "Undo the +3: remove 3 from both pans.", math: "4·c = 23 − 3 = 20" },
+   779→            { do: "Undo the ×4: divide both sides by 4.", math: "c = 20 ÷ 4 = 5" },
+   780→            { do: "Check by substitution.", math: "4 × 5 + 3 = 23 ✓" },
+   781→          ],
+   782→          answer: "The buyer prepaid 5 coffees — and the check confirms it: 4 × 5 + 3 = 23.",
+   783→          check: {
+   784→            code: "c = (23 - 3) / 4\nprint('c =', c)\nprint('check:', 4 * c + 3)",
+   785→            output: "COMPUTE",
+   786→          },
+   787→        },
+   788→        {
+   789→          title: "Example 2 — Undoing in reverse order",
+   790→          problem:
+   791→            "A number was halved, then 7 was subtracted, and the result was 1. Which number was it? Solve and check.",
+   792→          steps: [
+   793→            { do: "Translate: half of the number, minus 7, is 1.", math: "x ÷ 2 − 7 = 1" },
+   794→            { do: "The recipe's last step was 'subtract 7', so undo THAT first: add 7 to both sides.", math: "x ÷ 2 = 1 + 7 = 8" },
+   795→            { do: "Now undo the halving: double both sides.", math: "x = 8 × 2 = 16" },
+   796→            { do: "Check by substitution.", math: "16 ÷ 2 − 7 = 8 − 7 = 1 ✓" },
+   797→          ],
+   798→          answer: "The number was 16. Socks before shoes meant: add 7 first, double second — the exact reverse of the recipe.",
+   799→          check: {
+   800→            code: "x = 16\nprint(x / 2 - 7)",
+   801→            output: "COMPUTE",
+   802→          },
+   803→        },
+   804→      ],
+   805→
+   806→      programming: {
+   807→        intro:
+   808→          "Solving is arithmetic you can delegate. Here is the two-move recipe from the derivation, wrapped as a function and run over three puzzles — with the never-negotiated substitution check printed after each solve.",
+   809→        code: "def solve_linear(a, b, c):\n    \"\"\"Solve a*x + b = c for x (a must not be 0).\"\"\"\n    return (c - b) / a\n\nproblems = [(4, 3, 23), (0.5, -7, 1), (2, 6, 10)]\nfor a, b, c in problems:\n    x = solve_linear(a, b, c)\n    print(f'{a:g}·x + ({b:g}) = {c:g}   ->   x = {x:g}')\n    print(f'   check by substitution: {a:g}·{x:g} + ({b:g}) = {a * x + b:g}')",
+   810→        output: "COMPUTE",
+   811→        explanation: [
+   812→          "Each puzzle is the (a, b, c) of a·x + b = c: the coffee card, the halve-and-subtract one, and a plain two-stepper.",
+   813→          "The check line is the lesson's ritual, automated: substitute the answer back into the ORIGINAL claim and watch both sides meet.",
+   814→          "The second puzzle reads 0.5·x − 7 = 1, which is 'halve it, subtract seven' — the same machine as Example 2, confirming x = 16.",
+   815→        ],
+   816→      },
+   817→
+   818→      mlConnection: {
+   819→        title: "Where machine learning feels this lesson",
+   820→        body: [
+   821→          "Training a model is, at its core, solving an equation: 'find the weights that make the training error as small as possible'. Linear regression does this literally — the famous normal equations are a system like the ones this lesson meets, solved by exactly these undo-moves industrialised (Gaussian elimination is the balance principle applied thousands of times in a fixed order).",
+   822→          "You will also solve equations constantly at the model's edges: what threshold makes predicted probability equal 0.5? What batch size makes two server bills equal? What sample size makes the confidence interval exactly ±3 points? Every one of these is a claim with a secret number in it, and every one yields to the same two questions: what was done to the secret, and how do I undo it in reverse?",
+   823→        ],
+   824→        usedBy: ["least-squares linear regression (normal equations)", "Gaussian elimination", "decision-threshold calibration"],
+   825→      },
+   826→
+   827→      exercises: [
+   828→        {
+   829→          id: "b-03-e1",
+   830→          tier: "beginner",
+   831→          title: "One honest move",
+   832→          prompt:
+   833→            "A warehouse's delivery notes say: x + 9 items were scanned on Tuesday, and that matches the 16 items the system expected. (a) Write the equation. (b) Solve it with one balance move. (c) Check by substitution.",
+   834→          hint: "Remove the 9 from both pans; nothing else was done to x.",
+   835→          solution: {
+   836→            approach:
+   837→              "The claim is x + 9 = 16: only one thing was done to the secret (nine was added), so one undo-move finishes the puzzle.",
+   838→            steps: [
+   839→              { do: "Translate the claim.", math: "x + 9 = 16" },
+   840→              { do: "Remove 9 from both pans.", math: "x = 16 − 9 = 7" },
+   841→              { do: "Check by substitution.", math: "7 + 9 = 16 ✓" },
+   842→            ],
+   843→            answer: "x = 7 items were scanned on Tuesday; the check confirms 7 + 9 = 16.",
+   844→            check: {
+   845→              code: "x = 16 - 9\nprint(x, x + 9)",
+   846→              output: "COMPUTE",
+   847→            },
+   848→          },
+   849→        },
+   850→        {
+   851→          id: "b-03-e2",
+   852→          tier: "intermediate",
+   853→          title: "Two moves, right order",
+   854→          prompt:
+   855→            "A courier's weekly pay is a 40 euro base plus 15 euro per completed drop-off; one week the pay was 160 euro. (a) Write the equation for the number of drop-offs d. (b) Solve it — name which move must come first and why. (c) Check by substitution.",
+   856→          hint: "The pay recipe multiplies d by 15 THEN adds 40. Undo in reverse: the +40 comes off first.",
+   857→          solution: {
+   858→            approach:
+   859→              "Write the claim 15·d + 40 = 160. Because the recipe's last step was adding 40, the first undo is subtracting 40; only then divide by 15. Finish with the substitution check.",
+   860→            steps: [
+   861→              { do: "Translate: 15 per drop-off times d, plus the 40 base, is 160.", math: "15·d + 40 = 160" },
+   862→              { do: "Undo the +40 first (shoes off before socks).", math: "15·d = 160 − 40 = 120" },
+   863→              { do: "Undo the ×15: divide both sides by 15.", math: "d = 120 ÷ 15 = 8" },
+   864→              { do: "Check by substitution.", math: "15 × 8 + 40 = 120 + 40 = 160 ✓" },
+   865→            ],
+   866→            answer: "The courier completed 8 drop-offs. Subtract 40 first because it was the recipe's LAST step; the check confirms the answer.",
+   867→            check: {
+   868→              code: "d = (160 - 40) / 15\nprint('d =', d)\nprint('check:', 15 * d + 40)",
+   869→              output: "COMPUTE",
+   870→            },
+   871→          },
+   872→        },
+   873→        {
+   874→          id: "b-03-e3",
+   875→          tier: "advanced",
+   876→          title: "Two puzzles, one receipt",
+   877→          prompt:
+   878→            "Two separate puzzles. (a) Three friends split a workshop bill: each pays n − 2 euro (a 2 euro discount each), and the organiser additionally chips in 4 euro from the team budget, so the group's total collection came to 19 euro. Solve for n and check. (b) A ride charged a 4 euro base plus 2.50 euro per kilometre and the meter showed 21.50 euro. Solve for the distance k and check.",
+   879→          hint: "(a) Write 3 × (n − 2) + 4 = 19: three payments plus the 4 the organiser chipped in. (b) 4 + 2.50·k = 21.50.",
+   880→          solution: {
+   881→            approach:
+   882→              "Both are the same two-undo pattern. For (a) first strip the +4 from outside the bracket, then divide by 3, then undo the −2 inside. For (b) remove the base fare first, then divide by the per-km rate. Both end with a substitution check.",
+   883→            steps: [
+   884→              { do: "(a) Translate the group claim.", math: "3 × (n − 2) + 4 = 19" },
+   885→              { do: "Undo the +4.", math: "3 × (n − 2) = 15" },
+   886→              { do: "Undo the ×3.", math: "n − 2 = 5" },
+   887→              { do: "Undo the −2.", math: "n = 7" },
+   888→              { do: "(a) Check.", math: "3 × (7 − 2) + 4 = 15 + 4 = 19 ✓" },
+   889→              { do: "(b) Translate the fare claim.", math: "4 + 2.50·k = 21.50" },
+   890→              { do: "Undo the +4, then the ×2.50.", math: "2.50·k = 17.50   →   k = 7" },
+   891→              { do: "(b) Check.", math: "4 + 2.50 × 7 = 4 + 17.50 = 21.50 ✓" },
+   892→            ],
+   893→            answer: "(a) n = 7 euro each; check 3 × (7 − 2) + 4 = 19. (b) k = 7 km; check 4 + 2.50 × 7 = 21.50. Three undo-moves for the first, two for the second — always reverse order.",
+   894→            check: {
+   895→              code: "n = 7\nprint('a:', 3 * (n - 2) + 4)\nk = 7\nprint('b:', 4 + 2.5 * k)",
+   896→              output: "COMPUTE",
+   897→            },
+   898→          },
+   899→        },
+   900→      ],
+   901→
+   902→      quiz: [
+   903→        {
+   904→          id: "b-03-q1",
+   905→          prompt: "Solve x + 7 = 19.",
+   906→          options: ["12", "26", "x cannot be found", "√12"],
+   907→          correctIndex: 0,
+   908→          explanation:
+   909→            "Remove 7 from both pans: x = 19 − 7 = 12. Answering 26 ADDS the 7 — the classic reflex of moving a number without flipping its sign, which is really subtracting it from both sides.",
+   910→        },
+   911→        {
+   912→          id: "b-03-q2",
+   913→          prompt: "To solve 3x − 4 = 11, your FIRST move should be:",
+   914→          options: [
+   915→            "divide both sides by 3",
+   916→            "add 4 to both sides",
+   917→            "subtract 3 from both sides",
+   918→            "multiply both sides by 4",
+   919→          ],
+   920→          correctIndex: 1,
+   921→          explanation:
+   922→            "The recipe multiplied by 3 first and subtracted 4 LAST, so the −4 is the shoe that comes off first: add 4 to both sides, THEN divide by 3. Dividing first would drag the 4 along for the ride and wreck the balance.",
+   923→        },
+   924→        {
+   925→          id: "b-03-q3",
+   926→          prompt: "What does it mean to CHECK a solution?",
+   927→          options: [
+   928→            "Substitute it into the original equation and confirm both sides match",
+   929→            "Solve the equation a second time and compare answers",
+   930→            "Ask someone else whether it looks right",
+   931→            "Round it to a friendlier number",
+   932→          ],
+   933→          correctIndex: 0,
+   934→          explanation:
+   935→            "The check is the receipt: put the number back into the claim you started with. If both sides match, the answer is right regardless of how messy the middle steps were — and no other check is as cheap or as certain.",
+   936→        },
+   937→      ],
+   938→
+   939→      misconceptions: [
+   940→        {
+   941→          myth: "When a number moves across the equals sign it keeps its sign.",
+   942→          why: "Teachers perform the move so fast that the invisible operation is never named.",
+   943→          reality: "'Move it across' is shorthand for subtracting it from both sides — that is where the sign flip comes from. Do the operation out loud once and the shortcut becomes safe forever.",
+   944→        },
+   945→        {
+   946→          myth: "You undo operations in the order they appear in the equation.",
+   947→          why: "We read left to right, so undoing left to right feels natural.",
+   948→          reality: "Undo in REVERSE order: whatever was done last is peeled off first. Socks before shoes, shoes off first. The order is the single most common source of wrong answers.",
+   949→        },
+   950→        {
+   951→          myth: "Checking the answer is optional busywork for slow students.",
+   952→          why: "It comes after the answer, so it feels like an epilogue.",
+   953→          reality: "The check is the only part that proves anything — it catches every sign slip and every mis-order in seconds. In this course every solved equation ends with one, usually run by Python.",
+   954→        },
+   955→      ],
+   956→
+   957→      takeaways: [
+   958→        "An equation is a true claim with a secret number inside; solving is un-computing the recipe.",
+   959→        "The balance principle — same operation on both sides — is the only legal move you need.",
+   960→        "Undo in reverse order: whatever the recipe did last, you undo first.",
+   961→        "A solution is not finished until it has been substituted back and both sides have met.",
+   962→      ],
+   963→    },
+   964→    // =========================================================================
+   965→    // b-04 — INEQUALITIES
+   966→    // =========================================================================
+   967→    {
+   968→      slug: "b-04",
+   969→      title: "Inequalities: Honest Ranges Instead of Lies",
+   970→      minutes: 35,
+   971→      summary:
+   972→        "Most real questions have a whole range of acceptable answers, not one — budgets, tolerances, delivery windows. Inequalities describe ranges honestly, and have exactly one trap: the sign flip when you mirror the line.",
+   973→      objectives: [
+   974→        "Read 'at most', 'at least', 'under', 'up to' as mathematical ranges",
+   975→        "Solve inequalities with the same undo-moves as equations",
+   976→        "Apply the flip rule: multiplying or dividing by a negative reverses the sign",
+   977→        "Picture a solution as a shaded stretch of the number line, with open and closed ends",
+   978→      ],
+   979→      prerequisites: ["b-03"],
+   980→
+   981→      analogy: {
+   982→        scene:
+   983→          "At the airline check-in desk hangs a sign: 'cabin bag up to 8 kilos'. The agent does not care whether your bag is 5.2 or 7.9 — both fly at the same price. But 8.1 and you are repacking in front of a queue. The rule is not one number; it is every weight on a stretch of the scale, with a wall at one end. Anyone who has queued at that desk already thinks in ranges: the acceptable weights form a zone, and the zone has an edge.",
+   984→        bridge:
+   985→          "Inequalities are how mathematics writes that sign: a whole stretch of acceptable numbers, with edges you can either touch (up to and including) or only approach (strictly under). Real constraints — budgets, deadlines, capacities — are almost always zones, not points.",
+   986→      },
+   987→
+   988→      intuition: [
+   989→        "When someone asks 'how many seats can we afford?', there is rarely one answer. Twelve seats fit, eleven fit, so do three. The honest answer is a zone: everything up to some edge. An equation pins down a single number; an inequality names the zone. If you have ever said 'I can stay until about six' or 'the file must be under ten megabytes', you were already speaking in zones, and mathematics just gives that speech a compact spelling.",
+   990→        "Zones have edges, and edges come in two flavours: walls you may lean on, and lines you may not cross. 'Up to and including eight kilos' lets your bag weigh exactly eight — the edge itself is allowed. 'Strictly under ten megabytes' rejects a file of exactly ten. On the number line we mark the leaning-on kind with a filled dot and the off-limits kind with a hollow one, and shade everything allowed. Reading which kind of edge you have is half the skill; it usually hides in one word of the original sentence.",
+   991→        "Solving a zone-puzzle uses the exact same fairness moves you used for equations: remove the same thing from both sides, divide both sides by the same number, and the zone shifts or stretches but stays honest. There is exactly one new rule, and it is the trap everyone remembers dreading: if you multiply or divide both sides by a negative number, the direction of the inequality flips. Why it flips is not bureaucracy — it is a mirror. Walk left of zero far enough and your reflection walks right.",
+   992→        "Here is the picture, because once you have seen it the rule never needs memorising. Standing at 1, you are left of someone standing at 3. Now both of you step through the mirror at zero: you land at −1, they land at −3 — and suddenly you are RIGHT of them. Multiplying by minus one turned 'less than' into 'greater than' because it swapped the roles of left and right. The flip rule is that mirror, nothing more.",
+   993→      ],
+   994→
+   995→      terminology: [
+   996→        {
+   997→          term: "Inequality",
+   998→          symbol: "<, >, ≤, ≥",
+   999→          plain: "A claim about a zone: one side is smaller or larger than the other (maybe allowing equality).",
+  1000→          formal: "A statement that two expressions stand in an order relation, strict (<, >) or non-strict (≤, ≥).",
+  1001→        },
+  1002→        {
+  1003→          term: "Solution set",
+  1004→          plain: "Every number in the allowed zone — usually a whole stretch, not a point.",
+  1005→          formal: "The set of all values of the unknown that make the inequality true.",
+  1006→        },
+  1007→        {
+  1008→          term: "Strict inequality",
+  1009→          symbol: "<, >",
+  1010→          plain: "The edge is off-limits: 'strictly under 10' rejects exactly 10.",
+  1011→          formal: "An order relation that excludes equality; drawn with an open circle.",
+  1012→        },
+  1013→        {
+  1014→          term: "Non-strict inequality",
+  1015→          symbol: "≤, ≥",
+  1016→          plain: "The edge is allowed: 'up to and including 8' accepts exactly 8.",
+  1017→          formal: "An order relation that includes equality; drawn with a closed circle.",
+  1018→        },
+  1019→        {
+  1020→          term: "Flip rule",
+  1021→          plain: "Multiply or divide both sides by a negative and the sign must turn around.",
+  1022→          formal: "If a < b and k < 0, then a·k > b·k; the mirror through zero reverses order.",
+  1023→        },
+  1024→      ],
+  1025→
+  1026→      visuals: [
+  1027→        {
+  1028→          kind: "figure",
+  1029→          spec: {
+  1030→            svg: numberline({
+  1031→              min: -2,
+  1032→              max: 10,
+  1033→              marks: [
+  1034→                { at: 3, label: "3 — open edge", color: "#0ea5e9" },
+  1035→                { at: 7, label: "7 — closed edge", color: "#059669" },
+  1036→              ],
+  1037→              shade: { from: 3, to: 7 },
+  1038→            }),
+  1039→            caption:
+  1040→              "The zone 3 < x ≤ 7: everything strictly right of 3 up to and including 7. At the 3 end the edge itself is excluded (strict <); at the 7 end it is included (≤).",
+  1041→            alt: "A number line from minus two to ten with the stretch from three to seven shaded, an open mark at three and a closed mark at seven.",
+  1042→          },
+  1043→        },
+  1044→        {
+  1045→          kind: "graph",
+  1046→          spec: {
+  1047→            xMin: 0,
+  1048→            xMax: 40,
+  1049→            yMin: 0,
+  1050→            yMax: 1900,
+  1051→            curves: [
+  1052→              { expr: "45 * x", label: "revenue 45·q", color: "#059669" },
+  1053→              { expr: "20 * x + 500", label: "cost 20·q + 500", color: "#dc2626" },
+  1054→            ],
+  1055→            points: [{ x: 20, y: 900, label: "break-even (20, 900)" }],
+  1056→            caption:
+  1057→              "Profit is positive exactly where the green revenue curve rides above the red cost curve: q > 20. A picture of an inequality: the answer is not the crossing point itself but the whole stretch beyond it.",
+  1058→          },
+  1059→        },
+  1060→      ],
+  1061→
+  1062→      derivation: {
+  1063→        title: "Why the flip rule is true: a walk through the mirror",
+  1064→        intro:
+  1065→          "The sign flip is the one part of inequalities that feels arbitrary. It is not: it is what a mirror does to left and right, and you can watch it happen in three steps on the line you already own.",
+  1066→        steps: [
+  1067→          {
+  1068→            do: "Take a concrete true claim: standing at 1, you are LEFT of the person at 3.",
+  1069→            math: "1 < 3",
+  1070→          },
+  1071→          {
+  1072→            do: "Multiply both sides by −1. On the line, multiplying by −1 bounces every point through zero to its mirror image.",
+  1073→            math: "−1 × 1 = −1      −1 × 3 = −3",
+  1074→          },
+  1075→          {
+  1076→            do: "Where did the pair land? −3 sits LEFT of −1 — the mirror swapped who is on the left.",
+  1077→            math: "−3 < −1,  i.e.  −1 > −3",
+  1078→          },
+  1079→          {
+  1080→            do: "So the mirrored version of the original claim reads with the sign turned around.",
+  1081→            math: "if x < 3  then  −x > −3",
+  1082→            why: "The mirror exchanges left and right, and 'less than' means 'to the left of'.",
+  1083→          },
+  1084→          {
+  1085→            do: "Dividing by a negative is multiplying by a negative in disguise — so the same flip applies.",
+  1086→            math: "if −2·x > 6  then  x < −3",
+  1087→          },
+  1088→        ],
+  1089→        result:
+  1090→          "Multiplying or dividing both sides by a negative mirrors the number line and swaps left for right — so the inequality sign must flip. Dividing by a positive never mirrors anything and never flips.",
+  1091→      },
+  1092→
+  1093→      examples: [
+  1094→        {
+  1095→          title: "Example 1 — The flip in the wild",
+  1096→          problem:
+  1097→            "A cooling system's reading satisfies −2·t + 9 > 3 (t is a temperature). Solve for t, then test one value inside and one outside your zone.",
+  1098→          steps: [
+  1099→            { do: "Undo the +9: remove 9 from both sides.", math: "−2·t > 3 − 9 = −6" },
+  1100→            { do: "Undo the ×(−2): divide both sides by −2 — and the sign flips, because dividing by a negative mirrors the line.", math: "t < −6 ÷ (−2) = 3   →   t < 3" },
+  1101→            { do: "Test inside: t = 2.9.", math: "−2 × 2.9 + 9 = −5.8 + 9 = 3.2 > 3 ✓" },
+  1102→            { do: "Test outside: t = 3.1.", math: "−2 × 3.1 + 9 = −6.2 + 9 = 2.8, not > 3 ✗" },
+  1103→          ],
+  1104→          answer: "t < 3 — every temperature strictly below 3 satisfies the claim, and 3.1 fails it, exactly as the flip predicted.",
+  1105→          check: {
+  1106→            code: "for t in (2.9, 3.1):\n    print(f't = {t}: -2*t + 9 = {-2 * t + 9:.1f}  ->', -2 * t + 9 > 3)",
+  1107→            output: "COMPUTE",
+  1108→          },
+  1109→        },
+  1110→        {
+  1111→          title: "Example 2 — A budget zone",
+  1112→          problem:
+  1113→            "A team can spend at most 200 euro on a workshop: the room costs 40 euro and each attendee's materials cost 12 euro. How many whole attendees fit the budget? Give the answer as an inequality and as a number.",
+  1114→          steps: [
+  1115→            { do: "Translate 'at most' as ≤: fixed plus 12 per attendee, no more than 200.", math: "40 + 12·n ≤ 200" },
+  1116→            { do: "Remove 40 from both sides.", math: "12·n ≤ 160" },
+  1117→            { do: "Divide both sides by 12 — positive, so no flip.", math: "n ≤ 160 ÷ 12 ≈ 13.3" },
+  1118→            { do: "Attendees come whole: the allowed whole numbers are 0 through 13.", math: "n ≤ 13 whole attendees" },
+  1119→            { do: "Check the edge: 13 people cost 196; 14 would cost 208.", math: "40 + 12 × 13 = 196 ≤ 200 ✓   40 + 12 × 14 = 208 > 200 ✗" },
+  1120→          ],
+  1121→          answer: "n ≤ 13⅓ as a zone, so at most 13 whole attendees fit, costing 196 euro — two euros under the wall.",
+  1122→          check: {
+  1123→            code: "budget, setup, per = 200, 40, 12\nfitting = [n for n in range(20) if setup + per * n <= budget]\nprint('whole numbers that fit:', fitting)\nprint('edge check:', setup + per * 13, 'and', setup + per * 14)",
+  1124→            output: "COMPUTE",
+  1125→          },
+  1126→        },
+  1127→      ],
+  1128→
+  1129→      programming: {
+  1130→        intro:
+  1131→          "Computers love zones: filtering a dataset is keeping the rows inside one. Here is the budget question from Example 2 as a program — enumerate the candidates, keep those satisfying the inequality, and then watch the flip rule confirm itself on real numbers.",
+  1132→        code: "budget = 200\nsetup = 40\nper_seat = 12\n\nfitting = [n for n in range(20) if setup + per_seat * n <= budget]\nprint('seat counts that fit the budget:', fitting)\nprint('largest whole number of seats:', max(fitting))\n\nn = max(fitting)\nprint(f'{n} <= 13 is', n <= 13)\nprint(f'-{n} >= -13 is', -n >= -13)",
+  1133→        output: "COMPUTE",
+  1134→        explanation: [
+  1135→          "The list comprehension IS the inequality: it keeps every candidate that satisfies the claim, which is what 'solution set' means, executed.",
+  1136→          "The last two lines are the mirror from the derivation: 13 ≤ 13 is true, and multiplying both sides by −1 flips it to −13 ≥ −13 — still true, with the sign turned around.",
+  1137→          "Filtering rows by a condition is the single most common data operation there is — this is its skeleton.",
+  1138→        ],
+  1139→      },
+  1140→
+  1141→      mlConnection: {
+  1142→        title: "Where machine learning feels this lesson",
+  1143→        body: [
+  1144→          "Machine learning is full of walls and zones. A support vector machine builds its whole decision on inequalities: the margin is the zone where y·(w·x + b) ≥ 1 must hold for training points — 'stay at least this far on the right side of the line'. Early stopping is an inequality in a loop: keep training while validation loss keeps improving, freeze the moment it does not.",
+  1145→          "On the reporting side, every confidence statement is a zone. 'The A/B lift is between +1.2% and +4.8% (95% confidence)' tells you the acceptable range of truths consistent with your data — and the decision 'is the lower edge above zero?' is an inequality comparison, the exact check this lesson teaches. Production dashboards are the same idea wearing a lanyard: alert when error rate exceeds 2%, when latency exceeds 300 ms, when memory exceeds 80% of capacity.",
+  1146→        ],
+  1147→        usedBy: ["support vector machines (margin inequalities)", "A/B test confidence bounds", "early stopping and alert thresholds"],
+  1148→      },
+  1149→
+  1150→      exercises: [
+  1151→        {
+  1152→          id: "b-04-e1",
+  1153→          tier: "beginner",
+  1154→          title: "A gentle zone",
+  1155→          prompt:
+  1156→            "A lift's safety notice reads: 'load x plus 4 kilograms of trolley must stay under or at 11 kilograms' — write the inequality, solve it, and say which of the values 5, 7, 8 satisfy it. Is the edge value itself allowed?",
+  1157→          hint: "'Under or at' is ≤ — the edge is included.",
+  1158→          solution: {
+  1159→            approach:
+  1160→              "Translate the sentence into an inequality, undo the single addition, then test each candidate value by substitution. The phrase 'under or at' makes it non-strict, so the edge value itself is allowed.",
+  1161→            steps: [
+  1162→              { do: "Translate the notice.", math: "x + 4 ≤ 11" },
+  1163→              { do: "Remove 4 from both sides.", math: "x ≤ 7" },
+  1164→              { do: "Test the candidates.", math: "5 ≤ 7 ✓    7 ≤ 7 ✓ (the edge itself)    8 ≤ 7 ✗" },
+  1165→              { do: "Confirm by substitution for the suspicious ones.", math: "7 + 4 = 11 ≤ 11 ✓    8 + 4 = 12 > 11 ✗" },
+  1166→            ],
+  1167→            answer: "x ≤ 7; of the candidates 5 and 7 satisfy it and 8 does not. The edge value 7 IS allowed because the claim was non-strict (≤).",
+  1168→            check: {
+  1169→              code: "print([x for x in (5, 7, 8) if x + 4 <= 11])",
+  1170→              output: "COMPUTE",
+  1171→            },
+  1172→          },
+  1173→        },
+  1174→        {
+  1175→          id: "b-04-e2",
+  1176→          tier: "intermediate",
+  1177→          title: "The flip, twice-checked",
+  1178→          prompt:
+  1179→            "A simulation's memory use obeys −4·g ≥ 24, where g is a growth factor setting. (a) Solve for g. (b) Test g = −7 and g = −5 in the ORIGINAL inequality. (c) Explain, using the mirror picture, why the sign had to flip.",
+  1180→          hint: "Divide both sides by −4 and remember what a mirror does to left and right.",
+  1181→          solution: {
+  1182→            approach:
+  1183→              "Undo the multiplication by dividing by −4 — a negative divisor, so the inequality direction flips. Then trust nothing: substitute one value on each side of the claimed edge into the original claim.",
+  1184→            steps: [
+  1185→              { do: "Start from the claim.", math: "−4·g ≥ 24" },
+  1186→              { do: "Divide both sides by −4; mirror through zero flips the sign.", math: "g ≤ 24 ÷ (−4) = −6   →   g ≤ −6" },
+  1187→              { do: "Test inside the zone: g = −7.", math: "−4 × (−7) = 28 ≥ 24 ✓" },
+  1188→              { do: "Test outside: g = −5.", math: "−4 × (−5) = 20, not ≥ 24 ✗" },
+  1189→              { do: "The mirror, in words: multiplying by −4 maps both sides through zero; −6 sits right of −24's mirror image, so '≥' between the originals becomes '≤' between the images.", math: "g ≤ −6  matches  −4·g ≥ 24" },
+  1190→            ],
+  1191→            answer: "g ≤ −6; the test values confirm it (−7 works, −5 fails). The flip is the mirror through zero swapping left and right.",
+  1192→            check: {
+  1193→              code: "print(-4 * -7 >= 24, -4 * -5 >= 24)",
+  1194→              output: "COMPUTE",
+  1195→            },
+  1196→          },
+  1197→        },
+  1198→        {
+  1199→          id: "b-04-e3",
+  1200→          tier: "advanced",
+  1201→          title: "The experiment budget",
+  1202→          prompt:
+  1203→            "A research pipeline keeps a 3 GB baseline of stored data, and each experiment adds 0.8 GB. The storage quota is 30 GB. (a) Write the inequality for the number of experiments n that fit. (b) Solve it exactly. (c) How many WHOLE experiments fit? (d) Verify the edge: show the numbers for your answer and for one more experiment.",
+  1204→          hint: "Whole experiments means rounding DOWN — a half-run experiment still stores nothing less than its full 0.8 GB.",
+  1205→          solution: {
+  1206→            approach:
+  1207→              "Translate the quota into 'baseline plus per-experiment storage at most 30', solve with one undo-move, then round down because experiments are indivisible. Finish by checking both edges numerically.",
+  1208→            steps: [
+  1209→              { do: "Translate the quota.", math: "3 + 0.8·n ≤ 30" },
+  1210→              { do: "Remove the 3 from both sides.", math: "0.8·n ≤ 27" },
+  1211→              { do: "Divide by 0.8 (positive — no flip).", math: "n ≤ 27 ÷ 0.8 = 33.75" },
+  1212→              { do: "Whole experiments only: round down.", math: "n = 33" },
+  1213→              { do: "Check both edges.", math: "3 + 0.8 × 33 = 29.4 ≤ 30 ✓    3 + 0.8 × 34 = 30.2 > 30 ✗" },
+  1214→            ],
+  1215→            answer: "The zone is n ≤ 33.75, so 33 whole experiments fit, using 29.4 GB of the 30 GB quota; a 34th would overrun it.",
+  1216→            check: {
+  1217→              code: "n = int(27 / 0.8)\nprint('whole experiments:', n)\nprint('storage at n:', round(3 + 0.8 * n, 1), ' at n+1:', round(3 + 0.8 * (n + 1), 1))",
+  1218→              output: "COMPUTE",
+  1219→            },
+  1220→          },
+  1221→        },
+  1222→      ],
+  1223→
+  1224→      quiz: [
+  1225→        {
+  1226→          id: "b-04-q1",
+  1227→          prompt: "Solve x − 2 < 5.",
+  1228→          options: ["x < 7", "x < 3", "x > 7", "x ≤ 7"],
+  1229→          correctIndex: 0,
+  1230→          explanation:
+  1231→            "Add 2 to both sides: x < 7. No negative was involved, so no flip. Choosing x ≤ 7 quietly widens the zone to include the edge — but the claim was strict.",
+  1232→        },
+  1233→        {
+  1234→          id: "b-04-q2",
+  1235→          prompt: "Solve −2x < 8.",
+  1236→          options: ["x < −4", "x > −4", "x < 4", "x > 4"],
+  1237→          correctIndex: 1,
+  1238→          explanation:
+  1239→            "Divide both sides by −2: the mirror flips the sign, so x > −4. Test x = 0: −2 × 0 = 0 < 8 ✓ — and 0 is indeed greater than −4, confirming the flip.",
+  1240→        },
+  1241→        {
+  1242→          id: "b-04-q3",
+  1243→          prompt: "An equation usually has one solution; an inequality usually has:",
+  1244→          options: [
+  1245→            "also exactly one solution",
+  1246→            "a whole range (a zone) of solutions",
+  1247→            "no solutions ever",
+  1248→            "two solutions, one on each side of zero",
+  1249→          ],
+  1250→          correctIndex: 1,
+  1251→          explanation:
+  1252→            "Inequalities describe zones: every number on a shaded stretch of the line satisfies the claim. That is why they are the honest tool for budgets, quotas and tolerances.",
+  1253→        },
+  1254→      ],
+  1255→
+  1256→      misconceptions: [
+  1257→        {
+  1258→          myth: "Solving −2x > 6 gives x > −3 — just divide and carry on.",
+  1259→          why: "Division feels like a harmless move; the sign has never bit you when dividing by positives.",
+  1260→          reality: "Dividing by a negative mirrors the line: x < −3. If your teacher only ever said 'flip the sign when you see a minus', the mirror picture from this lesson is the cure — you can now derive the rule instead of remembering it.",
+  1261→        },
+  1262→        {
+  1263→          myth: "x > 3 means 3 is basically a solution — it's the edge.",
+  1264→          why: "On a picture, the edge sits right next to the shaded zone, and 'basically' feels true.",
+  1265→          reality: "In a STRICT inequality the edge is excluded: 3.0001 is in, 3 is out. 'At least 3' (≥) would include it. One word of the original sentence decides — read it twice.",
+  1266→        },
+  1267→        {
+  1268→          myth: "Inequalities are sloppy versions of equations.",
+  1269→          why: "They give a whole range instead of one crisp number, which feels less precise.",
+  1270→          reality: "They answer a different question — and often the more honest one. 'Exactly 33 experiments fit' would be a lie; 'at most 33 fit' is the truth. Zones are precision about uncertainty, not the absence of it.",
+  1271→        },
+  1272→      ],
+  1273→
+  1274→      takeaways: [
+  1275→        "Real constraints are zones, not points: inequalities are how mathematics spells them.",
+  1276→        "Solve them exactly like equations — same undo-moves, same balance fairness.",
+  1277→        "One new rule: multiplying or dividing by a negative mirrors the line and flips the sign.",
+  1278→        "Read the edge carefully: ≤ includes it, < excludes it — one word decides.",
+  1279→      ],
+  1280→    },
+  1281→    // =========================================================================
+  1282→    // b-05 — LINEAR EQUATIONS
+  1283→    // =========================================================================
+  1284→    {
+  1285→      slug: "b-05",
+  1286→      title: "Linear Equations: The Straight Truth",
+  1287→      minutes: 35,
+  1288→      summary:
+  1289→        "y = m·x + b is the most important formula in data science: a starting value plus a constant rate. This lesson names every piece, builds the line from two points, and finds where two lines cross — the break-even question.",
+  1290→      objectives: [
+  1291→        "Read y = m·x + b as 'start at b, gain m per step' — with units",
+  1292→        "Compute slope from two points and build the line's equation from it",
+  1293→        "Explain why parallel lines never meet (same slope) and what 'no solution' means",
+  1294→        "Solve two-line systems by setting them equal — supply vs demand, cost vs revenue",
+  1295→      ],
+  1296→      prerequisites: ["b-03", "b-04"],
+  1297→
+  1298→      analogy: {
+  1299→        scene:
+  1300→          "A taxi pulls away from the kerb with the meter already reading 4.50 — the flag-fall, charged the instant you sit down. From there it ticks up in identical little jumps: 1.80 per kilometre, every kilometre, whether you are heading to the airport or around the corner. Ten minutes into the ride you could close your eyes and predict the meter exactly, because it never hurries, never rests, never changes its mind. The meter is a machine with two numbers in it: where it started, and how fast it climbs.",
+  1301→        bridge:
+  1302→          "That is a linear equation: a starting value plus a constant, unchanging rate. This lesson is about seeing those two numbers everywhere — bills, growth, download speeds — and learning to read them off data, or to pin them down from just two observations.",
+  1303→      },
+  1304→
+  1305→      intuition: [
+  1306→        "Nature is full of steady climbing: the meter adds the same amount every kilometre, the subscription adds the same amount every month, the faucet fills the tank by the same amount every minute. Mathematics calls any such story linear, and writes it with exactly two numbers. One number says where the story starts — what is already true at zero kilometres, zero months, zero minutes. The other says how much is added per single step. Start plus rate per step: that is the whole formula, and once you can say it in those words you can read any straight-line equation ever printed.",
+  1307→        "The rate has a direction as well as a size. A meter that climbs 1.80 per kilometre and a phone plan that falls 0.30 per minute past your quota are the same kind of object, one rising and one sinking. If the rate is bigger, the line is steeper; if it is zero, the story never moves — a flat line is still a line, the tale of a value that refuses to change. And the rate always wears units: euros per kilometre, listeners per month, degrees per hour. Saying the units out loud is how you know you have understood the story rather than memorised its costume.",
+  1308→        "Two straight-line stories can be set against each other, and where they cross is where they momentarily agree. Cost climbs from a big start with a small rate; revenue starts at zero but climbs faster. Early on, cost is ahead. Later, revenue wins. Exactly one quantity exists where the two meters read the same — and that quantity is the famous break-even point, the answer to 'how many do we need to sell to stop losing money?'. Finding it is not a new skill: set the two stories equal and solve with the two undo-moves you already own.",
+  1309→        "One more gift of straight lines: two observations are enough to rebuild the entire story. If you know the meter read 190 after 2 kilometres and 550 after 6, you can deduce the flag-fall and the per-kilometre rate exactly — no third observation needed, because a straight line has only those two numbers in it. This is why linear models are the first tool data people reach for: they are the cheapest honest description of steady change, and two honest points pin them down.",
+  1310→      ],
+  1311→
+  1312→      terminology: [
+  1313→        {
+  1314→          term: "Slope",
+  1315→          symbol: "m",
+  1316→          plain: "The constant rate: how much the value changes for each single step of the input.",
+  1317→          formal: "The change in y divided by the change in x between any two points on the line: m = (y₂ − y₁)/(x₂ − x₁).",
+  1318→        },
+  1319→        {
+  1320→          term: "Intercept",
+  1321→          symbol: "b",
+  1322→          plain: "The starting value — where the story begins when nothing has happened yet.",
+  1323→          formal: "The y-intercept: the value of y when x = 0, i.e. the point (0, b) on the line.",
+  1324→        },
+  1325→        {
+  1326→          term: "Linear equation",
+  1327→          symbol: "y = m·x + b",
+  1328→          plain: "The meter formula: start at b, gain m per step — the recipe of every constant-rate story.",
+  1329→          formal: "An equation whose graph is a straight line; the highest power of the variable is 1.",
+  1330→        },
+  1331→        {
+  1332→          term: "Parallel lines",
+  1333→          plain: "Lines with the same rate but different starts — they never meet.",
+  1334→          formal: "Two lines with equal slopes and unequal intercepts; their equations have no common solution.",
+  1335→        },
+  1336→        {
+  1337→          term: "System of equations",
+  1338→          plain: "Two (or more) claims that must hold at once — the crossing point, if it exists.",
+  1339→          formal: "A set of equations solved simultaneously; for two lines, the intersection point or a verdict of parallel.",
+  1340→        },
+  1341→      ],
+  1342→
+  1343→      visuals: [
+  1344→        {
+  1345→          kind: "lab",
+  1346→          lab: "linear-system",
+  1347→          title: "Two meters, one crossing point — slide the rates and starts",
+  1348→        },
+  1349→        {
+  1350→          kind: "graph",
+  1351→          spec: {
+  1352→            xMin: -5,
+  1353→            xMax: 5,
+  1354→            yMin: -6,
+  1355→            yMax: 6,
+  1356→            curves: [
+  1357→              { expr: "m * x + b", label: "y = m·x + b", color: "#7c3aed" },
+  1358→              { expr: "m * x + b + 3", label: "same slope, start +3", color: "#0ea5e9", dashed: true },
+  1359→            ],
+  1360→            params: [
+  1361→              { name: "m", label: "m (slope / rate)", min: -3, max: 3, step: 0.25, initial: 1.5 },
+  1362→              { name: "b", label: "b (intercept / start)", min: -4, max: 4, step: 0.5, initial: 1 },
+  1363→            ],
+  1364→            caption:
+  1365→              "Both lines share the slider m — change it and they tilt together, always staying parallel. Only the start differs, by exactly 3. Parallel lines are the same rate with different starting points; they never cross.",
+  1366→          },
+  1367→        },
+  1368→        {
+  1369→          kind: "figure",
+  1370→          spec: {
+  1371→            svg: coordFigure({
+  1372→              xMin: -1,
+  1373→              xMax: 5,
+  1374→              yMin: -2,
+  1375→              yMax: 8,
+  1376→              segments: [
+  1377→                { x1: 0, y1: -1, x2: 4, y2: 7, label: "y = 2x − 1", color: "#7c3aed" },
+  1378→                { x1: 1, y1: 1, x2: 3, y2: 1, label: "run 2", color: "#0ea5e9" },
+  1379→                { x1: 3, y1: 1, x2: 3, y2: 5, label: "rise 4", color: "#059669" },
+  1380→              ],
+  1381→              points: [
+  1382→                { x: 0, y: -1, label: "b = −1", color: "#dc2626" },
+  1383→                { x: 1, y: 1, label: "(1, 1)" },
+  1384→                { x: 3, y: 5, label: "(3, 5)" },
+  1385→              ],
+  1386→            }),
+  1387→            caption:
+  1388→              "The slope triangle of y = 2x − 1: from (1, 1) run 2 steps right, then rise 4 — slope = 4 ÷ 2 = 2, exactly the m in the formula. The red point at (0, −1) is the starting value b.",
+  1389→            alt: "A coordinate plane showing the line y equals 2x minus 1 with a slope triangle between the points one-one and three-five, and the intercept at zero minus one.",
+  1390→          },
+  1391→        },
+  1392→      ],
+  1393→
+  1394→      derivation: {
+  1395→        title: "Two points build the line: from data to y = m·x + b",
+  1396→        intro:
+  1397→          "You will constantly be handed two observations — two meter readings, two months of sales — and asked for the whole story. Here is the honest construction, one move at a time.",
+  1398→        steps: [
+  1399→          {
+  1400→            do: "Start with two honest measurements: at x₁ the value was y₁, later at x₂ it was y₂.",
+  1401→            math: "points (x₁, y₁)  and  (x₂, y₂),  x₂ ≠ x₁",
+  1402→          },
+  1403→          {
+  1404→            do: "A straight line changes at one constant rate — that is what 'straight' means.",
+  1405→            math: "rate = climb ÷ run",
+  1406→          },
+  1407→          {
+  1408→            do: "Measure the climb and the run between your two points.",
+  1409→            math: "climb = y₂ − y₁      run = x₂ − x₁",
+  1410→          },
+  1411→          {
+  1412→            do: "That constant rate is the slope; give it its name.",
+  1413→            math: "m = (y₂ − y₁) ÷ (x₂ − x₁)",
+  1414→          },
+  1415→          {
+  1416→            do: "Take any other point (x, y) on the same line. Its slope measured from the first point must be the same m — same line, same rate.",
+  1417→            math: "(y − y₁) ÷ (x − x₁) = m",
+  1418→          },
+  1419→          {
+  1420→            do: "Multiply both sides by (x − x₁) — the balance move you already own.",
+  1421→            math: "y − y₁ = m·(x − x₁)",
+  1422→          },
+  1423→          {
+  1424→            do: "Solve for y and collect the constants: the leftover is the starting value.",
+  1425→            math: "y = m·x + (y₁ − m·x₁)      so  b = y₁ − m·x₁",
+  1426→          },
+  1427→        ],
+  1428→        result:
+  1429→          "m = (y₂ − y₁)/(x₂ − x₁) and y = m·x + b with b = y₁ − m·x₁. Two points fix one line, completely — the whole story from two observations.",
+  1430→      },
+  1431→
+  1432→      examples: [
+  1433→        {
+  1434→          title: "Example 1 — Two meter readings, one story",
+  1435→          problem:
+  1436→            "A data-transfer service charged 190 euro for 2 TB of traffic and 550 euro for 6 TB. Assuming a linear pricing model, find the per-TB rate and the base fee, then predict the bill for 10 TB.",
+  1437→          steps: [
+  1438→            { do: "Compute the slope from the two points (2, 190) and (6, 550).", math: "m = (550 − 190) ÷ (6 − 2) = 360 ÷ 4 = 90 euro per TB" },
+  1439→            { do: "Recover the intercept from either point.", math: "b = 190 − 90 × 2 = 10 euro base fee" },
+  1440→            { do: "Write the story.", math: "cost = 90·x + 10" },
+  1441→            { do: "Predict at 10 TB.", math: "cost = 90 × 10 + 10 = 910 euro" },
+  1442→            { do: "Sanity check with the other point: at 6 TB the formula gives 550 ✓.", math: "90 × 6 + 10 = 550 ✓" },
+  1443→          ],
+  1444→          answer: "Rate 90 euro per TB, base fee 10 euro; 10 TB should cost 910 euro. Two readings rebuilt the entire price list.",
+  1445→          check: {
+  1446→            code: "m = (550 - 190) / (6 - 2)\nb = 190 - m * 2\nprint(f'm = {m:g}, b = {b:g}')\nfor x in (6, 10):\n    print(f'{x} TB -> {m * x + b:g} euro')",
+  1447→            output: "COMPUTE",
+  1448→          },
+  1449→        },
+  1450→        {
+  1451→          title: "Example 2 — Where cost meets revenue",
+  1452→          problem:
+  1453→            "A workshop costs 500 euro to set up plus 20 euro per attendee, and each attendee pays a 45 euro ticket. How many attendees make the event break even — cost exactly equal to revenue?",
+  1454→          steps: [
+  1455→            { do: "Write both stories.", math: "cost = 500 + 20·q      revenue = 45·q" },
+  1456→            { do: "Break-even means the two meters read the same: set them equal.", math: "500 + 20·q = 45·q" },
+  1457→            { do: "Undo-moves: subtract 20·q from both sides.", math: "500 = 25·q" },
+  1458→            { do: "Divide by 25.", math: "q = 20" },
+  1459→            { do: "Check both sides at q = 20.", math: "cost = 500 + 400 = 900   revenue = 45 × 20 = 900 ✓" },
+  1460→          ],
+  1461→          answer: "20 attendees break even (900 euro both ways). Fewer than 20 loses money; more than 20 — the inequality from b-04 — makes profit.",
+  1462→          check: {
+  1463→            code: "q = 500 / (45 - 20)\nprint('break-even q =', q)\nprint('cost:', 500 + 20 * q, ' revenue:', 45 * q)",
+  1464→            output: "COMPUTE",
+  1465→          },
+  1466→        },
+  1467→      ],
+  1468→
+  1469→      programming: {
+  1470→        intro:
+  1471→          "Two little functions — one that builds a line from two points, one that finds where two lines cross — and the two examples of this lesson run themselves, checks included. This is the exact skeleton of a break-even calculator, and Workshop B will grow from it.",
+  1472→        code: "def line_through(x1, y1, x2, y2):\n    m = (y2 - y1) / (x2 - x1)\n    b = y1 - m * x1\n    return m, b\n\ndef intersect(m1, b1, m2, b2):\n    x = (b2 - b1) / (m1 - m2)\n    y = m1 * x + b1\n    return x, y\n\nm, b = line_through(2, 190, 6, 550)\nprint(f'cost line: y = {m:g}x + {b:g}')\nfor tb in (0, 4, 10):\n    print(f'  at {tb} TB -> {m * tb + b:g} euros')\nx, y = intersect(45, 0, 20, 500)\nprint(f'break-even where revenue meets cost: x = {x:g}, y = {y:g}')",
+  1473→        output: "COMPUTE",
+  1474→        explanation: [
+  1475→          "`line_through` is the derivation, executed: slope from the two points, then the intercept from either one.",
+  1476→          "`intersect` sets the two meters equal and solves — subtracting the b's and dividing by the difference of slopes; equal slopes would divide by zero, which is Python's way of saying 'parallel: no crossing point'.",
+  1477→          "The revenue line has intercept 0 (no sales, no money) — a nice example of the starting value telling a story by itself.",
+  1478→        ],
+  1479→      },
+  1480→
+  1481→      mlConnection: {
+  1482→        title: "Where machine learning feels this lesson",
+  1483→        body: [
+  1484→          "Linear regression is this lesson, industrialised. Given a cloud of points — house sizes against prices, ad spend against clicks — it finds the one straight line that misses them least badly, and reports it as exactly the two numbers you now know: a slope ('price rises 1,402 euro per square metre') and an intercept ('the baseline the market starts from'). When a stakeholder asks what the model learned, the honest first answer is those two numbers, spoken with their units.",
+  1485→          "Straight lines are also the standard of comparison everything else is measured against. Before any fancy model earns its keep, data people fit a line: month-over-month growth as a rate, error reduction per epoch, requests per server. Learning-rate schedules in neural network training are often literally linear — start high, decay by a fixed amount per step. And the idea that two parameters completely determine a line is why simple models are auditable: a regulator can hold two numbers in their head.",
+  1486→        ],
+  1487→        usedBy: ["linear regression (slope + intercept IS the model)", "baseline trend models", "linear learning-rate schedules"],
+  1488→      },
+  1489→
+  1490→      exercises: [
+  1491→        {
+  1492→          id: "b-05-e1",
+  1493→          tier: "beginner",
+  1494→          title: "Reading the meter formula",
+  1495→          prompt:
+  1496→            "A storage service's bill follows the formula C = 40 + 25·q, where q is the number of stored terabytes. (a) Compute the bill at q = 6. (b) What does the 25 mean, in everyday words, with units? (c) What does the 40 mean? (d) What does the bill become if q doubles from 6 to 12 — and which part of the formula changed, which did not?",
+  1497→          hint: "The formula is a meter: 40 is the flag-fall, 25 is the per-terabyte tick.",
+  1498→          solution: {
+  1499→            approach:
+  1500→              "Read each piece of the formula as part of the story, compute by substitution, and observe what happens to each piece when the quantity doubles.",
+  1501→            steps: [
+  1502→              { do: "Substitute q = 6.", math: "C = 40 + 25 × 6 = 40 + 150 = 190" },
+  1503→              { do: "The 25 is the rate: 25 euro per extra terabyte stored.", math: "slope = 25 euro per TB" },
+  1504→              { do: "The 40 is the starting value: the bill before anything is stored at all.", math: "intercept = 40 euro" },
+  1505→              { do: "Double the quantity to 12.", math: "C = 40 + 25 × 12 = 340" },
+  1506→              { do: "What changed: the per-terabyte part doubled (150 → 300); the 40 did not move — the base fee is paid once.", math: "340 − 190 = 150 = the 6 extra terabytes' worth" },
+  1507→            ],
+  1508→            answer: "At 6 TB the bill is 190 euro; the 25 is the per-terabyte rate, the 40 the base fee. Doubling storage to 12 TB gives 340 euro: the rate-driven part doubled, the 40 never moved.",
+  1509→            check: {
+  1510→              code: "print('at 6:', 40 + 25 * 6)\nprint('at 12:', 40 + 25 * 12)",
+  1511→              output: "COMPUTE",
+  1512→            },
+  1513→          },
+  1514→        },
+  1515→        {
+  1516→          id: "b-05-e2",
+  1517→          tier: "intermediate",
+  1518→          title: "Two observations, whole story",
+  1519→          prompt:
+  1520→            "A podcast's sponsor revenue was 55 euro in month 1 and 135 euro in month 5. (a) Assuming a linear model, compute the monthly growth rate. (b) Find the starting value (month 0). (c) Write the model. (d) Predict month 9's revenue. (e) Check the model against BOTH given months.",
+  1521→          hint: "Slope between (1, 55) and (5, 135); then recover the intercept from either point.",
+  1522→          solution: {
+  1523→            approach:
+  1524→              "Compute the slope from the two monthly observations, use either point to recover the intercept, assemble the model, and verify it reproduces both original observations before trusting the prediction.",
+  1525→            steps: [
+  1526→              { do: "Slope from (1, 55) and (5, 135).", math: "m = (135 − 55) ÷ (5 − 1) = 80 ÷ 4 = 20 euro per month" },
+  1527→              { do: "Intercept from month 1.", math: "b = 55 − 20 × 1 = 35 euro" },
+  1528→              { do: "The model.", math: "revenue = 20·x + 35   (x = months since launch)" },
+  1529→              { do: "Predict month 9.", math: "20 × 9 + 35 = 215 euro" },
+  1530→              { do: "Check both given months.", math: "20 × 1 + 35 = 55 ✓    20 × 5 + 35 = 135 ✓" },
+  1531→            ],
+  1532→            answer: "Growth 20 euro per month, starting value 35 euro: revenue = 20·x + 35. Month 9 predicts 215 euro, and the model reproduces both observations exactly.",
+  1533→            check: {
+  1534→              code: "m = (135 - 55) / (5 - 1)\nb = 55 - m * 1\nprint(f'm = {m:g}, b = {b:g}, month 9: {m * 9 + b:g}')\nprint('check:', m * 1 + b, m * 5 + b)",
+  1535→              output: "COMPUTE",
+  1536→            },
+  1537→          },
+  1538→        },
+  1539→        {
+  1540→          id: "b-05-e3",
+  1541→          tier: "advanced",
+  1542→          title: "Two plans, one crossing point",
+  1543→          prompt:
+  1544→            "A studio can edit on plan A: 120 euro per month plus 15 euro per finished video; or plan B: 60 euro per month plus 25 euro per video. (a) Find the monthly video count at which both plans cost the same. (b) Which plan is cheaper BELOW that count? (c) Which is cheaper ABOVE it? (d) Verify at 3 videos and at 10 videos.",
+  1545→          hint: "Set 120 + 15·v = 60 + 25·v. For (b) and (c), remember which plan has the lower start and which has the lower rate.",
+  1546→          solution: {
+  1547→            approach:
+  1548→              "Write both cost stories, set them equal, and solve with the usual undo-moves. Then compare the two plans at one small and one large quantity — the plan with the lower start wins early, the plan with the lower rate wins late.",
+  1549→            steps: [
+  1550→              { do: "Both stories.", math: "A = 120 + 15·v      B = 60 + 25·v" },
+  1551→              { do: "Set them equal and solve.", math: "120 + 15·v = 60 + 25·v   →   60 = 10·v   →   v = 6" },
+  1552→              { do: "At v = 6 both cost the same.", math: "A = 120 + 90 = 210 = B ✓" },
+  1553→              { do: "Below 6 videos, the LOWER START wins: plan B.", math: "at v = 3:  A = 165   B = 135   → B cheaper ✓" },
+  1554→              { do: "Above 6 videos, the LOWER RATE wins: plan A.", math: "at v = 10:  A = 270   B = 310   → A cheaper ✓" },
+  1555→            ],
+  1556→            answer: "The plans cost the same at 6 videos per month (210 euro). Below 6, plan B's smaller base wins; above 6, plan A's smaller rate wins. The crossing point is where the story changes protagonist.",
+  1557→            check: {
+  1558→              code: "for v in (3, 6, 10):\n    print(v, 'plan A:', 120 + 15 * v, ' plan B:', 60 + 25 * v)",
+  1559→              output: "COMPUTE",
+  1560→            },
+  1561→          },
+  1562→        },
+  1563→      ],
+  1564→
+  1565→      quiz: [
+  1566→        {
+  1567→          id: "b-05-q1",
+  1568→          prompt: "In the model P = 300 + 15·h (h = tutoring hours), the number 15 is:",
+  1569→          options: [
+  1570→            "the pay before any tutoring happens",
+  1571→            "the extra pay each additional hour brings",
+  1572→            "the number of hours worked",
+  1573→            "15 percent of the pay",
+  1574→          ],
+  1575→          correctIndex: 1,
+  1576→          explanation:
+  1577→            "The coefficient of the input is the rate — every extra hour adds 15 euro. The 300 is the starting value (the intercept). Rates always come with units: here, euro per hour.",
+  1578→        },
+  1579→        {
+  1580→          id: "b-05-q2",
+  1581→          prompt: "A line passes through (1, 30) and (3, 90). Its slope is:",
+  1582→          options: ["60", "30", "120", "−30"],
+  1583→          correctIndex: 1,
+  1584→          explanation:
+  1585→            "Slope = (90 − 30) ÷ (3 − 1) = 60 ÷ 2 = 30. Answering 60 stops at the climb and forgets the run; slope is a rate — climb PER step — not a climb alone.",
+  1586→        },
+  1587→        {
+  1588→          id: "b-05-q3",
+  1589→          prompt: "Two lines have the same slope but different intercepts. How many solutions does their system have?",
+  1590→          options: ["exactly one", "none — the lines are parallel", "infinitely many", "two"],
+  1591→          correctIndex: 1,
+  1592→          explanation:
+  1593→            "Same rate, different starts: they climb in lockstep forever and never agree — the 'no solution' case. Identical lines (same slope AND same intercept) would give infinitely many; different slopes give exactly one crossing.",
+  1594→        },
+  1595→      ],
+  1596→
+  1597→      misconceptions: [
+  1598→        {
+  1599→          myth: "Slope is 'the number in front of x' — a piece of notation.",
+  1600→          why: "Symbol-pushing gets you through the exam question without ever needing the meaning.",
+  1601→          reality: "Slope is a rate with units: euro per terabyte, listeners per month, degrees per hour. If you can't say the units, you haven't read the line yet — you have only parsed it.",
+  1602→        },
+  1603→        {
+  1604→          myth: "The b in y = m·x + b is where the line crosses the horizontal axis.",
+  1605→          why: "'Intercept' gets used for both crossings and nobody slows down to say which.",
+  1606→          reality: "b is where x = 0 — the STARTING value, on the vertical axis. The horizontal crossing (where y = 0) is a different number, and usually needs a small solve to find.",
+  1607→        },
+  1608→        {
+  1609→          myth: "Any two lines must cross somewhere, eventually.",
+  1610→          why: "On the small window of a page or screen, everything that isn't obviously parallel looks like it will meet.",
+  1611→          reality: "Same slope, different intercept: never. They climb at the same rate forever, keeping a constant distance. In systems of equations this is the honest 'no solution' verdict — and it happens in real data (two servers priced to never match).",
+  1612→        },
+  1613→      ],
+  1614→
+  1615→      takeaways: [
+  1616→        "A linear equation is a starting value plus a constant rate: b is where the story begins, m is what each step adds.",
+  1617→        "Two points rebuild the whole line: m = (y₂ − y₁)/(x₂ − x₁), then b = y₁ − m·x₁.",
+  1618→        "Break-even (and every 'when do these two stories agree?') is one equation: set them equal, undo twice.",
+  1619→        "Same slope means parallel — never meeting, no solution; different slopes meet exactly once.",
+  1620→      ],
+  1621→    },
+  1622→    // =========================================================================
+  1623→    // b-06 — QUADRATIC EQUATIONS
+  1624→    // =========================================================================
+  1625→    {
+  1626→      slug: "b-06",
+  1627→      title: "Quadratic Equations: Where Curves Cross Zero",
+  1628→      minutes: 40,
+  1629→      summary:
+  1630→        "Let the input multiply itself and straight lines bend into parabolas — the shape of anything thrown, and of every squared-error loss. This lesson finds where curves cross zero, by factoring when we are lucky and by the quadratic formula, derived once, kindly, in full.",
+  1631→      objectives: [
+  1632→        "Recognise a quadratic and sketch its parabola: cup or cap, vertex, two ends rising/falling",
+  1633→        "Find roots by factoring when the numbers are kind (x² − 5x + 6)",
+  1634→        "Use the quadratic formula and its discriminant to know how many roots exist",
+  1635→        "Follow completing the square — the derivation of the formula, move by move",
+  1636→      ],
+  1637→      prerequisites: ["b-05"],
+  1638→
+  1639→      analogy: {
+  1640→        scene:
+  1641→          "A park fountain throws a single jet of water upward. It leaves the nozzle fast, slows, hangs for an instant at the top, and falls — the same quiet arc every time, whether you watch at dawn or noon. Stand at the fountain long enough and you notice the two questions everyone asks: how high does it reach, and where does it land? The arc always answers both, and the landing spots are where the water crosses the rim of the basin — the height of the water is nothing, right there, twice: rising past it and falling back through it.",
+  1642→        bridge:
+  1643→          "Whenever a quantity multiplies itself — height thrown against gravity, error squared to punish big misses — the story bends into that fountain arc. The two landing spots are the roots: the two places where the curve passes through zero. Finding them is this lesson.",
+  1644→      },
+  1645→
+  1646→      intuition: [
+  1647→        "Squaring is a fierce operation. Between 2 and 3 the numbers are close, but between 2² and 3² there is a whole gulf — squaring stretches big numbers apart and squeezes small ones toward zero. So the moment a formula contains a quantity multiplied by itself, its graph stops being a straight line and bends: one end sweeps up, the other end sweeps up too (or both sweep down), with a single turning point in the middle. That shape — the fountain arc — is called a parabola, and it appears the instant anyone squares anything.",
+  1648→        "The two most-asked questions about an arc are the fountain visitor's questions: where is the top, and where does it cross zero? The crossing points are the roots, and they are the answers to very practical asks: at which prices does profit equal zero, at which speeds does the drone touch the ground, at which settings does the model's error vanish. A quadratic equation is precisely that question: set the squared story equal to zero and hunt for its crossings.",
+  1649→        "When the numbers are kind, hunting is easy: you look for two numbers that multiply to the last term and add to the middle one. x² − 5x + 6 has roots 2 and 3 because 2 × 3 = 6 and 2 + 3 = 5 — meaning the curve passes through zero exactly at 2 and at 3. Factoring is this search. It is a party trick when it works; nobody should have to rely on luck.",
+  1650→        "So this lesson does what school often skipped: it derives the formula that always works, by a method called completing the square, and it does so in eight small honest moves with no leaps. The reward is double. You get a tool that factors every quadratic ever — and you get to see that even the most feared formula in school mathematics is just a line of algebra you could have built yourself. The small number under the square root sign even tells you in advance how many crossings exist: two, one (a kiss), or none (the fountain overshoots the basin entirely).",
+  1651→      ],
+  1652→
+  1653→      terminology: [
+  1654→        {
+  1655→          term: "Quadratic",
+  1656→          symbol: "a·x² + b·x + c",
+  1657→          plain: "A recipe whose fiercest ingredient is the input multiplied by itself once.",
+  1658→          formal: "A polynomial of degree 2; its graph is a parabola.",
+  1659→        },
+  1660→        {
+  1661→          term: "Parabola",
+  1662→          plain: "The fountain arc: one turning point, both ends sweeping the same way.",
+  1663→          formal: "The graph of a quadratic; a symmetric curve with a single vertex.",
+  1664→        },
+  1665→        {
+  1666→          term: "Root",
+  1667→          symbol: "x where a·x² + b·x + c = 0",
+  1668→          plain: "A landing spot: an input where the curve passes through zero.",
+  1669→          formal: "A value of x for which the quadratic equals zero; also called a zero.",
+  1670→        },
+  1671→        {
+  1672→          term: "Factoring",
+  1673→          symbol: "x² − 5x + 6 = (x − 2)(x − 3)",
+  1674→          plain: "Rewriting the recipe as a product of two brackets whose roots you can read off.",
+  1675→          formal: "Expressing the quadratic as a product of linear factors; each factor's zero is a root.",
+  1676→        },
+  1677→        {
+  1678→          term: "Discriminant",
+  1679→          symbol: "D = b² − 4·a·c",
+  1680→          plain: "The fortune-teller under the square root sign: positive means two crossings, zero means one, negative means none.",
+  1681→          formal: "The quantity whose sign determines the number of real roots of a·x² + b·x + c = 0.",
+  1682→        },
+  1683→        {
+  1684→          term: "Vertex",
+  1685→          plain: "The top of the fountain: the turning point of the arc.",
+  1686→          formal: "The extreme point of the parabola, at x = −b ÷ (2a); a minimum if a > 0, a maximum if a < 0.",
+  1687→        },
+  1688→      ],
+  1689→
+  1690→      visuals: [
+  1691→        {
+  1692→          kind: "graph",
+  1693→          spec: {
+  1694→            xMin: -1,
+  1695→            xMax: 5,
+  1696→            yMin: -4,
+  1697→            yMax: 8,
+  1698→            curves: [{ expr: "a * x**2 + b * x + c", label: "a·x² + b·x + c", color: "#7c3aed" }],
+  1699→            params: [
+  1700→              { name: "a", label: "a (curvature: cup or cap)", min: -2, max: 2, step: 0.25, initial: 1 },
+  1701→              { name: "b", label: "b (tilt)", min: -8, max: 8, step: 0.5, initial: -4 },
+  1702→              { name: "c", label: "c (height)", min: -8, max: 8, step: 0.5, initial: 3 },
+  1703→            ],
+  1704→            points: [
+  1705→              { x: 1, y: 0, label: "root (start values)", color: "#dc2626" },
+  1706→              { x: 3, y: 0, label: "root (start values)", color: "#dc2626" },
+  1707→            ],
+  1708→            caption:
+  1709→              "Start values x² − 4x + 3 cross zero at x = 1 and x = 3 (marked). Slide a through zero and watch the cup flip into a cap; slide c and watch the crossings appear, merge, or vanish — that is the discriminant talking.",
+  1710→          },
+  1711→        },
+  1712→        {
+  1713→          kind: "figure",
+  1714→          spec: {
+  1715→            svg: flowDiagram([
+  1716→              "x² + p·x + q = 0",
+  1717→              "move q:  x² + p·x = −q",
+  1718→              "add (p/2)² to BOTH sides",
+  1719→              "(x + p/2)² = (p/2)² − q",
+  1720→              "x = −p/2 ± √((p/2)² − q)",
+  1721→            ]),
+  1722→            caption:
+  1723→              "Completing the square as a pipeline: relocate the loose number, patch the left side into a perfect square, then take square roots — both signs. Eight moves, no leaps; the full derivation is below.",
+  1724→            alt: "A flow diagram of completing the square from x squared plus p x plus q equals zero to the root formula.",
+  1725→          },
+  1726→        },
+  1727→      ],
+  1728→
+  1729→      derivation: {
+  1730→        title: "Completing the square, once, kindly — the quadratic formula earned",
+  1731→        intro:
+  1732→          "The formula is not a gift from the sky; it is eight honest moves applied to any quadratic whose leading number is 1. Watch every step land, because afterwards you never have to take it on authority again.",
+  1733→        steps: [
+  1734→          {
+  1735→            do: "Start with the friendliest dress of the general quadratic (leading number 1 — for a·x² + b·x + c, divide everything by a first).",
+  1736→            math: "x² + p·x + q = 0",
+  1737→          },
+  1738→          {
+  1739→            do: "Move the loose number to the right, as you have done since b-03.",
+  1740→            math: "x² + p·x = −q",
+  1741→          },
+  1742→          {
+  1743→            do: "Ask what perfect square starts like the left side. Squaring (x + d) gives x² + 2d·x + d² — for the middle term to be p·x we need d = p/2.",
+  1744→            math: "(x + p/2)² = x² + p·x + (p/2)²",
+  1745→            why: "A perfect square always ends with the square of its own half-middle-term.",
+  1746→          },
+  1747→          {
+  1748→            do: "Our left side is missing that last patch, (p/2)². Add it — and to keep the balance, add the same to the right.",
+  1749→            math: "x² + p·x + (p/2)² = (p/2)² − q",
+  1750→          },
+  1751→          {
+  1752→            do: "The left side is now exactly the perfect square from the previous step.",
+  1753→            math: "(x + p/2)² = (p/2)² − q",
+  1754→          },
+  1755→          {
+  1756→            do: "Take square roots — and remember BOTH signs, because 3² = 9 and (−3)² = 9: two numbers square to the same thing.",
+  1757→            math: "x + p/2 = ±√((p/2)² − q)",
+  1758→            why: "Square-rooting an equation always forks into two cases.",
+  1759→          },
+  1760→          {
+  1761→            do: "Move p/2 across — one balance move.",
+  1762→            math: "x = −p/2 ± √((p/2)² − q)",
+  1763→          },
+  1764→          {
+  1765→            do: "Fold the two halves over a common denominator to reach the famous form (multiply the square root by 2 = √4 inside).",
+  1766→            math: "x = (−p ± √(p² − 4·q)) ÷ 2",
+  1767→          },
+  1768→        ],
+  1769→        result:
+  1770→          "x = (−p ± √(p² − 4q))/2 — and for a·x² + b·x + c = 0 (divide by a first): x = (−b ± √(b² − 4ac))/(2a). Every factoring shortcut is this formula in lucky clothes.",
+  1771→      },
+  1772→
+  1773→      examples: [
+  1774→        {
+  1775→          title: "Example 1 — Lucky numbers, factored",
+  1776→          problem:
+  1777→            "A drone's height above the runway is h = x² − 5x + 6 (x in seconds). At which times is its height exactly zero — the landings?",
+  1778→          steps: [
+  1779→            { do: "Set the story to zero.", math: "x² − 5x + 6 = 0" },
+  1780→            { do: "Hunt for two numbers that multiply to 6 and add to 5: that is 2 and 3.", math: "2 × 3 = 6    2 + 3 = 5" },
+  1781→            { do: "Write the recipe as two brackets.", math: "(x − 2)(x − 3) = 0" },
+  1782→            { do: "A product is zero when either factor is zero — two landings.", math: "x = 2  or  x = 3" },
+  1783→            { do: "Check both by substitution.", math: "4 − 10 + 6 = 0 ✓    9 − 15 + 6 = 0 ✓" },
+  1784→          ],
+  1785→          answer: "The drone is at height zero at 2 seconds and again at 3 seconds — rising through zero at 2, landing back at 3.",
+  1786→          check: {
+  1787→            code: "for x in (2, 3):\n    print(x, '->', x * x - 5 * x + 6)",
+  1788→            output: "COMPUTE",
+  1789→          },
+  1790→        },
+  1791→        {
+  1792→          title: "Example 2 — The formula, unfazed",
+  1793→          problem:
+  1794→            "A pricing experiment's profit follows P = 2x² + 3x − 2 (x in hundreds of units). At which quantities does profit equal zero? Solve with the formula and check both roots.",
+  1795→          steps: [
+  1796→            { do: "Identify the cast: a = 2, b = 3, c = −2.", math: "2x² + 3x − 2 = 0" },
+  1797→            { do: "Compute the fortune-teller.", math: "D = 3² − 4 × 2 × (−2) = 9 + 16 = 25" },
+  1798→            { do: "D > 0 — two crossings exist; take its square root.", math: "√25 = 5" },
+  1799→            { do: "Apply the formula.", math: "x = (−3 ± 5) ÷ (2 × 2) = (−3 ± 5) ÷ 4" },
+  1800→            { do: "The two landings.", math: "x = 2 ÷ 4 = 0.5   or   x = −8 ÷ 4 = −2" },
+  1801→            { do: "Check both by substitution.", math: "2(0.5)² + 3(0.5) − 2 = 0.5 + 1.5 − 2 = 0 ✓    2(−2)² + 3(−2) − 2 = 8 − 6 − 2 = 0 ✓" },
+  1802→          ],
+  1803→          answer: "Profit crosses zero at x = 0.5 (50 units — the break-even on the way up) and x = −2 (outside the meaningful range of quantities). The formula hands you every crossing; the context then chooses which ones make sense.",
+  1804→          check: {
+  1805→            code: "for x in (0.5, -2):\n    print(x, '->', 2 * x * x + 3 * x - 2)",
+  1806→            output: "COMPUTE",
+  1807→          },
+  1808→        },
+  1809→      ],
+  1810→
+  1811→      programming: {
+  1812→        intro:
+  1813→          "A quadratic solver is the first genuinely general tool you will meet in this course: three numbers in, every root out, plus the substitution check after each. The discriminant branch is the fortune-teller doing its job in code.",
+  1814→        code: "from math import sqrt\n\ndef roots(a, b, c):\n    disc = b * b - 4 * a * c\n    if disc < 0:\n        return []\n    r = sqrt(disc)\n    return [(-b - r) / (2 * a), (-b + r) / (2 * a)]\n\nproblems = [('x² − 5x + 6 = 0', 1, -5, 6), ('2x² + 3x − 2 = 0', 2, 3, -2), ('x² + 4 = 0', 1, 0, 4)]\nfor label, a, b, c in problems:\n    rs = roots(a, b, c)\n    found = ', '.join(f'{r:g}' for r in rs) or 'none (never crosses zero)'\n    print(f'{label}   roots: {found}')\n    for r in rs:\n        print(f'   put x = {r:g} back: {a * r * r + b * r + c:g}')",
+  1815→        output: "COMPUTE",
+  1816→        explanation: [
+  1817→          "The discriminant branch returns an empty list for x² + 4 = 0: a parabola that floats above zero and never lands — 'no real roots' is a result, not an error.",
+  1818→          "The check loop is the b-03 ritual, applied to every root the formula produces: substitute back into the ORIGINAL expression and watch it land on 0.",
+  1819→          "`:g` formatting prints 0.5 as 0.5 and −2.0 as −2 — keeping the report readable.",
+  1820→        ],
+  1821→      },
+  1822→
+  1823→      mlConnection: {
+  1824→        title: "Where machine learning feels this lesson",
+  1825→        body: [
+  1826→          "The most-trained curve in machine learning is a parabola. Mean squared error — square every miss and average — makes the loss a quadratic in each parameter of a linear model, and training means rolling to the bottom of that cup. That is why a linear regression with squared loss has a single best answer findable in one shot: a parabola has exactly one lowest point, and calculus (Part D) will hand you its coordinates directly.",
+  1827→          "The discriminant's verdict — two crossings, one kiss, none — becomes a routine diagnostic. Does this loss surface touch zero anywhere (can the model fit perfectly)? Does this profit curve ever reach zero (is there a break-even)? And gradient descent, the engine of modern deep learning, is iterative precisely because real loss surfaces are bumpy quadratics with many cups — but every local analysis, every 'which way is downhill', is this lesson's single parabola examined under a magnifying glass.",
+  1828→        ],
+  1829→        usedBy: ["mean squared error (a quadratic in the weights)", "closed-form least squares", "gradient descent (rolling to the vertex of a local parabola)"],
+  1830→      },
+  1831→
+  1832→      exercises: [
+  1833→        {
+  1834→          id: "b-06-e1",
+  1835→          tier: "beginner",
+  1836→          title: "Two numbers square to it",
+  1837→          prompt:
+  1838→            "Solve x² = 49. List every solution, explain why there must be more than one, and verify each by substitution.",
+  1839→          hint: "Ask: which numbers, multiplied by themselves, give 49? There are two — one on each side of zero.",
+  1840→          solution: {
+  1841→            approach:
+  1842→              "The question is 'which numbers square to 49?' Both 7 and −7 do, because squaring discards the sign. Verify both by substitution.",
+  1843→            steps: [
+  1844→              { do: "Rewrite as a quadratic.", math: "x² − 49 = 0" },
+  1845→              { do: "Two candidates: 7 and −7.", math: "7² = 49 ✓    (−7)² = 49 ✓" },
+  1846→              { do: "As brackets: a difference of squares.", math: "(x − 7)(x + 7) = 0" },
+  1847→              { do: "Both crossings.", math: "x = 7  or  x = −7" },
+  1848→            ],
+  1849→            answer: "x = 7 or x = −7. There must be two because squaring hides the sign: both a positive and its mirror square to 49 — the calculator's √ button shows only the positive one.",
+  1850→            check: {
+  1851→              code: "print(7 * 7, (-7) * (-7))",
+  1852→              output: "COMPUTE",
+  1853→            },
+  1854→          },
+  1855→        },
+  1856→        {
+  1857→          id: "b-06-e2",
+  1858→          tier: "intermediate",
+  1859→          title: "Lucky numbers hunt",
+  1860→          prompt:
+  1861→            "A fence's area follows A = x² − 5x + 6 (x = metres of one side). (a) Factor the expression by finding two numbers that multiply to 6 and add to −5. (b) At which side lengths is the area zero? (c) Verify both roots by substitution. (d) Between the roots, is the area positive or negative? Test x = 2.5.",
+  1862→          hint: "For two numbers multiplying to +6 and adding to −5, both must be negative. For (d), test any value between the roots.",
+  1863→          solution: {
+  1864→            approach:
+  1865→              "Hunt the factor pair first, read the roots off the brackets, verify by substitution, and probe between the roots to learn the sign of a parabola's interior.",
+  1866→            steps: [
+  1867→              { do: "Two numbers: multiply to 6, add to −5 — both negative: −2 and −3.", math: "(−2) × (−3) = 6    (−2) + (−3) = −5" },
+  1868→              { do: "Factor.", math: "x² − 5x + 6 = (x − 2)(x − 3)" },
+  1869→              { do: "Roots: where each bracket is zero.", math: "x = 2  or  x = 3" },
+  1870→              { do: "Verify both.", math: "2² − 10 + 6 = 0 ✓    3² − 15 + 6 = 0 ✓" },
+  1871→              { do: "Probe between the roots.", math: "2.5² − 5 × 2.5 + 6 = 6.25 − 12.5 + 6 = −0.25 < 0" },
+  1872→            ],
+  1873→            answer: "(x − 2)(x − 3); area is zero at 2 m and 3 m. Between the roots the cup dips below zero (−0.25 at 2.5 m) — a parabola with a > 0 is negative exactly between its roots.",
+  1874→            check: {
+  1875→              code: "for x in (2, 3, 2.5):\n    print(x, '->', x * x - 5 * x + 6)",
+  1876→              output: "COMPUTE",
+  1877→            },
+  1878→          },
+  1879→        },
+  1880→        {
+  1881→          id: "b-06-e3",
+  1882→          tier: "advanced",
+  1883→          title: "A garden with a rejected root",
+  1884→          prompt:
+  1885→            "A rectangular garden's length exceeds its width by 3 metres, and its area is 40 m². (a) Write the area equation with w for width. (b) Solve it — by factoring or by the formula — and find BOTH roots. (c) Which root must be rejected, and why? (d) State the garden's dimensions and verify the area.",
+  1886→          hint: "w × (w + 3) = 40. Expand first; one of the two roots is negative.",
+  1887→          solution: {
+  1888→            approach:
+  1889→              "Translate the geometry into a quadratic in the width, solve it fully (both roots), then let the real world — widths cannot be negative — pick the meaningful one. Verify by computing the area.",
+  1890→            steps: [
+  1891→              { do: "Translate: width w, length w + 3, area 40.", math: "w × (w + 3) = 40" },
+  1892→              { do: "Expand to standard form.", math: "w² + 3w − 40 = 0" },
+  1893→              { do: "Hunt factors of −40 that add to 3: +8 and −5.", math: "(w + 8)(w − 5) = 0" },
+  1894→              { do: "Both roots.", math: "w = 5  or  w = −8" },
+  1895→              { do: "The real world votes: a width of −8 metres is meaningless — reject it.", math: "w = 5" },
+  1896→              { do: "Dimensions and check.", math: "5 × (5 + 3) = 5 × 8 = 40 ✓" },
+  1897→            ],
+  1898→            answer: "w² + 3w − 40 = 0, roots 5 and −8; the negative root is rejected because a width cannot be negative. The garden is 5 m wide and 8 m long, area 40 m² — verified.",
+  1899→            check: {
+  1900→              code: "w = 5\nprint('area:', w * (w + 3))\nprint('rejected root would give:', -8 * (-8 + 3))",
+  1901→              output: "COMPUTE",
+  1902→            },
+  1903→          },
+  1904→        },
+  1905→      ],
+  1906→
+  1907→      quiz: [
+  1908→        {
+  1909→          id: "b-06-q1",
+  1910→          prompt: "The roots of a quadratic are the inputs where:",
+  1911→          options: [
+  1912→            "the curve crosses zero — its landing spots",
+  1913→            "the curve reaches its turning point",
+  1914→            "the input is zero",
+  1915→            "the coefficient a equals 1",
+  1916→          ],
+  1917→          correctIndex: 0,
+  1918→          explanation:
+  1919→            "Roots answer 'for which inputs does the story equal nothing at all?' — the zero crossings. The turning point is the vertex (a different question), and x = 0 is the intercept, not a root in general.",
+  1920→        },
+  1921→        {
+  1922→          id: "b-06-q2",
+  1923→          prompt: "x² − 5x + 6 = 0 factors as:",
+  1924→          options: ["(x − 2)(x − 3)", "(x + 2)(x + 3)", "(x − 1)(x − 6)", "(x − 5)(x + 6)"],
+  1925→          correctIndex: 0,
+  1926→          explanation:
+  1927→            "−2 and −3 multiply to +6 and add to −5. Check by expanding: (x − 2)(x − 3) = x² − 3x − 2x + 6 = x² − 5x + 6 ✓. (x + 2)(x + 3) gives +5x — the classic sign slip.",
+  1928→        },
+  1929→        {
+  1930→          id: "b-06-q3",
+  1931→          prompt: "The discriminant b² − 4ac is NEGATIVE. What does that tell you?",
+  1932→          options: [
+  1933→            "the equation has two real roots",
+  1934→            "the equation has exactly one root",
+  1935→            "the equation has no real roots — the curve never reaches zero",
+  1936→            "you made an arithmetic mistake",
+  1937→          ],
+  1938→          correctIndex: 2,
+  1939→          explanation:
+  1940→            "A negative discriminant means the square root has nothing real to say: the parabola floats entirely above (or below) zero and never lands. That is a perfectly good answer — profit that never touches zero, for instance.",
+  1941→        },
+  1942→      ],
+  1943→
+  1944→      misconceptions: [
+  1945→        {
+  1946→          myth: "x² = 49 has one solution: 7.",
+  1947→          why: "The calculator's square-root button only ever shows the positive answer.",
+  1948→          reality: "Two numbers square to 49: 7 and −7. Equations ask 'which numbers work?', and the negative twin always works too. Forgetting it is the most-missed root in school mathematics.",
+  1949→        },
+  1950→        {
+  1951→          myth: "The quadratic formula is magic to be memorised, never understood.",
+  1952→          why: "It is usually presented as a finished incantation, with completing the square skipped for time.",
+  1953→          reality: "It is eight honest moves — move the loose number, patch a perfect square, take both square roots. This lesson built it in front of you; you could rebuild it on a napkin.",
+  1954→        },
+  1955→        {
+  1956→          myth: "A negative discriminant means you did something wrong.",
+  1957→          why: "School exercises are rigged to have nice answers, so 'no real roots' feels like breaking the rules.",
+  1958→          reality: "It is a verdict, not an error: this parabola never crosses zero. 'No price makes profit exactly zero' is a perfectly good, actionable finding.",
+  1959→        },
+  1960→        {
+  1961→          myth: "Every root of an equation is a valid answer to the word problem.",
+  1962→          why: "Solving produces numbers, and all numbers look equally mathematical.",
+  1963→          reality: "The context votes: widths cannot be negative, times cannot be before the start. Solve fully, then let the real world reject the meaningless root — and say so in your answer.",
+  1964→        },
+  1965→      ],
+  1966→
+  1967→      takeaways: [
+  1968→        "Squaring bends lines into parabolas: one turning point, both ends sweeping the same way.",
+  1969→        "Roots are the zero crossings — the landing spots where the story equals nothing.",
+  1970→        "Lucky numbers first (factor pairs), the formula always: x = (−b ± √(b² − 4ac))/(2a).",
+  1971→        "The discriminant announces the count in advance: two crossings, one kiss, or none.",
+  1972→        "Solve fully, then let the context reject impossible roots.",
+  1973→      ],
+  1974→    },
+  1975→    // __PART_B_CONTINUE__
+  1976→  ],
+  1977→
+  1978→  // =========================================================================
+  1979→  // PART B ASSESSMENT
+  1980→  // =========================================================================
+  1981→  assessment: {
+  1982→    questions: [
+  1983→      {
+  1984→        id: "b-as-1",
+  1985→        prompt: "A streaming plan costs 9 + 2·n euro per month, where n is the number of rented movies. What is the bill for a month with n = 7?",
+  1986→        options: ["77", "23", "25", "16"],
+  1987→        correctIndex: 1,
+  1988→        explanation:
+  1989→          "Substitute: 9 + 2 × 7 = 9 + 14 = 23. Answering 77 computes (9 + 2) × 7 — multiplying the base fee too; 25 does 9 × 2 + 7; 16 quietly drops the coefficient.",
+  1990→      },
+  1991→      {
+  1992→        id: "b-as-2",
+  1993→        prompt: "Solve 4x + 3 = 23.",
+  1994→        options: ["5", "6.5", "20", "16"],
+  1995→        correctIndex: 0,
+  1996→        explanation:
+  1997→          "Subtract 3 from both sides (4x = 20), then divide by 4 (x = 5). The 6.5 comes from adding 3 instead of subtracting; 20 forgets to divide; 16 subtracts the 4 as well.",
+  1998→      },
+  1999→      {
+  2000→        id: "b-as-3",
+
+[showing lines 1-2000 of 2072; use offset=2001 with limit to continue reading]

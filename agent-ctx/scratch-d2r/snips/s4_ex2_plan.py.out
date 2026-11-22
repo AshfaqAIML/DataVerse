@@ -1,0 +1,5 @@
+planning recipe: n = (1.96 + 0.84)^2 x s_d^2 / delta^2 = 14.1 people
+n =  5 people: the paired test catches the 4-point drop 26.7% of the time
+n = 15 people: the paired test catches the 4-point drop 77.3% of the time
+n = 17 people: the paired test catches the 4-point drop 81.5% of the time
+n = 20 people: the paired test catches the 4-point drop 88.8% of the time

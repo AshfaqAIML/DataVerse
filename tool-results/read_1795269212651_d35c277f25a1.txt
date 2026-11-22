@@ -1,0 +1,702 @@
+     1→/**
+     2→ * PART B — ALGEBRA: Letters That Stand for Numbers
+     3→ *
+     4→ * Nine lessons: variables, expressions, equations, inequalities, linear and
+     5→ * quadratic equations, functions, graphs, polynomials — the grammar every
+     6→ * model, loss function and formula in data science is written with.
+     7→ *
+     8→ * Authoring rules (mirrored in scripts/verify-math-outputs.ts):
+     9→ *   - Every Python output is computed, never hand-written (COMPUTE + --fix).
+    10→ *   - Every lesson walks all ten pedagogical steps.
+    11→ *   - Prerequisites: each lesson includes the previous one (the spine);
+    12→ *     b-01 is pinned to a-09, the last lesson of Part A.
+    13→ */
+    14→import type { MathPart } from "@/lib/mathcourse/types";
+    15→import { numberline, flowDiagram, balanceScale, coordFigure } from "@/lib/mathcourse/svgfig";
+    16→
+    17→export const partB: MathPart = {
+    18→  letter: "B",
+    19→  title: "Algebra: Letters That Stand for Numbers",
+    20→  tagline: "From mystery symbols to the machinery every model is built with",
+    21→  description:
+    22→    "Somewhere in school, letters invaded your arithmetic and the whole subject stopped making sense. This part " +
+    23→    "takes algebra back to what it always was: named boxes, recipes written once, and puzzles you solve by keeping " +
+    24→    "a balance level. If you have ever written a line of Python with a variable in it, you already think this way — " +
+    25→    "here you learn to read and solve the letter-shaped formulas every model, loss function and metric is built from.",
+    26→  outcomes: [
+    27→    "Read a formula with letters in it and know exactly what each letter is doing there",
+    28→    "Solve and check linear equations and inequalities, including the sign-flip trap",
+    29→    "Work confidently with straight lines, parabolas, functions and their graphs",
+    30→    "Turn word problems — costs, budgets, break-evens — into equations you can solve",
+    31→  ],
+    32→  lessons: [
+    33→    // =========================================================================
+    34→    // b-01 — VARIABLES
+    35→    // =========================================================================
+    36→    {
+    37→      slug: "b-01",
+    38→      title: "Variables: Boxes With Unknown Contents",
+    39→      minutes: 35,
+    40→      summary:
+    41→        "Letters in math are just labelled boxes — this lesson rebuilds algebra from that one idea, and shows that anyone who has written a line of code has been doing algebra all along.",
+    42→      objectives: [
+    43→        "Explain what a letter in a formula actually stands for (a named box, not a mystery)",
+    44→        "Write a cost or total as a relationship with letters that works for every input",
+    45→        "Evaluate a letter formula for a concrete value by substitution",
+    46→        "Recognise variables in code and in spreadsheets as the same idea you meet in algebra",
+    47→      ],
+    48→      prerequisites: ["a-09"],
+    49→
+    50→      analogy: {
+    51→        scene:
+    52→          "You are helping a friend pack for a move. Every carton is labelled in thick marker: KITCHEN, BOOKS, WINTER CLOTHES. You have no idea what is inside any of them — but the labels still let you have a full conversation. 'Put BOOKS in the van first, KITCHEN last, and don't stack anything on WINTER CLOTHES.' Nobody needs to open a single box to plan the move. The label is enough, because the label promises the contents stay put until you choose to look.",
+    53→        bridge:
+    54→          "A letter in algebra is exactly such a label: a named box whose contents you may not know yet, but can talk about, move around, and fill in later. Everything else in this part is just learning the rules for moving labelled boxes around without lying about what is inside them.",
+    55→      },
+    56→
+    57→      intuition: [
+    58→        "Think about how a spreadsheet tracks your coffee spending. One cell holds today's price of a flat white; another holds how many you bought. The total cell does not hold a number — it holds the relationship 'price times count, plus the tip jar'. Tomorrow the price changes, the count changes, and the total updates itself, because the relationship was written once, in terms of named things, rather than as today's numbers. Algebra is the skill of writing that relationship down once so it stays true every day.",
+    59→        "Letters are the names. When a formula says 'take the box called p, take the box called c, and combine them this way', the letters are doing the same job as the words KITCHEN and BOOKS on the moving cartons. Nothing about the letter itself is mathematical — it is a label. The magic is that the relationship you write with labels keeps working no matter what you later discover is inside the boxes. Write it once, use it forever.",
+    60→        "Here is the part nobody told you at school: if you have ever written a line of code, you already do this daily. A line that says total = price * count is pure algebra — you just happened to run it on a machine. The frightening alphabet soup of a maths textbook is the same idea with worse typography. And when a letter's contents are fixed but secret, the letter is not 'unknown' in a spooky way: it is a box you are invited to deduce the contents of, using the promise that the relationship holds.",
+    61→        "The two moves you will make over and over in this course are exactly the two moves of the moving day. Substitute: open a box, read the contents, and put the number where the label was. Generalise: notice a pattern in today's numbers and write the version with labels so it survives tomorrow. Every model in data science is the second move; every prediction you make with it is the first.",
+    62→      ],
+    63→
+    64→      terminology: [
+    65→        {
+    66→          term: "Variable",
+    67→          symbol: "x, p, n…",
+    68→          plain: "A labelled box: a name standing for a number that can change, or that you do not know yet.",
+    69→          formal: "A named symbol representing a quantity that may take different values in different situations.",
+    70→        },
+    71→        {
+    72→          term: "Constant",
+    73→          plain: "A number written straight out, like 12 or 0.75 — it never changes its mind.",
+    74→          formal: "A fixed value that does not vary within the problem, written as a literal number.",
+    75→        },
+    76→        {
+    77→          term: "Substitution",
+    78→          plain: "Opening the box: replacing a letter with an actual number so you can compute a total.",
+    79→          formal: "Replacing a variable with a specific value and carrying out the resulting arithmetic.",
+    80→        },
+    81→        {
+    82→          term: "Unknown",
+    83→          plain: "A box whose contents are secret for now — the puzzle is to deduce them.",
+    84→          formal: "A variable whose value is constrained by a statement and must be found, not chosen.",
+    85→        },
+    86→        {
+    87→          term: "Algebraic expression",
+    88→          plain: "A recipe written with labels and numbers, like 'the price times the count, plus the tip'.",
+    89→          formal: "A combination of variables, constants and operations; it has a value once every variable has one.",
+    90→        },
+    91→      ],
+    92→
+    93→      visuals: [
+    94→        {
+    95→          kind: "lab",
+    96→          lab: "number-line",
+    97→          title: "Place the unknown between numbers you trust",
+    98→        },
+    99→        {
+   100→          kind: "graph",
+   101→          spec: {
+   102→            xMin: -5,
+   103→            xMax: 5,
+   104→            yMin: -6,
+   105→            yMax: 6,
+   106→            curves: [{ expr: "a * x + b", label: "a·x + b", color: "#7c3aed" }],
+   107→            params: [
+   108→              { name: "a", label: "a (steepness)", min: -3, max: 3, step: 0.5, initial: 1.5 },
+   109→              { name: "b", label: "b (starting height)", min: -5, max: 5, step: 1, initial: 2 },
+   110→            ],
+   111→            caption:
+   112→              "Two letters, one line. a decides how fast it climbs, b decides where it starts. Slide them: the picture changes, the recipe a·x + b stays the same.",
+   113→          },
+   114→        },
+   115→        {
+   116→          kind: "figure",
+   117→          spec: {
+   118→            svg: balanceScale("x + 4", "7"),
+   119→            caption:
+   120→              "The balance x + 4 = 7. The left pan holds a mystery box plus four weights; the right pan holds seven. The scale is level — so the box must contain 3. Same balance as 3 + 4 = 7, one hidden side.",
+   121→            alt: "A balanced scale: the left pan holds x plus 4, the right pan holds 7.",
+   122→          },
+   123→        },
+   124→      ],
+   125→
+   126→      derivation: {
+   127→        title: "Where the letter comes from: from 3 + 4 = 7 to x + 4 = 7",
+   128→        intro:
+   129→          "Letters are not a new kind of mathematics — they are arithmetic with one number hidden under a label. Watch the same true statement survive the hiding.",
+   130→        steps: [
+   131→          {
+   132→            do: "Start with arithmetic you can check on your fingers.",
+   133→            math: "3 + 4 = 7",
+   134→          },
+   135→          {
+   136→            do: "Hide the 3 inside a labelled box. Nothing else moves, so the statement about the two sides still holds for whatever is in the box.",
+   137→            math: "x + 4 = 7      (x is the hidden 3)",
+   138→          },
+   139→          {
+   140→            do: "The balance stays level because it was level before the hiding, and hiding changes nothing about the weights.",
+   141→            math: "x + 4 = 7   is the same balance as   3 + 4 = 7",
+   142→            why: "Equality is a claim about the two sides, not about whether we can see every number.",
+   143→          },
+   144→          {
+   145→            do: "Ask the honest question: what must be inside the box for the claim to stay true?",
+   146→            math: "x = 3   (the only contents that keep both sides equal)",
+   147→          },
+   148→        ],
+   149→        result:
+   150→          "A letter is a named box standing where a number used to stand. The statement stays true exactly when the box holds the right number — which is what 'solving' will mean in b-03.",
+   151→      },
+   152→
+   153→      examples: [
+   154→        {
+   155→          title: "Example 1 — The phone plan, written once",
+   156→          problem:
+   157→            "A phone plan charges a 19 euro base fee each month plus 1.50 euro per gigabyte of data. Write the monthly cost with letters, then compute the bill for a month with 8 GB of data.",
+   158→          steps: [
+   159→            { do: "Name the boxes: let n be the gigabytes used that month.", math: "n = gigabytes" },
+   160→            { do: "Write the relationship once: base fee plus 1.50 for every gigabyte.", math: "cost = 19 + 1.50·n" },
+   161→            { do: "Substitute the month's actual usage: open the box, put 8 in its place.", math: "cost = 19 + 1.50 × 8" },
+   162→            { do: "Finish the arithmetic.", math: "cost = 19 + 12 = 31.00" },
+   163→          ],
+   164→          answer: "cost = 19 + 1.50·n euros; for 8 GB the bill is 31.00 euros. Next month you reuse the same formula with a new n.",
+   165→          check: {
+   166→            code: "base = 19\nper_gb = 1.50\nfor n in (2, 8, 20):\n    print(f'{n} GB -> {base + per_gb * n:.2f} euros')",
+   167→            output: "COMPUTE",
+   168→            note: "Same letters, three different box contents — the formula never changes.",
+   169→          },
+   170→        },
+   171→        {
+   172→          title: "Example 2 — The cloud bill nobody will quote you",
+   173→          problem:
+   174→            "A cloud server costs 0.042 euro per hour to run, and hours are the only thing that varies. Write the monthly cost with a letter, then evaluate it for a 31-day month that runs the server non-stop (31 × 24 = 744 hours… use 730, the usual 30-day accounting figure).",
+   175→          steps: [
+   176→            { do: "Name the box: h is the hours run this month.", math: "h = hours" },
+   177→            { do: "The relationship: rate times hours, nothing else.", math: "cost = 0.042·h" },
+   178→            { do: "Substitute h = 730.", math: "cost = 0.042 × 730" },
+   179→            { do: "Multiply.", math: "cost = 30.66" },
+   180→          ],
+   181→          answer: "cost = 0.042·h euros, so 730 hours cost 30.66 euros. Change h and the same line of algebra prices any month.",
+   182→          check: {
+   183→            code: "rate = 0.042\nfor h in (730, 500, 1000):\n    print(f'{h} h -> {rate * h:.2f} euros')",
+   184→            output: "COMPUTE",
+   185→          },
+   186→        },
+   187→      ],
+   188→
+   189→      programming: {
+   190→        intro:
+   191→          "Variables in code and variables in algebra are the same species. Here is the coffee-shop till written as a Python program: name the boxes, fill some of them, compute, then refill one box and watch the total update itself — the whole point of writing relationships with letters.",
+   192→        code: "price = 3.40      # one flat white, euros\npastries = 2.10   # one croissant\ndrinks = 12       # flat whites sold this morning\nsnacks = 7        # croissants sold\n\ntill = drinks * price + snacks * pastries\nprint('morning till:', till)\n\ndrinks = 15       # a tour bus stops by: same boxes, new contents\ntill = drinks * price + snacks * pastries\nprint('after the bus:', till)",
+   193→        output: "COMPUTE",
+   194→        explanation: [
+   195→          "`price`, `pastries`, `drinks`, `snacks` are named boxes — Python calls them variables, algebra calls them variables; the idea is identical.",
+   196→          "The formula `drinks * price + snacks * pastries` was written once. Re-filling a single box (`drinks = 15`) recomputes the till without touching the recipe.",
+   197→          "Notice the names carry meaning: `drinks` tells you what the box holds. The letter x in a textbook is the same thing with a lazier label.",
+   198→        ],
+   199→      },
+   200→
+   201→      mlConnection: {
+   202→        title: "Where machine learning feels this lesson",
+   203→        body: [
+   204→          "Every dataset column is a variable waiting to be named, and every model is a formula written in those names. A linear regression predicts house prices with a formula like price ≈ w₁ × size + w₂ × age + b, where the w's and b are boxes the training process fills with numbers. The prediction step — feeding a new house's size and age into the formula — is substitution, exactly the move you practised with the phone plan.",
+   205→          "The letters also explain why data people obsess over naming and units. If 'n' sometimes means gigabytes and sometimes minutes, the formula is a lie. Feature engineering is the disciplined work of deciding what each box means, how it is measured, and what its allowed range is — before any model is allowed to touch it. The model can only ever be as honest as the boxes it reads.",
+   206→        ],
+   207→        usedBy: ["linear regression (its w and b are filled-in variables)", "feature engineering (naming the boxes)", "prediction = substitution"],
+   208→      },
+   209→
+   210→      exercises: [
+   211→        {
+   212→          id: "b-01-e1",
+   213→          tier: "beginner",
+   214→          title: "Gym membership",
+   215→          prompt:
+   216→            "A gym charges a 25 euro joining fee plus 12 euro per month of membership. (a) Write the total cost with a letter for the number of months. (b) Substitute m = 6 and compute the total. (c) Say, in everyday words, what each letter and each number in your formula means.",
+   217→          hint: "One letter for months; the 25 is a constant — it is paid once, not per month.",
+   218→          solution: {
+   219→            approach:
+   220→              "Name the changing quantity with a letter, add the one-off constant, then open the box for six months and finish the arithmetic.",
+   221→            steps: [
+   222→              { do: "Name the box: m is the number of months.", math: "m = months" },
+   223→              { do: "Write the relationship: joining fee once, monthly fee m times.", math: "cost = 25 + 12·m" },
+   224→              { do: "Substitute m = 6.", math: "cost = 25 + 12 × 6" },
+   225→              { do: "Multiply first, then add — order matters.", math: "cost = 25 + 72 = 97" },
+   226→            ],
+   227→            answer: "cost = 25 + 12·m euros; for 6 months the total is 97 euros. (c) m counts months, 25 is the one-off joining fee, 12 is the monthly rate.",
+   228→            check: {
+   229→              code: "print('6 months:', 25 + 12 * 6)\nprint('12 months:', 25 + 12 * 12)",
+   230→              output: "COMPUTE",
+   231→            },
+   232→          },
+   233→        },
+   234→        {
+   235→          id: "b-01-e2",
+   236→          tier: "intermediate",
+   237→          title: "The rented GPU",
+   238→          prompt:
+   239→            "A rented GPU costs 0.09 euro per hour, with no fixed fee. (a) Write the cost with a letter for hours. (b) Compute the cost of a 730-hour month. (c) You have a 50 euro budget: what is the largest whole number of hours you can pay for, and how much money is left unspent?",
+   240→          hint: "For (c), divide the budget by the hourly rate and round DOWN — a partial hour is not yours.",
+   241→          solution: {
+   242→            approach:
+   243→              "The formula is a single multiplication. For the budget question, divide the budget by the rate and take the whole hours that still fit; verify by multiplying back.",
+   244→            steps: [
+   245→              { do: "Name the box: h is hours rented.", math: "cost = 0.09·h" },
+   246→              { do: "Substitute h = 730.", math: "cost = 0.09 × 730 = 65.70" },
+   247→              { do: "Budget: 50 euro buys 50 ÷ 0.09 hours.", math: "50 ÷ 0.09 ≈ 555.6" },
+   248→              { do: "You can only pay for whole hours: 555.", math: "0.09 × 555 = 49.95   (556 hours would cost 50.04 — over budget)" },
+   249→              { do: "Money left unspent.", math: "50 − 49.95 = 0.05" },
+   250→            ],
+   251→            answer: "cost = 0.09·h; a 730-hour month costs 65.70 euro; a 50 euro budget buys 555 whole hours, leaving 0.05 euro unspent.",
+   252→            check: {
+   253→              code: "rate = 0.09\nprint('730 h costs:', round(rate * 730, 2))\nhours = int(50 / rate)\nprint('whole hours in 50 euro:', hours)\nprint('spent:', round(rate * hours, 2), ' leftover:', round(50 - rate * hours, 2))",
+   254→              output: "COMPUTE",
+   255→            },
+   256→          },
+   257→        },
+   258→        {
+   259→          id: "b-01-e3",
+   260→          tier: "advanced",
+   261→          title: "The annual streaming audit",
+   262→          prompt:
+   263→            "A streaming service charges 8.99 euro per month plus 2.49 euro per rented movie. Over one year a household rents 38 movies. (a) Write the annual cost with letters. (b) Compute it for 38 movies. (c) The household caps entertainment at 180 euro per year: what is the largest whole number of movies they can rent, and what do they spend in total then?",
+   264→          hint: "The monthly fee is paid 12 times — it is a constant per month, not per year. Build the year fee first, then see what remains for movies.",
+   265→          solution: {
+   266→            approach:
+   267→              "Split the yearly spend into the fixed part (twelve monthly fees) and the per-movie part. The budget question subtracts the fixed part first, then divides what remains by the per-movie price and rounds down.",
+   268→            steps: [
+   269→              { do: "Name the boxes: n is movies rented in the year.", math: "year cost = 12 × 8.99 + 2.49·n" },
+   270→              { do: "Compute the fixed part.", math: "12 × 8.99 = 107.88" },
+   271→              { do: "Substitute n = 38.", math: "cost = 107.88 + 2.49 × 38 = 107.88 + 94.62 = 202.50" },
+   272→              { do: "Budget: subtract the fixed part.", math: "180 − 107.88 = 72.12" },
+   273→              { do: "Divide by the per-movie price and round down.", math: "72.12 ÷ 2.49 ≈ 28.96  →  28 movies" },
+   274→              { do: "The total then spent.", math: "107.88 + 2.49 × 28 = 107.88 + 69.72 = 177.60" },
+   275→            ],
+   276→            answer: "Annual cost = 107.88 + 2.49·n; with 38 movies it is 202.50 euro. Under a 180 euro cap the household can rent at most 28 movies, spending 177.60 euro.",
+   277→            check: {
+   278→              code: "year_fee = 12 * 8.99\nprint('year with 38 movies:', round(year_fee + 2.49 * 38, 2))\nn = int((180 - year_fee) / 2.49)\nprint('max movies in budget:', n, '-> total', round(year_fee + 2.49 * n, 2))",
+   279→              output: "COMPUTE",
+   280→            },
+   281→          },
+   282→        },
+   283→      ],
+   284→
+   285→      quiz: [
+   286→        {
+   287→          id: "b-01-q1",
+   288→          prompt: "A letter like m in a formula such as cost = 19 + 1.50·m is best described as:",
+   289→          options: [
+   290→            "a number whose value is fixed forever",
+   291→            "a labelled box holding a number that can change or be filled in later",
+   292→            "a typographical error that should be a digit",
+   293→            "an instruction to multiply by m",
+   294→          ],
+   295→          correctIndex: 1,
+   296→          explanation:
+   297→            "The letter is a name for a quantity — gigabytes, months, hours — that varies or is not yet known. The formula is the relationship; the letter is the label on the box.",
+   298→        },
+   299→        {
+   300→          id: "b-01-q2",
+   301→          prompt: "With cost = 19 + 1.50·n, what is the cost when n = 7?",
+   302→          options: ["29.50", "20.50", "27.00", "73.50"],
+   303→          correctIndex: 0,
+   304→          explanation:
+   305→            "Substitute: 19 + 1.50 × 7 = 19 + 10.50 = 29.50. Answering 73.50 comes from computing (19 + 1.50) × 7 — multiplying the whole thing instead of just the per-unit part.",
+   306→        },
+   307→        {
+   308→          id: "b-01-q3",
+   309→          prompt: "Why do data workers write formulas with letters instead of just using numbers?",
+   310→          options: [
+   311→            "To make the formulas harder for outsiders to read",
+   312→            "Because a letter formula describes the relationship once, for every possible input",
+   313→            "Because software refuses to accept plain numbers",
+   314→            "Because letters compute faster",
+   315→          ],
+   316→          correctIndex: 1,
+   317→          explanation:
+   318→            "Numbers describe one day; letters describe every day. Writing the relationship once and substituting later is exactly what makes a formula reusable — and what makes a model a model.",
+   319→        },
+   320→      ],
+   321→
+   322→      misconceptions: [
+   323→        {
+   324→          myth: "Letters in mathematics are mysterious objects with no meaning.",
+   325→          why: "Nobody ever said out loud that x was just a label on a box.",
+   326→          reality: "The letter is the label; the mathematics lives in the relationship around it. Whenever a formula confuses you, say it aloud with the labels as words: 'the price times the count, plus the fee'.",
+   327→        },
+   328→        {
+   329→          myth: "A variable is 'unknown', so you can never actually know it.",
+   330→          why: "Teachers keep saying 'solve for the unknown', which sounds like chasing a ghost.",
+   331→          reality: "Unknown means 'not yet filled in'. You often deduce it in one or two honest moves (that is b-03), and sometimes it is not secret at all — it is a quantity that genuinely varies, like hours or gigabytes.",
+   332→        },
+   333→        {
+   334→          myth: "3 + 4 = 7 and x + 4 = 7 are different kinds of statement.",
+   335→          why: "One is full of numbers you can see; the other has a letter in it, so it feels like a different subject.",
+   336→          reality: "They are the same balance with one weight hidden. Everything true of the first is true of the second; hiding a number does not create new mathematics.",
+   337→        },
+   338→      ],
+   339→
+   340→      takeaways: [
+   341→        "A letter is a labelled box: a name for a number that varies or is not yet known.",
+   342→        "Write the relationship once with letters and it stays true for every input — that is the whole point of algebra.",
+   343→        "Substitution is opening the box: put the number where the label was, then finish the arithmetic.",
+   344→        "If you have written total = price * count in any language, you have already been doing algebra for years.",
+   345→      ],
+   346→    },
+   347→    // =========================================================================
+   348→    // b-02 — EXPRESSIONS
+   349→    // =========================================================================
+   350→    {
+   351→      slug: "b-02",
+   352→      title: "Expressions: Recipes Written With Letters",
+   353→      minutes: 30,
+   354→      summary:
+   355→        "Expressions are recipes — combinations of labelled boxes and fixed numbers — and this lesson teaches the two moves that keep them tidy: combining like terms and handing multiplication out through brackets.",
+   356→      objectives: [
+   357→        "Name the parts of an expression: terms, coefficients, like terms",
+   358→        "Simplify expressions by combining like terms and expanding brackets",
+   359→        "Evaluate an expression at a value, in the right order, and check the simplification kept the value",
+   360→        "Explain the distributive law as a picture (a rectangle cut into patches)",
+   361→      ],
+   362→      prerequisites: ["b-01"],
+   363→
+   364→      analogy: {
+   365→        scene:
+   366→          "Your grandmother's pancake recipe is written for one person: one egg, 30 grams of flour, a splash of milk. When nine cousins descend on a Sunday, you do not rewrite the recipe from scratch — you multiply every ingredient by nine, once, in the margin. The card itself still says 'per person'. The recipe is the pattern; the guests decide the scale. A cook who understood that card understands more algebra than they think.",
+   367→        bridge:
+   368→          "An expression is a recipe card written with letters: it says what to do with each ingredient, once, for any number of guests. Simplifying an expression is reorganising the same recipe into a tidier card that cooks exactly the same meal.",
+   369→      },
+   370→
+   371→      intuition: [
+   372→        "A recipe lists ingredients and what to do with them. A maths expression does the same: 3·c + 1.40·t reads as 'three euro per coffee times the coffees, plus one-forty per tea times the teas'. The pieces being added or subtracted are called terms; each term is one line of the ingredient list. You do not need to know how many coffees sold to know what the recipe means — the meaning is in the pattern, not in today's numbers.",
+   373→        "Some ingredients are the same thing and can be merged. If the morning recipe says 3·c and the afternoon adds 5·c, nobody needs two lines: eight lots of c is one honest line, 8·c. That move — merging terms that hold the same kind of box — is called combining like terms. Three crates of apples plus five crates of apples is eight crates of apples; the crate label has to match, though. Coffees and teas do not merge, and neither do boxes and loose bottles.",
+   374→        "The other everyday move is handing things out. If every guest at the table gets a fork AND a knife, then setting seven places means seven forks and seven knives — the 'seven' reaches every item on the per-person list. When a number sits outside a bracket, it is holding out copies to every term inside: 6 × (10 + 3) is six copies of the ten and six copies of the three. Cooks do this when they scale recipes; cashiers do it when they total a round of drinks; the name for it comes in step three.",
+   375→        "The discipline that keeps all this honest is checking. A tidied recipe must cook the same meal: evaluate the old card and the new card at a couple of test values, and if the totals disagree, the tidying broke something. In this course you will never trust a simplification you have not checked — and Python will do the checking for you.",
+   376→      ],
+   377→
+   378→      terminology: [
+   379→        {
+   380→          term: "Term",
+   381→          plain: "One line of the ingredient list — a piece separated from its neighbours by plus or minus.",
+   382→          formal: "A part of an expression added to or subtracted from its neighbours, e.g. 3x, 5, or −2x².",
+   383→        },
+   384→        {
+   385→          term: "Coefficient",
+   386→          symbol: "the 3 in 3x",
+   387→          plain: "How many copies of the box the term counts — the number stuck to the front of a term.",
+   388→          formal: "The constant factor multiplying the variable part of a term.",
+   389→        },
+   390→        {
+   391→          term: "Like terms",
+   392→          plain: "Terms with matching boxes (and matching powers): 3x and 5x are like; 3x and 3x² are not.",
+   393→          formal: "Terms whose variable factors are identical; only like terms can be combined into a single term.",
+   394→        },
+   395→        {
+   396→          term: "Distributive law",
+   397→          symbol: "a·(b + c) = a·b + a·c",
+   398→          plain: "The round-of-drinks rule: the multiplier outside reaches every term inside the brackets.",
+   399→          formal: "Multiplication distributes over addition: a(b + c) = ab + ac.",
+   400→        },
+   401→        {
+   402→          term: "Simplify",
+   403→          plain: "Rewrite the recipe in its tidiest form without changing what it cooks.",
+   404→          formal: "Rewrite an expression as an equivalent one with fewer or combined terms, valid for every value of the variables.",
+   405→        },
+   406→      ],
+   407→
+   408→      visuals: [
+   409→        {
+   410→          kind: "graph",
+   411→          spec: {
+   412→            xMin: -4,
+   413→            xMax: 4,
+   414→            yMin: -5,
+   415→            yMax: 6,
+   416→            curves: [{ expr: "a * x**2 + b * x + c", label: "a·x² + b·x + c", color: "#7c3aed" }],
+   417→            params: [
+   418→              { name: "a", label: "a (curvature)", min: -2, max: 2, step: 0.1, initial: 1 },
+   419→              { name: "b", label: "b (tilt)", min: -6, max: 6, step: 0.5, initial: -2 },
+   420→              { name: "c", label: "c (height)", min: -6, max: 6, step: 0.5, initial: -3 },
+   421→            ],
+   422→            caption:
+   423→              "One expression, three labelled boxes. Every setting of a, b, c is the same recipe evaluated at every x at once — a whole family of curves from one line of algebra.",
+   424→          },
+   425→        },
+   426→        {
+   427→          kind: "figure",
+   428→          spec: {
+   429→            svg: flowDiagram([
+   430→              "Recipe: 2 × (n + 4)",
+   431→              "Pour in n = 6",
+   432→              "2 × (6 + 4)",
+   433→              "Brackets first: 2 × 10",
+   434→              "Same meal: 20",
+   435→            ]),
+   436→            caption:
+   437→              "Substitution flows left to right: fill the box, then follow the recipe's order of operations. Brackets first, then multiplication, then addition.",
+   438→            alt: "A flow diagram showing the expression 2 times (n plus 4) evaluated at n equals 6, step by step to 20.",
+   439→          },
+   440→        },
+   441→      ],
+   442→
+   443→      derivation: {
+   444→        title: "Where the distributive law comes from: a rectangle, cut once",
+   445→        intro:
+   446→          "The most-used move in algebra — multiplying out brackets — is not a rule to memorise. It is a fact about cutting a rectangle into two pieces and counting the area both ways.",
+   447→        steps: [
+   448→          {
+   449→            do: "Draw a rectangle: height a, total width b + c. Its whole area is height times total width.",
+   450→            math: "area = a × (b + c)",
+   451→          },
+   452→          {
+   453→            do: "Cut it once, vertically, into a piece of width b and a piece of width c. Same ink, two patches.",
+   454→            math: "piece 1 area = a × b      piece 2 area = a × c",
+   455→          },
+   456→          {
+   457→            do: "Pieces sitting side by side, with no overlap and no gap, add up to the whole.",
+   458→            math: "a × b + a × c = the same rectangle",
+   459→            why: "Area is additive: slicing a shape never changes its total area.",
+   460→          },
+   461→          {
+   462→            do: "One rectangle, counted two ways — the total cannot depend on how we count it.",
+   463→            math: "a × (b + c) = a × b + a × c",
+   464→          },
+   465→          {
+   466→            do: "Try it with numbers so it never feels like a trick: 6 × 13, split the 13.",
+   467→            math: "6 × 13 = 78   and   6 × 10 + 6 × 3 = 60 + 18 = 78",
+   468→          },
+   469→        ],
+   470→        result:
+   471→          "a·(b + c) = a·b + a·c — the distributive law. Multiplication hands itself out to every piece of a sum; 'expanding the brackets' is just this, repeated.",
+   472→      },
+   473→
+   474→      examples: [
+   475→        {
+   476→          title: "Example 1 — Combining like terms, then checking",
+   477→          problem:
+   478→            "A kiosk's morning ledger shows 3·c euros of coffee sales and its afternoon shows 5·c more (c is the coffee price — same box all day). Write the day's coffee revenue as one term, and check the simplification at c = 7.",
+   479→          steps: [
+   480→            { do: "Write the day's total as the two pieces.", math: "day = 3·c + 5·c" },
+   481→            { do: "Same box in both terms: eight lots of c.", math: "day = 8·c" },
+   482→            { do: "Check at c = 7 the untidy way.", math: "3 × 7 + 5 × 7 = 21 + 35 = 56" },
+   483→            { do: "Check the tidied recipe.", math: "8 × 7 = 56 ✓" },
+   484→          ],
+   485→          answer: "The day's coffee revenue is 8·c; at c = 7 that is 56 euros, and both versions agree — the simplification changed nothing.",
+   486→          check: {
+   487→            code: "c = 7\nprint(3 * c + 5 * c, '==', 8 * c)",
+   488→            output: "COMPUTE",
+   489→          },
+   490→        },
+   491→        {
+   492→          title: "Example 2 — Expanding a bracket, then checking",
+   493→          problem:
+   494→            "A delivery service charges 2 euro per parcel plus a 4 euro base, and a courier carries n batches of that exact tariff (think: n clients, each billed the same way). Write the total, expand it, and verify both forms at n = 6.",
+   495→          steps: [
+   496→            { do: "Write the per-batch tariff inside brackets: n copies of (2 per parcel + 4 base).", math: "total = n × (2 + 4)" },
+   497→            { do: "Hand the n out to both pieces — the distributive law.", math: "total = 2·n + 4·n" },
+   498→            { do: "Combine the like terms.", math: "total = 6·n" },
+   499→            { do: "Check at n = 6.", math: "6 × (2 + 4) = 36   and   6 × 6 = 36 ✓" },
+   500→          ],
+   501→          answer: "n × (2 + 4) = 6·n; at n = 6 both forms give 36. Expanding and re-combining kept the value at every n.",
+   502→          check: {
+   503→            code: "n = 6\nprint(2 * (n + 4), '==', 2 * n + 8)",
+   504→            output: "COMPUTE",
+   505→            note: "A second, brisker check of the same move: 2(n + 4) = 2n + 8.",
+   506→          },
+   507→        },
+   508→      ],
+   509→
+   510→      programming: {
+   511→        intro:
+   512→          "Expressions become most alive when a computer evaluates them at many inputs at once. Here is a shipping-tariff expression evaluated across an order book — one recipe, four order sizes, zero re-typing.",
+   513→        code: "def shipping(items):\n    return 4.50 + 2.25 * items   # base plus per item\n\nfor n in (0, 1, 4, 10):\n    print(f'{n} items -> {shipping(n):.2f} euros')",
+   514→        output: "COMPUTE",
+   515→        explanation: [
+   516→          "The expression 4.50 + 2.25 × items is the recipe; the function is its name. Calling it with different box contents is substitution, automated.",
+   517→          "The pattern 'one expression, many inputs' is exactly what a spreadsheet column does — and exactly what a model does when it scores a whole dataset.",
+   518→        ],
+   519→      },
+   520→
+   521→      mlConnection: {
+   522→        title: "Where machine learning feels this lesson",
+   523→        body: [
+   524→          "The workhorse of machine learning is a weighted sum: score = w₁·x₁ + w₂·x₂ + … + wₙ·xₙ + b. That is an expression whose terms are (coefficient, box) pairs — and reading one fluently, term by term, is the skill of this lesson. A logistic-regression credit model is this expression with nine or ninety terms; the coefficients are what training computes.",
+   525→          "The distributive law earns its keep the moment features interact. Polynomial feature expansion — feeding a model x and x², or the product of two raw columns — is the deliberate creation of new terms, and expanding products like (a + b)² = a² + 2ab + b² is what makes such features honest rather than magical. Text models do the same when a bigram feature multiplies two word counts into one term.",
+   526→        ],
+   527→        usedBy: ["linear and logistic regression (weighted-sum expressions)", "polynomial feature expansion", "cosine similarity (a ratio of two expressions)"],
+   528→      },
+   529→
+   530→      exercises: [
+   531→        {
+   532→          id: "b-02-e1",
+   533→          tier: "beginner",
+   534→          title: "Tidy the ledger",
+   535→          prompt:
+   536→            "A stall's ledger records ticket revenue as 7·t + 2·t − 4·t across three sessions (t is the ticket price, the same box every time). (a) Combine the like terms into one. (b) Evaluate both the original and the tidied form at t = 12 to prove the tidying changed nothing. (c) Why can these three terms be merged when 7·t and 7·s (a different box) could not?",
+   537→          hint: "All three terms count the same box: seven of them, plus two more, minus four.",
+   538→          solution: {
+   539→            approach:
+   540→              "Terms sharing the same box merge by adding their coefficients: 7 + 2 − 4 lots of t. Then substitute a test value into both versions to prove the values match.",
+   541→            steps: [
+   542→              { do: "Add the coefficients: 7 + 2 − 4.", math: "7·t + 2·t − 4·t = 5·t" },
+   543→              { do: "Evaluate the original at t = 12.", math: "7 × 12 + 2 × 12 − 4 × 12 = 84 + 24 − 48 = 60" },
+   544→              { do: "Evaluate the tidied form.", math: "5 × 12 = 60 ✓" },
+   545→              { do: "Why merging is legal here: every term counts the same box, so the coefficients are just crate counts being regrouped.", math: "(7 + 2 − 4)·t = 5·t" },
+   546→            ],
+   547→            answer: "5·t; both forms give 60 at t = 12. Different boxes (t versus s) count different things, so their terms never merge — only matching boxes combine.",
+   548→            check: {
+   549→              code: "t = 12\nprint(7 * t + 2 * t - 4 * t, '==', (7 + 2 - 4) * t)",
+   550→              output: "COMPUTE",
+   551→            },
+   552→          },
+   553→        },
+   554→        {
+   555→          id: "b-02-e2",
+   556→          tier: "intermediate",
+   557→          title: "Expand, then prove it with numbers",
+   558→          prompt:
+   559→            "A workshop charges a flat 9 euro materials fee per attendee, plus the venue bills 6 euro per attendee for the room. A company books n attendees. (a) Write the total per attendee inside brackets, then the whole booking as n × (that). (b) Expand with the distributive law. (c) Check both forms at n = 15. (d) Which form makes it easier to see the cost per extra attendee?",
+   560→          hint: "Per attendee the cost is (6 + 9); the booking is n copies of that.",
+   561→          solution: {
+   562→            approach:
+   563→              "Write the per-person cost as a bracketed sum, multiply the whole booking by n, then hand n out to both pieces. Finish with a numeric check at fifteen attendees.",
+   564→            steps: [
+   565→              { do: "Per attendee: room plus materials.", math: "per person = 6 + 9" },
+   566→              { do: "The booking: n copies of the per-person cost.", math: "total = n × (6 + 9)" },
+   567→              { do: "Hand the n out to both pieces.", math: "total = 6·n + 9·n" },
+   568→              { do: "Combine the like terms.", math: "total = 15·n" },
+   569→              { do: "Check at n = 15.", math: "15 × (6 + 9) = 225   and   15 × 15 = 225 ✓" },
+   570→            ],
+   571→            answer: "n × (6 + 9) = 15·n; both forms give 225 euro at n = 15. The expanded form shows instantly that each extra attendee costs 15 euro more.",
+   572→            check: {
+   573→              code: "n = 15\nprint(6 * (n + 9), '==', 6 * n + 54)",
+   574→              output: "COMPUTE",
+   575→              note: "And the booking version: 15 * (6 + 9) == 15 * 15.",
+   576→            },
+   577→          },
+   578→        },
+   579→        {
+   580→          id: "b-02-e3",
+   581→          tier: "advanced",
+   582→          title: "The full café day",
+   583→          prompt:
+   584→            "A café sells coffees at 3.20 euro and teas at 1.40 euro. In the morning it sells c coffees and t teas. The afternoon sells exactly twice as many of each. (a) Write the day's revenue as one expression in c and t, using a bracket for the afternoon. (b) Expand and simplify to at most two terms. (c) Evaluate at c = 40, t = 25. (d) Explain why the simplified form is safer to type into a calculator.",
+   585→          hint: "Day = morning (3.20·c + 1.40·t) + afternoon 2 × (3.20·c + 1.40·t).",
+   586→          solution: {
+   587→            approach:
+   588→              "Write morning and afternoon as two pieces, the afternoon being two copies of the morning pattern. Expand the bracket, then merge the coffee terms together and the tea terms together.",
+   589→            steps: [
+   590→              { do: "Morning piece.", math: "morning = 3.20·c + 1.40·t" },
+   591→              { do: "Afternoon piece: twice the pattern.", math: "afternoon = 2 × (3.20·c + 1.40·t)" },
+   592→              { do: "Day total.", math: "day = (3.20·c + 1.40·t) + 2 × (3.20·c + 1.40·t)" },
+   593→              { do: "Expand the bracket with the distributive law.", math: "day = 3.20·c + 1.40·t + 6.40·c + 2.80·t" },
+   594→              { do: "Merge like terms: coffees with coffees, teas with teas.", math: "day = 9.60·c + 4.20·t" },
+   595→              { do: "Evaluate at c = 40, t = 25.", math: "9.60 × 40 + 4.20 × 25 = 384 + 105 = 489" },
+   596→            ],
+   597→            answer: "The day's revenue is 9.60·c + 4.20·t euros; at 40 coffees and 25 teas that is 489.00 euro. The simplified form has two multiplications instead of six, so there are fewer places to mistype.",
+   598→            check: {
+   599→              code: "c, t = 40, 25\nlong_way = (3.20 * c + 1.40 * t) + 2 * (3.20 * c + 1.40 * t)\nshort_way = 9.60 * c + 4.20 * t\nprint(round(long_way, 2), '==', round(short_way, 2))",
+   600→              output: "COMPUTE",
+   601→            },
+   602→          },
+   603→        },
+   604→      ],
+   605→
+   606→      quiz: [
+   607→        {
+   608→          id: "b-02-q1",
+   609→          prompt: "Simplify 4x + 9x.",
+   610→          options: ["13x", "13x²", "36x", "They cannot be combined"],
+   611→          correctIndex: 0,
+   612→          explanation:
+   613→            "Like terms add their coefficients: four boxes plus nine boxes is thirteen boxes. Answering 13x² multiplies the boxes as well — the power stays what it was, only the count changes.",
+   614→        },
+   615→        {
+   616→          id: "b-02-q2",
+   617→          prompt: "In the term 7n, the 7 is called:",
+   618→          options: ["the variable", "the coefficient — how many n's the term counts", "the exponent", "a constant term"],
+   619→          correctIndex: 1,
+   620→          explanation:
+   621→            "The coefficient counts copies of the box: 7n is 'seven of n'. The variable is the n itself; a constant term would be a loose number with no box attached.",
+   622→        },
+   623→        {
+   624→          id: "b-02-q3",
+   625→          prompt: "Expand 5 × (k + 3).",
+   626→          options: ["5k + 3", "5k + 15", "5k + 8", "8k"],
+   627→          correctIndex: 1,
+   628→          explanation:
+   629→            "The 5 hands itself out to every term inside: 5 × k and 5 × 3. Answering 5k + 3 forgets to multiply the second term — the round of drinks where one guest gets no drink.",
+   630→        },
+   631→      ],
+   632→
+   633→      misconceptions: [
+   634→        {
+   635→          myth: "3x + 5x = 8x².",
+   636→          why: "When two things sit next to each other in algebra, multiplying feels like the safe bet.",
+   637→          reality: "Combining like terms adds the counts, not the boxes: 8x. The square would mean each box got multiplied by another box — a different (and bigger) idea entirely.",
+   638→        },
+   639→        {
+   640→          myth: "3x + 4 is unfinished, because you cannot add a number to a letter.",
+   641→          why: "It looks like an incomplete sum — a plus sign with nothing resolved.",
+   642→          reality: "It is a finished recipe: three boxes plus four loose units. It becomes a single number the moment you substitute a value for the box. Different kinds of terms coexist peacefully; they just never merge.",
+   643→        },
+   644→        {
+   645→          myth: "Simplifying an expression changes its value.",
+   646→          why: "The tidied version looks completely different, so it feels like a different thing.",
+   647→          reality: "A correct simplification keeps the value at every input — that is its definition. When in doubt, substitute two test values into both versions: matching outputs are the receipt.",
+   648→        },
+   649→      ],
+   650→
+   651→      takeaways: [
+   652→        "An expression is a recipe: terms are its ingredient lines, coefficients count the copies.",
+   653→        "Only like terms merge — matching boxes, matching powers; everything else coexists.",
+   654→        "a·(b + c) = a·b + a·c: multiplication hands itself out to every piece of a sum, because a sliced rectangle keeps its area.",
+   655→        "Never trust a simplification you have not checked at a test value.",
+   656→      ],
+   657→    },
+   658→    // =========================================================================
+   659→    // b-03 — EQUATIONS
+   660→    // =========================================================================
+   661→    {
+   662→      slug: "b-03",
+   663→      title: "Equations: Puzzles With One Answer",
+   664→      minutes: 35,
+   665→      summary:
+   666→        "An equation is a true statement with a secret inside. Solving means undoing the recipe in reverse order — shoes off before socks — and always ends with the same honest ritual: put the answer back in and check.",
+   667→      objectives: [
+   668→        "Read an equation as a claim: 'this relationship holds for some secret number'",
+   669→        "Solve one- and two-step equations by undoing operations in reverse order",
+   670→        "Apply the balance principle: whatever you do to one side, do to the other",
+   671→        "Check any solution by substituting it back into the original equation",
+   672→      ],
+   673→      prerequisites: ["b-02"],
+   674→
+   675→      analogy: {
+   676→        scene:
+   677→          "At a market stall, three identical unmarked sacks of rice sit on one side of a brass balance; the seller adds a one-kilo tin to their pan, then loads the other pan with a seven-kilo weight. The beam settles level. You never opened a sack — but you now know something exact about every one of them: take away the tin, and the three sacks together weigh six kilos, so each sack is two. The balance told you the contents of boxes you never touched.",
+   678→        bridge:
+   679→          "An equation is that balanced scale with a secret on one side. Solving is removing weights symmetrically from both pans until a single mystery sack sits alone — at which point the other pan reads off its contents.",
+   680→      },
+   681→
+   682→      intuition: [
+   683→        "A formula can be a recipe, but an equation is a claim. It says: somewhere out there is a number that, when you do this to it, gives you that. Four copies of the mystery number, plus three, comes to twenty-three — and the equals sign promises this claim is true. Your job is not to compute; it is to un-compute. You are running the recipe backwards to expose what was fed into it.",
+   684→        "The one rule that makes everything legal is fairness between the pans. Whatever you remove from one side, remove from the other; whatever you add, double, or halve on one side, do the same on the other. The balance stays level through every move, so when the mystery box finally stands alone on the left, whatever sits on the right must be its contents. Every 'move the number across and flip its sign' shortcut you half-remember from school is this fairness rule wearing a costume.",
+   685→        "Order is where people slip, and the fix is a picture you already own: getting undressed. You put your socks on before your shoes, so the shoes come off first. A recipe that says 'double it, then add three' is undone the opposite way round: remove the three first, then halve what is left. Undo the last step first, always, and even fierce-looking equations come apart in two or three gentle moves.",
+   686→        "And then — always — the ritual that separates honest solvers from lucky ones: put your answer back into the original claim and see if both sides really match. It takes ten seconds, it catches every arithmetic slip, and in this course a Python check will do it for you so that no solution ever has to be taken on faith.",
+   687→      ],
+   688→
+   689→      terminology: [
+   690→        {
+   691→          term: "Equation",
+   692→          symbol: "4x + 3 = 23",
+   693→          plain: "A claim that two things balance — one side usually hiding a secret number.",
+   694→          formal: "A statement that two expressions are equal, typically constraining an unknown value.",
+   695→        },
+   696→        {
+   697→          term: "Solution",
+   698→          plain: "The contents of the mystery box: the number that makes the claim true.",
+   699→          formal: "The value of the unknown for which both sides of the equation are equal.",
+   700→        },
+
+[showing lines 1-700 of 2072; use offset=701 with limit to continue reading]

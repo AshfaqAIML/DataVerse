@@ -1,0 +1,348 @@
+    25→    25→  {
+    26→    26→    slug: "sb-10",
+    27→    27→    title: "Estimating Probability by Simulation",
+    28→    28→    minutes: 35,
+    29→    29→    summary:
+    30→    30→      "When the arithmetic dies, code the rules, run the story a hundred thousand times, and count — the birthday puzzle and Monty Hall both surrender to seeded simulation, and every formula in this course gains an auditor.",
+    31→    31→    objectives: [
+    32→    32→      "Estimate a probability that no formula reaches, by coding the rules and counting over seeded replications",
+    33→    33→      "State how far a simulated share can sit from the truth (wobble of order 1/√N) and how many runs each extra decimal of precision costs",
+    34→    34→      "Work the birthday arithmetic: the complement product, the pair-counting insight, and the 23-person punchline",
+    35→    35→      "Simulate Monty Hall and explain why switching wins 2/3 — and why the host's knowledge is part of the rules being simulated",
+    36→    36→    ],
+    37→    37→    prerequisites: ["sb-09"],
+    38→    38→
+    39→    39→    analogy: {
+    40→    40→      scene:
+    41→    41→        "A hospital is adding a cafeteria, and the architect is asked one question: will the lunch queue spill into the corridor? Pencil and paper die quickly here. Patients trickle in at no tidy rate, the soup station moves faster than the grill, a wheelchair turns a two-minute tray into six, and the delivery crew lands in a single wave at 12:40 sharp. No formula holds all of that at once. So the architect builds the lunchroom inside a computer: a thousand artificial patients, each handed a plausible arrival minute, a tray and a till choice, walk their way through the exact rules, and the machine plays out a thousand full lunches. By the thousandth replay she has counted the queue spilling into the corridor 71 times. Nobody ever solved the lunchroom — they let it happen a thousand times and kept score.",
+    42→    42→      bridge:
+    43→    43→        "That is simulation: when a question has too many interlocking parts for a formula, write the rules down faithfully, let randomness play the game over and over, and count how often the thing you care about happens. The share you count is a probability in sb-01's sense — a long-run frequency — except now you generate the long run on demand instead of waiting for it. This lesson runs the loop on two famous puzzles, names the discipline that keeps it honest, and ends by handing its engine to Part C.",
+    44→    44→    },
+    45→    45→
+    46→    46→    intuition: [
+    47→    47→      "Start with a question that has beaten everybody's intuition for seventy years: in a room of 23 people, what is the chance two of them share a birthday? Nearly everyone — including professional statisticians on their guard — guesses a few percent. The true answer is just over half, and this lesson's derivation computes it exactly. But notice why the question belongs in a lesson about simulation: even when the arithmetic can be forced through, the path is subtle, and every cousin of the puzzle — a game-show host who knows where the prize is, a lunch queue with wheelchair trays, a delivery network of a thousand couriers — resists pencil and paper completely. The simulation move is always the same three beats: write down the rules of the game faithfully, play the game many times with real randomness, and count the share of plays in which the thing happened. No cleverness is required — only an honest model, and patience the machine supplies.",
+    48→    48→      "Why does counting qualify as an answer at all? Because of what sb-09 established: shares settle. Roll a loaded die 60,000 times and the six-share drifts onto its truth, as sb-01's program showed; simulate 100,000 Monty Hall games and the switch-share settles onto 2/3, as this lesson's example shows. The counted share from N runs is a probability in its own right — the long-run frequency, generated on demand. But pay the honest price: settling is slow, and it obeys sb-09's square-root law. At 100 runs, near a fifty-fifty question, the count wobbles by roughly five points either side of the truth; at 10,000 runs, half a point; at a million runs, five hundredths of a point. Ten times the precision costs a hundred times the runs — which is why professionals simulate a lot, and why a sentence that begins 'the probability is' should never end '…I ran it a hundred times'.",
+    49→    49→      "Two disciplines keep a simulation honest, and both are habits rather than theorems. First, the model must play by the real rules. A Monty Hall simulator whose host opens a random door — rather than a door he knows hides a goat — is not an approximation of the game; it is a different game, and this lesson's advanced exercise shows the answer genuinely changes from 2/3 to 1/2 when the host's knowledge is left out of the model. Second, seed everything. A computer's 'random' numbers are a fixed recipe with a chosen starting point; name the starting point — the seed — and anyone, anywhere, can replay your exact run to the last digit. An unseeded simulation is an anecdote ('trust me, it landed near half'); a seeded one is an audit: rerun it, check it, extend it. Every program in this course has carried a seed for exactly this reason.",
+    50→    50→      "Simulation's deepest role here is not answering new questions — it is auditing old answers. Six lines of code will check any formula you are tempted to take on faith: the expected value of sb-05's raffle, the binomial shares of sb-06, the 68-95-99.7 tails of sb-08. Count the simulated share, set the formula beside it, and watch them agree — that habit, letting algebra and simulation audit each other, is the working statistician's actual safety net. And the next part of the course turns the idea inside out. So far you have simulated worlds whose complete rules you could write down: dice, doors, birthdays. Part C deals with the world you cannot watch whole — a population — where you receive only a sample and must reason backwards from it. The settling law that makes your counted shares honest is the very law that lets a sample of a thousand speak for a million: sb-09's square root is about to become the most quoted number in the course.",
+    51→    51→    ],
+    52→    52→
+    53→    53→    terminology: [
+    54→    54→      {
+    55→    55→        term: "Simulation",
+    56→    56→        plain: "run the game's rules with machine-made randomness, many times, and count what happens.",
+    57→    57→        formal: "Estimating a quantity of a modelled random process by executing it N independent times and describing the N outcomes; also called the Monte Carlo method.",
+    58→    58→      },
+    59→    59→      {
+    60→    60→        term: "Replication",
+    61→    61→        plain: "one complete run of the story — one room of birthdays, one game-show round — repeated N times over.",
+    62→    62→        formal: "A single independent execution of the simulated experiment; N replications produce N outcomes whose relative frequencies estimate the underlying probabilities.",
+    63→    63→      },
+    64→    64→      {
+    65→    65→        term: "Seed",
+    66→    66→        plain: "the starting point of the machine's randomness recipe — same seed, same 'random' sequence, every time.",
+    67→    67→        formal: "The initial state of a pseudorandom number generator; fixing it makes the generated stream — and every simulation built on it — exactly reproducible.",
+    68→    68→      },
+    69→    69→      {
+    70→    70→        term: "Empirical probability",
+    71→    71→        symbol: "p̂",
+    72→    72→        plain: "the share you actually counted — an estimate of the truth underneath, not the truth itself.",
+    73→    73→        formal: "The relative frequency of an event over N simulated or observed trials; it differs from the true probability by wobble of order 1/√N.",
+    74→    74→      },
+    75→    75→      {
+    76→    76→        term: "Birthday problem",
+    77→    77→        plain: "the famous puzzle: how big must a group be before two members likely share a birthday — 23, not the 180-odd that intuition offers.",
+    78→    78→        formal: "The probability that among n people at least two share a birthday; it exceeds 1/2 at n = 23 because the event counts the n(n−1)/2 pairs, not the n people.",
+    79→    79→      },
+    80→    80→    ],
+    81→    81→
+    82→    82→    visuals: [
+    83→    83→      {
+    84→    84→        kind: "lab",
+    85→    85→        lab: "probability",
+    86→    86→        title: "Your simulation bench: coin, dice and urn experiments — counted shares against theory",
+    87→    87→      },
+    88→    88→      {
+    89→    89→        kind: "graph",
+    90→    90→        spec: {
+    91→    91→          xMin: 100,
+    92→    92→          xMax: 10000,
+    93→    93→          yMin: 0,
+    94→    94→          yMax: 1,
+    95→    95→          curves: [
+    96→    96→            { expr: "p", label: "the truth: p", color: "#059669" },
+    97→    97→            { expr: "p + 2*sqrt(p*(1-p)/x)", label: "settling band, upper edge", color: "#7c3aed" },
+    98→    98→            { expr: "p - 2*sqrt(p*(1-p)/x)", label: "settling band, lower edge", color: "#0ea5e9" },
+    99→    99→          ],
+   100→   100→          params: [
+   101→   101→            { name: "p", label: "true probability p", min: 0.05, max: 0.5, step: 0.05, initial: 0.5 },
+   102→   102→          ],
+   103→   103→          caption:
+   104→   104→            "Every simulation's honesty in one picture: after N runs, the counted share lands within this band of the truth about 95 times in 100 — the band's width is ±2·√(p(1−p)/N), sb-09's square-root law again. At the left edge (N = 100) a fifty-fifty question wobbles by about ±0.10; at the right edge (N = 10,000) by about ±0.01. Drag p to move the truth line — the birthday puzzle's 0.5073 sits just above p = 0.5.",
+   105→   105→        },
+   106→   106→      },
+   107→   107→    ],
+   108→   108→
+   109→   109→    derivation: {
+   110→   110→      title: "The birthday arithmetic: why 23 is a coin flip",
+   111→   111→      intro:
+   112→   112→        "The birthday puzzle is famous because it can be checked two ways — by a product you can hold in your head, and by a simulation that runs in a blink. Here is the product. The complement (sb-02) does the heavy lifting, the multiplication chain (sb-03) does the rest, and the punchline explains seventy years of wrong guesses.",
+   113→   113→      steps: [
+   114→   114→        {
+   115→   115→          do: "Flip the question: 'at least one shared birthday' fails only when all 23 birthdays are different — count the failure instead.",
+   116→   116→          math: "P(shared) = 1 − P(all 23 different)",
+   117→   117→          why: "The direct count would need every pattern of matches; 'none' is one clean story. The complement trick, again.",
+   118→   118→        },
+   119→   119→        {
+   120→   120→          do: "Send the people in one at a time; each newcomer must land on a day nobody has taken (sb-03's shrinking world).",
+   121→   121→          math: "person 1: 365/365 = 1 — every day is free",
+   122→   122→        },
+   123→   123→        {
+   124→   124→          do: "The second person has 364 safe days out of 365.",
+   125→   125→          math: "person 2: 364/365 ≈ 0.9973",
+   126→   126→        },
+   127→   127→        {
+   128→   128→          do: "The third has 363 — and the running product after three people is already below 99.2%.",
+   129→   129→          math: "365/365 × 364/365 × 363/365 ≈ 0.9918",
+   130→   130→        },
+   131→   131→        {
+   132→   132→          do: "Persons four and five bring 362/365 and 361/365; name the pattern: person k contributes (365 − k + 1)/365, each factor a shade smaller than the last.",
+   133→   133→          math: "P(first 5 all different) ≈ 0.9729",
+   134→   134→          why: "No single factor is dramatic — but there are 22 of them, and a product of near-one numbers slides downhill faster than intuition expects.",
+   135→   135→        },
+   136→   136→        {
+   137→   137→          do: "Carry the pattern to person 23: the product crosses below one half for the first time.",
+   138→   138→          math: "P(all 23 different) ≈ 0.4927",
+   139→   139→          why: "Why so fast? The event counts pairs, not people: 23 people hold 23×22/2 = 253 pair-checks, each matching with chance 1/365 — 'any of 253 tickets wins', not 'any of 22'.",
+   140→   140→        },
+   141→   141→        {
+   142→   142→          do: "Flip back to the question that was actually asked.",
+   143→   143→          math: "P(shared among 23) = 1 − 0.4927 ≈ 0.5073 — 50.7%",
+   144→   144→        },
+   145→   145→      ],
+   146→   146→      result:
+   147→   147→        "With 23 people the chance of some shared birthday is ≈ 50.7%; thirty people already reach 70.6%, fifty reach 97.0%. The instinct to beat: the event counts 253 pairs, not 23 people — near-one factors, multiplied 22 times, quietly fall below one half.",
+   148→   148→    },
+   149→   149→
+   150→   150→    examples: [
+   151→   151→      {
+   152→   152→        title: "Example 1 — The office-party birthday bet",
+   153→   153→        problem:
+   154→   154→          "Your 30-person office throws a party. A colleague offers even money that two people there share a birthday — he wins if anyone shares, you win if all 30 birthdays are different. (a) What is the probability he wins? (b) Is even money fair to you, and what is your expected profit or loss per 1 staked? (c) At what group size would this bet be an honest coin flip?",
+   155→   155→        steps: [
+   156→   156→          { do: "Name your winning rooms: every one of the 30 birthdays different.", math: "P(you win) = P(all 30 different)" },
+   157→   157→          { do: "Run the complement product out to person 30 (person k contributes (365 − k + 1)/365).", math: "P(all different) = 365/365 × 364/365 × … × 336/365 ≈ 0.2937" },
+   158→   158→          { do: "His chance is everything else.", math: "P(shared) = 1 − 0.2937 = 0.7063" },
+   159→   159→          { do: "Price the even-money bet: you gain 1 when all differ, lose 1 when anyone shares.", math: "EV = 0.2937(+1) + 0.7063(−1) = −0.4126 per 1 staked" },
+   160→   160→          { do: "The honest coin flip sits where the product first crosses one half — 23 people.", math: "n = 23: P(shared) = 0.5073" },
+   161→   161→        ],
+   162→   162→        answer:
+   163→   163→          "He wins with probability 0.7063, you with 0.2937 — even money costs you about 0.41 per unit staked, so the bet is heavily against you. The fair-odds group is 23 people (50.7% vs 47.6% at 22). Before taking any 'surely safe' birthday bet, count pairs: your 30-person office hides 435 pair-checks.",
+   164→   164→        check: {
+   165→   165→          code: "def p_shared(n):\n    p = 1.0\n    for k in range(n):\n        p *= (365 - k) / 365\n    return 1 - p\n\nfor n in (23, 30):\n    print(f\"{n} people: P(some shared birthday) = {p_shared(n):.4f}\")\nprint(f\"EV of the even-money 'all different' side at 30 people: {1 - 2 * p_shared(30):+.4f} per 1 staked\")",
+   166→   166→          output: "23 people: P(some shared birthday) = 0.5073\n30 people: P(some shared birthday) = 0.7063\nEV of the even-money 'all different' side at 30 people: -0.4126 per 1 staked",
+   167→   167→          note: "The machine confirms both legs: 70.63% for the sharer at 30 people, and −0.4126 expected profit for the doubter — the product, audited before any simulation is spent.",
+   168→   168→        },
+   169→   169→      },
+   170→   170→      {
+   171→   171→        title: "Example 2 — Monty Hall, audited 100,000 times",
+   172→   172→        problem:
+   173→   173→          "A game show: a car hides behind one of three doors, goats behind the other two. You pick a door; the host — who knows where the car is — opens a different door, always revealing a goat, then offers you a switch to the remaining closed door. (a) Argue why switching wins exactly when your first pick was wrong. (b) State P(win by switching). (c) Name the step in the 'two doors left, so it's fifty-fifty' argument that fails.",
+   174→   174→        steps: [
+   175→   175→          { do: "Anchor what nothing can change: your first pick is right one time in three.", math: "P(first pick correct) = 1/3" },
+   176→   176→          { do: "Write the host's rule exactly: a door you did not pick, never the car.", math: "host reveals: a goat, always, from the two doors you did not pick" },
+   177→   177→          { do: "When your first pick is wrong (2/3 of games), the car sits behind one of those two doors — so the goat-guaranteed reveal leaves the car as the only door left to switch to.", math: "switch loses ⟺ first pick was correct" },
+   178→   178→          { do: "So switching inherits every game the first pick lost.", math: "P(switch wins) = 1 − 1/3 = 2/3" },
+   179→   179→        ],
+   180→   180→        answer:
+   181→   181→          "Switching wins 2/3 — and the seeded audit below lands on 0.6677 over 100,000 games. The 'fifty-fifty' reading treats the host's door as a random door; it was a goat by guarantee, and a guarantee is information. When a chain of logic and a hundred thousand simulated games agree, the disagreement was never with the mathematics — it was with the picture of the problem.",
+   182→   182→        check: {
+   183→   183→          code: "import random\n\nrandom.seed(7)\nN = 100_000\nstay_wins = switch_wins = 0\nfor _ in range(N):\n    car = random.randint(1, 3)\n    pick = random.randint(1, 3)\n    opened = random.choice([d for d in (1, 2, 3) if d != car and d != pick])\n    switch_to = [d for d in (1, 2, 3) if d != pick and d != opened][0]\n    stay_wins += (pick == car)\n    switch_wins += (switch_to == car)\nprint(f\"games:        {N:,}\")\nprint(f\"stay wins:    {stay_wins:>6,} = {stay_wins/N:.4f}   theory 1/3 = 0.3333\")\nprint(f\"switch wins:  {switch_wins:>6,} = {switch_wins/N:.4f}   theory 2/3 = 0.6667\")",
+   184→   184→          output: "games:        100,000\nstay wins:    33,225 = 0.3322   theory 1/3 = 0.3333\nswitch wins:  66,775 = 0.6677   theory 2/3 = 0.6667",
+   185→   185→          note: "The simulator encodes the host's rule literally — the opened door is neither the car nor yours — which makes it a model of THIS game and not a different one (the advanced exercise breaks exactly this on purpose).",
+   186→   186→        },
+   187→   187→      },
+   188→   188→    ],
+   189→   189→
+   190→   190→    programming: {
+   191→   191→      intro:
+   192→   192→        "The full simulation loop on one question: birthday rooms. The exact 0.5073 comes from the derivation's product; then 100 seeded rooms, then 1,000, 10,000, 100,000 — same model, same seed, only N grows. The gap column tells the second story: how fast a counted share closes in on the truth, which is sb-09's square-root law wearing work clothes.",
+   193→   193→      code: "import random\n\nrandom.seed(4242)\n\n# the exact answer, from the complement product (this lesson's derivation)\nno_shared = 1.0\nfor k in range(23):\n    no_shared *= (365 - k) / 365\nexact = 1 - no_shared\n\nprint(f\"exact (23-person product): {exact:.4f}\")\nprint(f\"{'rooms simulated':>16} {'counted share':>14} {'gap to truth':>13}\")\nfor n in (100, 1_000, 10_000, 100_000):\n    hits = 0\n    for _ in range(n):\n        days = [random.randrange(365) for _ in range(23)]\n        hits += len(set(days)) < 23\n    print(f\"{n:>16,} {hits/n:>14.4f} {abs(hits/n - exact):>13.4f}\")",
+   194→   194→      output: "exact (23-person product): 0.5073\n rooms simulated  counted share  gap to truth\n             100         0.4600        0.0473\n           1,000         0.4930        0.0143\n          10,000         0.4999        0.0074\n         100,000         0.5051        0.0022",
+   195→   195→      explanation: [
+   196→   196→        "The gap column is the square-root law at work: 0.0473 at 100 rooms, 0.0022 at 100,000 — a thousandfold more runs bought about a twentyfold tighter answer, in the √1000 ≈ 32 ballpark, never a thousandfold.",
+   197→   197→        "len(set(days)) < 23 is the whole experiment in one expression: a set forgets duplicates, so the room holds a shared birthday exactly when 23 draws leave fewer than 23 distinct days.",
+   198→   198→        "Note the honesty at 100 rooms: 0.4600 sits 4.7 points from the truth and the code is flawless — small N is wobble, not bugs. A probability quoted from a hundred runs should be quoted as a band, not a point.",
+   199→   199→        "The first line's exact value is computed by the same product the derivation walked through — algebra and machine agree before any randomness is spent, which is the audit habit this lesson wants installed.",
+   200→   200→      ],
+   201→   201→    },
+   202→   202→
+   203→   203→    practiceConnection: {
+   204→   204→      title: "Where the loop runs the real world",
+   205→   205→      body: [
+   206→   206→        "Election forecasting is simulation wearing a bow tie: a model of the electorate — state-level polls with their uncertainties attached — is run forward thousands of times, and the forecast you read ('wins in 71 of 100 simulations') is a counted share over simulated elections, not a formula's single output. Finance runs the same loop on portfolios: risk reports simulate thousands of plausible market paths and count how often losses cross a line. Capacity planning simulates arrivals and service times to set call-centre staffing and server fleets once the rules grow too tangled for the tidy queueing formulas.",
+   207→   207→        "Closer to this course: every method that has no formula is simulation with a formal name. The bootstrap (sc-08) resamples your own data thousands of times to price an estimate's wobble; permutation tests (Part E) shuffle labels to build the world a null hypothesis describes; simulation-based power analysis asks 'would this experiment even detect the effect?' by running the experiment a thousand times before a cent is spent on traffic. The skill you practised here — faithful rules, fixed seed, count the share, report the wobble — is the exact skill those methods assume.",
+   208→   208→      ],
+   209→   209→      usedBy: [
+   210→   210→        "election forecasting models (thousands of simulated runs)",
+   211→   211→        "Monte Carlo risk and drawdown reporting",
+   212→   212→        "call-centre and server capacity simulation",
+   213→   213→        "simulation-based power analysis for experiments",
+   214→   214→        "bootstrap resampling (sc-08) and permutation tests (Part E)",
+   215→   215→      ],
+   216→   216→    },
+   217→   217→
+   218→   218→    exercises: [
+   219→   219→      {
+   220→   220→        id: "sb-10-e1",
+   221→   221→        tier: "beginner",
+   222→   222→        title: "The coin-flip office",
+   223→   223→        prompt:
+   224→   224→          "Using the complement product from this lesson — each new person k contributes a factor (365 − k + 1)/365 — find the smallest group size at which the probability of some shared birthday first exceeds one half. Show the product's value just below and just above the crossing, and say in one sentence why the answer is so much smaller than most people expect.",
+   225→   225→        hint: "Multiply the factors person by person and watch the running product; the crossing happens while the group still fits around one conference table.",
+   226→   226→        solution: {
+   227→   227→          approach:
+   228→   228→            "Extend the running product one person at a time and watch for the moment the leftover 'all different' probability dips below one half — the shared-birthday chance crosses half at exactly that group size.",
+   229→   229→          steps: [
+   230→   230→            { do: "Track the running product as each person arrives.", math: "person k multiplies in (365 − k + 1)/365" },
+   231→   231→            { do: "At 22 people the product still sits above half.", math: "P(all 22 different) ≈ 0.5243 → P(shared) ≈ 0.4757" },
+   232→   232→            { do: "Person 23 pushes it under half.", math: "P(all 23 different) ≈ 0.4927 → P(shared) ≈ 0.5073" },
+   233→   233→          ],
+   234→   234→          answer:
+   235→   235→            "23 people — the first group size where a shared birthday is more likely than not (50.7% vs 47.6% at 22). It feels absurdly small until you count pairs: 23 people carry 253 pair-checks, and the event is 'any pair matches', not 'someone matches me'.",
+   236→   236→          check: {
+   237→   237→            code: "p_diff = {}\np = 1.0\nfor n in range(1, 26):\n    p *= (366 - n) / 365\n    p_diff[n] = p\nfor n in (21, 22, 23, 24):\n    print(f\"n={n}: P(no shared) = {p_diff[n]:.4f}  ->  P(shared) = {1 - p_diff[n]:.4f}\")\nfirst = min(n for n in p_diff if 1 - p_diff[n] > 0.5)\nprint(f\"smallest group where a shared birthday is more likely than not: {first}\")",
+   238→   238→            output: "n=21: P(no shared) = 0.5563  ->  P(shared) = 0.4437\nn=22: P(no shared) = 0.5243  ->  P(shared) = 0.4757\nn=23: P(no shared) = 0.4927  ->  P(shared) = 0.5073\nn=24: P(no shared) = 0.4617  ->  P(shared) = 0.5383\nsmallest group where a shared birthday is more likely than not: 23",
+   239→   239→          },
+   240→   240→        },
+   241→   241→      },
+   242→   242→      {
+   243→   243→        id: "sb-10-e2",
+   244→   244→        tier: "intermediate",
+   245→   245→        title: "Somebody shares YOUR birthday",
+   246→   246→        prompt:
+   247→   247→          "At the same party a second colleague offers a different even-money bet: that someone in the room shares YOUR birthday specifically. (a) Write the probability that none of the n other people shares your birthday. (b) Find the smallest crowd where the someone-shares-your-birthday chance first exceeds one half. (c) In one or two sentences, explain why this needs a crowd an order of magnitude bigger than the 23 of the some-pair bet.",
+   248→   248→        hint: "Each of the n other people independently misses your birthday with chance 364/365 — stack n of those misses, then take the complement.",
+   249→   249→        solution: {
+   250→   250→          approach:
+   251→   251→            "Your birthday is one fixed day, so each of the n other people independently misses it with chance 364/365 — stack the misses and take the complement; then contrast how many pair-checks each bet actually runs.",
+   252→   252→          steps: [
+   253→   253→            { do: "The complement: nobody in the crowd lands on your day.", math: "P(no one matches you) = (364/365)ⁿ" },
+   254→   254→            { do: "The event of interest.", math: "P(someone matches you) = 1 − (364/365)ⁿ" },
+   255→   255→            { do: "Solve for the crossing of one half by checking the neighbours.", math: "n = 252: 0.4991;  n = 253: 0.5005" },
+   256→   256→            { do: "Contrast the pair counts: your bet runs n single checks against your one day; the room bet runs n(n−1)/2 checks over all pairs.", math: "253 people = 31,878 pair-checks vs 23 people = 253 pair-checks" },
+   257→   257→          ],
+   258→   258→          answer:
+   259→   259→            "(a) 1 − (364/365)ⁿ; (b) 253 people — the smallest crowd where someone sharing YOUR birthday crosses even odds (50.05%). (c) The some-pair bet checks every pair in the room — 23 people are already 253 checks — while your bet checks only pairs involving you. A quiet arithmetic echo: it takes 253 people to give you even odds one-on-one, exactly the number of pairs hiding in a 23-person room.",
+   260→   260→          check: {
+   261→   261→            code: "n, chance = 0, 0.0\nwhile chance <= 0.5:\n    n += 1\n    chance = 1 - (364 / 365) ** n\nprint(f\"smallest crowd where someone shares YOUR birthday (p > 0.5): {n}\")\nprint(f\"chance at {n - 1} people: {1 - (364/365)**(n - 1):.4f}\")\nprint(f\"chance at {n} people: {chance:.4f}\")\nprint(f\"pairs hiding inside 23 people: {23*22//2}\")",
+   262→   262→            output: "smallest crowd where someone shares YOUR birthday (p > 0.5): 253\nchance at 252 people: 0.4991\nchance at 253 people: 0.5005\npairs hiding inside 23 people: 253",
+   263→   263→          },
+   264→   264→        },
+   265→   265→      },
+   266→   266→      {
+   267→   267→        id: "sb-10-e3",
+   268→   268→        tier: "advanced",
+   269→   269→        title: "The lazy host",
+   270→   270→        prompt:
+   271→   271→          "The game show reruns Monty Hall with a replacement host who never learned where the car is: after you pick, he opens one of the two remaining doors AT RANDOM — sometimes revealing the car, which voids the round. Among the rounds that survive (he happened to reveal a goat), what is the probability that switching wins? Simulate 100,000 rounds with a fixed seed (discarding void rounds), compare with the knowing host's 2/3 from Example 2, and explain in two sentences why the host's knowledge changes the odds. (Starter below.)",
+   272→   272→        hint: "Condition on survival: count switch wins among valid rounds only — and ask what the host's unconstrained reveal did to the symmetry of the two remaining doors.",
+   273→   273→        starter:
+   274→   274→          "import random\n# TODO: seed; loop 100,000 rounds: place car, make pick, host opens a RANDOM\n#       door among the two you did not pick\n# TODO: skip rounds where the reveal exposed the car (the round is void)\n# TODO: among surviving rounds, count how often switching wins\n# TODO: report: void rounds, valid rounds, and switch wins as a share of valid\n",
+   275→   275→        solution: {
+   276→   276→          approach:
+   277→   277→            "Encode the lazy host's actual rule — a uniformly random door among the two you did not pick — then condition on the round surviving. The contrast with the knowing host is the lesson about model fidelity: the rules you encode are the game you measure.",
+   278→   278→          steps: [
+   279→   279→            { do: "The lazy host's rule: choose uniformly from the two unpicked doors, car or not.", math: "P(host reveals the car) = 1/3 of rounds — void" },
+   280→   280→            { do: "Surviving rounds split evenly between 'first pick right' and 'first pick wrong'.", math: "P(right AND survive) = 1/3;  P(wrong AND survive) = (2/3)(1/2) = 1/3" },
+   281→   281→            { do: "So conditioned on survival, switching wins half.", math: "P(switch wins | survive) = (1/3)/(1/3 + 1/3) = 1/2" },
+   282→   282→            { do: "The simulation counts, so the claim never rests on the algebra alone.", math: "≈ 0.4978 of 66,772 surviving rounds (seed 11)" },
+   283→   283→          ],
+   284→   284→          answer:
+   285→   285→            "With a lazy host, switching wins about one half of surviving rounds (0.4978 in the seeded run) — not 2/3. The knowing host's reveal is forced away from the car, and that constraint is information: it concentrates the two-thirds on the one door he leaves shut. The lazy host's reveal is unconstrained — beyond the round's survival it says nothing about the remaining door, the two doors stay symmetric, and the answer is an honest fifty-fifty. The simulator caught the difference because the model encoded the host's actual rule; model fidelity is not decoration, it is the answer.",
+   286→   286→          check: {
+   287→   287→            code: "import random\n\nrandom.seed(11)\nN = 100_000\nvalid = switch_wins = 0\nfor _ in range(N):\n    car = random.randint(1, 3)\n    pick = random.randint(1, 3)\n    opened = random.choice([d for d in (1, 2, 3) if d != pick])\n    if opened == car:\n        continue\n    valid += 1\n    switch_to = [d for d in (1, 2, 3) if d != pick and d != opened][0]\n    switch_wins += (switch_to == car)\nprint(f\"rounds played:  {N:,}\")\nprint(f\"void reveals:   {N - valid:>6,} ({(N - valid)/N:.1%}) - host showed the car\")\nprint(f\"valid rounds:   {valid:>6,}\")\nprint(f\"switch wins:    {switch_wins:>6,} = {switch_wins/valid:.4f} of valid rounds\")",
+   288→   288→            output: "rounds played:  100,000\nvoid reveals:   33,228 (33.2%) - host showed the car\nvalid rounds:   66,772\nswitch wins:    33,241 = 0.4978 of valid rounds",
+   289→   289→          },
+   290→   290→        },
+   291→   291→      },
+   292→   292→    ],
+   293→   293→
+   294→   294→    quiz: [
+   295→   295→      {
+   296→   296→        id: "sb-10-q1",
+   297→   297→        prompt: "You estimate a probability by simulating 100 runs and count 0.42; the true probability is 0.50. The most honest response is:",
+   298→   298→        options: [
+   299→   299→          "Debug the simulator — 100 runs is plenty to land exactly on the truth",
+   300→   300→          "Keep the code and run more replications: at 100 runs a share wobbles with a standard error of about 0.05 (near p = 0.5), so a 0.08 gap is under two standard errors — ordinary luck",
+   301→   301→          "Round the estimate up to 0.50 by hand, since the truth is known",
+   302→   302→          "Change the seed until the estimate comes out close to 0.50",
+   303→   303→        ],
+   304→   304→        correctIndex: 1,
+   305→   305→        explanation:
+   306→   306→          "A simulated share inherits sb-09's settling law: its wobble is of order 1/√N, about 0.05 at N = 100 near p = 0.5. Hunting seeds or hand-tuning outputs is fabrication; the honest fix is more runs — or quoting the band, not the point.",
+   307→   307→      },
+   308→   308→      {
+   309→   309→        id: "sb-10-q2",
+   310→   310→        prompt:
+   311→   311→          "Why does a 23-person room already have a 50.7% chance of two people sharing a birthday — when 23 feels far too small a slice of 365 days?",
+   312→   312→        options: [
+   313→   313→          "Because 23 is roughly 365 divided by 16, and a sixteenth of the year is the magic share",
+   314→   314→          "Because 23 people contain 23 × 22 / 2 = 253 pairs, and every pair is a separate chance to match — 'some pair matches' is a far easier event than 'someone matches me'",
+   315→   315→          "Because real birthdays are not evenly spread across the year, so matches pile up in popular months",
+   316→   316→          "Because the first person's birthday is fixed, constraining everyone else's",
+   317→   317→        ],
+   318→   318→        correctIndex: 1,
+   319→   319→        explanation:
+   320→   320→          "The event counts over pairs, not people: 23 people hold 253 pair-checks, each matching with chance 1/365. Matches pile up across pairs — which is why 'someone matches someone' crosses half at 23 people while 'someone matches YOU' needs a crowd of 253.",
+   321→   321→      },
+   322→   322→      {
+   323→   323→        id: "sb-10-q3",
+   324→   324→        prompt:
+   325→   325→          "In the standard Monty Hall game — the host knows where the car is and always opens a goat door you did not pick — the probability that switching wins is:",
+   326→   326→        options: [
+   327→   327→          "1/2 — after the reveal, two doors remain, so it is fifty-fifty",
+   328→   328→          "1/3 — your first pick had one chance in three, and nothing the host does can change that",
+   329→   329→          "2/3 — switching loses exactly when your first pick was right (1/3 of games); the host's goat-guaranteed reveal hands its information to the door he left shut",
+   330→   330→          "It depends on whether the host opened the left door or the right door",
+   331→   331→        ],
+   332→   332→        correctIndex: 2,
+   333→   333→        explanation:
+   334→   334→          "Your first pick stays right 1/3 of the time whatever the host does, so switching wins the other 2/3. The reveal is not a random door — it is a goat by guarantee — so the 2/3 that sat on the two unpicked doors concentrates on the one left closed. The 'fifty-fifty' reading forgets that the host's knowledge is part of the rules.",
+   335→   335→      },
+   336→   336→    ],
+   337→   337→
+   338→   338→    misconceptions: [
+   339→   339→      {
+   340→   340→        myth: "A simulation that misses the truth is a buggy simulation.",
+   341→   341→        why: "Code feels binary — it runs or it crashes — so a wrong-looking number feels like a wrong program.",
+   342→   342→        reality:
+   343→   343→          "The counted share carries wobble of order 1/√N even with flawless code: near p = 0.5, 100 runs wobble by about ±0.05 and 10,000 runs by about ±0.005. Distinguish a bad model (bias, same sign every time) from small N (honest wobble) — the second needs more runs, not debugging.",
+   344→   344→      },
+   345→   345→      {
+   346→   346→        myth: "Random results cannot be reproduced, so simulation evidence is anecdote.",
+   347→   347→        why: "'Random' sounds like 'unrepeatable', and an unrepeatable number persuades nobody.",
+   348→   348→        reality:
+   349→   349→          "Pseudorandom streams are recipes: set the seed and the same run replays to the digit. The seed is what turns a simulation into an auditable artifact — reviewers and future-you rerun the exact experiment, which is why every program in this course names one.",
+   350→   350→      },
+   351→   351→      {
+   352→   352→        myth: "With two doors left in Monty Hall, the odds must be fifty-fifty.",
+   353→   353→        why: "Symmetry feels automatic: two options, one choice, one coin.",
+   354→   354→        reality:
+   355→   355→          "The doors are not symmetric — the host's choice was constrained (never the car, never yours), and constraints leak information. The unopened unpicked door inherits the full 2/3; the lazy-host variant shows what fifty-fifty actually requires: a reveal with no knowledge behind it.",
+   356→   356→      },
+   357→   357→      {
+   358→   358→        myth: "Now that simulation exists, the formulas are optional.",
+   359→   359→        why: "The machine answers everything you can code, so pencil work looks obsolete.",
+   360→   360→        reality:
+   361→   361→          "Simulation answers one number at a time, with wobble and no explanation of WHY. The birthday product shows the shape of the growth and prices any n in one line; the simulator only checks it. The two are auditors of each other — the course keeps both employed.",
+   362→   362→      },
+   363→   363→    ],
+   364→   364→
+   365→   365→    takeaways: [
+   366→   366→      "When no formula reaches the question, simulate: write the rules in code, repeat N times, count the share — it is a probability because shares settle (sb-09).",
+   367→   367→      "The birthday puzzle: 23 people → 50.7%, because the event counts 253 pairs, not 23 people — some-pair-matches beats someone-matches-you by a mile.",
+   368→   368→      "Monty Hall: switching wins 2/3 because the host's goat-guaranteed reveal passes its information to the door he left shut — encode the host's knowledge, or you are simulating a different game.",
+   369→   369→      "Wobble shrinks like 1/√N: a hundred times the runs buys one extra decimal — price the runs before promising precision.",
+   370→   370→      "Seed everything: reproducible randomness is what makes a simulation an audit rather than an anecdote — and Part C now asks the mirror question, how much a single honest sample can say.",
+   371→
+   372→[showing lines 1-370 of 495; use offset=371 with limit to continue reading]

@@ -22,6 +22,22 @@ import type { AssessmentState } from "@/lib/finalcourse/progress";
 import type { CourseDesign } from "./design";
 import { InlineText } from "@/components/course/blocks";
 
+/**
+ * The subset of a course's progress store the final-exam panel needs.
+ * Any zustand store exposing `finalExam` + `recordFinalExam` satisfies
+ * it structurally — this is what lets courses with their own component
+ * sets (the Python and SQL courses) reuse the exam panel unchanged.
+ */
+export type FinalExamStoreHook = {
+  (): { finalExam: AssessmentState | null; recordFinalExam: (s: AssessmentState) => void };
+  <S>(selector: (s: { finalExam: AssessmentState | null; recordFinalExam: (s: AssessmentState) => void }) => S): S;
+};
+
+/** The design slice FinalExamPanel reads: just the store hook. */
+export interface ExamPanelDesign {
+  useProgress: FinalExamStoreHook;
+}
+
 export function FinalQuizCard({
   questions,
   storagePrefix,
@@ -328,7 +344,7 @@ export function FinalExamPanel({
   minutes: number;
   questions: QuizQuestion[];
   passMark: number;
-  design: CourseDesign;
+  design: ExamPanelDesign;
 }) {
   const recordFinalExam = design.useProgress((s) => s.recordFinalExam);
   const saved = design.useProgress((s) => s.finalExam);

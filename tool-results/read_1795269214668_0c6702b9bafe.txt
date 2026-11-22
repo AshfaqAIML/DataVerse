@@ -1,0 +1,382 @@
+    34→    {
+    35→      slug: "a-01",
+    36→      title: "Numbers: The Line You Already Know How to Walk",
+    37→      minutes: 30,
+    38→      summary:
+    39→        "The number line — the one picture that makes negatives, order, and distance obvious — and the families of numbers data work actually uses.",
+    40→      objectives: [
+    41→        "Place any number — negative, fraction, or decimal — on the number line",
+    42→        "Add and subtract signed numbers by walking, not by memorizing sign rules",
+    43→        "Use absolute value as distance, not as 'chop off the minus'",
+    44→        "Name the number families (integers, rationals, irrationals) and say why data people care",
+    45→      ],
+    46→      prerequisites: [],
+    47→
+    48→      analogy: {
+    49→        scene:
+    50→          "You are in a hotel. The lobby is floor 0. You ride up to floor 3 to visit a friend, then discover the gym is in the basement, three floors below the lobby. The elevator never asks whether '3' is a scary number — it just counts floors up from the lobby, and floors below the lobby get a minus sign. Nobody in that elevator is bad at math. Everybody in that elevator reads floor −2 without blinking, because the building gave them a picture: a vertical line of floors with the lobby in the middle.",
+    51→        bridge:
+    52→          "Mathematicians use exactly that picture — rotated to horizontal — for all numbers. It is called the number line, and once you see every number as a position on it, subtraction, negatives, and distance stop being rules to memorize and start being walks you already know how to take.",
+    53→      },
+    54→
+    55→      intuition: [
+    56→        "Draw a horizontal line, pick any point on it, and call that point zero. Pick a direction (right) and a step size, and mark off 1, 2, 3… going right. The same marks going left get minus signs: −1, −2, −3. That is the whole machine. Every number is just a place on this line, and 'bigger' always means 'further right' — which settles every ordering argument instantly: −7 is smaller than −2 for the same reason floor −7 is lower than floor −2. Nothing about seven being 'bigger' than two matters; position beats size.",
+    57→        "Addition is walking. To compute 3 + (−8), stand at 3 and walk 8 steps in the direction the second number points — left, because it is negative. You pass 0 and land at −5. Subtraction is the same walk in reverse: 3 − 8 means stand at 3, then walk 8 steps against the direction of 8 — against right means left — so you also land at −5. This is why every 'two negatives make a plus' rule is really just a statement about walking directions, and why −(−5) is 5: reversing a reversal points you back the original way.",
+    58→        "Distance is the last gift of the line. The distance between two numbers does not care which is bigger, so we measure it with absolute value: |a − b| is 'how far apart', always zero or positive. |−4| = 4 because −4 lives four steps from 0. Data science leans on this constantly: an error of −4 and an error of +4 are equally wrong, and 'how wrong' is a distance. The families of numbers — counting numbers, integers, fractions, and the endless-decimal numbers like π that no fraction can ever capture — are just progressively larger guest lists for who gets to stand on the line.",
+    59→      ],
+    60→
+    61→      terminology: [
+    62→        {
+    63→          term: "Number line",
+    64→          symbol: "ℝ",
+    65→          plain: "The infinite ruler every number lives on; right means bigger.",
+    66→          formal: "A straight line in which every real number corresponds to exactly one point, ordered by position.",
+    67→        },
+    68→        {
+    69→          term: "Integer",
+    70→          symbol: "ℤ",
+    71→          plain: "Whole numbers and their negatives: … −2, −1, 0, 1, 2 …",
+    72→          formal: "The set {…, −2, −1, 0, 1, 2, …}; counts with direction, no fractions in between.",
+    73→        },
+    74→        {
+    75→          term: "Negative number",
+    76→          plain: "A position left of zero; a quantity owed or a direction reversed.",
+    77→          formal: "A real number x with x < 0; on the line, every point left of 0.",
+    78→        },
+    79→        {
+    80→          term: "Absolute value",
+    81→          symbol: "|x|",
+    82→          plain: "How far a number is from zero, ignoring direction.",
+    83→          formal: "|x| = x if x ≥ 0, and −x if x < 0; the distance from x to 0.",
+    84→        },
+    85→        {
+    86→          term: "Rational number",
+    87→          symbol: "ℚ",
+    88→          plain: "Any number you can write as a fraction of two integers.",
+    89→          formal: "Any p/q with p, q integers and q ≠ 0; its decimal expansion repeats or terminates.",
+    90→        },
+    91→        {
+    92→          term: "Irrational number",
+    93→          plain: "Numbers no fraction can ever pin down — decimals that run forever without repeating.",
+    94→          formal: "A real number that is not rational, e.g. √2 or π; its decimal expansion is infinite and non-repeating.",
+    95→        },
+    96→      ],
+    97→
+    98→      visuals: [
+    99→        {
+   100→          kind: "lab",
+   101→          lab: "number-line",
+   102→          title: "Drag two numbers, then zoom in",
+   103→        },
+   104→        {
+   105→          kind: "figure",
+   106→          spec: {
+   107→            svg: numberline({
+   108→              min: -8,
+   109→              max: 8,
+   110→              marks: [
+   111→                { at: -5, label: "−5", color: "#dc2626" },
+   112→                { at: 0, label: "0 (the lobby)", color: "#059669" },
+   113→                { at: 3, label: "3", color: "#0ea5e9" },
+   114→              ],
+   115→              shade: { from: -5, to: 3 },
+   116→            }),
+   117→            caption: "From −5 to 3: the shaded walk is 8 steps — that is |3 − (−5)|, the distance between them.",
+   118→            alt: "A number line from minus eight to eight with the points minus five, zero and three marked and the interval between minus five and three shaded.",
+   119→          },
+   120→        },
+   121→        {
+   122→          kind: "figure",
+   123→          spec: {
+   124→            svg: flowDiagram(["Counting 1, 2, 3…", "…plus zero & negatives: ℤ", "…plus all fractions: ℚ", "…plus √2, π and friends: ℝ"]),
+   125→            caption: "Each number family is the previous one plus more residents — every new member still gets a spot on the same line.",
+   126→            alt: "A flow diagram showing nested number families from counting numbers through integers and rationals to the reals.",
+   127→          },
+   128→        },
+   129→      ],
+   130→
+   131→      derivation: {
+   132→        title: "Where the formula comes from: subtracting by walking backwards",
+   133→        intro:
+   134→          "School teaches 'minus minus makes plus' as a law from the sky. The line shows it is just walking directions — in three honest steps.",
+   135→        steps: [
+   136→          {
+   137→            do: "Say what subtraction means: from the first number, walk in the direction opposite to the second number.",
+   138→            math: "3 − 5   means: start at 3, walk 5 steps LEFT (against 5's direction)",
+   139→            why: "Subtracting a number undoes adding it — an anti-walk.",
+   140→          },
+   141→          {
+   142→            do: "Now subtract a negative: 3 − (−5). The second number points LEFT, so walking against it means walking RIGHT.",
+   143→            math: "3 − (−5)   means: start at 3, walk 5 steps RIGHT",
+   144→            why: "The opposite of the opposite is the original direction.",
+   145→          },
+   146→          {
+   147→            do: "But 'walk 5 steps right' is exactly what adding +5 does. So removing a debt of 5 lands you where a gift of 5 would.",
+   148→            math: "3 − (−5) = 3 + 5 = 8",
+   149→          },
+   150→          {
+   151→            do: "Run the same logic on double negatives: −(−5) is 'the opposite of the opposite of 5', which points right again.",
+   152→            math: "−(−5) = +5      and in general   a − b = a + (−b)",
+   153→          },
+   154→        ],
+   155→        result: "Subtracting is adding the opposite: a − b = a + (−b), and −(−b) = b. Every sign rule is a walking direction.",
+   156→      },
+   157→
+   158→      examples: [
+   159→        {
+   160→          title: "Example 1 — The cold front",
+   161→          problem: "At 9 a.m. the temperature is 4°C. Over six hours it drops 11 degrees, then rises 3. What is the final temperature?",
+   162→          steps: [
+   163→            { do: "Start at 4 on the line.", math: "position = 4" },
+   164→            { do: "A drop of 11 is a walk of −11: pass 0, keep going 7 more steps left.", math: "4 + (−11) = −7" },
+   165→            { do: "A rise of 3 walks right from −7.", math: "−7 + 3 = −4" },
+   166→          ],
+   167→          answer: "−4°C (four below zero).",
+   168→          check: {
+   169→            code: "temp = 4\nfor change in (-11, 3):\n    temp = temp + change\nprint(temp)\nprint(abs(temp), 'degrees from zero')",
+   170→            output: "-4\n4 degrees from zero",
+   171→            note: "Python's abs() is exactly our |·|: distance from zero.",
+   172→          },
+   173→        },
+   174→        {
+   175→          title: "Example 2 — Who is closer?",
+   176→          problem: "Two predictions miss a target of 0: model A lands at −4.2, model B at +3.9. Which prediction is closer to the truth, and by how much?",
+   177→          steps: [
+   178→            { do: "Closeness to 0 is distance: absolute value.", math: "|−4.2| = 4.2      |3.9| = 3.9" },
+   179→            { do: "Compare distances: 3.9 < 4.2, so model B sits nearer zero.", math: "3.9 − 3.9 = 0? no — compare: 4.2 − 3.9 = 0.3" },
+   180→            { do: "Model B wins by 0.3 units of error.", math: "|−4.2| − |3.9| = 0.3" },
+   181→          ],
+   182→          answer: "Model B is closer to the target by 0.3 — and notice the sign of each error told us direction (too low vs too high), while the absolute value told us how wrong.",
+   183→        },
+   184→      ],
+   185→
+   186→      programming: {
+   187→        intro:
+   188→          "The number line is a mental model; Python is where you stop doing it in your head. Signed arithmetic, ordering, and distance all have direct built-ins, and sorting a mixed list of positives and negatives is the number line doing your bidding.",
+   189→        code: "readings = [-2.5, 3, 0, -7.25, 1.5, -0.5]\n\nprint('sorted (left to right on the line):', sorted(readings))\nprint('smallest:', min(readings), ' largest:', max(readings))\nprint('range they span:', max(readings) - min(readings))\n\nfor r in readings:\n    print(f'{r:+.2f} is {abs(r):.2f} from zero')",
+   190→        output: "sorted (left to right on the line): [-7.25, -2.5, -0.5, 0, 1.5, 3]\nsmallest: -7.25  largest: 3\nrange they span: 10.25\n-2.50 is 2.50 from zero\n+3.00 is 3.00 from zero\n+0.00 is 0.00 from zero\n-7.25 is 7.25 from zero\n+1.50 is 1.50 from zero\n-0.50 is 0.50 from zero",
+   191→        explanation: [
+   192→          "`sorted()` lays the values left to right on the number line — no sign rules needed, position decides.",
+   193→          "`min` and `max` are the two ends of the walk; their difference is the span, exactly the |max − min| distance.",
+   194→          "The `f'{r:+.2f}'` format forces the sign to appear (even +), which makes direction explicit in reports.",
+   195→          "`abs()` is the absolute value: the distance reading that treats −7.25 and +7.25 as equally far from the truth.",
+   196→        ],
+   197→      },
+   198→
+   199→      mlConnection: {
+   200→        title: "Where machine learning feels this lesson",
+   201→        body: [
+   202→          "Every dataset is a table of numbers, and before any model sees them, someone asks: where is zero, and what does one step mean? Feature scaling — moving and stretching columns so they sit in comparable ranges — is literally arithmetic on number-line positions: subtract the mean (slide the line so the center is 0) and divide by the spread (choose the step size). A model comparing 'salary: 0 to 200,000' with 'age: 0 to 90' is comparing walks measured with wildly different rulers, and it gets dizzy in exactly the way you would.",
+   203→          "Signed numbers also carry direction in every error signal. A prediction of −4 versus +4 points tells a regression model which way to push its next guess, while the absolute value |error| tells it how much to care. When you later meet gradient descent, you will find it is nothing but this: read the sign, feel the distance, take a step.",
+   204→        ],
+   205→        usedBy: ["feature standardization", "error metrics (MAE)", "gradient directions", "temperature/offset features"],
+   206→      },
+   207→
+   208→      exercises: [
+   209→        {
+   210→          id: "a-01-e1",
+   211→          tier: "beginner",
+   212→          title: "Ordering and walking",
+   213→          prompt:
+   214→            "A diver starts at depth 2 metres below the surface (position −2 on a vertical line, where 0 is the surface). She descends 5 more metres, then rises 8 metres, then descends 1 metre. (a) Where does she end up? (b) How far is that from the surface? (c) What single number describes her total descent below the start?",
+   215→          hint: "Track position as a running total; 'descends 5' means add −5.",
+   216→          solution: {
+   217→            approach:
+   218→              "Keep one running position, updating it with a signed step for each move; then read distances off the line with absolute value.",
+   219→            steps: [
+   220→              { do: "Start at −2 and descend 5 (add −5).", math: "−2 + (−5) = −7" },
+   221→              { do: "Rise 8 (add +8).", math: "−7 + 8 = +1" },
+   222→              { do: "Descend 1 (add −1).", math: "1 + (−1) = 0" },
+   223→              { do: "Distance from surface (position 0):", math: "|0 − 0| = 0 — she ends exactly at the surface." },
+   224→              { do: "Total descent below the START (−2) is measured by how far the lowest point, −7, sat below −2:", math: "|−7 − (−2)| = 5 metres at the deepest." },
+   225→            ],
+   226→            answer: "Ends at 0 (the surface); distance to surface 0 m; deepest point 5 m below her start.",
+   227→            check: {
+   228→              code: "pos = -2\nfor step in (-5, 8, -1):\n    pos += step\nprint('final position:', pos)\nprint('distance from surface:', abs(pos - 0))",
+   229→              output: "final position: 0\ndistance from surface: 0",
+   230→            },
+   231→          },
+   232→        },
+   233→        {
+   234→          id: "a-01-e2",
+   235→          tier: "intermediate",
+   236→          title: "Errors as signed distances",
+   237→          prompt:
+   238→            "Five temperature forecasts (in °C) are compared against the actual value, 2.0. The predictions are: 5.5, −1.0, 2.0, −4.5, 3.5. For each, compute the signed error (prediction minus actual) and the absolute error. Which forecast was best? What is the mean signed error, and why is it smaller in size than the mean absolute error?",
+   239→          hint: "Signed error = prediction − actual (keeps direction); absolute error = |signed error| (keeps only size).",
+   240→          solution: {
+   241→            approach:
+   242→              "Compute each error as a signed number, then take absolute values for the 'how wrong' column; average both columns and compare what each average means.",
+   243→            steps: [
+   244→              { do: "Signed errors (prediction − 2.0):", math: "+3.5,  −3.0,  0.0,  −6.5,  +1.5" },
+   245→              { do: "Absolute errors:", math: "3.5,  3.0,  0.0,  6.5,  1.5" },
+   246→              { do: "Best forecast: smallest absolute error — the third one (exactly right).", math: "min |error| = 0.0" },
+   247→              { do: "Mean signed error (bias — does the forecaster run hot or cold?):", math: "(3.5 − 3.0 + 0.0 − 6.5 + 1.5) / 5 = −4.5/5 = −0.9" },
+   248→              { do: "Mean absolute error (typical miss size):", math: "(3.5 + 3.0 + 0.0 + 6.5 + 1.5) / 5 = 14.5/5 = 2.9" },
+   249→              { do: "The bias is smaller because opposite signs cancel; the MAE has nowhere to hide.", math: "|−0.9| < 2.9" },
+   250→            ],
+   251→            answer: "Best: the 2.0 forecast (zero error). Mean signed error −0.9°C (runs slightly cold on average); mean absolute error 2.9°C. Signed errors cancel; distances don't — that's why we track both.",
+   252→            check: {
+   253→              code: "actual = 2.0\npreds = [5.5, -1.0, 2.0, -4.5, 3.5]\nerrs = [p - actual for p in preds]\nprint('signed:', [round(e, 2) for e in errs])\nprint('absolute:', [abs(e) for e in errs])\nprint('bias:', sum(errs) / len(errs))\nprint('MAE:', sum(abs(e) for e in errs) / len(errs))",
+   254→              output: "signed: [3.5, -3.0, 0.0, -6.5, 1.5]\nabsolute: [3.5, 3.0, 0.0, 6.5, 1.5]\nbias: -0.9\nMAE: 2.9",
+   255→            },
+   256→          },
+   257→        },
+   258→        {
+   259→          id: "a-01-e3",
+   260→          tier: "advanced",
+   261→          title: "The number line as a data story",
+   262→          prompt:
+   263→            "A small store's daily profit (in hundreds) over a week is [−3, −1, 2, −2, 5, 4, −5]. Compute: (a) the total for the week; (b) the number of profitable days (position > 0); (c) the biggest single-day swing between consecutive days; (d) the day index (0-based) of the worst day. Verify each answer in Python with the exact numbers above.",
+   264→          hint: "Consecutive swings are differences between neighbours: swing_i = day[i+1] − day[i]; the biggest swing is the max absolute value of those.",
+   265→          solution: {
+   266→            approach:
+   267→              "Translate each question into one number-line operation: total = sum (a walk), profitable days = count of positives, swings = consecutive differences, worst day = position of the minimum.",
+   268→            steps: [
+   269→              { do: "Total: add all seven signed numbers.", math: "−3 −1 +2 −2 +5 +4 −5 = 0 — the week breaks even." },
+   270→              { do: "Profitable days: count positions right of 0.", math: "days > 0: 2, 5, 4 → 3 days" },
+   271→              { do: "Consecutive swings: differences between neighbours.", math: "swings: +2, +3, −4, +7, −1, −9" },
+   272→              { do: "Biggest swing by absolute value:", math: "|−9| = 9 (from +4 on day 5 down to −5 on day 6)" },
+   273→              { do: "Worst day: minimum position.", math: "min = −5 at index 6" },
+   274→            ],
+   275→            answer: "Week total 0 (break-even); 3 profitable days; biggest swing 9 (hundreds) between Friday's +4 and Saturday's −5; worst day is index 6 (−500).",
+   276→            check: {
+   277→              code: "week = [-3, -1, 2, -2, 5, 4, -5]\nprint('total:', sum(week))\nprint('profitable days:', sum(1 for d in week if d > 0))\nswings = [week[i+1] - week[i] for i in range(len(week) - 1)]\nprint('swings:', swings)\nprint('biggest swing:', max(abs(s) for s in swings))\nprint('worst day index:', week.index(min(week)), 'with', min(week))",
+   278→              output: "total: 0\nprofitable days: 3\nswings: [2, 3, -4, 7, -1, -9]\nbiggest swing: 9\nworst day index: 6 with -5",
+   279→            },
+   280→          },
+   281→        },
+   282→      ],
+   283→
+   284→      quiz: [
+   285→        {
+   286→          id: "a-01-q1",
+   287→          prompt: "Which list is in order from smallest to largest?",
+   288→          options: ["−3, −7, 0, 2", "−7, −3, 0, 2", "0, −3, −7, 2", "2, 0, −3, −7"],
+   289→          correctIndex: 1,
+   290→          explanation:
+   291→            "On the line, 'smaller' means further left: −7 < −3 < 0 < 2. The common error is ranking by 'size with the minus ignored' (−3 before −7), which is exactly backwards for negatives.",
+   292→        },
+   293→        {
+   294→          id: "a-01-q2",
+   295→          prompt: "What is 5 − 12?",
+   296→          options: ["7", "−7", "17", "−17"],
+   297→          correctIndex: 1,
+   298→          explanation: "Stand at 5 and walk 12 left — you cross 0 after 5 steps and continue 7 more: −7. Or see it as 5 + (−12) = −7.",
+   299→        },
+   300→        {
+   301→          id: "a-01-q3",
+   302→          prompt: "The distance between −5 and 3 on the number line is:",
+   303→          options: ["2", "8", "−8", "15"],
+   304→          correctIndex: 1,
+   305→          explanation: "Distance is |3 − (−5)| = |3 + 5| = 8. It can never be negative, and it counts the whole walk from one point to the other — 5 steps to reach 0, then 3 more.",
+   306→        },
+   307→      ],
+   308→
+   309→      misconceptions: [
+   310→        {
+   311→          myth: "−7 is bigger than −2 because 7 is bigger than 2.",
+   312→          why: "We learn 'bigger number wins' before we ever meet negatives, and the habit sticks.",
+   313→          reality: "On the line, bigger always means further RIGHT. −7 sits left of −2, so −7 < −2 — floor −7 is lower than floor −2.",
+   314→        },
+   315→        {
+   316→          myth: "Absolute value means 'delete the minus sign'.",
+   317→          why: "That is literally what it looks like it does, most of the time.",
+   318→          reality: "It measures distance from zero. |x| = 4 asks 'which numbers live exactly 4 steps from 0?' and has TWO answers: 4 and −4. Deleting minus signs is a side effect, not the meaning.",
+   319→        },
+   320→        {
+   321→          myth: "Subtracting makes things smaller.",
+   322→          why: "With two positive numbers it always did, all through childhood.",
+   323→          reality: "Subtracting a negative ADDS: 3 − (−5) = 8. What shrinks a number is subtracting something to its right; direction is what matters, not the operation's name.",
+   324→        },
+   325→      ],
+   326→
+   327→      takeaways: [
+   328→        "Every number is a position; 'bigger' means 'further right' — position beats habit.",
+   329→        "Addition is a walk, subtraction is the anti-walk; a − b = a + (−b) explains every sign rule at once.",
+   330→        "|a − b| is the distance between a and b — the birthplace of every 'how wrong were we?' metric.",
+   331→        "Integers, rationals and irrationals are guest lists on the same line; data brings all of them.",
+   332→      ],
+   333→    },
+   334→    // =========================================================================
+   335→    // a-02 — FRACTIONS
+   336→    // =========================================================================
+   337→    {
+   338→      slug: "a-02",
+   339→      title: "Fractions: Counting Pieces, Not Guessing",
+   340→      minutes: 35,
+   341→      summary:
+   342→        "Fractions as a count of same-size pieces — why adding demands a common piece size, why multiplying is an overlapping area that shrinks, and how to compute them exactly in Python.",
+   343→      objectives: [
+   344→        "Read any fraction as 'how many pieces, of what size' — never as two unrelated numbers",
+   345→        "Re-cut fractions to a common denominator and add, subtract and compare them without the classic traps",
+   346→        "Multiply fractions as overlapping area, and predict that answers land smaller than the inputs",
+   347→        "Move between mixed numbers and improper fractions, and let Python's Fraction do the arithmetic exactly",
+   348→      ],
+   349→      prerequisites: ["a-01"],
+   350→
+   351→      analogy: {
+   352→        scene:
+   353→          "You are baking brownies with a niece on a Sunday afternoon. The recipe card is greasy and half-illegible, so you work with scoops: one big scoop, one small scoop. She reads 'three small scoops of flour' and dumps in three — then proudly announces she also added three scoops of cocoa. You look at her bowl: she used the big scoop for the flour and the small one for the cocoa, and now the batter is a sludge. Nobody in that kitchen doubts that she can count to three. The count was never the problem; the size of the scoop was.",
+   354→        bridge:
+   355→          "A fraction is a way of writing exactly that pair of facts — how many scoops you took, and which scoop you used. The top number counts the pieces, the bottom number names the size of each piece. Once you refuse to talk about one without the other, every fraction rule stops being a mystery and becomes kitchen common sense.",
+   356→      },
+   357→
+   358→      intuition: [
+   359→        "Every fraction you will ever meet is a two-part label: a count of pieces, and the size of those pieces. The bottom number names the piece size — it tells you the whole was cut into that many equal parts. The top number tells you how many of those parts you are holding. So when someone asks which is bigger, two thirds or three fifths, they are really asking: two somewhat-larger pieces, or three somewhat-smaller ones? You cannot answer by staring at the numbers, because the two labels use different piece sizes. First make the pieces the same size; then, and only then, counting settles the question.",
+   360→        "Adding pieces only makes sense when they are the same size. You would happily add three dimes to two dimes — five dimes. But three dimes plus two nickels is not 'five' anything until you convert one of them. Same with fractions: one half plus one sixth cannot be added as written, because halves and sixths are different piece sizes. The trick that never fails is to re-cut both fractions into a shared piece size — a size that both old sizes can be chopped into evenly. And here is the part schools rush past: re-cutting changes the label, never the amount. Cut every piece in half and you hold twice as many pieces, each half as big. One half, two quarters, four eighths: same amount of tray, three different price tags.",
+   361→        "Multiplying fractions looks terrifying in symbols and is embarrassingly physical in pictures. What is two thirds of three quarters? Take a tray, cut it into four columns and shade three of them — that is your three quarters. Now cut the tray into three rows and shade two of them — that is your two thirds. Where do the shadings overlap? In a grid of twelve equal cells, six of them are double-shaded. So two thirds of three quarters is six twelfths, which is one half. Notice what your hand did: two of this, three of that, six cells, twelve total. And notice the answer is smaller than both numbers you started with — taking a part of a part must leave you with less. Any time a multiplication of fractions comes out bigger than its inputs, a scoop error happened.",
+   362→        "A fraction is also, secretly, a division in disguise. Three quarters means three ÷ four: three trays shared fairly between four people, each getting three quarters of one. That is why every fraction has a decimal address on the number line from the last lesson, and why 'how many quarter-cup scoops fit into two and a half cups' is a fraction division: two and a half is five halves, and five halves divided by one quarter is ten scoops. Mixed numbers — two whole trays plus three leftover quarters — are just a shorthand. Count every piece in quarters and you find eleven of them: two and three quarters is eleven quarters wearing its weekend clothes.",
+   363→      ],
+   364→
+   365→      terminology: [
+   366→        {
+   367→          term: "Numerator",
+   368→          plain: "The top number: how many pieces you are holding.",
+   369→          formal: "The integer counting how many parts of the unit are taken; the count in a⁄b is a.",
+   370→        },
+   371→        {
+   372→          term: "Denominator",
+   373→          plain: "The bottom number: how big each piece is — the whole was cut into this many equal parts.",
+   374→          formal: "The positive integer naming the part size in a⁄b; the unit is divided into b equal parts, each of size 1⁄b.",
+   375→        },
+   376→        {
+   377→          term: "Common denominator",
+   378→          plain: "A shared piece size, chosen so both fractions count pieces of the same size.",
+   379→          formal: "A denominator shared by two or more fractions, enabling direct addition, subtraction and comparison.",
+   380→        },
+   381→        {
+   382→          term: "Equivalent fraction",
+   383→          plain: "The same amount, cut differently — twice as many pieces, each half the size.",
+   384→          formal: "A fraction obtained by multiplying or dividing numerator and denominator by the same non-zero integer; equal in value to the original.",
+   385→        },
+   386→        {
+   387→          term: "Improper fraction",
+   388→          plain: "More pieces than a whole tray holds — the top number beats the bottom.",
+   389→          formal: "A fraction whose numerator is greater than or equal to its denominator, e.g. 11⁄4; its value is at least 1.",
+   390→        },
+   391→        {
+   392→          term: "Mixed number",
+   393→          plain: "Whole trays plus leftover pieces, written together: 2¾.",
+   394→          formal: "A whole-number part plus a proper fraction part, e.g. 2¾ = 2 + 3⁄4 = 11⁄4.",
+   395→        },
+   396→      ],
+   397→
+   398→      visuals: [
+   399→        {
+   400→          kind: "lab",
+   401→          lab: "fraction-studio",
+   402→          title: "Slice the pie, read the fraction, its decimal and its percent",
+   403→        },
+   404→        {
+   405→          kind: "figure",
+   406→          spec: {
+   407→            svg: fractionPie(3, 4),
+   408→            caption:
+   409→              "Three quarters, as a picture: the tray is cut into 4 equal parts and we hold 3 of them. Every 3⁄4 you will ever write is this picture in shorthand.",
+   410→            alt: "A circle divided into four equal sectors with three of them shaded, illustrating three quarters.",
+   411→          },
+   412→        },
+   413→        {
+
+[showing lines 34-413 of 2292; use offset=414 with limit to continue reading]

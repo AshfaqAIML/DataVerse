@@ -1,0 +1,380 @@
+     1→  2758→      slug: "c-09",
+     2→  2759→      title: "Inverse Matrices: The Undo Button",
+     3→  2760→      minutes: 35,
+     4→  2761→      summary:
+     5→  2762→        "The inverse is the machine that runs a grid's trip in reverse — for 2×2 grids a three-move recipe (swap the diagonal, negate the off-diagonal, divide by the determinant) — and it exists exactly when the determinant is not zero, because a collapse welds inputs together in a way no machine can un-weld.",
+     6→  2763→      objectives: [
+     7→  2764→        "Write down the inverse of any 2×2 grid with the swap-negate-divide recipe, and verify A·A⁻¹ = I by multiplying out",
+     8→  2765→        "Explain, with a concrete glued pair of inputs, why det = 0 means no undo can exist",
+     9→  2766→        "Recover inputs from outputs: solve A·x = b as x = A⁻¹·b",
+    10→  2767→        "Say when practitioners invert, and why library code prefers solving the system to forming the inverse",
+    11→  2768→      ],
+    12→  2769→      prerequisites: ["c-08"],
+    13→  2770→
+    14→  2771→      analogy: {
+    15→  2772→        scene:
+    16→  2773→          "The museum's cryptography corner has a brass cipher machine on a walnut desk: three drums, a crank, a paper slot. The guide feeds in a postcard, cranks, and out comes scrambled text; then — the part children wait for — she turns each drum back to its mark, cranks the other way, and the original postcard reappears, letter for letter. Every drum setting on this machine has a reverse setting, and the two together are the whole show. In a locked case beside it sits the machine's one forbidden configuration: a wheel that stamps the letter Q no matter what comes in. The guide feeds in 'HELLO' — out rolls 'QQQQQ'. She feeds in 'WORLD' — out rolls 'QQQQQ' again. She flicks the case shut: no sequence of drum turns, forwards or backwards, will ever turn five Qs back into two different words. The museum keeps it precisely because it cannot be undone.",
+    17→  2774→        bridge:
+    18→  2775→          "An invertible matrix is a cipher setting with a clean reverse; a singular matrix is the all-Q wheel — different inputs welded onto the same output, so no undo machine can exist.",
+    19→  2776→      },
+    20→  2777→
+    21→  2778→      intuition: [
+    22→  2779→        "A machine that always does the same thing can often be reversed by a second machine that always does the opposite, run straight afterwards. Feed the sheet through the first, then feed the result through the undo, and the second pass erases the first so completely that it is as if neither happened — the round trip IS the do-nothing machine from the identity lesson. That is the whole contract of an undo: machine, then undo, then nothing. If the pair ever leaves a trace, the second machine was not the true reverse.",
+    23→  2780→        "But reversibility has one non-negotiable requirement: nothing may be welded. An undo must take each output back to the one input it came from — possible only if no two different inputs ever landed on the same output. The crusher from last lesson fails exactly here: after a collapse, a thousand different stamps sit glued on the same ribbon, and an undo machine would have to send that one ribbon back to a thousand different beginnings at once. Machines take each input to exactly one output; a reverse of a welding machine would need one input with a thousand exits. That is not 'hard to find' — it is impossible, in principle, forever.",
+    24→  2781→        "For two-by-two grids there is a short recipe, and every piece of it makes sense: the two diagonal entries trade places, the two off-diagonal entries change sign, and everything is divided by the dial-reading. Dividing by the reading undoes the growing — a machine that swells every area tenfold is undone by one that shrinks them tenfold, and the division is exactly that shrink. The same clause tells you when the recipe breaks: dividing by zero. A reading of zero is not a technical hiccup. It is the welding case — the recipe's refusal and the machine's impossibility are one and the same fact.",
+    25→  2782→        "The payoff is running movies backwards. Suppose you know the machine and you know the output, and you want the input that must have gone in. Push the question backwards through the undo machine, and out falls the answer. That move — from 'what did the machine do' to 'what must have gone in' — is what people mean by solving, and it is the single most common use of inverses in the wild: the machine is the model, the output is the data, and the recovered input is the answer you were after.",
+    26→  2783→      ],
+    27→  2784→
+    28→  2785→      terminology: [
+    29→  2786→        {
+    30→  2787→          term: "Inverse matrix",
+    31→  2788→          symbol: "A⁻¹",
+    32→  2789→          plain: "The undo machine — run it after A and the whole trip vanishes.",
+    33→  2790→          formal: "The grid with A·A⁻¹ = A⁻¹·A = I; it exists exactly when det(A) ≠ 0.",
+    34→  2791→        },
+    35→  2792→        {
+    36→  2793→          term: "Invertible (nonsingular)",
+    37→  2794→          plain: "Has an undo.",
+    38→  2795→          formal: "A square grid with det ≠ 0 — equivalently, one that welds no two different inputs onto the same output.",
+    39→  2796→        },
+    40→  2797→        {
+    41→  2798→          term: "Singular",
+    42→  2799→          plain: "No undo exists — the machine destroyed information.",
+    43→  2800→          formal: "det = 0: some pair of different inputs shares one output, so no reverse map can exist.",
+    44→  2801→        },
+    45→  2802→        {
+    46→  2803→          term: "The 2×2 undo recipe",
+    47→  2804→          symbol: "A⁻¹ = (1/det(A))·[[d, −b],[−c, a]]",
+    48→  2805→          plain: "Swap the diagonal, negate the off-diagonal, divide by the dial-reading.",
+    49→  2806→          formal: "For A = [[a, b],[c, d]] with ad − bc ≠ 0: A⁻¹ = (1/(ad − bc))·[[d, −b],[−c, a]].",
+    50→  2807→        },
+    51→  2808→        {
+    52→  2809→          term: "Round trip",
+    53→  2810→          symbol: "A·A⁻¹ = I",
+    54→  2811→          plain: "Do the trip, then the undo, and you end exactly where you started.",
+    55→  2812→          formal: "Multiplying a grid by its inverse yields the identity, on either side — the defining property of the inverse.",
+    56→  2813→        },
+    57→  2814→      ],
+    58→  2815→
+    59→  2816→      visuals: [
+    60→  2817→        {
+    61→  2818→          kind: "lab",
+    62→  2819→          lab: "matrix-lab",
+    63→  2820→          title: "The undo button: ask for A⁻¹ — and watch the singular error when det = 0",
+    64→  2821→        },
+    65→  2822→        {
+    66→  2823→          kind: "figure",
+    67→  2824→          spec: {
+    68→  2825→            svg: flowDiagram([
+    69→  2826→              "x — the input",
+    70→  2827→              "× A — the forward trip",
+    71→  2828→              "b — the output",
+    72→  2829→              "× A⁻¹ — the undo",
+    73→  2830→              "x — home again",
+    74→  2831→            ]),
+    75→  2832→            caption:
+    76→  2833→              "The round trip every inverse promises: forward through A turns x into b; back through A⁻¹ returns b to x exactly. Machine, then undo, is the identity — nothing happened.",
+    77→  2834→            alt:
+    78→  2835→              "A vertical flow of five boxes: the input x goes through the machine A and becomes the output b; b then goes through the undo machine A inverse and comes back as the original x.",
+    79→  2836→          },
+    80→  2837→        },
+    81→  2838→      ],
+    82→  2839→
+    83→  2840→      derivation: {
+    84→  2841→        title: "Solving for the undo, entry by entry",
+    85→  2842→        intro:
+    86→  2843→          "The swap-negate-divide recipe is not handed down on stone — it is the answer to a question you could have asked yourself: which grid B, multiplied by A, gives the identity? Set the unknowns up and solve; the area dial walks in on its own.",
+    87→  2844→        steps: [
+    88→  2845→          {
+    89→  2846→            do: "Name the unknown undo: a grid B = [[p, q],[r, s]] whose whole job is to reverse A = [[a, b],[c, d]].",
+    90→  2847→            math: "demand:   A·B = I = [[1, 0],[0, 1]]",
+    91→  2848→          },
+    92→  2849→          {
+    93→  2850→            do: "Multiply A·B out with the row-times-column rule — every entry a dot product.",
+    94→  2851→            math: "A·B = [[a·p + b·r,  a·q + b·s],[c·p + d·r,  c·q + d·s]]",
+    95→  2852→          },
+    96→  2853→          {
+    97→  2854→            do: "Match entries against the identity: the first column of B must satisfy two plain equations.",
+    98→  2855→            math: "a·p + b·r = 1    and    c·p + d·r = 0",
+    99→  2856→          },
+   100→  2857→          {
+   101→  2858→            do: "Eliminate r: multiply the first equation by d, the second by b, and subtract — the r terms cancel exactly.",
+   102→  2859→            math: "d·(a·p + b·r) − b·(c·p + d·r) = (a·d − b·c)·p = d·1 − b·0 = d",
+   103→  2860→            why: "The r-terms are b·d·r and b·d·r — subtracting removes them; only p survives.",
+   104→  2861→          },
+   105→  2862→          {
+   106→  2863→            do: "Divide — and last lesson's dial-reading appears in the denominator, uninvited but inevitable.",
+   107→  2864→            math: "p = d ÷ (a·d − b·c),   provided a·d − b·c ≠ 0",
+   108→  2865→          },
+   109→  2866→          {
+   110→  2867→            do: "Back-substitute into c·p + d·r = 0 for r; then run the same two-equation game on the second column (against (0, 1)) for q and s.",
+   111→  2868→            math: "r = −c ÷ (ad − bc);    q = −b ÷ (ad − bc),    s = a ÷ (ad − bc)",
+   112→  2869→          },
+   113→  2870→          {
+   114→  2871→            do: "Assemble the undo grid and read the recipe aloud.",
+   115→  2872→            math: "A⁻¹ = (1 ÷ (ad − bc))·[[d, −b],[−c, a]]",
+   116→  2873→          },
+   117→  2874→        ],
+   118→  2875→        result:
+   119→  2876→          "A⁻¹ = (1/det(A))·[[d, −b],[−c, a]]: swap the diagonal, negate the off-diagonal, divide by the determinant. The division is legal only when det(A) ≠ 0 — a zero dial means no undo exists, full stop.",
+   120→  2877→      },
+   121→  2878→
+   122→  2879→      examples: [
+   123→  2880→        {
+   124→  2881→          title: "Example 1 — Undoing a real grid, both ways",
+   125→  2882→          problem:
+   126→  2883→            "Find the inverse of A = [[4, 7],[2, 6]] with the recipe, then verify BOTH round trips — A·A⁻¹ and A⁻¹·A — by multiplying them out entry by entry.",
+   127→  2884→          steps: [
+   128→  2885→            { do: "The dial-reading first: it is the divisor.", math: "det(A) = 4·6 − 7·2 = 24 − 14 = 10" },
+   129→  2886→            {
+   130→  2887→              do: "The recipe: 4 and 6 trade places, 7 and 2 change sign, divide by 10.",
+   131→  2888→              math: "A⁻¹ = (1/10)·[[6, −7],[−2, 4]] = [[0.6, −0.7],[−0.2, 0.4]]",
+   132→  2889→            },
+   133→  2890→            {
+   134→  2891→              do: "Forward, then undo.",
+   135→  2892→              math: "A·A⁻¹ = [[4·0.6 + 7·(−0.2), 4·(−0.7) + 7·0.4],[2·0.6 + 6·(−0.2), 2·(−0.7) + 6·0.4]] = [[1, 0],[0, 1]]",
+   136→  2893→            },
+   137→  2894→            {
+   138→  2895→              do: "Undo, then forward — the same cancellation from the other side.",
+   139→  2896→              math: "A⁻¹·A = [[0.6·4 + (−0.7)·2, 0.6·7 + (−0.7)·6],[−0.2·4 + 0.4·2, −0.2·7 + 0.4·6]] = [[1, 0],[0, 1]]",
+   140→  2897→            },
+   141→  2898→          ],
+   142→  2899→          answer:
+   143→  2900→            "det(A) = 10 and A⁻¹ = [[0.6, −0.7],[−0.2, 0.4]]. Both orders of the round trip multiply out to the identity: 2.4 − 1.4 = 1 on the diagonal corners, 4.2 − 4.2 = 0 on the off-corners. This is the grid we will solve a system with in the next lesson — keep it.",
+   144→  2901→          check: {
+   145→  2902→            code: "A = [[4, 7], [2, 6]]\nd = A[0][0] * A[1][1] - A[0][1] * A[1][0]\nAinv = [[A[1][1] / d, -A[0][1] / d], [-A[1][0] / d, A[0][0] / d]]\nprint('det =', d, ' A^-1 =', Ainv)\nprod1 = [[round(sum(A[i][k] * Ainv[k][j] for k in range(2)), 10) + 0 for j in range(2)] for i in range(2)]\nprod2 = [[round(sum(Ainv[i][k] * A[k][j] for k in range(2)), 10) + 0 for j in range(2)] for i in range(2)]\nprint('A*A^-1 =', prod1, ' A^-1*A =', prod2)",
+   146→  2903→            output: "COMPUTE",
+   147→  2904→          },
+   148→  2905→        },
+   149→  2906→        {
+   150→  2907→          title: "Example 2 — The crusher refuses, and here is the proof",
+   151→  2908→          problem:
+   152→  2909→            "Try to invert B = [[2, 4],[1, 2]]: compute det(B), attempt the recipe, and then show — with actual numbers — why no undo can exist, by finding two different inputs that land on the same output.",
+   153→  2910→          steps: [
+   154→  2911→            { do: "The dial-reading.", math: "det(B) = 2·2 − 4·1 = 4 − 4 = 0" },
+   155→  2912→            { do: "The recipe's division is illegal — and not as a technicality.", math: "A⁻¹ would need ÷ det = ÷ 0: undefined" },
+   156→  2913→            {
+   157→  2914→              do: "Find the weld: two different inputs, one shared output.",
+   158→  2915→              math: "B·(1, 0) = (2·1 + 4·0, 1·1 + 2·0) = (2, 1)",
+   159→  2916→            },
+   160→  2917→            {
+   161→  2918→              do: "A second input, the very same output.",
+   162→  2919→              math: "B·(3, −1) = (2·3 + 4·(−1), 1·3 + 2·(−1)) = (2, 1)",
+   163→  2920→            },
+   164→  2921→            {
+   165→  2922→              do: "The contradiction an undo would face: it must return (2, 1) to both (1, 0) and (3, −1) — one input, two exits.",
+   166→  2923→              math: "(2, 1) ← (1, 0)  and  (2, 1) ← (3, −1):  impossible",
+   167→  2924→            },
+   168→  2925→          ],
+   169→  2926→          answer:
+   170→  2927→            "det(B) = 0, so the recipe refuses at the division. The refusal is honest: (1, 0) and (3, −1) both land on (2, 1), and an undo machine would have to send (2, 1) back to two different places at once. Machines give each input exactly one output, so no reverse of B exists — the singular error you will meet in every matrix tool is this fact, automated.",
+   171→  2928→          check: {
+   172→  2929→            code: "A = [[2, 4], [1, 2]]\nprint('det =', A[0][0] * A[1][1] - A[0][1] * A[1][0])\nfor v in ([1, 0], [3, -1]):\n    print(v, '->', [A[0][0] * v[0] + A[0][1] * v[1], A[1][0] * v[0] + A[1][1] * v[1]])",
+   173→  2930→            output: "COMPUTE",
+   174→  2931→          },
+   175→  2932→        },
+   176→  2933→      ],
+   177→  2934→
+   178→  2935→      programming: {
+   179→  2936→        intro:
+   180→  2937→          "The undo recipe is four lines of code, and the zero-check in front of it is the difference between a program and a crash. Here is both: invert what can be inverted, verify the round trip, and refuse the crusher politely.",
+   181→  2938→        code: "def det2(A):\n    return A[0][0] * A[1][1] - A[0][1] * A[1][0]\n\ndef inv2(A):\n    d = det2(A)\n    if d == 0:\n        return None\n    return [[A[1][1] / d, -A[0][1] / d], [-A[1][0] / d, A[0][0] / d]]\n\ndef matmul(A, B):\n    return [[round(sum(A[i][k] * B[k][j] for k in range(2)), 10) + 0 for j in range(2)] for i in range(2)]\n\nfor A in [[[4, 7], [2, 6]], [[2, 4], [1, 2]]]:\n    Ainv = inv2(A)\n    if Ainv is None:\n        print(A, '-> det = 0: no undo exists')\n    else:\n        print(A, '-> A^-1 =', Ainv)\n        print('   A*A^-1 =', matmul(A, Ainv))",
+   182→  2939→        output: "COMPUTE",
+   183→  2940→        explanation: [
+   184→  2941→          "The zero-check comes first: dividing by a zero determinant is not an error to catch later, it is the mathematical statement that no undo exists — the program reports that instead of crashing.",
+   185→  2942→          "The undo of [[4, 7],[2, 6]] is [[0.6, −0.7],[−0.2, 0.4]], and the round trip multiplies back to the identity — the round(..., 10) only sweeps up floating-point dust so the identity reads cleanly.",
+   186→  2943→          "The crusher [[2, 4],[1, 2]] is refused before any division happens: singular grids never reach the formula.",
+   187→  2944→        ],
+   188→  2945→      },
+   189→  2946→
+   190→  2947→      mlConnection: {
+   191→  2948→        title: "Where machine learning feels this lesson",
+   192→  2949→        body: [
+   193→  2950→          "Linear regression's most famous formula is literally an inverse: fit the best weights with w = (XᵀX)⁻¹Xᵀy. On a small dataset you can write exactly that in one line, and it is genuinely how the closed-form solution is taught. Last lesson's warning applies one step later: XᵀX is invertible only when no feature is a copy or combination of the others — the multicollinearity wall, met again at the exact moment you try to undo.",
+   194→  2951→          "In production, careful code avoids forming the inverse at all. The equation (XᵀX)w = Xᵀy can be solved directly by elimination — the Cholesky and QR factorisations behind NumPy's linalg.solve — which is faster and far more numerically steady than multiplying by an explicit inverse. The rule of thumb in numerical computing: if you catch yourself writing inv(A) @ b, you almost certainly wanted solve(A, b).",
+   195→  2952→          "Meanwhile, small inverses are computed for real inside running systems: every step of a Kalman filter inverts a small innovation covariance to weigh new measurements against predictions, and ridge regression rescues a singular XᵀX by adding λ along the diagonal — XᵀX + λI — which lifts the dial off zero and makes the undo exist again.",
+   196→  2953→        ],
+   197→  2954→        usedBy: [
+   198→  2955→          "linear regression (the closed form w = (XᵀX)⁻¹Xᵀy)",
+   199→  2956→          "ridge regression (XᵀX + λI rescues a singular grid)",
+   200→  2957→          "Kalman filters (small covariance inverses at every step)",
+   201→  2958→          "NumPy/SciPy solvers (solve, not inv)",
+   202→  2959→        ],
+   203→  2960→      },
+   204→  2961→
+   205→  2962→      exercises: [
+   206→  2963→        {
+   207→  2964→          id: "c-09-e1",
+   208→  2965→          tier: "beginner",
+   209→  2966→          title: "An undo in whole numbers",
+   210→  2967→          prompt:
+   211→  2968→            "The grid A = [[3, 1],[5, 2]] has a pleasant property: its determinant is exactly 1. (a) Compute det(A). (b) Write down A⁻¹ with the swap-negate-divide recipe. (c) Multiply out A·A⁻¹ and confirm the round trip is the identity. (d) Why does det = 1 make the recipe especially tidy here?",
+   212→  2969→          hint: "The determinant is the divisor. What does dividing by 1 do to the swapped-and-negated grid?",
+   213→  2970→          solution: {
+   214→  2971→            approach:
+   215→  2972→              "Compute the dial-reading first — it is the divisor — then apply the recipe: the diagonal entries swap places, the off-diagonal entries change sign, everything divides by the reading. With det = 1 the division changes nothing, so the undo comes out in whole numbers; finish by multiplying out to confirm.",
+   216→  2973→            steps: [
+   217→  2974→              { do: "The divisor.", math: "det(A) = 3·2 − 1·5 = 6 − 5 = 1" },
+   218→  2975→              { do: "Swap, negate, divide by 1.", math: "A⁻¹ = (1/1)·[[2, −1],[−5, 3]] = [[2, −1],[−5, 3]]" },
+   219→  2976→              { do: "The round trip, multiplied out.", math: "A·A⁻¹ = [[3·2 + 1·(−5), 3·(−1) + 1·3],[5·2 + 2·(−5), 5·(−1) + 2·3]] = [[1, 0],[0, 1]] ✓" },
+   220→  2977→            ],
+   221→  2978→            answer:
+   222→  2979→              "det(A) = 1, so the divisor is 1 and the undo is pure swap-and-negate: A⁻¹ = [[2, −1],[−5, 3]], whole numbers throughout. The round trip gives the identity — and in general, integer grids with det = 1 always have integer undos, which is why textbook examples hunt for them.",
+   223→  2980→            check: {
+   224→  2981→              code: "A = [[3, 1], [5, 2]]\nd = A[0][0] * A[1][1] - A[0][1] * A[1][0]\nAinv = [[A[1][1] / d, -A[0][1] / d], [-A[1][0] / d, A[0][0] / d]]\nprint('det =', d, ' A^-1 =', Ainv)\nprod = [[round(sum(A[i][k] * Ainv[k][j] for k in range(2)), 10) + 0 for j in range(2)] for i in range(2)]\nprint('A*A^-1 =', prod)",
+   225→  2982→              output: "COMPUTE",
+   226→  2983→            },
+   227→  2984→          },
+   228→  2985→        },
+   229→  2986→        {
+   230→  2987→          id: "c-09-e2",
+   231→  2988→          tier: "intermediate",
+   232→  2989→          title: "Solve by running the movie backwards",
+   233→  2990→          prompt:
+   234→  2991→            "Solve A·x = b for A = [[3, 2],[7, 5]] and b = (1, 2) by computing A⁻¹ and applying it: x = A⁻¹·b. Then push your answer forward through A again and confirm it lands on b. (This grid also has det = 1 — let that save you some arithmetic.)",
+   235→  2992→          hint: "First the undo: swap the diagonal, negate the off-diagonal. Then multiply that undo onto b.",
+   236→  2993→          solution: {
+   237→  2994→            approach:
+   238→  2995→              "Compute the determinant (the divisor), write the undo with the recipe, and multiply the undo onto the target b to recover the input. The forward check — pushing the recovered input through A — should return b exactly, completing the round trip.",
+   239→  2996→            steps: [
+   240→  2997→              { do: "The divisor.", math: "det(A) = 3·5 − 2·7 = 15 − 14 = 1" },
+   241→  2998→              { do: "The undo.", math: "A⁻¹ = [[5, −2],[−7, 3]]" },
+   242→  2999→              { do: "Run the target backwards through the undo.", math: "x = A⁻¹·b = (5·1 + (−2)·2, −7·1 + 3·2) = (1, −1)" },
+   243→  3000→              { do: "Push it forward as the check.", math: "A·x = (3·1 + 2·(−1), 7·1 + 5·(−1)) = (1, 2) = b ✓" },
+   244→  3001→            ],
+   245→  3002→            answer:
+   246→  3003→              "x = (1, −1). Running the output backwards through A⁻¹ recovers it, and pushing it forward through A lands back on b = (1, 2) exactly — the round trip closes, which is the inverse's whole promise.",
+   247→  3004→            check: {
+   248→  3005→              code: "A = [[3, 2], [7, 5]]\nd = A[0][0] * A[1][1] - A[0][1] * A[1][0]\nAinv = [[A[1][1] / d, -A[0][1] / d], [-A[1][0] / d, A[0][0] / d]]\nb = [1, 2]\nx = [Ainv[0][0] * b[0] + Ainv[0][1] * b[1], Ainv[1][0] * b[0] + Ainv[1][1] * b[1]]\nprint('A^-1 =', Ainv)\nprint('x = A^-1*b =', x)\nprint('check: A*x =', [A[0][0] * x[0] + A[0][1] * x[1], A[1][0] * x[0] + A[1][1] * x[1]])",
+   249→  3006→              output: "COMPUTE",
+   250→  3007→            },
+   251→  3008→          },
+   252→  3009→        },
+   253→  3010→        {
+   254→  3011→          id: "c-09-e3",
+   255→  3012→          tier: "advanced",
+   256→  3013→          title: "The crusher's two fates",
+   257→  3014→          prompt:
+   258→  3015→            "Let A = [[1, 2],[2, 4]]. (a) Compute det(A). (b) Verify that the inputs (1, 1), (3, 0) and (5, −1) all land on the very same output. (c) Describe the set of ALL outputs of this machine: every result is a multiple of one particular arrow — which one, and why? (d) Explain why that means most targets b can never be reached at all, and connect both facts — welded inputs, unreachable targets — to the impossibility of an undo.",
+   259→  3016→          hint: "For (c): factor the output. A·(x, y) = (x + 2y, 2x + 4y) — both entries share a common bracket.",
+   260→  3017→          solution: {
+   261→  3018→            approach:
+   262→  3019→              "Compute the determinant, push the three inputs through the machine to expose the weld, then rewrite the machine's output in factored form to see where every output lives: a single line through one arrow. For (d), note that a target off that line has no input mapping to it, while a target on the line has many — over-delivery and under-delivery at once, either of which alone kills the undo.",
+   263→  3020→            steps: [
+   264→  3021→              { do: "(a) The dial-reading.", math: "det(A) = 1·4 − 2·2 = 4 − 4 = 0" },
+   265→  3022→              { do: "(b) Three inputs, one output.", math: "A·(1, 1) = (3, 6),   A·(3, 0) = (3, 6),   A·(5, −1) = (3, 6)" },
+   266→  3023→              { do: "(c) Factor the output: both entries share (x + 2y).", math: "A·(x, y) = (x + 2y, 2x + 4y) = (x + 2y)·(1, 2)" },
+   267→  3024→              { do: "(c) So every output lies on the line through (1, 2) — the whole plane is crushed onto it.", math: "outputs = all multiples of (1, 2)" },
+   268→  3025→              { do: "(d) A target like (1, 1) is not a multiple of (1, 2) — no input reaches it; and every reachable target is reached infinitely often.", math: "(1, 1) ≠ t·(1, 2) for any t: unreachable" },
+   269→  3026→            ],
+   270→  3027→            answer:
+   271→  3028→              "det(A) = 0. The three inputs all land on (3, 6) — the weld made visible. In fact every output is (x + 2y)·(1, 2): the machine crushes the entire plane onto the line through (1, 2). So targets off that line (like (1, 1)) are unreachable — no input ever lands there — while every target on it is hit by infinitely many inputs. Over-reach and under-reach are two faces of the same collapse, and each alone makes an undo impossible: it would need one output with many exits, and inputs for outputs that were never made.",
+   272→  3029→            check: {
+   273→  3030→              code: "A = [[1, 2], [2, 4]]\nrun = lambda v: [A[0][0] * v[0] + A[0][1] * v[1], A[1][0] * v[0] + A[1][1] * v[1]]\nprint('det =', A[0][0] * A[1][1] - A[0][1] * A[1][0])\nfor v in ([1, 1], [3, 0], [5, -1]):\n    print(v, '->', run(v))\nprint('factored: A*(x, y) = (x + 2y) * (1, 2); check (1, 1):', run([1, 1]) == [1 * 3, 2 * 3])",
+   274→  3031→              output: "COMPUTE",
+   275→  3032→            },
+   276→  3033→          },
+   277→  3034→        },
+   278→  3035→      ],
+   279→  3036→
+   280→  3037→      quiz: [
+   281→  3038→        {
+   282→  3039→          id: "c-09-q1",
+   283→  3040→          prompt: "When does a 2×2 grid have NO inverse?",
+   284→  3041→          options: [
+   285→  3042→            "When its determinant is 1",
+   286→  3043→            "When its determinant is 0 — the machine collapses the plane",
+   287→  3044→            "When its determinant is negative",
+   288→  3045→            "When its entries are bigger than 1",
+   289→  3046→          ],
+   290→  3047→          correctIndex: 1,
+   291→  3048→          explanation:
+   292→  3049→            "The undo recipe divides by the determinant, and a zero dial makes that division impossible — not as a technicality: det = 0 means different inputs get welded onto the same output, so no reverse machine could exist. Negative determinants are fine: a det = −4 grid undoes as happily as a det = 4 one.",
+   293→  3050→        },
+   294→  3051→        {
+   295→  3052→          id: "c-09-q2",
+   296→  3053→          prompt: "A = [[5, 3],[4, 2]]. Which entry lands in the TOP-LEFT of A⁻¹?",
+   297→  3054→          options: [
+   298→  3055→            "a ÷ det = 5 ÷ (−2)",
+   299→  3056→            "d ÷ det = 2 ÷ (−2) = −1 — the diagonal swaps",
+   300→  3057→            "b ÷ det = 3 ÷ (−2)",
+   301→  3058→            "1 ÷ a = 0.2",
+   302→  3059→          ],
+   303→  3060→          correctIndex: 1,
+   304→  3061→          explanation:
+   305→  3062→            "The recipe swaps the diagonal: d (= 2) takes the top-left seat, divided by det = 5·2 − 3·4 = −2, giving −1. The full undo is [[−1, 1.5],[2, −2.5]], and multiplying it with A returns the identity — try it.",
+   306→  3063→        },
+   307→  3064→        {
+   308→  3065→          id: "c-09-q3",
+   309→  3066→          prompt: "A is invertible and A·x = b. How do you recover x?",
+   310→  3067→          options: [
+   311→  3068→            "x = b·A⁻¹",
+   312→  3069→            "x = A·b",
+   313→  3070→            "x = A⁻¹·b — apply the undo to both sides",
+   314→  3071→            "x = b ÷ A, entry by entry",
+   315→  3072→          ],
+   316→  3073→          correctIndex: 2,
+   317→  3074→          explanation:
+   318→  3075→            "Undo both sides by multiplying with A⁻¹ on the left: the machines cancel (A⁻¹·A·x = I·x = x), leaving x = A⁻¹·b. Multiplying on the right does not even fit the shapes for a column b, and entry-wise division of grids is not a thing.",
+   319→  3076→        },
+   320→  3077→      ],
+   321→  3078→
+   322→  3079→      misconceptions: [
+   323→  3080→        {
+   324→  3081→          myth: "Every grid has an undo — you just have to find it.",
+   325→  3082→          why: "Every rule met early in life (double it, add five) has a reverse, so reversibility feels like the default.",
+   326→  3083→          reality:
+   327→  3084→            "Undoability is earned, not given: the grid must weld no two inputs together. det = 0 grids weld — [[2, 4],[1, 2]] sends both (1, 0) and (3, −1) to (2, 1) — and for them no undo exists in any form, only an honest error message.",
+   328→  3085→        },
+   329→  3086→        {
+   330→  3087→          myth: "A⁻¹ means flip every entry — one over each number.",
+   331→  3088→          why: "A raised to −1 on ordinary numbers means reciprocal, so the notation whispers 'take reciprocals'.",
+   332→  3089→          reality:
+   333→  3090→            "The recipe swaps the DIAGONAL and negates the OFF-diagonal, then divides by the determinant — nothing like entry-wise reciprocals. For [[2, 1],[1, 3]] the true undo is [[0.6, −0.2],[−0.2, 0.4]]; the entry-reciprocal grid [[0.5, 1],[1, ⅓]] multiplies with A into a mess, not the identity.",
+   334→  3091→        },
+   335→  3092→        {
+   336→  3093→          myth: "A singular grid's inverse is the zero grid.",
+   337→  3094→          why: "Zero keeps appearing whenever det = 0 is discussed, so 'zero' feels like it must sneak into the answer.",
+   338→  3095→          reality:
+   339→  3096→            "There is no inverse at all — the formula's division by zero is the mathematics refusing, not returning zeros. And the zero grid is itself singular (it crushes everything to a point), so it could hardly undo anything even if it were offered the job.",
+   340→  3097→        },
+   341→  3098→        {
+   342→  3099→          myth: "(A·B)⁻¹ = A⁻¹·B⁻¹ — undo each machine in the order you used it.",
+   343→  3100→          why: "Undoing a list of chores in the order you did them sounds like the natural bookkeeping.",
+   344→  3101→          reality:
+   345→  3102→            "Undone chains reverse their order — take off shoes before socks: (A·B)⁻¹ = B⁻¹·A⁻¹. With A = [[2, 1],[1, 1]] and B = [[1, 1],[0, 1]], the true undo of A·B is [[2, −3],[−1, 2]], which equals B⁻¹·A⁻¹ exactly; the wrong order A⁻¹·B⁻¹ gives a different grid, [[1, −2],[−1, 3]].",
+   346→  3103→        },
+   347→  3104→      ],
+   348→  3105→
+   349→  3106→      takeaways: [
+   350→  3107→        "A⁻¹ is the reverse trip: A·A⁻¹ = A⁻¹·A = I — machine, then undo, is the same as doing nothing.",
+   351→  3108→        "The 2×2 recipe: swap the diagonal, negate the off-diagonal, divide by det(A).",
+   352→  3109→        "det = 0 means no undo — the failed division and the welded inputs are the same fact.",
+   353→  3110→        "Solve A·x = b by running the movie backwards: x = A⁻¹·b.",
+   354→  3111→        "In production code, prefer solving to inverting: solve(A, b) beats inv(A)·b for speed and stability.",
+   355→  3112→      ],
+   356→  3113→    },
+   357→  3114→    // __MORE__
+   358→  3115→  ],
+   359→  3116→
+   360→  3117→  // NOTE: pending — the interrupted Math-course authoring task continues in
+   361→  3118→  // its own follow-up. These placeholders exist only so the project keeps
+   362→  3119→  // type-checking while Part C's remaining lessons land.
+   363→  3120→  assessment: {
+   364→  3121→    questions: [],
+   365→  3122→  },
+   366→  3123→
+   367→  3124→  workshop: {
+   368→  3125→    title: "Part C workshop — pending",
+   369→  3126→    brief:
+   370→  3127→      "Placeholder: the real Part C workshop (Tiny Matrix Library) is authored together with lessons c-07…c-12 in the follow-up task.",
+   371→  3128→    requirements: [],
+   372→  3129→    steps: [],
+   373→  3130→    starter: "",
+   374→  3131→    solution: "",
+   375→  3132→    expectedOutput: "",
+   376→  3133→    concepts: [],
+   377→  3134→  },
+   378→  3135→};
+   379→
+   380→[showing lines 2758-3135 of 3136; use offset=3136 with limit to continue reading]

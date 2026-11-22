@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils";
 import { Reveal } from "./motion";
 import { curriculum } from "@/lib/curriculum/data";
 import type { ProjectDef, SubjectDef } from "@/lib/curriculum/types";
+import { NotebookPen, Braces } from "lucide-react";
 import { useStudentState } from "@/lib/academy/student";
 import { SchoolIcon, formatHours } from "./shared";
 import { PROGRAMMES } from "./programmes";
@@ -57,6 +58,8 @@ const PROGRAMME_ICONS: Record<string, React.ComponentType<{ className?: string }
   cpu: Compass,
   code: Terminal,
   git: GitBranch,
+  notebook: NotebookPen,
+  braces: Braces,
 };
 
 const TIER_STYLE: Record<string, string> = {

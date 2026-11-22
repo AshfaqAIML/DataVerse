@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-21T01:40:24.404Z",
+  "generatedAt": "2026-11-21T17:14:11.563Z",
   "manifest": {
     "subjects": 83,
     "modules": 308,
@@ -182,16 +182,22 @@
       "minutes": 921
     },
     "math": {
-      "parts": 1,
-      "lessons": 1,
-      "minutes": 30,
+      "parts": 5,
+      "lessons": 45,
+      "minutes": 1585,
       "assembledParts": [
-        "Foundations: Numbers and How They Behave"
+        "Foundations: Numbers and How They Behave",
+        "Algebra: Letters That Stand for Numbers",
+        "Linear Algebra: The Geometry of Data",
+        "Calculus: The Mathematics of Change",
+        "Additional Topics: The Rest of the Toolbox"
       ],
       "partsOnDisk": [
+        "part-b.ts",
         "part-e.ts",
-        "part-d.ts",
-        "part-a.ts"
+        "part-a.ts",
+        "part-c.ts",
+        "part-d.ts"
       ]
     }
   },
@@ -1356,8 +1362,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Git & GitHub: The Complete Course (#/git)"
     },
     {
       "slug": "jupyter-notebook",
@@ -1540,8 +1546,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Jupyter Notebook: The Complete Course (#/jupyter)"
     },
     {
       "slug": "programming-fundamentals",
@@ -1926,8 +1932,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Programming Fundamentals: The Complete Course (#/progfund)"
     },
     {
       "slug": "arithmetic-foundations",
@@ -2244,8 +2250,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Mathematics for Data Science course part A (#/math)"
     },
     {
       "slug": "fractions-percentages",
@@ -2558,8 +2564,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Mathematics for Data Science course part A (#/math)"
     },
     {
       "slug": "algebra-fundamentals",
@@ -2892,8 +2898,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Mathematics for Data Science course part B (#/math)"
     },
     {
       "slug": "equations-inequalities",
@@ -3201,8 +3207,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Mathematics for Data Science course part B (#/math)"
     },
     {
       "slug": "functions-graphs",
@@ -3544,8 +3550,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Mathematics for Data Science course part B (#/math)"
     },
     {
       "slug": "exponents-logarithms",
@@ -3858,8 +3864,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Mathematics for Data Science course part A (#/math)"
     },
     {
       "slug": "trigonometry",
@@ -4117,8 +4123,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Mathematics for Data Science course part E (#/math)"
     },
     {
       "slug": "vectors-matrices",
@@ -4431,8 +4437,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Mathematics for Data Science course part C (#/math)"
     },
     {
       "slug": "linear-algebra",
@@ -4775,8 +4781,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Mathematics for Data Science course part C (#/math)"
     },
     {
       "slug": "calculus",
@@ -5111,8 +5117,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Mathematics for Data Science course part D (#/math)"
     },
     {
       "slug": "optimization",
@@ -5456,8 +5462,8 @@
           ]
         }
       ],
-      "authored": false,
-      "authoredCourse": null
+      "authored": true,
+      "authoredCourse": "Mathematics for Data Science course part D (#/math)"
     },
     {
       "slug": "descriptive-statistics",

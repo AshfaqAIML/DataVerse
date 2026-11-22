@@ -4,8 +4,9 @@
  * SQL course progress — persisted to localStorage.
  *
  * Tracks: lessons completed, quiz answers, exercise checks (passed),
- * assessment scores, project completion and case-study questions solved.
- * Nothing leaves the browser. Keyed separately from the Python course.
+ * assessment scores, project completion, case-study questions solved
+ * and the end-of-subject final exam. Nothing leaves the browser.
+ * Keyed separately from the Python course.
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -30,6 +31,8 @@ interface SqlProgressState {
   assessments: Record<string, SqlAssessmentState>;
   projectsDone: Record<string, true>;
   caseQuestionsPassed: Record<string, true>;
+  /** The end-of-subject final exam (registry: 28 questions, pass 80%). */
+  finalExam: SqlAssessmentState | null;
 
   markLesson: (slug: string, done: boolean) => void;
   recordQuizAnswer: (questionId: string, answer: SqlQuizAnswer) => void;
@@ -37,6 +40,7 @@ interface SqlProgressState {
   recordAssessment: (partLetter: string, state: SqlAssessmentState) => void;
   markProject: (partLetter: string, done: boolean) => void;
   markCaseQuestionPassed: (questionId: string) => void;
+  recordFinalExam: (state: SqlAssessmentState) => void;
   resetAll: () => void;
 }
 
@@ -51,6 +55,7 @@ export const useSqlProgress = create<SqlProgressState>()(
       assessments: {},
       projectsDone: {},
       caseQuestionsPassed: {},
+      finalExam: null,
 
       markLesson: (slug, done) =>
         set((s) => {
@@ -88,6 +93,8 @@ export const useSqlProgress = create<SqlProgressState>()(
           caseQuestionsPassed: { ...s.caseQuestionsPassed, [questionId]: true },
         })),
 
+      recordFinalExam: (state) => set({ finalExam: state }),
+
       resetAll: () =>
         set({
           lessonsDone: {},
@@ -96,6 +103,7 @@ export const useSqlProgress = create<SqlProgressState>()(
           assessments: {},
           projectsDone: {},
           caseQuestionsPassed: {},
+          finalExam: null,
         }),
     }),
     { name: KEY }

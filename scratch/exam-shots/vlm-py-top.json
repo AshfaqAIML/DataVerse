@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "All checks pass:\n\n1. **Header/breadcrumb** — Yes, breadcrumb \"Python course / Final exam\" and title \"Python End-of-Subject Assessment\" render correctly, with the green exam info banner and meta details (45 minutes · 30 questions · pass 80%) aligned well.\n\n2. **Question cards** — Yes, cards are clean: numbered badges (1, 2), bold question text, and radio-button option rows evenly spaced with consistent padding and borders. Inline code (`python3`, `>>>`) styled properly.\n\n3. **Issues** — None. No overlap, cut-off, raw HTML, or blank areas. Question 2 is partially cut at the viewport bottom, but that's just scroll position, not a layout bug.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795265260,
+  "id": "20261121204735c4581667adb34404",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261121204735c4581667adb34404",
+  "usage": {
+    "completion_tokens": 155,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1809,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1964
+  }
+}
