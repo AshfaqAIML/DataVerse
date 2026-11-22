@@ -30,6 +30,7 @@
  *   #/classical/lesson/<a-01>  the Classical AI digital-textbook reader
  *   #/sql…                 the SQL course, lab, case studies
  *   #/math…                the Mathematics course + diagnostic
+ *   #/stats…               the Statistics course + diagnostic (School C)
  *   #/numpy…               the NumPy course + playground
  *   #/git…                 the Git & GitHub course + final exam
  *
@@ -41,11 +42,17 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PYTHON_COURSE } from "@/content/python";
+import { PYTHON_FINAL_EXAM } from "@/content/python/exam";
 import { SQL_COURSE } from "@/content/sql";
 import { SQL_CASE_STUDIES } from "@/content/sql/case-studies";
+import { SQL_FINAL_EXAM } from "@/content/sql/exam";
 import { MATH_COURSE } from "@/content/math";
+import { STATS_COURSE } from "@/content/stats";
 import { NUMPY_COURSE } from "@/content/numpy";
 import { GIT_COURSE } from "@/content/git";
+import { DATA_COURSE } from "@/content/data-analysis";
+import { JUPYTER_COURSE } from "@/content/jupyter";
+import { PROGFUND_COURSE } from "@/content/progfund";
 import { CLASSICAL_AI_COURSE } from "@/content/classical-ai";
 import { AcademyHome } from "@/components/academy/home";
 import { ExploreView } from "@/components/academy/explore";
@@ -79,14 +86,29 @@ import { MathHomeView } from "@/components/math/home";
 import { MathPartView } from "@/components/math/part";
 import { MathLessonView } from "@/components/math/lesson";
 import { DiagnosticView } from "@/components/math/diagnostic";
+import { StatHomeView } from "@/components/stats/home";
+import { StatPartView } from "@/components/stats/part";
+import { StatLessonView } from "@/components/stats/lesson";
+import { StatDiagnosticView } from "@/components/stats/diagnostic";
 import { NumpyHomeView } from "@/components/numpy/home";
 import { NumpyPartView } from "@/components/numpy/part";
 import { NumpyLessonView } from "@/components/numpy/lesson";
 import { NumpyPlaygroundView } from "@/components/numpy/playground-page";
+import { PythonExamView } from "@/components/course/exam";
+import { SqlExamView } from "@/components/sqlcourse/exam";
 import { GitHomeView } from "@/components/git/home";
 import { GitPartView } from "@/components/git/part";
 import { GitLessonView } from "@/components/git/lesson";
+import { DataHomeView } from "@/components/dataanalysis/home";
+import { DataPartView } from "@/components/dataanalysis/part";
+import { DataLessonView } from "@/components/dataanalysis/lesson";
 import { GitExamView } from "@/components/git/exam";
+import { FinalHomeView } from "@/components/finalcourse/home";
+import { FinalPartView } from "@/components/finalcourse/part";
+import { FinalLessonView } from "@/components/finalcourse/lesson";
+import { FinalExamView } from "@/components/finalcourse/exam";
+import { JUPYTER_DESIGN } from "@/components/jupyter/design";
+import { PROGFUND_DESIGN } from "@/components/progfund/design";
 import { ClassicalCourseHome } from "@/components/classicalai/home";
 import { ClassicalPartView } from "@/components/classicalai/part";
 import { ClassicalLessonView } from "@/components/classicalai/lesson";
@@ -113,6 +135,7 @@ type Route =
   | { view: "career" }
   | { view: "tutor" }
   | { view: "course" }
+  | { view: "course-exam" }
   | { view: "school"; slug: string }
   | { view: "subject"; slug: string }
   | { view: "roadmap"; roadmap?: string }
@@ -129,6 +152,7 @@ type Route =
   | { view: "sql-home" }
   | { view: "sql-part"; letter: string }
   | { view: "sql-lesson"; slug: string }
+  | { view: "sql-exam" }
   | { view: "sql-lab"; db?: string }
   | { view: "sql-cases" }
   | { view: "sql-case"; id: string }
@@ -136,6 +160,10 @@ type Route =
   | { view: "math-part"; letter: string }
   | { view: "math-lesson"; slug: string }
   | { view: "math-diagnostic" }
+  | { view: "stats-home" }
+  | { view: "stats-part"; letter: string }
+  | { view: "stats-lesson"; slug: string }
+  | { view: "stats-diagnostic" }
   | { view: "numpy-home" }
   | { view: "numpy-part"; letter: string }
   | { view: "numpy-lesson"; slug: string }
@@ -144,6 +172,17 @@ type Route =
   | { view: "git-part"; letter: string }
   | { view: "git-lesson"; slug: string }
   | { view: "git-exam" }
+  | { view: "data-home" }
+  | { view: "data-part"; letter: string }
+  | { view: "data-lesson"; slug: string }
+  | { view: "jupyter-home" }
+  | { view: "jupyter-part"; letter: string }
+  | { view: "jupyter-lesson"; slug: string }
+  | { view: "jupyter-exam" }
+  | { view: "progfund-home" }
+  | { view: "progfund-part"; letter: string }
+  | { view: "progfund-lesson"; slug: string }
+  | { view: "progfund-exam" }
   | { view: "viz-home" }
   | { view: "viz-part"; letter: string }
   | { view: "viz-lesson"; slug: string }
@@ -193,6 +232,52 @@ function parseHash(hash: string): Route {
         return { view: "git-home" };
     }
   }
+  if (head === "data") {
+    const [sub, subArg] = pathPart.split("/").slice(1) as string[];
+    switch (sub) {
+      case undefined:
+      case "":
+        return { view: "data-home" };
+      case "part":
+        return subArg ? { view: "data-part", letter: subArg.toUpperCase() } : { view: "data-home" };
+      case "lesson":
+        return subArg ? { view: "data-lesson", slug: subArg.toLowerCase() } : { view: "data-home" };
+      default:
+        return { view: "data-home" };
+    }
+  }
+  if (head === "jupyter") {
+    const [sub, subArg] = pathPart.split("/").slice(1) as string[];
+    switch (sub) {
+      case undefined:
+      case "":
+        return { view: "jupyter-home" };
+      case "part":
+        return subArg ? { view: "jupyter-part", letter: subArg.toUpperCase() } : { view: "jupyter-home" };
+      case "lesson":
+        return subArg ? { view: "jupyter-lesson", slug: subArg.toLowerCase() } : { view: "jupyter-home" };
+      case "exam":
+        return { view: "jupyter-exam" };
+      default:
+        return { view: "jupyter-home" };
+    }
+  }
+  if (head === "progfund") {
+    const [sub, subArg] = pathPart.split("/").slice(1) as string[];
+    switch (sub) {
+      case undefined:
+      case "":
+        return { view: "progfund-home" };
+      case "part":
+        return subArg ? { view: "progfund-part", letter: subArg.toUpperCase() } : { view: "progfund-home" };
+      case "lesson":
+        return subArg ? { view: "progfund-lesson", slug: subArg.toLowerCase() } : { view: "progfund-home" };
+      case "exam":
+        return { view: "progfund-exam" };
+      default:
+        return { view: "progfund-home" };
+    }
+  }
   if (head === "math") {
     const [sub, subArg] = pathPart.split("/").slice(1) as string[];
     switch (sub) {
@@ -209,6 +294,22 @@ function parseHash(hash: string): Route {
         return { view: "math-home" };
     }
   }
+  if (head === "stats") {
+    const [sub, subArg] = pathPart.split("/").slice(1) as string[];
+    switch (sub) {
+      case undefined:
+      case "":
+        return { view: "stats-home" };
+      case "diagnostic":
+        return { view: "stats-diagnostic" };
+      case "part":
+        return subArg ? { view: "stats-part", letter: subArg.toUpperCase() } : { view: "stats-home" };
+      case "lesson":
+        return subArg ? { view: "stats-lesson", slug: subArg.toLowerCase() } : { view: "stats-home" };
+      default:
+        return { view: "stats-home" };
+    }
+  }
   if (head === "sql") {
     const [sub, subArg] = pathPart.split("/").slice(1) as string[];
     switch (sub) {
@@ -223,6 +324,8 @@ function parseHash(hash: string): Route {
         return { view: "sql-lab", db: params.get("db") ?? undefined };
       case "cases":
         return { view: "sql-cases" };
+      case "exam":
+        return { view: "sql-exam" };
       case "case":
         return subArg ? { view: "sql-case", id: subArg.toLowerCase() } : { view: "sql-cases" };
       default:
@@ -298,7 +401,7 @@ function parseHash(hash: string): Route {
     case "tutor":
       return { view: "tutor" };
     case "course":
-      return { view: "course" };
+      return arg === "exam" ? { view: "course-exam" } : { view: "course" };
     case "school":
       return arg ? { view: "school", slug: decodeURIComponent(arg) } : { view: "academy" };
     case "subject":
@@ -393,8 +496,12 @@ export default function Page() {
   const sqlPart = route.view === "sql-part" ? SQL_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const sqlCase = route.view === "sql-case" ? SQL_CASE_STUDIES.find((c) => c.id === route.id) : undefined;
   const mathPart = route.view === "math-part" ? MATH_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
+  const statsPart = route.view === "stats-part" ? STATS_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const numpyPart = route.view === "numpy-part" ? NUMPY_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const gitPart = route.view === "git-part" ? GIT_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
+const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
+  const jupyterPart = route.view === "jupyter-part" ? JUPYTER_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
+  const progfundPart = route.view === "progfund-part" ? PROGFUND_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const classicalPart =
     route.view === "classical-part" ? CLASSICAL_AI_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
   const vizPart =
@@ -405,8 +512,11 @@ export default function Page() {
     route.view.startsWith("sql")
       ? route.view === "sql-lab" ? "sql-lab" : "sql"
       : route.view.startsWith("math") ? "math"
+      : route.view.startsWith("stats") ? "stats"
       : route.view.startsWith("numpy") ? "numpy"
       : route.view.startsWith("git") ? "git"
+      : route.view.startsWith("jupyter") ? "jupyter"
+      : route.view.startsWith("progfund") ? "progfund"
       : route.view.startsWith("classical")
         ? route.view === "classical-home" ? "course" : route.view === "classical-part" ? "part" : route.view === "classical-lab" ? "playground" : "lesson"
       : route.view.startsWith("viz")
@@ -518,14 +628,22 @@ export default function Page() {
             ))}
           </div>
         </main>
-      ) : route.view === "lesson" || route.view === "sql-lesson" || route.view === "math-lesson" || route.view === "numpy-lesson" || route.view === "git-lesson" ? (
+      ) : route.view === "lesson" || route.view === "sql-lesson" || route.view === "math-lesson" || route.view === "stats-lesson" || route.view === "numpy-lesson" || route.view === "git-lesson" || route.view === "data-lesson" || route.view === "jupyter-lesson" || route.view === "progfund-lesson" ? (
         <main className="flex-1">
           <div key={viewKey} className="dv-page">
             {route.view === "lesson" && <LessonView course={PYTHON_COURSE} slug={route.slug} navigate={navigate} />}
             {route.view === "sql-lesson" && <SqlLessonView course={SQL_COURSE} slug={route.slug} navigate={navigate} />}
             {route.view === "math-lesson" && <MathLessonView course={MATH_COURSE} slug={route.slug} navigate={navigate} />}
+            {route.view === "stats-lesson" && <StatLessonView course={STATS_COURSE} slug={route.slug} navigate={navigate} />}
             {route.view === "numpy-lesson" && <NumpyLessonView course={NUMPY_COURSE} slug={route.slug} navigate={navigate} />}
             {route.view === "git-lesson" && <GitLessonView course={GIT_COURSE} slug={route.slug} navigate={navigate} />}
+            {route.view === "data-lesson" && <DataLessonView course={DATA_COURSE} slug={route.slug} navigate={navigate} />}
+            {route.view === "jupyter-lesson" && (
+              <FinalLessonView course={JUPYTER_COURSE} slug={route.slug} design={JUPYTER_DESIGN} navigate={navigate} />
+            )}
+            {route.view === "progfund-lesson" && (
+              <FinalLessonView course={PROGFUND_COURSE} slug={route.slug} design={PROGFUND_DESIGN} navigate={navigate} />
+            )}
           </div>
         </main>
       ) : (
@@ -583,7 +701,10 @@ export default function Page() {
 
           {route.view === "placement-test" && <PlacementTest slug={route.slug} navigate={navigate} />}
 
-          {route.view === "course" && <HomeView course={PYTHON_COURSE} navigate={navigate} />}
+          {route.view === "course" && <HomeView course={PYTHON_COURSE} exam={PYTHON_FINAL_EXAM} navigate={navigate} />}
+          {route.view === "course-exam" && (
+            <PythonExamView course={PYTHON_COURSE} exam={PYTHON_FINAL_EXAM} navigate={navigate} />
+          )}
 
           {route.view === "part" &&
             (part ? (
@@ -614,6 +735,17 @@ export default function Page() {
 
           {route.view === "math-diagnostic" && <DiagnosticView course={MATH_COURSE} navigate={navigate} />}
 
+          {route.view === "stats-home" && <StatHomeView course={STATS_COURSE} navigate={navigate} />}
+
+          {route.view === "stats-diagnostic" && <StatDiagnosticView course={STATS_COURSE} navigate={navigate} />}
+
+          {route.view === "stats-part" &&
+            (statsPart ? (
+              <StatPartView course={STATS_COURSE} part={statsPart} navigate={navigate} />
+            ) : (
+              notFound(`Part ${route.letter} not found`, "Back to the statistics course home", "#/stats", "text-hue-stats")
+            ))}
+
           {route.view === "math-part" &&
             (mathPart ? (
               <MathPartView course={MATH_COURSE} part={mathPart} navigate={navigate} />
@@ -642,8 +774,36 @@ export default function Page() {
             ))}
 
           {route.view === "git-exam" && <GitExamView course={GIT_COURSE} navigate={navigate} />}
+          {route.view === "data-home" && <DataHomeView course={DATA_COURSE} navigate={navigate} />}
 
-          {route.view === "sql-home" && <SqlHomeView course={SQL_COURSE} cases={SQL_CASE_STUDIES} navigate={navigate} />}
+          {route.view === "data-part" &&
+            (dataPart ? (
+              <DataPartView course={DATA_COURSE} part={dataPart} navigate={navigate} />
+            ) : (
+              notFound(`Module ${route.letter} not found`, "Back to the Data Analysis course home", "#/data", "text-hue-data")
+            ))}
+
+          {route.view === "jupyter-home" && <FinalHomeView course={JUPYTER_COURSE} design={JUPYTER_DESIGN} navigate={navigate} />}
+          {route.view === "jupyter-part" &&
+            (jupyterPart ? (
+              <FinalPartView course={JUPYTER_COURSE} part={jupyterPart} design={JUPYTER_DESIGN} navigate={navigate} />
+            ) : (
+              notFound(`Module ${route.letter} not found`, "Back to the Jupyter Notebook course home", "#/jupyter", "text-hue-jupyter")
+            ))}
+          {route.view === "jupyter-exam" && <FinalExamView course={JUPYTER_COURSE} design={JUPYTER_DESIGN} navigate={navigate} />}
+          {route.view === "progfund-home" && <FinalHomeView course={PROGFUND_COURSE} design={PROGFUND_DESIGN} navigate={navigate} />}
+          {route.view === "progfund-part" &&
+            (progfundPart ? (
+              <FinalPartView course={PROGFUND_COURSE} part={progfundPart} design={PROGFUND_DESIGN} navigate={navigate} />
+            ) : (
+              notFound(`Module ${route.letter} not found`, "Back to the Programming Fundamentals course home", "#/progfund", "text-hue-progfund")
+            ))}
+          {route.view === "progfund-exam" && <FinalExamView course={PROGFUND_COURSE} design={PROGFUND_DESIGN} navigate={navigate} />}
+
+          {route.view === "sql-home" && (
+            <SqlHomeView course={SQL_COURSE} cases={SQL_CASE_STUDIES} exam={SQL_FINAL_EXAM} navigate={navigate} />
+          )}
+          {route.view === "sql-exam" && <SqlExamView course={SQL_COURSE} exam={SQL_FINAL_EXAM} navigate={navigate} />}
 
           {route.view === "sql-part" &&
             (sqlPart ? (

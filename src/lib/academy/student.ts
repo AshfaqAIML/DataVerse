@@ -31,6 +31,8 @@ import { MATH_COURSE } from "@/content/math";
 import { allMathLessons } from "@/lib/mathcourse/types";
 import { STATS_COURSE } from "@/content/stats";
 import { allStatLessons } from "@/lib/statscourse/types";
+import { DATA_COURSE } from "@/content/data-analysis";
+import { allLessons as dataAllLessons } from "@/lib/course/types";
 import { curriculum } from "@/lib/curriculum/data";
 import type { StudentState } from "@/lib/curriculum/types";
 import { useCourseProgress } from "@/lib/course/progress";
@@ -103,6 +105,7 @@ export const AUTHORED_COURSES: Record<string, { href: string; label: string; les
   ...vizSubjectBridge(),
   ...mathSubjectBridge(),
   ...statsSubjectBridge(),
+  ...dataSubjectBridge(),
 };
 
 /** Per-subject bridging data for the Statistics course (School C's eleven
@@ -176,6 +179,30 @@ function vizSubjectBridge(): Record<string, { href: string; label: string; lesso
     out[slug] = {
       href: `#/viz/part/${part.letter}`,
       label: `${DATA_VIZ_COURSE.title} — Part ${part.letter}: ${part.title}`,
+      lessons: lessons.length,
+      minutes: lessons.reduce((n, l) => n + l.lesson.minutes, 0),
+    };
+  }
+  return out;
+}
+
+/** Per-subject bridging data for the Data Analysis course (School D subjects mapped
+ * to the part that most advances them — a part bridges its subjects only once shipped). */
+function dataSubjectBridge(): Record<string, { href: string; label: string; lessons: number; minutes: number }> {
+  // Part A: Questions Before Data — analytical thinking + the fundamentals.
+  const partFor: Record<string, string> = {
+    "analytical-thinking": "A",
+    "data-analytics-fundamentals": "A",
+  };
+  const out: Record<string, { href: string; label: string; lessons: number; minutes: number }> = {};
+  for (const [slug, letter] of Object.entries(partFor)) {
+    const part = DATA_COURSE.parts.find((p) => p.letter === letter);
+    const subject = curriculum.getSubject(slug);
+    if (!part || !subject) continue;
+    const lessons = dataAllLessons({ ...DATA_COURSE, parts: [part] });
+    out[slug] = {
+      href: `#/data/part/${part.letter}`,
+      label: `${DATA_COURSE.title} — Part ${part.letter}: ${part.title}`,
       lessons: lessons.length,
       minutes: lessons.reduce((n, l) => n + l.lesson.minutes, 0),
     };

@@ -172,6 +172,9 @@
   --color-hue-pandas: var(--dv-viz-6);
   --color-hue-ml: var(--dv-viz-4);
   --color-hue-stats: var(--dv-viz-9);
+  --color-hue-jupyter: var(--dv-viz-11);
+  --color-hue-progfund: var(--dv-viz-12);
+  --color-hue-data: var(--dv-viz-10);
   --color-viz-1: var(--dv-viz-1);
   --color-viz-2: var(--dv-viz-2);
   --color-viz-3: var(--dv-viz-3);
@@ -400,6 +403,8 @@
   --dv-viz-8: #7F674A;  /* Clay    — misc      */
   --dv-viz-9: #137759;  /* Emerald — Statistics */
   --dv-viz-10: #22736A; /* Teal    — Data Analysis school */
+  --dv-viz-11: #B45309; /* Amber   — Jupyter Notebook course */
+  --dv-viz-12: #B0358B; /* Fuchsia — Programming Fundamentals course */
 
   /* Elevation · Daylight */
   --dv-e1: 0 1px 2px rgba(27, 29, 36, 0.05);
@@ -521,6 +526,8 @@
   --dv-viz-8: #C4A578;
   --dv-viz-9: #4FC492;
   --dv-viz-10: #6EC0B6;
+  --dv-viz-11: #E3A669;
+  --dv-viz-12: #E08BC2;
 
   /* Elevation · Observatory: soft drop + top highlight */
   --dv-e1: inset 0 1px 0 rgba(255, 255, 255, 0.04);
