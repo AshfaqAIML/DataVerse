@@ -1,0 +1,821 @@
+     1→"use client";
+     2→
+     3→/**
+     4→ * StudentDashboard — the personalized learning home.
+     5→ *
+     6→ * Every number on this page is fetched live from the platform's real
+     7→ * endpoints for the signed-in learner:
+     8→ *   GET /api/me                       — profile + overview (XP, minutes, scores)
+     9→ *   GET /api/analytics/dashboard      — weekly series, today, streak, skills,
+    10→ *                                       revision, continue-learning, activity
+    11→ *   GET /api/achievements?unlocked=mine — the achievement shelf
+    12→ *   GET /api/learning-paths           — the roadmap the enrollments map onto
+    13→ *   POST /api/enrollments             — enroll right from the course shelf
+    14→ * Nothing is mocked; an account with no history renders honest empty states.
+    15→ */
+    16→import { useCallback, useEffect, useMemo, useState } from "react";
+    17→import {
+    18→  Activity, ArrowRight, Award, BookOpen, Brain, CalendarCheck, CheckCircle2,
+    19→  ChevronRight, Clock, Flame, GraduationCap, LayoutDashboard, Loader2, Medal, Play,
+    20→  RefreshCw, Rocket, Sigma, Sparkles, Star, Target, TrendingUp, Trophy, Zap,
+    21→} from "lucide-react";
+    22→import { cn } from "@/lib/utils";
+    23→import { Button } from "@/components/ui/button";
+    24→import { Progress } from "@/components/ui/progress";
+    25→import { Reveal } from "@/components/academy/motion";
+    26→import { AuthDialog } from "@/components/academy/auth-dialogs";
+    27→import { GroupedBarChart } from "@/components/bik/bars";
+    28→import { GkSurfaceProvider } from "@/components/graphkit/frame";
+    29→
+    30→/* ------------------------------- payload types ------------------------------ */
+    31→
+    32→interface Overview {
+    33→  xp: number;
+    34→  lessonsCompleted: number;
+    35→  hoursLearned: number;
+    36→  learningMinutes: number;
+    37→  quizzesTaken: number;
+    38→  quizAvgScore: number | null;
+    39→  exercisesPassed: number;
+    40→  exercisesTotal: number;
+    41→  achievementsUnlocked: number;
+    42→  certificates: number;
+    43→  longestStreak: number;
+    44→  enrollments: Array<{
+    45→    courseId: string;
+    46→    courseSlug: string;
+    47→    courseTitle: string;
+    48→    level: string;
+    49→    subject: { title: string; color: string } | null;
+    50→    status: string;
+    51→    percentage: number;
+    52→    lessonsCompleted: number;
+    53→    lessonsTotal: number;
+    54→    enrolledAt: string;
+    55→  }>;
+    56→}
+    57→
+    58→interface DashboardData {
+    59→  weeklyActivity: Array<{ date: string; label: string; lessons: number; exercises: number; quizzes: number }>;
+    60→  today: { lessons: number; exercises: number; quizzes: number; total: number };
+    61→  dayStreak: number;
+    62→  skills: Array<{ subject: string; color: string; courseTitle: string; lessonPct: number; quizAvg: number | null; exerciseRate: number | null; score: number }>;
+    63→  revision: Array<{ lessonId: string; lessonTitle: string; courseId: string; courseTitle: string; reason: string; score: number | null }>;
+    64→  continueLearning: Array<{ courseId: string; courseTitle: string; subject: { title: string; color: string } | null; percentage: number; lessonId: string; lessonTitle: string; isResume: boolean; lastTouchedAt: string | null }>;
+    65→  activity: Array<{ id: string; kind: string; title: string; detail: string; at: string }>;
+    66→}
+    67→
+    68→interface AchievementRow {
+    69→  id: string;
+    70→  code: string;
+    71→  title: string;
+    72→  description: string;
+    73→  points: number;
+    74→  icon: string;
+    75→  unlocked?: boolean;
+    76→}
+    77→
+    78→interface LearningPath {
+    79→  id: string;
+    80→  slug: string;
+    81→  title: string;
+    82→  description: string;
+    83→  audience?: string | null;
+    84→  courses: Array<{
+    85→    orderIndex: number;
+    86→    stageIndex: number;
+    87→    stageTitle?: string | null;
+    88→    course: { id: string; slug: string; title: string; subject: { title: string; color: string } };
+    89→  }>;
+    90→}
+    91→
+    92→interface Me {
+    93→  user: { id: string; name: string; email: string; headline?: string | null; role: { key: string } };
+    94→  overview: Overview | null;
+    95→}
+    96→
+    97→/* --------------------------------- helpers -------------------------------- */
+    98→
+    99→const DAILY_GOAL_KEY = "dv-daily-goal-v1";
+   100→
+   101→function readDailyGoal(): number {
+   102→  if (typeof window === "undefined") return 2;
+   103→  const raw = window.localStorage.getItem(DAILY_GOAL_KEY);
+   104→  const n = raw ? Number(raw) : NaN;
+   105→  return Number.isFinite(n) && n >= 1 && n <= 12 ? Math.round(n) : 2;
+   106→}
+   107→
+   108→function greeting(d = new Date()): string {
+   109→  const h = d.getHours();
+   110→  if (h < 5) return "Burning the midnight oil";
+   111→  if (h < 12) return "Good morning";
+   112→  if (h < 18) return "Good afternoon";
+   113→  return "Good evening";
+   114→}
+   115→
+   116→function relTime(iso: string): string {
+   117→  const diff = Date.now() - new Date(iso).getTime();
+   118→  const mins = Math.round(diff / 60000);
+   119→  if (mins < 1) return "just now";
+   120→  if (mins < 60) return `${mins}m ago`;
+   121→  const hours = Math.round(mins / 60);
+   122→  if (hours < 24) return `${hours}h ago`;
+   123→  const days = Math.round(hours / 24);
+   124→  if (days < 30) return `${days}d ago`;
+   125→  return new Date(iso).toLocaleDateString();
+   126→}
+   127→
+   128→/** Defensive week padding — the API already returns all 7 days, but the chart
+   129→ *  must never render as a lone bar: merge by label and fill any missing day
+   130→ *  with zeros so every weekday keeps its slot on the axis. */
+   131→function padWeek(rows: Array<{ date: string; label: string; lessons: number; exercises: number; quizzes: number }>) {
+   132→  const order = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+   133→  const byLabel = new Map(rows.map((r) => [r.label, r]));
+   134→  return order.map((label, i) => {
+   135→    const found = byLabel.get(label);
+   136→    if (found) return found;
+   137→    const d = new Date();
+   138→    d.setDate(d.getDate() - (6 - i));
+   139→    return { date: d.toISOString().slice(0, 10), label, lessons: 0, exercises: 0, quizzes: 0 };
+   140→  });
+   141→}
+   142→
+   143→async function api<T>(path: string, init?: RequestInit): Promise<T | null> {
+   144→  try {
+   145→    const res = await fetch(path, { cache: "no-store", ...init });
+   146→    if (!res.ok) return null;
+   147→    const body = await res.json();
+   148→    return (body?.data ?? body) as T;
+   149→  } catch {
+   150→    return null;
+   151→  }
+   152→}
+   153→
+   154→/* ============================== sub-panels ================================ */
+   155→
+   156→function StatTile({ icon: Icon, label, value, sub, hue = "var(--dv-primary)" }: {
+   157→  icon: React.ElementType; label: string; value: string; sub?: string; hue?: string;
+   158→}) {
+   159→  return (
+   160→    <div className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-e1">
+   161→      <div className="flex items-center gap-2">
+   162→        <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: `color-mix(in srgb, ${hue} 13%, transparent)` }}>
+   163→          <Icon className="h-4 w-4" style={{ color: hue }} />
+   164→        </span>
+   165→        <p className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-3">{label}</p>
+   166→      </div>
+   167→      <p className="tabular mt-2.5 text-[26px] font-semibold leading-none tracking-tight text-ink">{value}</p>
+   168→      {sub && <p className="t-caption mt-1.5">{sub}</p>}
+   169→    </div>
+   170→  );
+   171→}
+   172→
+   173→function SectionHead({ icon: Icon, title, action }: { icon: React.ElementType; title: string; action?: React.ReactNode }) {
+   174→  return (
+   175→    <div className="mb-3 flex items-center justify-between gap-3">
+   176→      <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+   177→        <Icon className="h-4 w-4 text-ink-3" />
+   178→        {title}
+   179→      </h2>
+   180→      {action}
+   181→    </div>
+   182→  );
+   183→}
+   184→
+   185→function Ring({ value, size = 84, stroke = 8, hue = "var(--dv-primary)", ticks = 0, tickHue }: { value: number; size?: number; stroke?: number; hue?: string; ticks?: number; tickHue?: boolean[] }) {
+   186→  const r = (size - stroke) / 2;
+   187→  const c = 2 * Math.PI * r;
+   188→  const pct = Math.max(0, Math.min(100, value));
+   189→  const cx = size / 2, cy = size / 2;
+   190→  const tickR = r + stroke / 2 + 3.5;
+   191→  const arcEnd = -Math.PI / 2 + (pct / 100) * 2 * Math.PI;
+   192→  const endX = cx + r * Math.cos(arcEnd);
+   193→  const endY = cy + r * Math.sin(arcEnd);
+   194→  return (
+   195→    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${Math.round(pct)} percent`}>
+   196→      <circle cx={cx} cy={cy} r={r} fill="none" stroke="color-mix(in srgb, var(--dv-ink) 8%, transparent)" strokeWidth={stroke} />
+   197→      {/* optional per-day tick marks fanned around the ring */}
+   198→      {ticks > 0 &&
+   199→        Array.from({ length: ticks }, (_, i) => {
+   200→          const a = -Math.PI / 2 + (i / ticks) * 2 * Math.PI;
+   201→          const on = tickHue?.[i] ?? false;
+   202→          return (
+   203→            <circle
+   204→              key={i}
+   205→              cx={cx + tickR * Math.cos(a)}
+   206→              cy={cy + tickR * Math.sin(a)}
+   207→              r={2.4}
+   208→              fill={on ? "var(--dv-success-solid)" : "color-mix(in srgb, var(--dv-ink) 18%, transparent)"}
+   209→            />
+   210→          );
+   211→        })}
+   212→      <circle
+   213→        cx={cx} cy={cy} r={r} fill="none" stroke={hue} strokeWidth={stroke}
+   214→        strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`}
+   215→        transform={`rotate(-90 ${cx} ${cy})`}
+   216→        className="dv-ring-arc"
+   217→      />
+   218→      {/* glow cap at the leading end of the arc */}
+   219→      {pct > 1.5 && (
+   220→        <circle cx={endX} cy={endY} r={stroke / 2 + 2.5} fill={hue} opacity={0.25} className="dv-ring-arc" />
+   221→      )}
+   222→      {pct > 1.5 && <circle cx={endX} cy={endY} r={stroke / 2 - 1.5} fill={hue} />}
+   223→      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="tabular" fontSize={size / 4.4} fontWeight={700} fill="var(--dv-ink)">
+   224→        {Math.round(pct)}%
+   225→      </text>
+   226→    </svg>
+   227→  );
+   228→}
+   229→
+   230→/* ============================== the dashboard ============================== */
+   231→
+   232→export function StudentDashboard({ navigate }: { navigate: (hash: string) => void }) {
+   233→  const [authState, setAuthState] = useState<"checking" | "signed-out" | "signed-in">("checking");
+   234→  const [me, setMe] = useState<Me | null>(null);
+   235→  const [dash, setDash] = useState<DashboardData | null>(null);
+   236→  const [achievements, setAchievements] = useState<AchievementRow[] | null>(null);
+   237→  const [paths, setPaths] = useState<LearningPath[] | null>(null);
+   238→  const [loading, setLoading] = useState(false);
+   239→  const [authOpen, setAuthOpen] = useState(false);
+   240→  const [dailyGoal, setDailyGoal] = useState(2);
+   241→  const [enrollingCourse, setEnrollingCourse] = useState<string | null>(null);
+   242→  const [toast, setToast] = useState<string | null>(null);
+   243→
+   244→  const load = useCallback(async () => {
+   245→    setLoading(true);
+   246→    const session = await api<{ authenticated: boolean }>("/api/auth/session");
+   247→    if (!session?.authenticated) {
+   248→      setAuthState("signed-out");
+   249→      setLoading(false);
+   250→      return;
+   251→    }
+   252→    setAuthState("signed-in");
+   253→    const [meRes, dashRes, achRes, pathRes] = await Promise.all([
+   254→      api<Me>("/api/me"),
+   255→      api<DashboardData>("/api/analytics/dashboard"),
+   256→      // api() already unwraps the envelope; paginated lists arrive as bare arrays
+   257→      api<AchievementRow[] | { items?: AchievementRow[] }>("/api/achievements?unlocked=mine&pageSize=50"),
+   258→      api<LearningPath[] | { items?: LearningPath[] }>("/api/learning-paths?pageSize=20"),
+   259→    ]);
+   260→    setMe(meRes);
+   261→    setDash(dashRes);
+   262→    setAchievements(Array.isArray(achRes) ? achRes : (achRes as { items?: AchievementRow[] })?.items ?? null);
+   263→    setPaths(Array.isArray(pathRes) ? pathRes : (pathRes as { items?: LearningPath[] })?.items ?? null);
+   264→    setLoading(false);
+   265→  }, []);
+   266→
+   267→  useEffect(() => {
+   268→    // localStorage + fetch are external systems — sync them off the
+   269→    // synchronous effect path
+   270→    queueMicrotask(() => setDailyGoal(readDailyGoal()));
+   271→    const t = setTimeout(() => void load(), 0);
+   272→    return () => clearTimeout(t);
+   273→  }, [load]);
+   274→
+   275→  useEffect(() => {
+   276→    if (!toast) return;
+   277→    const t = setTimeout(() => setToast(null), 3200);
+   278→    return () => clearTimeout(t);
+   279→  }, [toast]);
+   280→
+   281→  const overview = me?.overview ?? null;
+   282→
+   283→  const enrolledCourseIds = useMemo(
+   284→    () => new Set((overview?.enrollments ?? []).map((e) => e.courseId)),
+   285→    [overview]
+   286→  );
+   287→
+   288→  const roadmap = useMemo(() => {
+   289→    if (!paths || !overview) return null;
+   290→    // pick the path that shares the most courses with the learner's enrollments
+   291→    let best: { path: LearningPath; shared: number } | null = null;
+   292→    for (const p of paths) {
+   293→      const shared = p.courses.filter((c) => enrolledCourseIds.has(c.course.id)).length;
+   294→      if (!best || shared > best.shared) best = { path: p, shared };
+   295→    }
+   296→    if (!best || best.shared === 0) return paths.length > 0 ? { path: paths[0], shared: 0 } : null;
+   297→    return best;
+   298→  }, [paths, overview, enrolledCourseIds]);
+   299→
+   300→  const enroll = useCallback(async (courseId: string) => {
+   301→    setEnrollingCourse(courseId);
+   302→    const res = await fetch("/api/enrollments", {
+   303→      method: "POST",
+   304→      headers: { "Content-Type": "application/json" },
+   305→      body: JSON.stringify({ courseId }),
+   306→    });
+   307→    const body = await res.json().catch(() => null);
+   308→    setEnrollingCourse(null);
+   309→    if (res.ok) {
+   310→      setToast(body?.meta?.message ?? "Enrolled — your first lesson is waiting");
+   311→      void load();
+   312→    } else {
+   313→      setToast(body?.error?.message ?? "Could not enroll right now");
+   314→    }
+   315→  }, [load]);
+   316→
+   317→  /* ------------------------------- states -------------------------------- */
+   318→
+   319→  if (authState === "checking" || (authState === "signed-in" && loading && !overview)) {
+   320→    return (
+   321→      <div className="mx-auto max-w-6xl space-y-6" aria-busy="true">
+   322→        <div className="dv-skel h-36 rounded-2xl border border-border-subtle" />
+   323→        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+   324→          {[0, 1, 2, 3].map((i) => (
+   325→            <div key={i} className="dv-skel h-28 rounded-2xl border border-border-subtle" />
+   326→          ))}
+   327→        </div>
+   328→        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+   329→          <div className="dv-skel h-64 rounded-2xl border border-border-subtle lg:col-span-2" />
+   330→          <div className="dv-skel h-64 rounded-2xl border border-border-subtle" />
+   331→        </div>
+   332→      </div>
+   333→    );
+   334→  }
+   335→
+   336→  if (authState === "signed-out") {
+   337→    return (
+   338→      <div className="mx-auto max-w-3xl">
+   339→        <section className="relative overflow-hidden rounded-3xl border border-border-subtle bg-surface p-8 text-center shadow-e2 sm:p-12">
+   340→          <div
+   341→            className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full opacity-60 blur-3xl"
+   342→            style={{ background: "radial-gradient(closest-side, color-mix(in srgb, var(--dv-primary) 22%, transparent), transparent)" }}
+   343→            aria-hidden="true"
+   344→          />
+   345→          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: "color-mix(in srgb, var(--dv-primary) 13%, transparent)" }}>
+   346→            <LayoutDashboard className="h-7 w-7 text-primary" />
+   347→          </span>
+   348→          <h1 className="t-display mt-5 text-ink">Your learning dashboard</h1>
+   349→          <p className="t-lede mx-auto mt-3 max-w-xl">
+   350→            One place for your progress, goals, streaks and skills — computed live from every lesson you finish,
+   351→            exercise you pass and quiz you take. It belongs to an account, so sign in or create one (it takes
+   352→            twenty seconds).
+   353→          </p>
+   354→          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+   355→            <Button size="lg" onClick={() => setAuthOpen(true)} className="h-11 px-6">
+   356→              <Sparkles className="mr-2 h-4 w-4" />
+   357→              Sign in / create account
+   358→            </Button>
+   359→            <Button size="lg" variant="outline" className="h-11 px-6" onClick={() => navigate("#/explore")}>
+   360→              Browse the catalog first <ArrowRight className="ml-1.5 h-4 w-4" />
+   361→            </Button>
+   362→          </div>
+   363→          <p className="t-caption mt-5">
+   364→            Guest progress from the interactive courses stays in this browser — nothing is lost.
+   365→          </p>
+   366→        </section>
+   367→        <AuthDialog open={authOpen} onClose={() => setAuthOpen(false)} onAuthed={() => window.location.reload()} reason="The dashboard is personalized — it needs your account." />
+   368→      </div>
+   369→    );
+   370→  }
+   371→
+   372→  const firstName = (me?.user.name ?? "learner").split(" ")[0];
+   373→  const goalPct = Math.min(100, (dash?.today.total ?? 0) / dailyGoal * 100);
+   374→  const unlockedAch = (achievements ?? []).filter((a) => a.unlocked);
+   375→  const nextAch = (achievements ?? []).filter((a) => !a.unlocked).slice(0, 3);
+   376→  const continueItem = dash?.continueLearning?.[0] ?? null;
+   377→  const otherCourses = (dash?.continueLearning ?? []).slice(1);
+   378→  const publishedCourses = roadmap?.path.courses.map((c) => c.course) ?? [];
+   379→
+   380→  return (
+   381→    <div className="mx-auto max-w-6xl space-y-8">
+   382→      {/* ============================ 1 · welcome ============================ */}
+   383→      <section className="relative overflow-hidden rounded-3xl border border-border-subtle bg-surface p-6 shadow-e2 sm:p-8">
+   384→        <div
+   385→          className="pointer-events-none absolute inset-x-0 -top-20 h-56 opacity-50 blur-2xl"
+   386→          style={{ background: "radial-gradient(60% 80% at 30% 0%, color-mix(in srgb, var(--dv-primary) 20%, transparent), transparent)" }}
+   387→          aria-hidden="true"
+   388→        />
+   389→        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+   390→          <div>
+   391→            <p className="eyebrow text-primary">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+   392→            <h1 className="t-display mt-2 text-ink">
+   393→              {greeting()}, <span className="dv-gradient-text">{firstName}</span>
+   394→            </h1>
+   395→            <p className="t-lede mt-2 max-w-xl">
+   396→              {me?.user.headline || "Every run, quiz and lesson — tracked honestly. Here is where you stand."}
+   397→            </p>
+   398→            <div className="mt-4 flex flex-wrap items-center gap-2">
+   399→              <span className="inline-flex items-center gap-1.5 rounded-full border border-warning-text/30 bg-warning-text/10 px-3 py-1 text-[12.5px] font-semibold text-warning-text">
+   400→                <Flame className="h-3.5 w-3.5" />
+   401→                {dash?.dayStreak ?? 0}-day streak
+   402→              </span>
+   403→              <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface-subtle px-3 py-1 text-[12.5px] font-semibold text-ink-2">
+   404→                <Zap className="h-3.5 w-3.5 text-primary" />
+   405→                {overview?.xp ?? 0} XP
+   406→              </span>
+   407→              {(overview?.certificates ?? 0) > 0 && (
+   408→                <span className="inline-flex items-center gap-1.5 rounded-full border border-success-text/30 bg-success-text/10 px-3 py-1 text-[12.5px] font-semibold text-success-text">
+   409→                  <GraduationCap className="h-3.5 w-3.5" />
+   410→                  {overview?.certificates} certificate{overview?.certificates === 1 ? "" : "s"}
+   411→                </span>
+   412→              )}
+   413→            </div>
+   414→          </div>
+   415→
+   416→          {/* ========================= 2 · continue learning ==================== */}
+   417→          {continueItem ? (
+   418→            <div className="w-full max-w-sm rounded-2xl border border-border-subtle bg-surface-subtle/60 p-5">
+   419→              <p className="dv-kicker mb-3 flex items-center gap-1.5">
+   420→                <Play className="h-3.5 w-3.5" /> Continue learning
+   421→              </p>
+   422→              <p className="text-[15px] font-semibold text-ink">{continueItem.lessonTitle}</p>
+   423→              <p className="t-caption mt-0.5">
+   424→                {continueItem.courseTitle} · {continueItem.isResume ? "picking up where you left off" : "up next"}
+   425→              </p>
+   426→              <div className="mt-3 flex items-center gap-3">
+   427→                <Progress value={continueItem.percentage} className="h-1.5 flex-1" />
+   428→                <span className="tabular text-[12px] font-semibold text-ink-2">{Math.round(continueItem.percentage)}%</span>
+   429→              </div>
+   430→              <Button className="mt-4 w-full" onClick={() => navigate(`#/study/${continueItem.lessonId}`)}>
+   431→                {continueItem.isResume ? "Resume lesson" : "Start lesson"}
+   432→                <ArrowRight className="ml-1.5 h-4 w-4" />
+   433→              </Button>
+   434→            </div>
+   435→          ) : (
+   436→            <div className="w-full max-w-sm rounded-2xl border border-dashed border-border-strong bg-surface-subtle/40 p-5">
+   437→              <p className="dv-kicker mb-2">Continue learning</p>
+   438→              <p className="t-body">You are not enrolled in a course yet — pick one below and this panel comes alive.</p>
+   439→            </div>
+   440→          )}
+   441→        </div>
+   442→      </section>
+   443→
+   444→      {/* ====================== 3 · study activity tiles ====================== */}
+   445→      <Reveal as="section" className="grid grid-cols-2 gap-4 md:grid-cols-4">
+   446→        <StatTile icon={BookOpen} label="Lessons completed" value={String(overview?.lessonsCompleted ?? 0)} sub={`${overview?.hoursLearned ?? 0}h of study recorded`} />
+   447→        <StatTile icon={Trophy} label="Quiz average" value={overview?.quizAvgScore != null ? `${overview.quizAvgScore}%` : "—"} sub={`${overview?.quizzesTaken ?? 0} graded attempts`} hue="var(--dv-viz-2)" />
+   448→        <StatTile icon={Brain} label="Exercises passed" value={String(overview?.exercisesPassed ?? 0)} sub={`${overview?.exercisesTotal ?? 0} submissions in total`} hue="var(--dv-viz-5)" />
+   449→        <StatTile icon={Medal} label="Achievements" value={String(overview?.achievementsUnlocked ?? 0)} sub={`${unlockedAch.reduce((s, a) => s + a.points, 0)} XP from achievements`} hue="var(--dv-violet-500)" />
+   450→      </Reveal>
+   451→
+   452→      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+   453→        {/* ==================== 4 · weekly learning progress =================== */}
+   454→        <section className="lg:col-span-2">
+   455→          <GkSurfaceProvider mode="paper">
+   456→            <GroupedBarChart
+   457→              title="This week's learning"
+   458→              subtitle={`Seven days of lessons, exercises and quizzes — the dashed rail is your ${dailyGoal}-activity daily goal.`}
+   459→              eyebrow="My analytics"
+   460→              categories={padWeek(dash?.weeklyActivity ?? []).map((d) => d.label)}
+   461→              mode="stacked"
+   462→              series={[
+   463→                { label: "Lessons", color: "var(--dv-primary)", values: padWeek(dash?.weeklyActivity ?? []).map((d) => d.lessons) },
+   464→                { label: "Exercises", color: "var(--dv-viz-5)", values: padWeek(dash?.weeklyActivity ?? []).map((d) => d.exercises) },
+   465→                { label: "Quizzes", color: "var(--dv-viz-2)", values: padWeek(dash?.weeklyActivity ?? []).map((d) => d.quizzes) },
+   466→              ]}
+   467→              yLabel="activities"
+   468→              format={(v) => String(Math.round(v))}
+   469→              referenceY={{ value: dailyGoal, label: `daily goal · ${dailyGoal}` }}
+   470→              aspect={2.2}
+   471→            />
+   472→          </GkSurfaceProvider>
+   473→        </section>
+   474→
+   475→        {/* ============================ 5 · daily goal =========================== */}
+   476→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
+   477→          <SectionHead icon={Target} title="Today's goal" />
+   478→          <div className="flex items-center gap-5">
+   479→            <Ring
+   480→              value={goalPct}
+   481→              hue={goalPct >= 100 ? "var(--dv-success-solid)" : "var(--dv-primary)"}
+   482→              ticks={7}
+   483→              tickHue={padWeek(dash?.weeklyActivity ?? []).map((d) => d.lessons + d.exercises + d.quizzes >= dailyGoal)}
+   484→            />
+   485→            <div className="min-w-0">
+   486→              <p className="tabular text-[15px] font-semibold text-ink">
+   487→                {goalPct >= 100 ? (
+   488→                  <>
+   489→                    Goal reached
+   490→                    <span className="ml-1.5 font-normal text-ink-3">
+   491→                      · {dash?.today.total ?? 0} activities today
+   492→                    </span>
+   493→                  </>
+   494→                ) : (
+   495→                  <>
+   496→                    {dash?.today.total ?? 0} <span className="font-normal text-ink-3">of {dailyGoal}</span>
+   497→                  </>
+   498→                )}
+   499→              </p>
+   500→              <p className="t-caption mt-0.5">learning activities today</p>
+   501→              <div className="mt-2 flex items-center gap-1.5 text-[12px] text-ink-3">
+   502→                <CalendarCheck className="h-3.5 w-3.5" />
+   503→                <span>
+   504→                  {dash?.today.lessons ?? 0} lessons · {dash?.today.exercises ?? 0} exercises · {dash?.today.quizzes ?? 0} quizzes
+   505→                </span>
+   506→              </div>
+   507→            </div>
+   508→          </div>
+   509→          <div className="mt-4 flex items-center gap-2 border-t border-border-subtle pt-3">
+   510→            <span className="t-meta">Daily target</span>
+   511→            <div className="ml-auto flex items-center gap-1">
+   512→              <Button
+   513→                variant="outline" size="sm" className="h-7 w-7 p-0"
+   514→                onClick={() => {
+   515→                  const next = Math.max(1, dailyGoal - 1);
+   516→                  setDailyGoal(next);
+   517→                  localStorage.setItem(DAILY_GOAL_KEY, String(next));
+   518→                }}
+   519→                aria-label="Decrease daily goal"
+   520→              >
+   521→                −
+   522→              </Button>
+   523→              <span className="tabular w-8 text-center text-[13px] font-semibold text-ink">{dailyGoal}</span>
+   524→              <Button
+   525→                variant="outline" size="sm" className="h-7 w-7 p-0"
+   526→                onClick={() => {
+   527→                  const next = Math.min(12, dailyGoal + 1);
+   528→                  setDailyGoal(next);
+   529→                  localStorage.setItem(DAILY_GOAL_KEY, String(next));
+   530→                }}
+   531→                aria-label="Increase daily goal"
+   532→              >
+   533→                +
+   534→              </Button>
+   535→            </div>
+   536→          </div>
+   537→          {goalPct >= 100 && (
+   538→            <p className="mt-3 rounded-lg bg-success-text/10 px-3 py-2 text-[12.5px] font-medium text-success-text">
+   539→              <CheckCircle2 className="mr-1.5 inline h-3.5 w-3.5" />
+   540→              Goal reached today — every extra activity is a bonus.
+   541→            </p>
+   542→          )}
+   543→        </section>
+   544→      </Reveal>
+   545→
+   546→      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+   547→        {/* ========================= 6 · current courses ======================== */}
+   548→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
+   549→          <SectionHead
+   550→            icon={BookOpen}
+   551→            title="Current courses"
+   552→            action={
+   553→              <button type="button" onClick={() => navigate("#/assessments")} className="flex items-center gap-1 text-[12.5px] font-semibold text-primary hover:underline">
+   554→                Assessments <ChevronRight className="h-3.5 w-3.5" />
+   555→              </button>
+   556→            }
+   557→          />
+   558→          {(overview?.enrollments ?? []).length === 0 ? (
+   559→            <div className="rounded-xl border border-dashed border-border-strong bg-surface-subtle/40 p-6 text-center">
+   560→              <p className="t-body">No enrollments yet. The Data Analyst path starts here:</p>
+   561→              <div className="mt-4 flex flex-wrap justify-center gap-2">
+   562→                {(publishedCourses ?? []).slice(0, 4).map((c) => (
+   563→                  <Button key={c.id} size="sm" variant="outline" disabled={enrollingCourse === c.id} onClick={() => void enroll(c.id)}>
+   564→                    {enrollingCourse === c.id ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Rocket className="mr-1.5 h-3.5 w-3.5" />}
+   565→                    {c.title}
+   566→                  </Button>
+   567→                ))}
+   568→              </div>
+   569→            </div>
+   570→          ) : (
+   571→            <div className="space-y-2.5">
+   572→              {overview!.enrollments.map((e) => {
+   573→                const resume = (dash?.continueLearning ?? []).find((c) => c.courseId === e.courseId);
+   574→                return (
+   575→                  <div key={e.courseId} className="group flex items-center gap-4 rounded-xl border border-border-subtle bg-surface-subtle/40 px-4 py-3 transition-colors hover:border-border-strong">
+   576→                    <span
+   577→                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[13px] font-bold"
+   578→                      style={{
+   579→                        backgroundColor: `color-mix(in srgb, ${e.subject?.color ?? "var(--dv-primary)"} 14%, transparent)`,
+   580→                        color: e.subject?.color ?? "var(--dv-primary)",
+   581→                      }}
+   582→                    >
+   583→                      {e.courseTitle.slice(0, 1)}
+   584→                    </span>
+   585→                    <div className="min-w-0 flex-1">
+   586→                      <div className="flex items-baseline justify-between gap-3">
+   587→                        <p className="truncate text-[14px] font-semibold text-ink">{e.courseTitle}</p>
+   588→                        <span className="tabular shrink-0 text-[12px] font-semibold text-ink-2">
+   589→                          {e.lessonsCompleted}/{e.lessonsTotal}
+   590→                        </span>
+   591→                      </div>
+   592→                      <div className="mt-1.5 flex items-center gap-3">
+   593→                        <Progress value={e.percentage} className="h-1.5" />
+   594→                        <span className="tabular w-10 text-right text-[11.5px] text-ink-3">{Math.round(e.percentage)}%</span>
+   595→                      </div>
+   596→                    </div>
+   597→                    <Button
+   598→                      size="sm" variant="outline" className="h-8 shrink-0"
+   599→                      onClick={() => resume && navigate(`#/study/${resume.lessonId}`)}
+   600→                    >
+   601→                      {e.percentage >= 100 ? "Review" : "Open"}
+   602→                      <ArrowRight className="ml-1 h-3.5 w-3.5" />
+   603→                    </Button>
+   604→                  </div>
+   605→                );
+   606→              })}
+   607→              {otherCourses.length > 0 && (
+   608→                <p className="t-meta pt-1">+ {otherCourses.length} more in progress · {overview!.enrollments.filter((e) => e.percentage >= 100).length} completed</p>
+   609→              )}
+   610→            </div>
+   611→          )}
+   612→        </section>
+   613→
+   614→        {/* ========================= 7 · skill development ======================= */}
+   615→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
+   616→          <SectionHead icon={Sigma} title="Skill development" />
+   617→          {(dash?.skills ?? []).length === 0 ? (
+   618→            <p className="t-body">Skills crystallize from your quiz scores, exercise pass rates and course coverage — take a checkpoint and watch them appear.</p>
+   619→          ) : (
+   620→            <div className="space-y-4">
+   621→              {dash!.skills.slice(0, 5).map((s) => (
+   622→                <div key={s.courseTitle}>
+   623→                  <div className="mb-1 flex items-baseline justify-between gap-2">
+   624→                    <p className="truncate text-[13px] font-semibold text-ink">{s.subject}</p>
+   625→                    <span className="tabular text-[12px] font-semibold text-ink-2">{s.score}</span>
+   626→                  </div>
+   627→                  {/* composite score bar + a three-part composition strip underneath:
+   628→                      coverage (solid), quiz average (66%), exercise rate (36%) of the subject colour */}
+   629→                  <div
+   630→                    className="h-2 overflow-hidden rounded-full bg-surface-inset"
+   631→                    role="progressbar"
+   632→                    aria-valuenow={s.score}
+   633→                    aria-valuemin={0}
+   634→                    aria-valuemax={100}
+   635→                    aria-label={`${s.subject} skill: coverage ${s.lessonPct}%, quizzes ${s.quizAvg != null ? Math.round(s.quizAvg) : "—"}%, exercises ${s.exerciseRate != null ? s.exerciseRate : "—"}%`}
+   636→                  >
+   637→                    <div className="dv-meter h-full rounded-full" style={{ width: `${s.score}%`, background: s.color }} />
+   638→                  </div>
+   639→                  <div className="mt-1 flex h-1.5 w-full overflow-hidden rounded-full" aria-hidden="true">
+   640→                    <span title={`lesson coverage ${s.lessonPct}%`} className="h-full" style={{ width: `${s.lessonPct / 3}%`, background: s.color, opacity: 1 }} />
+   641→                    <span title={`quiz average ${s.quizAvg != null ? Math.round(s.quizAvg) + "%" : "not taken"}`} className="h-full" style={{ width: `${(s.quizAvg ?? 0) / 3}%`, background: s.color, opacity: 0.6 }} />
+   642→                    <span title={`exercise pass rate ${s.exerciseRate != null ? s.exerciseRate + "%" : "none"}`} className="h-full" style={{ width: `${(s.exerciseRate ?? 0) / 3}%`, background: s.color, opacity: 0.32 }} />
+   643→                  </div>
+   644→                  <p className="t-meta mt-1">
+   645→                    coverage {s.lessonPct}%{s.quizAvg != null ? ` · quizzes ${Math.round(s.quizAvg)}%` : ""}{s.exerciseRate != null ? ` · exercises ${s.exerciseRate}%` : ""}
+   646→                  </p>
+   647→                </div>
+   648→              ))}
+   649→            </div>
+   650→          )}
+   651→        </section>
+   652→      </Reveal>
+   653→
+   654→      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+   655→        {/* =========================== 8 · learning roadmap ===================== */}
+   656→        {roadmap && (
+   657→          <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
+   658→            <SectionHead
+   659→              icon={Star}
+   660→              title="Learning roadmap"
+   661→              action={<span className="t-meta">{roadmap.path.title}</span>}
+   662→            />
+   663→            <div className="relative space-y-2">
+   664→              {/* the journey line — connects every stage circle */}
+   665→              <span aria-hidden className="absolute bottom-4 left-[30px] top-4 w-px bg-border-subtle" />
+   666→              {roadmap.path.courses.map((slot, i) => {
+   667→                const enrolled = enrolledCourseIds.has(slot.course.id);
+   668→                const pct = overview?.enrollments.find((e) => e.courseId === slot.course.id)?.percentage ?? 0;
+   669→                return (
+   670→                  <div key={slot.course.id} className="relative flex items-center gap-3.5 rounded-xl border border-border-subtle bg-surface-subtle/40 px-4 py-3">
+   671→                    <span
+   672→                      className={cn(
+   673→                        "tabular relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ring-4 ring-surface",
+   674→                        pct >= 100
+   675→                          ? "bg-success-solid text-white"
+   676→                          : enrolled
+   677→                            ? "bg-primary text-primary-foreground"
+   678→                            : "border border-border-strong bg-surface text-ink-3"
+   679→                      )}
+   680→                    >
+   681→                      {pct >= 100 ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
+   682→                    </span>
+   683→                    <div className="min-w-0 flex-1">
+   684→                      <p className="truncate text-[13.5px] font-semibold text-ink">{slot.course.title}</p>
+   685→                      <p className="t-meta truncate">{slot.course.subject.title}{enrolled ? ` · ${Math.round(pct)}% complete` : " · not enrolled yet"}</p>
+   686→                      {enrolled && pct > 0 && pct < 100 && (
+   687→                        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-inset" aria-hidden="true">
+   688→                          <span className="block h-full rounded-full bg-primary/70" style={{ width: `${Math.round(pct)}%` }} />
+   689→                        </div>
+   690→                      )}
+   691→                    </div>
+   692→                    {pct >= 100 ? (
+   693→                      <Trophy className="h-4 w-4 shrink-0 text-success-text" aria-label="Completed" />
+   694→                    ) : enrolled ? (
+   695→                      <span className="tabular shrink-0 text-[12px] font-semibold text-ink-2">{Math.round(pct)}%</span>
+   696→                    ) : (
+   697→                      <Button size="sm" variant="ghost" className="h-7 shrink-0 text-[12px]" disabled={enrollingCourse === slot.course.id} onClick={() => void enroll(slot.course.id)}>
+   698→                        {enrollingCourse === slot.course.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Enroll"}
+   699→                      </Button>
+   700→                    )}
+   701→                  </div>
+   702→                );
+   703→              })}
+   704→            </div>
+   705→          </section>
+   706→        )}
+   707→
+   708→        {/* ======================= 9 · recommended revision ====================== */}
+   709→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
+   710→          <SectionHead icon={Activity} title="Recommended revision" />
+   711→          {(dash?.revision ?? []).length === 0 ? (
+   712→            <p className="t-body">
+   713→              Nothing flagged for revision — weak quiz scores and failed exercises land here automatically.
+   714→            </p>
+   715→          ) : (
+   716→            <div className="space-y-2">
+   717→              {dash!.revision.map((r) => (
+   718→                <button
+   719→                  key={r.lessonId}
+   720→                  type="button"
+   721→                  onClick={() => navigate(`#/study/${r.lessonId}`)}
+   722→                  className="dv-card-hover w-full rounded-xl border border-warning-text/25 bg-warning-text/5 px-3.5 py-2.5 text-left hover:border-warning-text/50"
+   723→                >
+   724→                  <p className="truncate text-[13px] font-semibold text-ink">{r.lessonTitle}</p>
+   725→                  <p className="t-caption mt-0.5">{r.reason}</p>
+   726→                </button>
+   727→              ))}
+   728→            </div>
+   729→          )}
+   730→        </section>
+   731→      </Reveal>
+   732→
+   733→      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+   734→        {/* ============================ 10 · achievements ======================== */}
+   735→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-1">
+   736→          <SectionHead icon={Award} title="Achievements" action={<span className="tabular t-meta">{unlockedAch.length}/{achievements?.length ?? 0}</span>} />
+   737→          <div className="flex flex-wrap gap-2">
+   738→            {(unlockedAch.length > 0 ? unlockedAch.slice(-8) : []).map((a) => (
+   739→              <span
+   740→                key={a.id}
+   741→                title={`${a.title} — ${a.description} (+${a.points} XP)`}
+   742→                className="flex h-10 w-10 items-center justify-center rounded-xl border border-warning-text/30 bg-warning-text/10"
+   743→              >
+   744→                <Star className="h-4.5 w-4.5 text-warning-text" />
+   745→              </span>
+   746→            ))}
+   747→            {unlockedAch.length === 0 && (
+   748→              <p className="t-body">Your first achievement (“First Steps”) unlocks with your first completed lesson.</p>
+   749→            )}
+   750→          </div>
+   751→          {nextAch.length > 0 && (
+   752→            <div className="mt-3 space-y-1.5 border-t border-border-subtle pt-3">
+   753→              <p className="t-meta">Next up</p>
+   754→              {nextAch.map((a) => (
+   755→                <p key={a.id} className="flex items-center gap-2 text-[12.5px] text-ink-2">
+   756→                  <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-border-subtle bg-surface-subtle">
+   757→                    <Star className="h-3 w-3 text-ink-3" />
+   758→                  </span>
+   759→                  <span className="truncate">{a.title}</span>
+   760→                  <span className="t-meta ml-auto shrink-0">+{a.points}</span>
+   761→                </p>
+   762→              ))}
+   763→            </div>
+   764→          )}
+   765→        </section>
+   766→
+   767→        {/* =========================== 11 · recent activity ====================== */}
+   768→        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
+   769→          <SectionHead
+   770→            icon={Clock}
+   771→            title="Recent activity"
+   772→            action={
+   773→              <button type="button" onClick={() => void load()} className="flex items-center gap-1 text-[12px] font-medium text-ink-3 transition-colors hover:text-ink">
+   774→                <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
+   775→                Refresh
+   776→              </button>
+   777→            }
+   778→          />
+   779→          {(dash?.activity ?? []).length === 0 ? (
+   780→            <p className="t-body">Nothing yet — complete a lesson, pass an exercise or take a quiz and it appears here within seconds.</p>
+   781→          ) : (
+   782→            <ol className="relative space-y-0">
+   783→              {dash!.activity.slice(0, 10).map((a, i) => (
+   784→                <li key={a.id} className="relative flex gap-3.5 pb-4">
+   785→                  {i < 9 && <span className="absolute left-[15px] top-8 h-[calc(100%-1rem)] w-px bg-border-subtle" aria-hidden="true" />}
+   786→                  <span
+   787→                    className={cn(
+   788→                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+   789→                      a.kind === "lesson" && "bg-success-text/12 text-success-text",
+   790→                      a.kind === "exercise" && "bg-indigo-400/12 text-indigo-600 dark:text-indigo-300",
+   791→                      a.kind === "quiz" && "bg-violet-400/12 text-violet-600 dark:text-violet-300",
+   792→                      a.kind === "achievement" && "bg-warning-text/12 text-warning-text"
+   793→                    )}
+   794→                  >
+   795→                    {a.kind === "lesson" && <BookOpen className="h-4 w-4" />}
+   796→                    {a.kind === "exercise" && <Brain className="h-4 w-4" />}
+   797→                    {a.kind === "quiz" && <Trophy className="h-4 w-4" />}
+   798→                    {a.kind === "achievement" && <Star className="h-4 w-4" />}
+   799→                  </span>
+   800→                  <div className="min-w-0 pt-0.5">
+   801→                    <p className="text-[13.5px] font-medium text-ink">{a.title}</p>
+   802→                    <p className="t-caption truncate">{a.detail}</p>
+   803→                  </div>
+   804→                  <span className="t-meta ml-auto shrink-0 pt-1">{relTime(a.at)}</span>
+   805→                </li>
+   806→              ))}
+   807→            </ol>
+   808→          )}
+   809→        </section>
+   810→      </Reveal>
+   811→
+   812→      {/* toast */}
+   813→      {toast && (
+   814→        <div role="status" className="dv-toast fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-border-subtle bg-surface px-4 py-2.5 text-[13.5px] font-medium text-ink shadow-e3">
+   815→          {toast}
+   816→        </div>
+   817→      )}
+   818→    </div>
+   819→  );
+   820→}
+   821→

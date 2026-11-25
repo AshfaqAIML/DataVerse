@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "This is the **home page** (marketing homepage) of **DataVerse Academy**, not a learning roadmap page.\n\n**Main heading:** \"From *first principles* to *data scientist*.\" — displayed in large serif type, with \"first principles\" in italic and \"data scientist.\" highlighted in purple/lavender, under an eyebrow label \"THE DATA-SCIENCE INSTITUTION\".\n\n**Primary content blocks:**\n\n1. **Top navigation bar** — DataVerse Academy logo, links (Home, Explore, Learning Paths, Schools, Projects, Career Centre, Resources), search, theme toggle, Sign in, and a \"Start learning\" CTA button.\n\n2. **Hero text section (left)** — subheading describing \"a complete, dependency-honest curriculum — ten schools,\" plus two CTAs (\"Start learning\" and \"Explore courses\") and three small trust badges (machine-verified outputs, real engines in browser, placement tests).\n\n3. **Hero visual cluster (right)** — floating cards:\n   - A code editor card (\"lesson-01.py\", PYTHON · WASM) showing `print(\"Hello, DataVe…`\n   - A math card (\"SCHOOL B · FOUNDATIONS\") with the sample mean formula, \"derived by hand before any library\"\n   - A \"THE REGISTRY · LIVE\" stats card: Subjects 83, Lessons 1,560, Study hours 1,803 h, Projects 132\n   - Decorative orbiting icons connected by glowing lines\n\n4. **Below the fold: \"The Institution\" section** — heading \"An academy built the honest way\" with descriptive text, paired with large stat counters (10 Learning schools, 83 Prerequisite-mapped subjects…).\n\n**Classification:** This is a **marketing home page with a hero + floating feature cards**, not a roadmap page — there are no stage paths, numbered learning stages, or subject-node graph layout here.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795579114,
+  "id": "202611251158255d80d1db2b7643db",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202611251158255d80d1db2b7643db",
+  "usage": {
+    "completion_tokens": 395,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1820,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 2215
+  }
+}

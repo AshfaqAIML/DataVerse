@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Image 1**\n\n1. **Chart rendering:** Programme map timeline renders fully — A–F nodes, connecting bar with dot markers, percentage labels above (33%, 25%, 13%) and x/8 counts below all legible. However, the \"13%\" label above node C **collides with the outer highlight ring** around the circle (top edge of ring touches text baseline). Stat bars (Lessons 7/52, Checkpoints 3/50, Exercises 3/35, Programme 13%) render with readable progress fills.\n\n2. **Card layout / balance:** Good — 4 equal stat cards with aligned headers, values left, progress bars full-width. Module cards below align on a consistent 3-column grid with consistent badges (checkpoint/exercises/project). Minor imbalance: stat card 4 (\"Programme\") value has less headroom vs. others but acceptable.\n\n3. **Empty states:** N/A in this view (no empty states shown); cards D/E/F with 0/8 appear intentional via greyed timeline nodes.\n\n4. **Defects:**\n   - **Truncated labels in timeline:** \"Search & Problem …\", \"Adversarial Searc…\", \"Constraint Satisf…\", \"Knowledge Represe…\", \"Expert Systems & …\" — five of six node labels are ellipsized. The full names already exist on cards below, but truncation here reduces scannability. Increase label width or reduce font.\n   - **Card descriptions truncated:** \"…local sea…\", \"…sea…\", \"…problems…\", \"resolut…\", \"one poly…\", \"proba…\" — every card subtitle is cut mid-word; awkward. Use 2-line clamp or shorter copy.\n   - \"13%\" overlapping ring highlight as noted (top of map, ~x=628).\n   - Header clipped at very top: \"What this roadmap gives you\" heading is cut by the nav bar (scroll position artifact, but verify sticky-header offset).\n\n5. **Polish: 7/10** — solid structure and alignment, but pervasive ellipsis truncation and the label/ring collision keep it from 8+.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795579024,
+  "id": "20261125115652888e5a8d2e394659",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261125115652888e5a8d2e394659",
+  "usage": {
+    "completion_tokens": 451,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 1962,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 2413
+  }
+}
