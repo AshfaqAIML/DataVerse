@@ -1,0 +1,11 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+await page.goto("http://localhost:3000/#/labs", { waitUntil: "networkidle" });
+await page.waitForTimeout(600);
+const h1 = await page.locator("h1").first().textContent().catch(() => null);
+const svgCount = await page.locator("svg").count();
+console.log("labs h1:", JSON.stringify(h1), "svgs:", svgCount, "errors:", errors.length);
+await browser.close();

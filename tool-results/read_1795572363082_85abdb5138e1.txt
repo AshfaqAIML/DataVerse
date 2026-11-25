@@ -1,0 +1,681 @@
+     1→"use client";
+     2→
+     3→/**
+     4→ * LAB 4 — Constraint Satisfaction Lab: N-Queens, map colouring (Australia)
+     5→ * and 4×4 Sudoku on one genuine backtracking engine with optional MRV
+     6→ * variable ordering and forward checking. Every assignment, conflict check,
+     7→ * domain prune and backtrack in the trace is the real solver executing; the
+     8→ * comparison table runs the same problem three ways, silently, to produce
+     9→ * honest numbers.
+    10→ */
+    11→import { useMemo, useState } from "react";
+    12→import { cn } from "@/lib/utils";
+    13→import {
+    14→  Canvas,
+    15→  Chip,
+    16→  ChipRow,
+    17→  ExecutionControls,
+    18→  Insights,
+    19→  LabFrame,
+    20→  Panel,
+    21→  Pseudocode,
+    22→  Stat,
+    23→  StepNarration,
+    24→  useStepper,
+    25→} from "./framework";
+    26→
+    27→/* --------------------------------------------------------- the engine */
+    28→
+    29→interface CSPStep {
+    30→  note: string;
+    31→  line: number;
+    32→  phase: string;
+    33→  assignment: Record<string, number>;
+    34→  domains: Record<string, number[]>;
+    35→  current?: string;
+    36→  checking?: { value: number; against?: string; ok: boolean };
+    37→  pruned?: Array<{ var: string; values: number[] }>;
+    38→  backtracking?: boolean;
+    39→  checks: number;
+    40→  backtracks: number;
+    41→  assignments: number;
+    42→  done?: boolean;
+    43→  failed?: boolean;
+    44→}
+    45→
+    46→interface CspSpec {
+    47→  vars: string[];
+    48→  domainSize: number;
+    49→  initial: Record<string, number[]>;
+    50→  fixed: Record<string, number>;
+    51→  conflicts: (a: string, av: number, b: string, bv: number) => boolean;
+    52→  label: (v: string) => string;
+    53→  valueName: (v: number) => string;
+    54→  mrv: boolean;
+    55→  fc: boolean;
+    56→}
+    57→
+    58→interface CspRun {
+    59→  steps: CSPStep[];
+    60→  solution: Record<string, number> | null;
+    61→  checks: number;
+    62→  backtracks: number;
+    63→  assignments: number;
+    64→}
+    65→
+    66→function solveCsp(spec: CspSpec): CspRun {
+    67→  const steps: CSPStep[] = [];
+    68→  const assignment: Record<string, number> = { ...spec.fixed };
+    69→  const domains: Record<string, number[]> = {};
+    70→  for (const v of spec.vars) domains[v] = [...(spec.initial[v] ?? Array.from({ length: spec.domainSize }, (_, i) => i))];
+    71→  // propagate fixed values into domains
+    72→  for (const [v, val] of Object.entries(spec.fixed)) {
+    73→    domains[v] = [val];
+    74→    for (const u of spec.vars) {
+    75→      if (u === v || assignment[u] !== undefined) continue;
+    76→      domains[u] = domains[u].filter((x) => !spec.conflicts(v, val, u, x));
+    77→    }
+    78→  }
+    79→  let checks = 0;
+    80→  let backtracks = 0;
+    81→  let assignments = Object.keys(spec.fixed).length;
+    82→
+    83→  const snap = (note: string, line: number, phase: string, extra?: Partial<CSPStep>): void => {
+    84→    steps.push({
+    85→      note,
+    86→      line,
+    87→      phase,
+    88→      assignment: { ...assignment },
+    89→      domains: JSON.parse(JSON.stringify(domains)),
+    90→      checks,
+    91→      backtracks,
+    92→      assignments,
+    93→      ...extra,
+    94→    });
+    95→  };
+    96→
+    97→  const unassigned = () => spec.vars.filter((v) => assignment[v] === undefined);
+    98→
+    99→  const consistent = (v: string, val: number): boolean => {
+   100→    for (const [u, uv] of Object.entries(assignment)) {
+   101→      if (u === v) continue;
+   102→      checks += 1;
+   103→      if (spec.conflicts(v, val, u, uv)) {
+   104→        snap(
+   105→          `Try ${spec.label(v)} = ${spec.valueName(val)} — conflicts with ${spec.label(u)} = ${spec.valueName(uv)}. Rejected.`,
+   106→          4,
+   107→          "check",
+   108→          { current: v, checking: { value: val, against: u, ok: false } }
+   109→        );
+   110→        return false;
+   111→      }
+   112→    }
+   113→    return true;
+   114→  };
+   115→
+   116→  const pruneForward = (v: string, val: number): Array<{ var: string; values: number[] }> => {
+   117→    const pruned: Array<{ var: string; values: number[] }> = [];
+   118→    if (!spec.fc) return pruned;
+   119→    for (const u of unassigned()) {
+   120→      const before = domains[u];
+   121→      const after = before.filter((x) => {
+   122→        checks += 1;
+   123→        return !spec.conflicts(v, val, u, x);
+   124→      });
+   125→      if (after.length !== before.length) {
+   126→        pruned.push({ var: u, values: before.filter((x) => !after.includes(x)) });
+   127→        domains[u] = after;
+   128→      }
+   129→    }
+   130→    return pruned;
+   131→  };
+   132→
+   133→  function backtrack(): boolean {
+   134→    const rem = unassigned();
+   135→    if (rem.length === 0) {
+   136→      snap("Every variable has a consistent value — a complete solution.", 2, "solved", { done: true });
+   137→      return true;
+   138→    }
+   139→    // variable selection
+   140→    let v: string;
+   141→    if (spec.mrv) {
+   142→      v = [...rem].sort((a, b) => domains[a].length - domains[b].length || spec.vars.indexOf(a) - spec.vars.indexOf(b))[0];
+   143→      snap(
+   144→        `MRV picks ${spec.label(v)} — the fewest remaining values (${domains[v].length}: ${domains[v].map(spec.valueName).join(", ")}).`,
+   145→        1,
+   146→        "select",
+   147→        { current: v }
+   148→      );
+   149→    } else {
+   150→      v = rem[0];
+   151→      snap(
+   152→        `Next variable in order: ${spec.label(v)} (domain ${domains[v].length}: ${domains[v].map(spec.valueName).join(", ")}).`,
+   153→        1,
+   154→        "select",
+   155→        { current: v }
+   156→      );
+   157→    }
+   158→    const values = [...domains[v]];
+   159→    let placed = false;
+   160→    for (const val of values) {
+   161→      if (consistent(v, val)) {
+   162→        assignment[v] = val;
+   163→        assignments += 1;
+   164→        const pruned = pruneForward(v, val);
+   165→        if (pruned.some((p) => domains[p.var].length === 0)) {
+   166→          // a domain was wiped — immediate backtrack
+   167→          const wiped = pruned.find((p) => domains[p.var].length === 0)!;
+   168→          snap(
+   169→            `Assign ${spec.label(v)} = ${spec.valueName(val)}; forward checking empties ${spec.label(wiped.var)}'s domain — dead end seen early, undoing.`,
+   170→            6,
+   171→            "dead end",
+   172→            { current: v, pruned, backtracking: true }
+   173→          );
+   174→          backtracks += 1;
+   175→          delete assignment[v];
+   176→          // restore pruned domains
+   177→          for (const p of pruned) {
+   178→            domains[p.var] = [...(spec.initial[p.var] ?? Array.from({ length: spec.domainSize }, (_, i) => i))].filter(
+   179→              (x) => !Object.entries(assignment).some(([u, uv]) => u !== p.var && spec.conflicts(u, uv, p.var, x))
+   180→            );
+   181→          }
+   182→          continue;
+   183→        }
+   184→        snap(
+   185→          `Assign ${spec.label(v)} = ${spec.valueName(val)}${pruned.length > 0 ? `; forward checking prunes ${pruned.map((p) => `${spec.label(p.var)} loses ${p.values.map(spec.valueName).join("/")}`).join(", ")}` : ""}.`,
+   186→          5,
+   187→          "assign",
+   188→          { current: v, pruned }
+   189→        );
+   190→        if (backtrack()) return true;
+   191→        snap(`Backtrack: undo ${spec.label(v)} = ${spec.valueName(val)} — no completion below it.`, 8, "backtrack", { current: v, backtracking: true });
+   192→        delete assignment[v];
+   193→        backtracks += 1;
+   194→        // restore domains pruned by this assignment
+   195→        for (const u of unassigned()) {
+   196→          domains[u] = [...(spec.initial[u] ?? Array.from({ length: spec.domainSize }, (_, i) => i))].filter(
+   197→            (x) => !Object.entries(assignment).some(([w, wv]) => w !== u && spec.conflicts(w, wv, u, x))
+   198→          );
+   199→        }
+   200→        placed = true;
+   201→      }
+   202→    }
+   203→    void placed;
+   204→    return false;
+   205→  }
+   206→
+   207→  const ok = backtrack();
+   208→  if (!ok) {
+   209→    snap("The search exhausted the root — no solution exists under these givens.", 9, "fail", { done: true, failed: true });
+   210→  }
+   211→  return { steps, solution: ok ? { ...assignment } : null, checks, backtracks, assignments };
+   212→}
+   213→
+   214→/* -------------------------------------------------------- the problems */
+   215→
+   216→type ProblemId = "queens" | "map" | "sudoku";
+   217→
+   218→const AUSTRALIA = {
+   219→  regions: [
+   220→    { id: "WA", label: "WA", x: 14, y: 46 },
+   221→    { id: "NT", label: "NT", x: 38, y: 26 },
+   222→    { id: "SA", label: "SA", x: 42, y: 56 },
+   223→    { id: "Q", label: "Q", x: 68, y: 36 },
+   224→    { id: "NSW", label: "NSW", x: 76, y: 64 },
+   225→    { id: "V", label: "V", x: 62, y: 82 },
+   226→    { id: "T", label: "T", x: 74, y: 94 },
+   227→  ],
+   228→  adj: [
+   229→    ["WA", "NT"], ["WA", "SA"], ["NT", "SA"], ["NT", "Q"],
+   230→    ["SA", "Q"], ["SA", "NSW"], ["SA", "V"], ["Q", "NSW"], ["NSW", "V"],
+   231→  ] as Array<[string, string]>,
+   232→};
+   233→
+   234→const COLOR_HEX = ["#B3362B", "#2D62C8", "#1B7A4E", "#96601A"];
+   235→
+   236→const SUDOKU_PUZZLES: Array<{ name: string; givens: Record<string, number> }> = [
+   237→  {
+   238→    name: "Puzzle 1 (gentle)",
+   239→    givens: { r1c1: 0, r1c3: 3, r2c2: 2, r3c1: 1, r3c4: 2, r4c2: 0, r4c4: 3 },
+   240→  },
+   241→  {
+   242→    name: "Puzzle 2 (one backtrack)",
+   243→    givens: { r1c2: 3, r2c1: 2, r2c4: 0, r3c1: 0, r3c3: 2, r4c2: 1, r4c3: 3 },
+   244→  },
+   245→];
+   246→
+   247→function sudokuPeers(): Record<string, string[]> {
+   248→  const peers: Record<string, string[]> = {};
+   249→  const cells: string[] = [];
+   250→  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) cells.push(`r${r + 1}c${c + 1}`);
+   251→  for (const cell of cells) peers[cell] = [];
+   252→  for (const a of cells) {
+   253→    for (const b of cells) {
+   254→      if (a === b) continue;
+   255→      const [ra, ca] = [Number(a[1]), Number(a[4])];
+   256→      const [rb, cb] = [Number(b[1]), Number(b[4])];
+   257→      const sameRow = ra === rb;
+   258→      const sameCol = ca === cb;
+   259→      const sameBlock = Math.ceil(ra / 2) === Math.ceil(rb / 2) && Math.ceil(ca / 2) === Math.ceil(cb / 2);
+   260→      if (sameRow || sameCol || sameBlock) peers[a].push(b);
+   261→    }
+   262→  }
+   263→  return peers;
+   264→}
+   265→
+   266→const SUDOKU_PEERS = sudokuPeers();
+   267→
+   268→/* -------------------------------------------------------------- the lab */
+   269→
+   270→export function CspLab() {
+   271→  const [problem, setProblem] = useState<ProblemId>("queens");
+   272→  const [nQueens, setNQueens] = useState(4);
+   273→  const [colors, setColors] = useState(3);
+   274→  const [puzzleIdx, setPuzzleIdx] = useState(0);
+   275→  const [mrv, setMrv] = useState(true);
+   276→  const [fc, setFc] = useState(true);
+   277→
+   278→  const spec = useMemo<CspSpec>(() => {
+   279→    if (problem === "queens") {
+   280→      const vars = Array.from({ length: nQueens }, (_, i) => `q${i}`);
+   281→      return {
+   282→        vars,
+   283→        domainSize: nQueens,
+   284→        initial: Object.fromEntries(vars.map((v) => [v, Array.from({ length: nQueens }, (_, i) => i)])),
+   285→        fixed: {},
+   286→        conflicts: (a, av, b, bv) => {
+   287→          const ca = Number(a.slice(1));
+   288→          const cb = Number(b.slice(1));
+   289→          return av === bv || Math.abs(av - bv) === Math.abs(ca - cb);
+   290→        },
+   291→        label: (v) => `column ${v.slice(1)}`,
+   292→        valueName: (v) => `row ${v + 1}`,
+   293→        mrv,
+   294→        fc,
+   295→      };
+   296→    }
+   297→    if (problem === "map") {
+   298→      const vars = AUSTRALIA.regions.map((r) => r.id);
+   299→      const adjSet = new Set(AUSTRALIA.adj.map(([a, b]) => `${a}|${b}`).concat(AUSTRALIA.adj.map(([a, b]) => `${b}|${a}`)));
+   300→      return {
+   301→        vars,
+   302→        domainSize: colors,
+   303→        initial: Object.fromEntries(vars.map((v) => [v, Array.from({ length: colors }, (_, i) => i)])),
+   304→        fixed: {},
+   305→        conflicts: (a, av, b, bv) => av === bv && adjSet.has(`${a}|${b}`),
+   306→        label: (v) => v,
+   307→        valueName: (v) => ["red", "blue", "green", "gold"][v],
+   308→        mrv,
+   309→        fc,
+   310→      };
+   311→    }
+   312→    const puzzle = SUDOKU_PUZZLES[puzzleIdx];
+   313→    const vars = Object.keys(SUDOKU_PEERS);
+   314→    return {
+   315→      vars,
+   316→      domainSize: 4,
+   317→      initial: Object.fromEntries(vars.map((v) => [v, Array.from({ length: 4 }, (_, i) => i)])),
+   318→      fixed: puzzle.givens,
+   319→      conflicts: (a, av, b, bv) => SUDOKU_PEERS[a].includes(b) && av === bv,
+   320→      label: (v) => v,
+   321→      valueName: (v) => `${v + 1}`,
+   322→      mrv,
+   323→      fc,
+   324→    };
+   325→  }, [problem, nQueens, colors, puzzleIdx, mrv, fc]);
+   326→
+   327→  const run = useMemo(() => solveCsp(spec), [spec]);
+   328→  const stepper = useStepper(run.steps);
+   329→  const step = stepper.step;
+   330→
+   331→  const comparisons = useMemo(
+   332→    () => [
+   333→      { name: "plain backtracking", mrv: false, fc: false, run: solveCsp({ ...spec, mrv: false, fc: false }) },
+   334→      { name: "+ MRV", mrv: true, fc: false, run: solveCsp({ ...spec, mrv: true, fc: false }) },
+   335→      { name: "+ MRV + forward checking", mrv: true, fc: true, run: solveCsp({ ...spec, mrv: true, fc: true }) },
+   336→    ],
+   337→    [spec]
+   338→  );
+   339→
+   340→  const insights = useMemo(() => {
+   341→    const items: string[] = [];
+   342→    const plain = comparisons[0].run;
+   343→    const full = comparisons[2].run;
+   344→    items.push(
+   345→      `On this instance: plain backtracking made ${plain.backtracks} backtrack${plain.backtracks === 1 ? "" : "s"} and ${plain.checks} consistency checks; MRV + forward checking made ${full.backtracks} and ${full.checks}. Same solution, very different bills — the heuristics' whole point.`
+   346→    );
+   347→    if (fc) {
+   348→      items.push("Forward checking prunes the FUTURE — watch a domain shrink the moment its last compatible value is assigned elsewhere; the dead end is then met one level earlier, before it is even reached.");
+   349→    }
+   350→    if (mrv) {
+   351→      items.push("MRV (minimum remaining values) always takes the most constrained variable next — fail-first: whatever forces the crisis soonest settles it cheapest.");
+   352→    }
+   353→    if (problem === "map") {
+   354→      items.push(`SA is adjacent to five of the six other regions — the most constrained variable and the one MRV finds first. Australia's map really is 3-colourable; every adjacent pair here must simply differ.`);
+   355→    }
+   356→    if (problem === "queens") {
+   357→      items.push("The 4-queens search visits a few dozen states; 8-queens plain backtracking checks thousands of partial placements — the same engine, an exponentially worse surface.");
+   358→    }
+   359→    if (problem === "sudoku") {
+   360→      items.push("A 4×4 Sudoku is 16 variables with 12 peers each (row, column and 2×2 block all-different). The givens are pre-assigned and their consequences propagated into every domain before step 1.");
+   361→    }
+   362→    return items;
+   363→  }, [comparisons, fc, mrv, problem]);
+   364→
+   365→  return (
+   366→    <LabFrame
+   367→      kicker="Laboratory 04 · constraint satisfaction"
+   368→      title="Constraint Satisfaction Lab"
+   369→      description="Variables, domains, constraints — and the depth-first search that respects them. Watch assignments happen, conflicts get caught, domains shrink under forward checking and dead ends trigger genuine backtracks, on three classic problems."
+   370→      aside={
+   371→        <>
+   372→          <Panel title="Problem">
+   373→            <ChipRow>
+   374→              <Chip active={problem === "queens"} onClick={() => setProblem("queens")} hue="var(--dv-viz-3)">N-Queens</Chip>
+   375→              <Chip active={problem === "map"} onClick={() => setProblem("map")} hue="var(--dv-viz-3)">Map colouring</Chip>
+   376→              <Chip active={problem === "sudoku"} onClick={() => setProblem("sudoku")} hue="var(--dv-viz-3)">Sudoku 4×4</Chip>
+   377→            </ChipRow>
+   378→            {problem === "queens" && (
+   379→              <ChipRow className="mt-2">
+   380→                {[4, 6, 8].map((n) => (
+   381→                  <Chip key={n} active={nQueens === n} onClick={() => setNQueens(n)} hue="var(--dv-primary)">{n} queens</Chip>
+   382→                ))}
+   383→              </ChipRow>
+   384→            )}
+   385→            {problem === "map" && (
+   386→              <ChipRow className="mt-2">
+   387→                {[3, 4].map((k) => (
+   388→                  <Chip key={k} active={colors === k} onClick={() => setColors(k)} hue="var(--dv-primary)">{k} colours</Chip>
+   389→                ))}
+   390→              </ChipRow>
+   391→            )}
+   392→            {problem === "sudoku" && (
+   393→              <ChipRow className="mt-2">
+   394→                {SUDOKU_PUZZLES.map((p, i) => (
+   395→                  <Chip key={p.name} active={puzzleIdx === i} onClick={() => setPuzzleIdx(i)} hue="var(--dv-primary)">{p.name}</Chip>
+   396→                ))}
+   397→              </ChipRow>
+   398→            )}
+   399→          </Panel>
+   400→          <Panel title="Heuristics">
+   401→            <ChipRow>
+   402→              <Chip active={mrv} onClick={() => setMrv(!mrv)} hue="var(--dv-viz-3)">MRV {mrv ? "on" : "off"}</Chip>
+   403→              <Chip active={fc} onClick={() => setFc(!fc)} hue="var(--dv-viz-3)">Forward checking {fc ? "on" : "off"}</Chip>
+   404→            </ChipRow>
+   405→            <p className="t-caption mt-2">MRV picks the most-constrained variable; forward checking prunes incompatible values from unassigned neighbours after every assignment.</p>
+   406→          </Panel>
+   407→          <Panel title="Domains — live">
+   408→            <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
+   409→              {spec.vars.map((v) => {
+   410→                const dom = step.domains[v] ?? [];
+   411→                const assigned = step.assignment[v];
+   412→                return (
+   413→                  <div key={v} className={cn("flex items-center gap-2 rounded-md px-1.5 py-1", step.current === v && "bg-[color-mix(in_srgb,var(--dv-viz-3)_12%,transparent)]")}>
+   414→                    <span className="w-10 shrink-0 font-mono text-[11px] font-semibold text-ink">{v}</span>
+   415→                    {assigned !== undefined ? (
+   416→                      <span className="rounded bg-viz-3 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white">
+   417→                        {problem === "map" ? ["red", "blue", "green", "gold"][assigned] : problem === "sudoku" ? assigned + 1 : `r${assigned + 1}`}
+   418→                      </span>
+   419→                    ) : (
+   420→                      <span className="flex gap-1">
+   421→                        {dom.map((d) => (
+   422→                          <span key={d} className="tabular rounded border border-border-subtle px-1 font-mono text-[11px] text-ink-3">
+   423→                            {problem === "map" ? ["r", "b", "g", "y"][d] : problem === "sudoku" ? d + 1 : d + 1}
+   424→                          </span>
+   425→                        ))}
+   426→                        {dom.length === 0 && <span className="font-mono text-[11px] text-danger-text">∅ wiped</span>}
+   427→                      </span>
+   428→                    )}
+   429→                  </div>
+   430→                );
+   431→              })}
+   432→            </div>
+   433→          </Panel>
+   434→          <Panel title="Results">
+   435→            <div className="grid grid-cols-3 gap-2">
+   436→              <Stat label="assignments" value={step.assignments} />
+   437→              <Stat label="checks" value={step.checks} />
+   438→              <Stat label="backtracks" value={step.backtracks} tone="var(--dv-danger-text)" />
+   439→            </div>
+   440→          </Panel>
+   441→        </>
+   442→      }
+   443→    >
+   444→      <Canvas>
+   445→        {problem === "queens" && <QueensBoard n={nQueens} step={step} spec={spec} />}
+   446→        {problem === "map" && <MapBoard step={step} colors={colors} />}
+   447→        {problem === "sudoku" && <SudokuBoard step={step} givens={SUDOKU_PUZZLES[puzzleIdx].givens} />}
+   448→      </Canvas>
+   449→
+   450→      <StepNarration step={step} />
+   451→
+   452→      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+   453→        <Panel title="Execution">
+   454→          <ExecutionControls stepper={stepper} countLabel="step" />
+   455→        </Panel>
+   456→        <Panel title="Backtracking, line by line">
+   457→          <Pseudocode
+   458→            lines={[
+   459→              { text: "function BACKTRACK(assignment, domains)", indent: 0 },
+   460→              { text: "if assignment is complete: return it", indent: 1 },
+   461→              { text: "v ← pick-variable()   // in order, or MRV", indent: 1, tone: "key" },
+   462→              { text: "for each value in domain[v]:", indent: 1 },
+   463→              { text: "if value conflicts with no assignment: assign v ← value", indent: 2, tone: "key" },
+   464→              { text: "forward-check: prune future domains", indent: 2 },
+   465→              { text: "if a domain empties: undo, continue", indent: 2 },
+   466→              { text: "recurse; on success return", indent: 2 },
+   467→              { text: "undo v — this value is a dead end   // backtrack", indent: 2, tone: "key" },
+   468→              { text: "return failure", indent: 1 },
+   469→            ]}
+   470→            active={step.line}
+   471→          />
+   472→        </Panel>
+   473→      </div>
+   474→
+   475→      <Panel title="The same problem, three configurations">
+   476→        <div className="overflow-x-auto">
+   477→          <table className="w-full min-w-[480px] text-[12.5px]">
+   478→            <thead>
+   479→              <tr className="border-b border-border-subtle text-left font-mono text-[11px] uppercase tracking-wider text-ink-3">
+   480→                <th className="py-2 pr-3">configuration</th>
+   481→                <th className="py-2 pr-3">solved</th>
+   482→                <th className="py-2 pr-3">assignments</th>
+   483→                <th className="py-2 pr-3">checks</th>
+   484→                <th className="py-2">backtracks</th>
+   485→              </tr>
+   486→            </thead>
+   487→            <tbody>
+   488→              {comparisons.map((c) => (
+   489→                <tr
+   490→                  key={c.name}
+   491→                  className={cn(
+   492→                    "border-b border-border-subtle/60",
+   493→                    c.mrv === mrv && c.fc === fc && "bg-surface-subtle"
+   494→                  )}
+   495→                >
+   496→                  <td className="py-2 pr-3 font-medium text-ink">{c.name}</td>
+   497→                  <td className="py-2 pr-3">{c.run.solution ? <span className="text-success-text">yes</span> : <span className="text-danger-text">no</span>}</td>
+   498→                  <td className="tabular py-2 pr-3 font-mono">{c.run.assignments}</td>
+   499→                  <td className="tabular py-2 pr-3 font-mono">{c.run.checks}</td>
+   500→                  <td className="tabular py-2 font-mono">{c.run.backtracks}</td>
+   501→                </tr>
+   502→              ))}
+   503→            </tbody>
+   504→          </table>
+   505→        </div>
+   506→        <p className="t-caption mt-2">Computed live by silently running the solver three times on the current problem instance.</p>
+   507→      </Panel>
+   508→
+   509→      <Insights items={insights} />
+   510→    </LabFrame>
+   511→  );
+   512→}
+   513→
+   514→/* ------------------------------------------------------- visual boards */
+   515→
+   516→function QueensBoard({ n, step, spec }: { n: number; step: CSPStep; spec: CspSpec }) {
+   517→  const size = 380;
+   518→  const cell = size / n;
+   519→  const col = (v: string) => Number(v.slice(1));
+   520→  const currentCol = step.current ? col(step.current) : -1;
+   521→  const assigned = new Map(Object.entries(step.assignment).map(([v, r]) => [col(v), r]));
+   522→  const attacked = new Set<string>();
+   523→  for (let r = 0; r < n; r++) {
+   524→    for (const [c, row] of assigned) {
+   525→      if (spec.conflicts(`q${currentCol}`, r, `q${c}`, row)) {
+   526→        attacked.add(`${currentCol},${r}`);
+   527→        break;
+   528→      }
+   529→    }
+   530→  }
+   531→  return (
+   532→    <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto h-auto w-full max-w-[420px]" role="img" aria-label="Queens board">
+   533→      {Array.from({ length: n * n }).map((_, i) => {
+   534→        const c = i % n;
+   535→        const r = Math.floor(i / n);
+   536→        const dark = (r + c) % 2 === 1;
+   537→        const isAttacked = c === currentCol && attacked.has(`${c},${r}`);
+   538→        return (
+   539→          <rect
+   540→            key={i}
+   541→            x={c * cell} y={r * cell} width={cell} height={cell}
+   542→            fill={isAttacked ? "var(--dv-danger-bg)" : dark ? "var(--dv-surface-inset)" : "var(--dv-surface)"}
+   543→            stroke="var(--dv-border-subtle)"
+   544→            strokeWidth="0.5"
+   545→            style={{ transition: "fill 150ms" }}
+   546→          />
+   547→        );
+   548→      })}
+   549→      {[...assigned.entries()].map(([c, r]) => (
+   550→        <text
+   551→          key={c}
+   552→          x={c * cell + cell / 2}
+   553→          y={r * cell + cell / 2 + cell * 0.16}
+   554→          textAnchor="middle"
+   555→          fontSize={cell * 0.72}
+   556→          className="select-none font-serif"
+   557→          fill="var(--dv-ink)"
+   558→          pointerEvents="none"
+   559→        >
+   560→          ♛
+   561→        </text>
+   562→      ))}
+   563→      {step.checking && step.checking.value !== undefined && step.current && (
+   564→        <text
+   565→          x={col(step.current) * cell + cell / 2}
+   566→          y={step.checking.value * cell + cell / 2 + cell * 0.16}
+   567→          textAnchor="middle"
+   568→          fontSize={cell * 0.72}
+   569→          fill={step.checking.ok ? "var(--dv-viz-3)" : "var(--dv-danger-text)"}
+   570→          opacity={step.checking.ok ? 0.9 : 0.45}
+   571→          pointerEvents="none"
+   572→        >
+   573→          ♛
+   574→        </text>
+   575→      )}
+   576→    </svg>
+   577→  );
+   578→}
+   579→
+   580→function MapBoard({ step, colors }: { step: CSPStep; colors: number }) {
+   581→  const W = 560;
+   582→  const H = 380;
+   583→  const colorOf = (v: number) => COLOR_HEX[v] ?? "#999";
+   584→  return (
+   585→    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Australia constraint graph">
+   586→      {AUSTRALIA.adj.map(([a, b]) => {
+   587→        const na = AUSTRALIA.regions.find((r) => r.id === a)!;
+   588→        const nb = AUSTRALIA.regions.find((r) => r.id === b)!;
+   589→        const px = (x: number) => 40 + (x / 100) * (W - 80);
+   590→        const py = (y: number) => 40 + (y / 100) * (H - 80);
+   591→        return (
+   592→          <line key={`${a}-${b}`} x1={px(na.x)} y1={py(na.y)} x2={px(nb.x)} y2={py(nb.y)} stroke="var(--dv-border-strong)" strokeWidth="1.6" />
+   593→        );
+   594→      })}
+   595→      {AUSTRALIA.regions.map((r) => {
+   596→        const px = (x: number) => 40 + (x / 100) * (W - 80);
+   597→        const py = (y: number) => 40 + (y / 100) * (H - 80);
+   598→        const assigned = step.assignment[r.id];
+   599→        const dom = step.domains[r.id] ?? [];
+   600→        return (
+   601→          <g key={r.id}>
+   602→            {step.current === r.id && <circle cx={px(r.x)} cy={py(r.y)} r={34} fill="none" stroke="var(--dv-primary)" strokeWidth="1.6" className="dv-pulse" />}
+   603→            <circle
+   604→              cx={px(r.x)} cy={py(r.y)} r={27}
+   605→              fill={assigned !== undefined ? colorOf(assigned) : "var(--dv-surface)"}
+   606→              stroke={step.current === r.id ? "var(--dv-primary)" : "var(--dv-border-strong)"}
+   607→              strokeWidth="2"
+   608→              style={{ transition: "fill 200ms" }}
+   609→            />
+   610→            <text x={px(r.x)} y={py(r.y)} textAnchor="middle" dominantBaseline="middle" fontSize="13" className="font-mono font-bold" fill={assigned !== undefined ? "#fff" : "var(--dv-ink)"} pointerEvents="none">
+   611→              {r.id}
+   612→            </text>
+   613→            <text x={px(r.x)} y={py(r.y) + 40} textAnchor="middle" fontSize="10" className="font-mono" fill="var(--dv-ink-3)" pointerEvents="none">
+   614→              {assigned !== undefined ? ["red", "blue", "green", "gold"][assigned] : dom.length + " left"}
+   615→            </text>
+   616→          </g>
+   617→        );
+   618→      })}
+   619→      <text x={W / 2} y={H - 10} textAnchor="middle" fontSize="11" className="fill-[var(--dv-ink-3)] font-mono">
+   620→        {colors} colours available — adjacent regions must differ
+   621→      </text>
+   622→    </svg>
+   623→  );
+   624→}
+   625→
+   626→function SudokuBoard({ step, givens }: { step: CSPStep; givens: Record<string, number> }) {
+   627→  const size = 320;
+   628→  const cell = size / 4;
+   629→  return (
+   630→    <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto h-auto w-full max-w-[340px]" role="img" aria-label="Sudoku board">
+   631→      {Array.from({ length: 16 }).map((_, i) => {
+   632→        const r = Math.floor(i / 4);
+   633→        const c = i % 4;
+   634→        const id = `r${r + 1}c${c + 1}`;
+   635→        const val = step.assignment[id];
+   636→        const isFixed = givens[id] !== undefined && givens[id] === val;
+   637→        const dom = step.domains[id] ?? [];
+   638→        return (
+   639→          <g key={id}>
+   640→            <rect
+   641→              x={c * cell} y={r * cell} width={cell} height={cell}
+   642→              fill={step.current === id ? "color-mix(in srgb, var(--dv-viz-3) 16%, var(--dv-surface))" : "var(--dv-surface)"}
+   643→              stroke="var(--dv-border)"
+   644→              strokeWidth="1"
+   645→              style={{ transition: "fill 150ms" }}
+   646→            />
+   647→            {val !== undefined ? (
+   648→              <text
+   649→                x={c * cell + cell / 2} y={r * cell + cell / 2 + 5}
+   650→                textAnchor="middle" fontSize="19"
+   651→                className={cn("font-mono", isFixed ? "font-bold" : "")}
+   652→                fill="var(--dv-ink)"
+   653→                pointerEvents="none"
+   654→              >
+   655→                {val + 1}
+   656→              </text>
+   657→            ) : (
+   658→              <text
+   659→                x={c * cell + cell / 2} y={r * cell + cell / 2 + 3}
+   660→                textAnchor="middle" fontSize="8.5"
+   661→                className="font-mono"
+   662→                fill="var(--dv-ink-3)"
+   663→                pointerEvents="none"
+   664→              >
+   665→                {dom.map((d) => d + 1).join("")}
+   666→              </text>
+   667→            )}
+   668→          </g>
+   669→        );
+   670→      })}
+   671→      {/* block separators */}
+   672→      {[1, 2, 3].map((i) => (
+   673→        <line key={`h${i}`} x1="0" y1={i * cell} x2={size} y2={i * cell} stroke="var(--dv-border-strong)" strokeWidth={i % 2 === 0 ? 2.4 : 1} />
+   674→      ))}
+   675→      {[1, 2, 3].map((i) => (
+   676→        <line key={`v${i}`} x1={i * cell} y1="0" x2={i * cell} y2={size} stroke="var(--dv-border-strong)" strokeWidth={i % 2 === 0 ? 2.4 : 1} />
+   677→      ))}
+   678→    </svg>
+   679→  );
+   680→}
+   681→
