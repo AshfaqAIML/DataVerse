@@ -5,7 +5,7 @@
  * consistent lab interface; every entry is a real, working environment and
  * the hub is honest about what each lab runs on.
  */
-import { ArrowRight, BarChart3, Brain, FlaskConical, Grid3x3, Shapes, Sigma, Table2, Terminal } from "lucide-react";
+import { ArrowRight, BarChart3, Brain, FlaskConical, Grid3x3, Layers, Shapes, Sigma, Table2, Terminal, TrendingUp } from "lucide-react";
 import { LAB_DISCIPLINES } from "@/lib/labs/lab-data";
 import { Reveal } from "@/components/academy/motion";
 
@@ -91,6 +91,50 @@ export function LabsHub({ navigate }: { navigate: (hash: string) => void }) {
           <span className="mt-0.5 block text-[13px] leading-relaxed text-ink-3">
             31 interactive demonstrations — drag vectors, bend distributions, train real classifiers — every one
             computes for real.
+          </span>
+        </span>
+        <ArrowRight className="dv-lift h-4 w-4 shrink-0 text-ink-3 opacity-0 group-hover:translate-x-0.5 group-hover:opacity-100" />
+      </button>
+
+      {/* the Library Studio — see inside the Python libraries */}
+      <button
+        type="button"
+        onClick={() => navigate("#/libviz")}
+        className="dv-card-topline dv-lift group flex w-full items-center gap-4 rounded-2xl border border-border-subtle bg-surface px-5 py-4 text-left shadow-e1 hover:-translate-y-0.5 hover:shadow-e2"
+      >
+        <span
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
+          style={{ backgroundColor: "color-mix(in srgb, var(--dv-viz-11) 12%, transparent)" }}
+        >
+          <Layers className="h-5 w-5" style={{ color: "var(--dv-viz-11)" }} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="t-item block text-ink group-hover:text-primary">The Library Studio →</span>
+          <span className="mt-0.5 block text-[13px] leading-relaxed text-ink-3">
+            42 demonstrations of NumPy, pandas, matplotlib/seaborn/plotly and scikit-learn — broadcasting cell by
+            cell, GroupBy split-apply-combine, decision boundaries, PCA — with runnable real Python beside every one.
+          </span>
+        </span>
+        <ArrowRight className="dv-lift h-4 w-4 shrink-0 text-ink-3 opacity-0 group-hover:translate-x-0.5 group-hover:opacity-100" />
+      </button>
+
+      {/* the Analytics Studio — the BI sibling destination */}
+      <button
+        type="button"
+        onClick={() => navigate("#/insights")}
+        className="dv-card-topline dv-lift group flex w-full items-center gap-4 rounded-2xl border border-border-subtle bg-surface px-5 py-4 text-left shadow-e1 hover:-translate-y-0.5 hover:shadow-e2"
+      >
+        <span
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
+          style={{ backgroundColor: "color-mix(in srgb, var(--dv-viz-2) 12%, transparent)" }}
+        >
+          <TrendingUp className="h-5 w-5" style={{ color: "var(--dv-viz-2)" }} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="t-item block text-ink group-hover:text-primary">The Analytics Studio →</span>
+          <span className="mt-0.5 block text-[13px] leading-relaxed text-ink-3">
+            Your learning history as a live BI dashboard, plus three dashboard compositions and all nineteen
+            analytics chart types — KPIs, funnels, waterfalls, treemaps, maps and more.
           </span>
         </span>
         <ArrowRight className="dv-lift h-4 w-4 shrink-0 text-ink-3 opacity-0 group-hover:translate-x-0.5 group-hover:opacity-100" />

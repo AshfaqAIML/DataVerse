@@ -18,6 +18,7 @@
  *   #/subject/<slug>       a subject's full curriculum + prerequisite state
  *   #/roadmap              staged roadmaps with pace control
  *   #/labs                 the Learning Laboratories hub
+ *   #/insights             the Analytics Studio (BI dashboards + gallery)
  *   #/lab/<discipline>     one of the seven lab workspaces
  *   #/placement            placement hub (test out of what you know)
  *   #/placement/<slug>     a subject's placement test
@@ -32,6 +33,8 @@
  *   #/math…                the Mathematics course + diagnostic
  *   #/stats…               the Statistics course + diagnostic (School C)
  *   #/numpy…               the NumPy course + playground
+ *   #/libviz               the Library Studio — NumPy / pandas / plotting / sklearn
+ *   #/libviz/<lib>/<id>    one interactive library demonstration
  *   #/git…                 the Git & GitHub course + final exam
  *
  * All curriculum structure is typed registry data — adding subjects or
@@ -94,6 +97,7 @@ import { NumpyHomeView } from "@/components/numpy/home";
 import { NumpyPartView } from "@/components/numpy/part";
 import { NumpyLessonView } from "@/components/numpy/lesson";
 import { NumpyPlaygroundView } from "@/components/numpy/playground-page";
+import { LibraryStudio } from "@/components/libviz/studio";
 import { PythonExamView } from "@/components/course/exam";
 import { SqlExamView } from "@/components/sqlcourse/exam";
 import { GitHomeView } from "@/components/git/home";
@@ -119,6 +123,9 @@ import { DataVizPartView } from "@/components/dataviz/part";
 import { DataVizLessonView } from "@/components/dataviz/lesson";
 import { VizPlayground } from "@/components/dataviz/Playground";
 import { VisualLibrary, VisualFocus } from "@/components/viz/library";
+import { GraphLab } from "@/components/graphkit/gallery";
+import { AnalyticsStudio } from "@/components/bik/studio";
+import { MathStudio } from "@/components/mathkit/studio";
 import { DapHome } from "@/components/dap/home";
 import { DapWorkspace } from "@/components/dap/workspace";
 
@@ -168,6 +175,7 @@ type Route =
   | { view: "numpy-part"; letter: string }
   | { view: "numpy-lesson"; slug: string }
   | { view: "numpy-playground" }
+  | { view: "libviz"; lib?: string; demo?: string }
   | { view: "git-home" }
   | { view: "git-part"; letter: string }
   | { view: "git-lesson"; slug: string }
@@ -187,6 +195,9 @@ type Route =
   | { view: "viz-part"; letter: string }
   | { view: "viz-lesson"; slug: string }
   | { view: "viz-playground" }
+  | { view: "graphlab" }
+  | { view: "insights" }
+  | { view: "mathlab" }
   | { view: "visuals" }
   | { view: "visual"; id: string }
   | { view: "dap-home" }
@@ -215,6 +226,14 @@ function parseHash(hash: string): Route {
       default:
         return { view: "numpy-home" };
     }
+  }
+  if (head === "libviz") {
+    const [sub, subArg] = pathPart.split("/").slice(1) as string[];
+    if (!sub) return { view: "libviz" };
+    // #/libviz/<lib> or #/libviz/<lib>/<demo>
+    const known = ["numpy", "pandas", "plotting", "sklearn"];
+    const lib = known.includes(sub) ? sub : undefined;
+    return { view: "libviz", lib, demo: lib ? subArg : undefined };
   }
   if (head === "git") {
     const [sub, subArg] = pathPart.split("/").slice(1) as string[];
@@ -410,6 +429,20 @@ function parseHash(hash: string): Route {
       return { view: "roadmap", roadmap: params.get("roadmap") ?? undefined };
     case "labs":
       return { view: "labs" };
+    case "graphlab":
+    case "graph-lab":
+    case "graphkit":
+      return { view: "graphlab" };
+    case "insights":
+    case "analytics":
+    case "analytics-studio":
+    case "bi":
+      return { view: "insights" };
+    case "mathlab":
+    case "math-lab":
+    case "mathstudio":
+    case "math-studio":
+      return { view: "mathlab" };
     case "visuals":
     case "visual":
     case "demos":
@@ -514,6 +547,7 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
       : route.view.startsWith("math") ? "math"
       : route.view.startsWith("stats") ? "stats"
       : route.view.startsWith("numpy") ? "numpy"
+      : route.view === "libviz" ? "labs"
       : route.view.startsWith("git") ? "git"
       : route.view.startsWith("jupyter") ? "jupyter"
       : route.view.startsWith("progfund") ? "progfund"
@@ -536,6 +570,9 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
       : route.view === "tutor" ? "tutor"
       : route.view === "roadmap" ? "roadmap"
       : route.view === "labs" ? "labs"
+      : route.view === "graphlab" ? "graphlab"
+      : route.view === "insights" ? "insights"
+      : route.view === "mathlab" ? "graphlab"
       : route.view === "playground" ? "playground"
       : route.view === "docs" || route.view === "terms" || route.view === "privacy" ? "platform"
       : route.view === "course" || route.view === "part" || route.view === "lesson" ? "course"
@@ -649,7 +686,7 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
       ) : (
         <main
           className={
-            route.view === "dashboard" || route.view === "lab" || route.view === "assessments" || route.view === "assessment" || route.view === "challenge" || route.view === "study" || route.view === "visuals" || route.view === "visual"
+            route.view === "dashboard" || route.view === "lab" || route.view === "assessments" || route.view === "assessment" || route.view === "challenge" || route.view === "study" || route.view === "visuals" || route.view === "visual" || route.view === "graphlab" || route.view === "insights" || route.view === "mathlab" || route.view === "libviz"
               ? "mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
               : "mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
           }
@@ -692,6 +729,12 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
           {route.view === "roadmap" && <RoadmapView navigate={navigate} initialRoadmap={route.roadmap} />}
 
           {route.view === "labs" && <LabsHub navigate={navigate} />}
+
+          {route.view === "graphlab" && <GraphLab navigate={navigate} />}
+
+          {route.view === "insights" && <AnalyticsStudio navigate={navigate} />}
+
+          {route.view === "mathlab" && <MathStudio navigate={navigate} />}
 
           {route.view === "visuals" && <VisualLibrary navigate={navigate} />}
 
@@ -763,6 +806,10 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
             ) : (
               notFound(`Part ${route.letter} not found`, "Back to the NumPy course home", "#/numpy", "text-hue-numpy")
             ))}
+
+          {route.view === "libviz" && (
+            <LibraryStudio lib={route.lib} demo={route.demo} navigate={navigate} />
+          )}
 
           {route.view === "git-home" && <GitHomeView course={GIT_COURSE} navigate={navigate} />}
 

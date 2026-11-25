@@ -24,7 +24,7 @@ cd "$(dirname "$0")/.."
 # 1.25 GB V8 cap: with Turbopack's native memory on top, peak RSS stays
 # ≈ 2.0 GB — below the ~2.25 GB point where the OOM-killer fired, leaving
 # room for the proxy + tooling in the 4 GB sandbox.
-export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-old-space-size=1280"
+export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-old-space-size=1740"
 export NEXT_TELEMETRY_DISABLED=1
 
 port_busy() { ss -ltn 2>/dev/null | grep -q ':3000 '; }
