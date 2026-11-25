@@ -3,11 +3,12 @@
 /**
  * LAB 1 — Search Algorithm Visualizer.
  *
- * Genuine BFS / DFS / uniform-cost / greedy best-first / A* over editable
- * weighted graphs (the classic Romania map, a city grid, a weighted trap,
- * or the student's own). Every visual state is one step of the real
- * execution trace from search-algorithms.ts; the comparison table runs all
- * five algorithms silently to produce honest numbers.
+ * Genuine BFS / DFS / uniform-cost / greedy best-first / A* / depth-limited /
+ * iterative-deepening / bidirectional search over editable weighted graphs
+ * (the classic Romania map, a city grid, a weighted trap, or the student's
+ * own). Every visual state is one step of the real execution trace from
+ * search-algorithms.ts; the comparison table runs all eight algorithms
+ * silently to produce honest numbers.
  */
 import { useCallback, useMemo, useState } from "react";
 import { CircleDot, Link2, MousePointer2, Plus, Star, Trash2 } from "lucide-react";
@@ -20,6 +21,7 @@ import {
   Insights,
   LabFrame,
   Panel,
+  ParamSlider,
   Pseudocode,
   Stat,
   StepNarration,
@@ -34,7 +36,7 @@ import {
   SEARCH_PSEUDOCODE,
   cloneGraph,
   nodeById,
-  runSearch,
+  runSearchAny,
   type SGraph,
   type SearchKind,
 } from "./search-algorithms";
@@ -50,7 +52,7 @@ const MODE_LABEL: Record<EditMode, string> = {
   setGoal: "Set goal",
 };
 
-const ALGOS: SearchKind[] = ["bfs", "dfs", "ucs", "greedy", "astar"];
+const ALGOS: SearchKind[] = ["bfs", "dfs", "dls", "ids", "ucs", "greedy", "astar", "bi"];
 
 const W = 640;
 const H = 440;
@@ -60,12 +62,15 @@ export function SearchLab() {
   const [presetId, setPresetId] = useState("romania");
   const [graph, setGraph] = useState<SGraph>(() => cloneGraph(GRAPH_PRESETS[0].graph));
   const [kind, setKind] = useState<SearchKind>("astar");
+  const [dlsLimit, setDlsLimit] = useState(4);
+  const [idsCap, setIdsCap] = useState(10);
   const [mode, setMode] = useState<EditMode>("move");
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
 
-  const result = useMemo(() => runSearch(graph, kind), [graph, kind]);
+  const activeLimit = kind === "ids" ? idsCap : dlsLimit;
+  const result = useMemo(() => runSearchAny(graph, kind, activeLimit), [graph, kind, activeLimit]);
   const stepper = useStepper(result.steps);
   const step = stepper.step;
   const geo = useGraphGeometry(W, H, 22);
@@ -166,11 +171,11 @@ export function SearchLab() {
 
   const comparisons = useMemo(() => {
     const rows = ALGOS.map((k) => {
-      const r = runSearch(graph, k);
+      const r = runSearchAny(graph, k, k === "ids" ? idsCap : dlsLimit);
       return { kind: k, ...r };
     });
     return rows;
-  }, [graph]);
+  }, [graph, dlsLimit, idsCap]);
 
   const insights = useMemo(() => {
     const items: string[] = [];
@@ -180,6 +185,9 @@ export function SearchLab() {
     const ucs = comparisons.find((c) => c.kind === "ucs");
     const bfs = comparisons.find((c) => c.kind === "bfs");
     const dfs = comparisons.find((c) => c.kind === "dfs");
+    const ids = comparisons.find((c) => c.kind === "ids");
+    const bi = comparisons.find((c) => c.kind === "bi");
+    const dls = comparisons.find((c) => c.kind === "dls");
     if (greedy && greedy.found && greedy.cost > optimal) {
       items.push(
         `Greedy best-first returns a path of cost ${greedy.cost} here — the optimal cost is ${optimal}. Following h alone buys speed, not optimality.`
@@ -197,13 +205,44 @@ export function SearchLab() {
         `BFS guaranteed the fewest edges (${bfs.path.length - 1} steps) before weights could say anything; DFS wandered to ${dfs.path.length - 1} steps. Neither looks at edge weights.`
       );
     }
+    if (dls) {
+      if (dls.found) {
+        items.push(
+          `Depth-limited search found the goal inside L=${dlsLimit} — but the same limit could just as easily have cut the only route: watch the cutoff steps, where a branch dies at the limit without ever being expanded.`
+        );
+      } else {
+        items.push(
+          `At L=${dlsLimit} the depth limit cut off every route to the goal — this is a cutoff failure, not proof that no path exists. Raise the limit and the same engine finds it.`
+        );
+      }
+    }
+    if (ids && bfs && ids.found && bfs.found) {
+      if (ids.path.length === bfs.path.length) {
+        items.push(
+          `Iterative deepening expanded ${ids.expanded} nodes in total — re-running DFS at every depth — yet it returns exactly BFS's edge-optimal path (${ids.path.length - 1} steps). The re-computation is almost free: each level dominates the one before it.`
+        );
+      } else {
+        items.push(
+          `Iterative deepening returned a ${ids.path.length - 1}-step path against BFS's ${bfs.path.length - 1}. Graph search's closed list met a node first by the deeper route and fixed its depth there — in tree search, IDS matches BFS exactly. Honest nuance, visible right here.`
+        );
+      }
+    }
+    if (bi && ucs && bi.found && ucs.found && bi.cost !== ucs.cost) {
+      items.push(
+        `Bidirectional search joined the fewest-EDGE route (cost ${bi.cost}) while uniform-cost proves the fewest-COST route costs ${ucs.cost} — two BFS halves optimise steps, not weights.`
+      );
+    } else if (bi && bfs && bi.found && bfs.found) {
+      items.push(
+        `Bidirectional search met the goal path after expanding ${bi.expanded} nodes against BFS's ${bfs.expanded}: two half-depth searches cost far less than one full-depth search — the whole reason to search from both ends.`
+      );
+    }
     if (graph === undefined) return items;
     const hN = graph.nodes.map((n) => n.h ?? 0);
     if (hN.some((v) => v > 0)) {
-      items.push("Watch the frontier panel: it is a real queue/stack/priority queue — its ordering discipline is the ONLY difference between the five algorithms.");
+      items.push("Watch the frontier panel: it is a real queue/stack/priority queue — its ordering discipline is the ONLY difference between the algorithms.");
     }
     return items;
-  }, [comparisons, graph]);
+  }, [comparisons, graph, dlsLimit]);
 
   const pseudo: PseudoLine[] = SEARCH_PSEUDOCODE[kind];
 
@@ -211,7 +250,7 @@ export function SearchLab() {
     <LabFrame
       kicker="Laboratory 01 · search"
       title="Search Algorithm Visualizer"
-      description="Run five classical search algorithms on real weighted maps — the Romania network with its canonical distances, a city grid, a weighted trap, or a graph you build yourself. Every dot, frontier and path is the genuine execution: step through it, or run it at speed."
+      description="Run all eight classical search algorithms on real weighted maps — BFS, DFS, uniform-cost, greedy best-first, A*, depth-limited, iterative deepening and bidirectional — on the Romania network with its canonical distances, a city grid, a weighted trap, or a graph you build yourself. Every dot, frontier and path is the genuine execution: step through it, or run it at speed."
       aside={
         <>
           <Panel title="Algorithm">
@@ -225,10 +264,33 @@ export function SearchLab() {
             <p className="t-caption mt-3">
               {kind === "bfs" && "FIFO frontier — shallowest first. Optimal only when all edges cost the same."}
               {kind === "dfs" && "LIFO frontier — deepest first. Frugal memory, no optimality."}
+              {kind === "dls" && "DFS that never expands past the depth limit L — cutoffs mark where the wall bites."}
+              {kind === "ids" && "DFS re-run at L = 0, 1, 2, … — BFS's optimality at DFS's memory price."}
               {kind === "ucs" && "Priority by g = cost-so-far. Optimal for any non-negative weights."}
               {kind === "greedy" && "Priority by h = estimate-to-go. Fast, not optimal."}
               {kind === "astar" && "Priority by f = g + h. Optimal when h never overestimates."}
+              {kind === "bi" && "Two BFS fronts, one from each end — they meet in the middle and join their paths."}
             </p>
+            {(kind === "dls" || kind === "ids") && (
+              <div className="mt-3 border-t border-border-subtle pt-3">
+                <ParamSlider
+                  label={kind === "dls" ? "Depth limit L" : "Iterate up to L"}
+                  value={kind === "dls" ? dlsLimit : idsCap}
+                  min={0}
+                  max={Math.min(12, graph.nodes.length + 1)}
+                  onChange={kind === "dls" ? setDlsLimit : setIdsCap}
+                />
+                <p className="t-caption mt-1.5">
+                  {kind === "dls"
+                    ? result.found
+                      ? "The goal sits within this limit — but note every cutoff step: those branches died early."
+                      : "At this limit the goal is out of reach — raise L and watch the same engine succeed."
+                    : result.found
+                      ? "Iterative deepening chose its own stopping depth (where the goal surfaced); this cap only bounds it."
+                      : "The iterations stopped at this cap before the goal surfaced — raise it to let them continue."}
+                </p>
+              </div>
+            )}
           </Panel>
 
           <Panel title="Map">
@@ -297,36 +359,75 @@ export function SearchLab() {
           </Panel>
 
           <Panel title="Frontier — live">
-            <div className="flex min-h-[76px] flex-wrap content-start gap-1.5">
-              {step.queue.length === 0 && <span className="t-caption">empty</span>}
-              {step.queue.map((q) => (
-                <span
-                  key={q.id}
-                  className="tabular rounded-md border border-viz-3/40 bg-[color-mix(in_srgb,var(--dv-viz-3)_10%,transparent)] px-1.5 py-0.5 font-mono text-[11px] text-viz-3"
-                >
-                  {nodeById(graph, q.id).label}
-                  {kind === "ucs" && ` g=${q.key}`}
-                  {kind === "greedy" && ` h=${q.key}`}
-                  {kind === "astar" && ` f=${q.key}`}
-                </span>
-              ))}
-            </div>
-            <p className="t-caption mt-2">
-              {kind === "bfs" && "A FIFO queue — entries leave in arrival order."}
-              {kind === "dfs" && "A LIFO stack — the newest entry leaves first."}
-              {kind === "ucs" && "A priority queue ordered by g (cost so far)."}
-              {kind === "greedy" && "A priority queue ordered by h (estimated distance to go)."}
-              {kind === "astar" && "A priority queue ordered by f = g + h."}
-            </p>
+            {kind === "bi" ? (
+              <div className="space-y-3">
+                <div>
+                  <p className="dv-kicker mb-1.5 text-[10px]">forward (from start)</p>
+                  <div className="flex min-h-[30px] flex-wrap gap-1.5">
+                    {step.queue.length === 0 && <span className="t-caption">empty</span>}
+                    {step.queue.map((q) => (
+                      <span
+                        key={q.id}
+                        className="tabular rounded-md border border-primary/40 bg-[color-mix(in_srgb,var(--dv-primary)_10%,transparent)] px-1.5 py-0.5 font-mono text-[11px] text-primary"
+                      >
+                        {nodeById(graph, q.id).label} g={q.key}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="dv-kicker mb-1.5 text-[10px]">backward (from goal)</p>
+                  <div className="flex min-h-[30px] flex-wrap gap-1.5">
+                    {(step.queueB ?? []).length === 0 && <span className="t-caption">empty</span>}
+                    {(step.queueB ?? []).map((q) => (
+                      <span
+                        key={q.id}
+                        className="tabular rounded-md border border-violet-500/40 bg-[color-mix(in_srgb,var(--dv-violet-500)_10%,transparent)] px-1.5 py-0.5 font-mono text-[11px] text-violet-500"
+                      >
+                        {nodeById(graph, q.id).label} d={q.key}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <p className="t-caption mt-2">Two FIFO queues take turns — the search ends at the first node or edge the two sides share.</p>
+              </div>
+            ) : (
+              <>
+                <div className="flex min-h-[76px] flex-wrap content-start gap-1.5">
+                  {step.queue.length === 0 && <span className="t-caption">empty</span>}
+                  {step.queue.map((q) => (
+                    <span
+                      key={q.id}
+                      className="tabular rounded-md border border-viz-3/40 bg-[color-mix(in_srgb,var(--dv-viz-3)_10%,transparent)] px-1.5 py-0.5 font-mono text-[11px] text-viz-3"
+                    >
+                      {nodeById(graph, q.id).label}
+                      {kind === "ucs" && ` g=${q.key}`}
+                      {kind === "greedy" && ` h=${q.key}`}
+                      {kind === "astar" && ` f=${q.key}`}
+                      {kind === "dls" && ` d=${q.key}`}
+                    </span>
+                  ))}
+                </div>
+                <p className="t-caption mt-2">
+                  {kind === "bfs" && "A FIFO queue — entries leave in arrival order."}
+                  {kind === "dfs" && "A LIFO stack — the newest entry leaves first."}
+                  {kind === "dls" && "A LIFO stack with depth bookkeeping — nodes at the limit are cut, never expanded."}
+                  {kind === "ids" && (step.iteration !== undefined ? `A LIFO stack — currently inside iteration L=${step.iteration}.` : "A LIFO stack, re-built from scratch at every limit L = 0, 1, 2, …")}
+                  {kind === "ucs" && "A priority queue ordered by g (cost so far)."}
+                  {kind === "greedy" && "A priority queue ordered by h (estimated distance to go)."}
+                  {kind === "astar" && "A priority queue ordered by f = g + h."}
+                </p>
+              </>
+            )}
           </Panel>
 
           <Panel title="Results">
             <div className="grid grid-cols-2 gap-2">
-              <Stat label="expanded" value={step.explored.length} />
-              <Stat label="frontier max" value={result.maxFrontier} />
+              <Stat label="expanded" value={step.explored.length + (kind === "bi" ? (step.exploredB ?? []).length : 0)} />
+              <Stat label="frontier max" value={kind === "bi" ? `${result.maxFrontier} (both)` : result.maxFrontier} />
               <Stat
-                label="path cost"
-                value={step.cost !== undefined ? step.cost : "—"}
+                label={kind === "ids" ? "total expanded" : "path cost"}
+                value={kind === "ids" ? result.expanded : step.cost !== undefined ? step.cost : "—"}
                 tone="var(--dv-success-text)"
               />
               <Stat label="path steps" value={step.path ? step.path.length - 1 : "—"} />
@@ -395,24 +496,60 @@ export function SearchLab() {
             const isFrontier = step.frontier.includes(n.id);
             const isCurrent = step.current === n.id;
             const onPath = pathSet.has(n.id);
-            const fill = isStart
-              ? "var(--dv-viz-3)"
-              : isGoal
-                ? "var(--dv-success-text)"
-                : onPath
-                  ? "var(--dv-viz-3)"
-                  : isExplored
-                    ? "color-mix(in srgb, var(--dv-primary) 22%, var(--dv-surface))"
-                    : isFrontier
-                      ? "color-mix(in srgb, var(--dv-violet-500) 18%, var(--dv-surface))"
-                      : "var(--dv-surface)";
-            const ring = onPath
-              ? "var(--dv-viz-3)"
-              : isCurrent
-                ? "var(--dv-primary)"
-                : isFrontier
-                  ? "var(--dv-violet-500)"
-                  : "var(--dv-border-strong)";
+            const isBi = kind === "bi";
+            const exploredB = kind === "bi" && (step.exploredB ?? []).includes(n.id);
+            const frontierB = kind === "bi" && (step.frontierB ?? []).includes(n.id);
+            const isMeet = isBi && step.meet === n.id;
+            const bothSides = isBi && isExplored && exploredB;
+            let fill: string;
+            let ring: string;
+            if (isBi) {
+              fill = isStart
+                ? "var(--dv-viz-3)"
+                : isGoal
+                  ? "var(--dv-success-text)"
+                  : onPath
+                    ? "var(--dv-viz-3)"
+                    : isMeet
+                      ? "var(--dv-gold-400)"
+                      : bothSides
+                        ? "color-mix(in srgb, var(--dv-gold-400) 45%, var(--dv-surface))"
+                        : isExplored
+                          ? "color-mix(in srgb, var(--dv-primary) 24%, var(--dv-surface))"
+                          : exploredB
+                            ? "color-mix(in srgb, var(--dv-violet-500) 22%, var(--dv-surface))"
+                            : "var(--dv-surface)";
+              ring = onPath || isMeet
+                ? "var(--dv-gold-400)"
+                : isCurrent
+                  ? step.side === "bwd"
+                    ? "var(--dv-violet-500)"
+                    : "var(--dv-primary)"
+                  : isFrontier
+                    ? "var(--dv-primary)"
+                    : frontierB
+                      ? "var(--dv-violet-500)"
+                      : "var(--dv-border-strong)";
+            } else {
+              fill = isStart
+                ? "var(--dv-viz-3)"
+                : isGoal
+                  ? "var(--dv-success-text)"
+                  : onPath
+                    ? "var(--dv-viz-3)"
+                    : isExplored
+                      ? "color-mix(in srgb, var(--dv-primary) 22%, var(--dv-surface))"
+                      : isFrontier
+                        ? "color-mix(in srgb, var(--dv-violet-500) 18%, var(--dv-surface))"
+                        : "var(--dv-surface)";
+              ring = onPath
+                ? "var(--dv-viz-3)"
+                : isCurrent
+                  ? "var(--dv-primary)"
+                  : isFrontier
+                    ? "var(--dv-violet-500)"
+                    : "var(--dv-border-strong)";
+            }
             return (
               <g
                 key={n.id}
@@ -434,17 +571,39 @@ export function SearchLab() {
                 style={{ cursor: mode === "move" ? "grab" : undefined }}
                 {...(mode === "move" ? dragHandlers : {})}
               >
-                {(isCurrent || isFrontier) && !onPath && (
+                {(isCurrent || isFrontier || frontierB) && !onPath && (
                   <circle
                     cx={geo.px(n.x)}
                     cy={geo.py(n.y)}
                     r={R + 5}
                     fill="none"
-                    stroke={isCurrent ? "var(--dv-primary)" : "var(--dv-violet-400)"}
+                    stroke={isCurrent ? (kind === "bi" && step.side === "bwd" ? "var(--dv-violet-500)" : "var(--dv-primary)") : frontierB ? "var(--dv-violet-400)" : "var(--dv-violet-400)"}
                     strokeWidth="1.6"
                     strokeDasharray={isCurrent ? undefined : "3 3"}
                     className={isCurrent ? "dv-pulse" : undefined}
                   />
+                )}
+                {isMeet && !onPath && (
+                  <circle
+                    cx={geo.px(n.x)}
+                    cy={geo.py(n.y)}
+                    r={R + 6}
+                    fill="none"
+                    stroke="var(--dv-gold-400)"
+                    strokeWidth="2"
+                    className="dv-pulse"
+                  />
+                )}
+                {step.cutoff && step.current === n.id && (
+                  <text
+                    x={geo.px(n.x) + R + 3}
+                    y={geo.py(n.y) - R - 2}
+                    fontSize="10"
+                    className="fill-[var(--dv-danger-text)] font-mono font-semibold"
+                    pointerEvents="none"
+                  >
+                    ✂ L
+                  </text>
                 )}
                 <circle
                   cx={geo.px(n.x)}
@@ -498,11 +657,24 @@ export function SearchLab() {
         <Panel title={`Execution — ${SEARCH_LABEL[kind]}`}>
           <ExecutionControls stepper={stepper} countLabel="step" />
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-ink-3">
-            <LegendSwatch color="var(--dv-viz-3)" label="start / path" />
-            <LegendSwatch color="var(--dv-success-text)" label="goal" />
-            <LegendSwatch color="color-mix(in srgb, var(--dv-primary) 22%, var(--dv-surface))" label="explored" />
-            <LegendSwatch color="var(--dv-violet-500)" label="frontier" />
-            <LegendSwatch color="var(--dv-primary)" label="current" />
+            {kind === "bi" ? (
+              <>
+                <LegendSwatch color="var(--dv-viz-3)" label="start / joined path" />
+                <LegendSwatch color="var(--dv-success-text)" label="goal" />
+                <LegendSwatch color="color-mix(in srgb, var(--dv-primary) 24%, var(--dv-surface))" label="explored — forward" />
+                <LegendSwatch color="color-mix(in srgb, var(--dv-violet-500) 22%, var(--dv-surface))" label="explored — backward" />
+                <LegendSwatch color="var(--dv-gold-400)" label="meet node" />
+              </>
+            ) : (
+              <>
+                <LegendSwatch color="var(--dv-viz-3)" label="start / path" />
+                <LegendSwatch color="var(--dv-success-text)" label="goal" />
+                <LegendSwatch color="color-mix(in srgb, var(--dv-primary) 22%, var(--dv-surface))" label="explored" />
+                <LegendSwatch color="var(--dv-violet-500)" label="frontier" />
+                <LegendSwatch color="var(--dv-primary)" label="current" />
+                {(kind === "dls" || kind === "ids") && <LegendSwatch color="var(--dv-danger-text)" label="cutoff ✂ L" />}
+              </>
+            )}
           </div>
         </Panel>
         <Panel title="The algorithm, line by line">
@@ -511,9 +683,9 @@ export function SearchLab() {
         </Panel>
       </div>
 
-      <Panel title="All five algorithms, measured on this graph">
+      <Panel title="All eight algorithms, measured on this graph">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-[12.5px]">
+          <table className="w-full min-w-[560px] text-[12.5px]">
             <thead>
               <tr className="border-b border-border-subtle text-left font-mono text-[11px] uppercase tracking-wider text-ink-3">
                 <th className="py-2 pr-3">algorithm</th>
@@ -532,7 +704,10 @@ export function SearchLab() {
                     key={c.kind}
                     className={cn("border-b border-border-subtle/60", c.kind === kind && "bg-surface-subtle")}
                   >
-                    <td className="py-2 pr-3 font-medium text-ink">{SEARCH_LABEL[c.kind]}</td>
+                    <td className="py-2 pr-3 font-medium text-ink">
+                      {SEARCH_LABEL[c.kind]}
+                      {c.kind === "dls" && <span className="ml-1 font-mono text-[10px] text-ink-3">L={dlsLimit}</span>}
+                    </td>
                     <td className="py-2 pr-3 font-mono text-[11px] text-ink-2">
                       {c.found ? c.path.map((p) => nodeById(graph, p).label).join("→") : "not found"}
                     </td>
@@ -546,6 +721,8 @@ export function SearchLab() {
                         ) : (
                           <span className="text-danger-text">suboptimal (opt {opt})</span>
                         )
+                      ) : c.kind === "dls" && c.steps.some((s) => s.cutoff) ? (
+                        <span className="text-warning-text">cutoff at L={dlsLimit}</span>
                       ) : (
                         <span className="text-danger-text">failed</span>
                       )}
@@ -557,7 +734,7 @@ export function SearchLab() {
           </table>
         </div>
         <p className="t-caption mt-2">
-          This table is computed live by silently running all five searches on the current graph — change the map or the weights and it updates.
+          This table is computed live by silently running all eight searches on the current graph — change the map or the weights and it updates.
         </p>
       </Panel>
 

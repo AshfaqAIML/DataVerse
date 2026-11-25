@@ -31,7 +31,12 @@ export interface SGraph {
   goal: string;
 }
 
-export type SearchKind = "bfs" | "dfs" | "ucs" | "greedy" | "astar";
+/** The complete classical family: uninformed (bfs/dfs/ucs + dls/ids/bi) and
+ *  informed (greedy/astar). The first five run through runSearch's shared
+ *  core; the last three have their own engines below — DLS and IDS because
+ *  their frontier discipline is depth-based, and bidirectional because it
+ *  maintains two frontiers and a meet test. */
+export type SearchKind = "bfs" | "dfs" | "ucs" | "greedy" | "astar" | "dls" | "ids" | "bi";
 
 export const SEARCH_LABEL: Record<SearchKind, string> = {
   bfs: "Breadth-first",
@@ -39,6 +44,9 @@ export const SEARCH_LABEL: Record<SearchKind, string> = {
   ucs: "Uniform-cost (Dijkstra)",
   greedy: "Greedy best-first",
   astar: "A*",
+  dls: "Depth-limited",
+  ids: "Iterative deepening",
+  bi: "Bidirectional",
 };
 
 export interface SearchStep {
@@ -58,6 +66,19 @@ export interface SearchStep {
   done?: boolean;
   failed?: boolean;
   found?: boolean;
+  /* ---- extensions for the depth-limited / iterative / bidirectional labs */
+  /** which side is expanding (bidirectional) */
+  side?: "fwd" | "bwd";
+  /** second frontier + explored set (bidirectional, the goal side) */
+  exploredB?: string[];
+  frontierB?: string[];
+  queueB?: Array<{ id: string; key: number }>;
+  /** current depth limit (DLS and each IDS iteration) */
+  iteration?: number;
+  /** a node was left unexpanded because it sat at the depth limit */
+  cutoff?: boolean;
+  /** the node where the two searches met (bidirectional) */
+  meet?: string;
 }
 
 export interface SearchResult {
@@ -114,6 +135,33 @@ export const SEARCH_PSEUDOCODE = {
     { text: "if n = goal: return path, g[n]   // optimal if h admissible", indent: 1, tone: "key" as const },
     { text: "for each edge (n → s, cost w):", indent: 1 },
     { text: "if g[n] + w < g[s]: g[s] ← g[n] + w; parent[s] ← n", indent: 2, tone: "key" as const },
+  ],
+  dls: [
+    { text: "frontier ← LIFO stack [start at depth 0]", indent: 0 },
+    { text: "while frontier is not empty:", indent: 0 },
+    { text: "n ← frontier.pop-last(); depth[n] from the search tree", indent: 1, tone: "key" as const },
+    { text: "if n = goal: return path", indent: 1 },
+    { text: "if depth[n] = limit: record cutoff; continue   // never expand past L", indent: 1, tone: "key" as const },
+    { text: "for each neighbour s of n:", indent: 1 },
+    { text: "if s unvisited: push s with depth[n] + 1", indent: 2 },
+    { text: "stack empty without the goal → failure (cutoff?)", indent: 0 },
+  ],
+  ids: [
+    { text: "for limit = 0, 1, 2, …:", indent: 0, tone: "key" as const },
+    { text: "result ← DEPTH-LIMITED-SEARCH(limit)", indent: 1 },
+    { text: "if result is a path: return it", indent: 1 },
+    { text: "if no cutoff occurred: return failure   // graph is exhausted", indent: 1, tone: "key" as const },
+    { text: "else: raise the limit and start over", indent: 1 },
+  ],
+  bi: [
+    { text: "frontierF ← queue [start]; exploredF ← { }", indent: 0 },
+    { text: "frontierB ← queue [goal];  exploredB ← { }   // searches from both ends", indent: 0, tone: "key" as const },
+    { text: "while both frontiers are not empty:", indent: 0 },
+    { text: "n ← pop from one frontier (alternating sides)", indent: 1 },
+    { text: "if n ∈ other side's explored: meet — join the two paths", indent: 1, tone: "key" as const },
+    { text: "for each neighbour s of n:", indent: 1 },
+    { text: "if s ∈ other side's explored: meet at edge n–s", indent: 2, tone: "key" as const },
+    { text: "else if s unseen: push onto this side's frontier", indent: 2 },
   ],
 };
 
@@ -328,6 +376,423 @@ export function runSearch(graph: SGraph, kind: SearchKind): SearchResult {
     maxFrontier,
     steps,
   };
+}
+
+/* ------------------------------------------- depth-limited & iterative deepening */
+
+interface DlsOutcome extends SearchResult {
+  /** at least one node sat at the limit and was left unexpanded — the
+   *  hallmark of a cutoff (IDS uses this to decide whether to raise L) */
+  cutoffSeen: boolean;
+}
+
+/** Depth-limited DFS: the genuine algorithm, depth discipline enforced by the
+ *  search tree's depth bookkeeping (a node can be *generated* at one depth
+ *  only — first discovery fixes its depth, as in tree search with a closed
+ *  list). Steps mark every cutoff so the wall the limit builds is visible. */
+function runDlsInternal(graph: SGraph, limit: number, prefix: string, iteration?: number): DlsOutcome {
+  const adj = adjacency(graph);
+  const start = graph.start;
+  const goal = graph.goal;
+  const g: Record<string, number> = { [start]: 0 };
+  const depth: Record<string, number> = { [start]: 0 };
+  const parent: Record<string, string> = {};
+  const explored = new Set<string>();
+  const generated = new Set<string>([start]);
+  const stack: Array<{ id: string; key: number }> = [{ id: start, key: 0 }];
+  const steps: SearchStep[] = [];
+  let maxFrontier = 1;
+  let expanded = 0;
+  let cutoffSeen = false;
+  let found = false;
+  let cost = 0;
+
+  const snap = (note: string, line: number, phase: string, extra?: Partial<SearchStep>): SearchStep => {
+    const s: SearchStep = {
+      note,
+      line,
+      phase,
+      explored: [...explored],
+      frontier: stack.map((e) => e.id),
+      g: { ...g },
+      parent: { ...parent },
+      queue: stack.map((e) => ({ ...e })),
+      ...(iteration !== undefined ? { iteration } : {}),
+      ...extra,
+    };
+    steps.push(s);
+    return s;
+  };
+
+  const pathTo = (end: string): string[] => {
+    const path = [end];
+    let cur = end;
+    while (parent[cur]) {
+      cur = parent[cur];
+      path.unshift(cur);
+    }
+    return path;
+  };
+
+  snap(
+    `${prefix}The stack holds only ${nodeById(graph, start).label} at depth 0; the limit is L=${limit} — no node deeper than that will ever be expanded.`,
+    0,
+    "initialise"
+  );
+
+  let guard = 0;
+  while (stack.length > 0 && guard++ < 10000) {
+    const entry = stack.pop()!;
+    const n = entry.id;
+    if (explored.has(n)) continue;
+    explored.add(n);
+    expanded += 1;
+
+    if (n === goal) {
+      const path = pathTo(n);
+      cost = g[n];
+      steps.push(
+        snap(
+          `${prefix}${nodeById(graph, goal).label} is popped and it is the goal — depth ${depth[n]} ≤ L=${limit}. Path (${path.length - 1} step${path.length - 1 === 1 ? "" : "s"}): ${path
+            .map((p) => nodeById(graph, p).label)
+            .join(" → ")}. Total cost ${cost}.`,
+          3,
+          "goal",
+          { path, cost, done: true, found: true }
+        )
+      );
+      found = true;
+      break;
+    }
+
+    if (depth[n] >= limit) {
+      cutoffSeen = true;
+      steps.push(
+        snap(
+          `${prefix}${nodeById(graph, n).label} sits at depth ${depth[n]} = the limit L — the branch is cut here. Its neighbours are never generated.`,
+          4,
+          "cutoff",
+          { current: n, cutoff: true }
+        )
+      );
+      continue;
+    }
+
+    steps.push(
+      snap(
+        `${prefix}${nodeById(graph, n).label} (depth ${depth[n]}) is expanded — neighbours go onto the stack.`,
+        2,
+        "expand",
+        { current: n }
+      )
+    );
+
+    // push in reverse so the alphabetically-first neighbour is explored first
+    const neighbours = (adj.get(n) ?? []).filter((x) => !explored.has(x.to) && !generated.has(x.to));
+    for (let i = neighbours.length - 1; i >= 0; i--) {
+      const { to, w } = neighbours[i];
+      generated.add(to);
+      depth[to] = depth[n] + 1;
+      g[to] = (g[n] ?? 0) + w;
+      parent[to] = n;
+      stack.push({ id: to, key: depth[to] });
+      steps.push(
+        snap(
+          `${prefix}${nodeById(graph, to).label} enters the stack at depth ${depth[to]}${depth[to] === limit ? " — it will be cut off when popped" : ""}.`,
+          6,
+          "generate",
+          { current: n }
+        )
+      );
+    }
+    maxFrontier = Math.max(maxFrontier, stack.length);
+  }
+
+  if (!found) {
+    steps.push(
+      snap(
+        `${prefix}The stack is empty — ${nodeById(graph, goal).label} was not found${cutoffSeen ? ` because the limit L=${limit} cut the search off first` : ", and no cutoff ever happened (the reachable graph is exhausted)"}.`,
+        7,
+        cutoffSeen ? "cutoff" : "fail",
+        { failed: true, done: true, cutoff: cutoffSeen }
+      )
+    );
+  }
+
+  return {
+    found,
+    path: found ? pathTo(goal) : [],
+    cost: found ? cost : Infinity,
+    expanded,
+    generated: generated.size,
+    maxFrontier,
+    steps,
+    cutoffSeen,
+  };
+}
+
+/** Iterative deepening: DLS at L = 0, 1, 2, … until the goal surfaces (or a
+ *  cutoff-free failure proves it unreachable). Every iteration re-runs from
+ *  scratch — the trace shows the honest re-computation and the running bill.
+ *  `cap` (optional) stops the iteration loop early for study. */
+export function runIDS(graph: SGraph, cap?: number): SearchResult {
+  const steps: SearchStep[] = [];
+  let totalExpanded = 0;
+  let totalGenerated = 0;
+  let maxFrontier = 0;
+  let found = false;
+  let path: string[] = [];
+  let cost = Infinity;
+
+  const maxLimit = Math.min(graph.nodes.length + 1, cap ?? graph.nodes.length + 1);
+  for (let L = 0; L <= maxLimit; L++) {
+    const run = runDlsInternal(graph, L, `Iteration L=${L}: `, L);
+    for (const s of run.steps) steps.push(s);
+    totalExpanded += run.expanded;
+    totalGenerated += run.generated;
+    maxFrontier = Math.max(maxFrontier, run.maxFrontier);
+    if (run.found) {
+      found = true;
+      path = run.path;
+      cost = run.cost;
+      break;
+    }
+    if (!run.cutoffSeen) {
+      steps.push({
+        note: `Iteration L=${L} ended without a single cutoff — the reachable graph is exhausted below this limit, so no deeper limit can ever help. Iterative deepening stops: no solution.`,
+        line: 3,
+        phase: "fail",
+        explored: [],
+        frontier: [],
+        g: {},
+        parent: {},
+        queue: [],
+        iteration: L,
+        failed: true,
+        done: true,
+      });
+      break;
+    }
+    if (L < maxLimit) {
+      steps.push({
+        note: `Depth ${L} failed with cutoffs. Iterative deepening discards everything and repeats the search at L=${L + 1} — the re-computation is the price, and it is small: the deepest level dominates a branching tree's cost.`,
+        line: 4,
+        phase: "deepen",
+        explored: [],
+        frontier: [],
+        g: {},
+        parent: {},
+        queue: [],
+        iteration: L,
+      });
+    }
+  }
+
+  return { found, path, cost: found ? cost : Infinity, expanded: totalExpanded, generated: totalGenerated, maxFrontier, steps };
+}
+
+/** Depth-limited search with a caller-chosen limit (the lab's slider). */
+export function runDLS(graph: SGraph, limit: number): SearchResult {
+  const { cutoffSeen, ...rest } = runDlsInternal(graph, limit, "", undefined);
+  void cutoffSeen;
+  return rest;
+}
+
+/* ------------------------------------------------------------- bidirectional */
+
+/** Bidirectional breadth-first: two FIFO queues, one from the start and one
+ *  from the goal, alternating expansions; the search ends at the first edge
+ *  or node shared by the two explored regions — the meet. The path is the
+ *  forward tree path + the connecting edge + the backward tree path. */
+export function runBidirectional(graph: SGraph): SearchResult {
+  const adj = adjacency(graph);
+  const start = graph.start;
+  const goal = graph.goal;
+  const label = (id: string) => nodeById(graph, id).label;
+
+  const gF: Record<string, number> = { [start]: 0 };
+  const gB: Record<string, number> = { [goal]: 0 };
+  const parentF: Record<string, string> = {};
+  const parentB: Record<string, string> = {};
+  const exploredF = new Set<string>();
+  const exploredB = new Set<string>();
+  const frontierF: string[] = [start];
+  const frontierB: string[] = [goal];
+  const g: Record<string, number> = {}; // merged view for the UI
+  const steps: SearchStep[] = [];
+  let maxFrontier = 2;
+  let expanded = 0;
+  let meet: string | null = null;
+  let path: string[] = [];
+  let cost = 0;
+  let side: "fwd" | "bwd" = "fwd";
+
+  const snap = (note: string, line: number, phase: string, extra?: Partial<SearchStep>): void => {
+    Object.assign(g, gF, gB);
+    steps.push({
+      note,
+      line,
+      phase,
+      explored: [...exploredF],
+      frontier: [...frontierF],
+      g: { ...g },
+      parent: { ...parentF, ...parentB },
+      queue: frontierF.map((id) => ({ id, key: gF[id] ?? 0 })),
+      exploredB: [...exploredB],
+      frontierB: [...frontierB],
+      queueB: frontierB.map((id) => ({ id, key: gB[id] ?? 0 })),
+      side,
+      ...extra,
+    });
+  };
+
+  const pathF = (end: string): string[] => {
+    const path = [end];
+    let cur = end;
+    while (parentF[cur]) {
+      cur = parentF[cur];
+      path.unshift(cur);
+    }
+    return path;
+  };
+  const pathB = (end: string): string[] => {
+    const path = [end];
+    let cur = end;
+    while (parentB[cur]) {
+      cur = parentB[cur];
+      path.push(cur);
+    }
+    return path;
+  };
+
+  snap(
+    `Two FIFO queues begin together: the forward search from ${label(start)}, the backward search from ${label(goal)}. They will take turns expanding one node each.`,
+    0,
+    "initialise"
+  );
+
+  let guard = 0;
+  while ((frontierF.length > 0 || frontierB.length > 0) && guard++ < 10000 && !meet) {
+    for (side of ["fwd", "bwd"] as const) {
+      if (meet) break;
+      const queue = side === "fwd" ? frontierF : frontierB;
+      if (queue.length === 0) continue;
+      const n = queue.shift()!;
+      const exploredHere = side === "fwd" ? exploredF : exploredB;
+      const exploredThere = side === "fwd" ? exploredB : exploredF;
+      if (exploredHere.has(n)) continue;
+      exploredHere.add(n);
+      expanded += 1;
+      const myG = side === "fwd" ? gF : gB;
+      const myParent = side === "fwd" ? parentF : parentB;
+
+      // meet test at the dequeue: this node was already reached by the other side
+      if (exploredThere.has(n) && n !== start && n !== goal) {
+        meet = n;
+        path = [...pathF(n), ...pathB(n).slice(1)];
+        cost = (gF[n] ?? 0) + (gB[n] ?? 0);
+        snap(
+          `${label(n)} is popped and the ${side === "fwd" ? "forward" : "backward"} search finds it already explored by the other side — the two searches meet at ${label(n)}. Joining the two half-paths gives ${path.length - 1} step${path.length - 1 === 1 ? "" : "s"} at cost ${cost}.`,
+          4,
+          "meet",
+          { current: n, meet: n, path, cost, done: true, found: true }
+        );
+        break;
+      }
+      if (n === goal && side === "fwd") {
+        meet = n;
+        path = pathF(n);
+        cost = gF[n] ?? 0;
+        snap(`The forward search reaches ${label(goal)} directly.`, 4, "meet", { current: n, meet: n, path, cost, done: true, found: true });
+        break;
+      }
+      if (n === start && side === "bwd") {
+        meet = n;
+        path = pathB(n).slice().reverse();
+        cost = gB[n] ?? 0;
+        snap(`The backward search reaches ${label(start)} directly.`, 4, "meet", { current: n, meet: n, path, cost, done: true, found: true });
+        break;
+      }
+
+      snap(
+        `${side === "fwd" ? "Forward" : "Backward"} search expands ${label(n)}${side === "fwd" ? "" : " (walking away from the goal)"} — cost ${side === "fwd" ? "from start" : "to goal"}: ${myG[n] ?? 0}.`,
+        3,
+        side,
+        { current: n }
+      );
+
+      for (const { to, w } of adj.get(n) ?? []) {
+        const seenHere = side === "fwd" ? exploredF.has(to) || frontierF.includes(to) : exploredB.has(to) || frontierB.includes(to);
+        if (seenHere) continue;
+        // meet test at the edge: the neighbour already belongs to the other side's
+        // explored region. Link `to` into THIS side's tree, then the two half-paths
+        // join through it: [start … to] + [to … goal].
+        if (exploredThere.has(to)) {
+          myParent[to] = n;
+          if (side === "fwd") gF[to] = (gF[n] ?? 0) + w;
+          else gB[to] = (gB[n] ?? 0) + w;
+          meet = to;
+          const forwardPart = pathF(to);
+          const backwardPart = pathB(to);
+          path = [...forwardPart, ...backwardPart.slice(1)];
+          // after the link, `to` carries a g on both sides: gF[to] + gB[to] is the
+          // whole route (gF[to] includes the meeting edge when side is fwd, and
+          // gB[to] includes it when side is bwd)
+          cost = (gF[to] ?? 0) + (gB[to] ?? 0);
+          const fwdEnd = forwardPart[forwardPart.length - 1];
+          const bwdEnd = backwardPart[0];
+          void fwdEnd;
+          void bwdEnd;
+          snap(
+            `Edge ${label(n)}–${label(to)} (w=${w}): ${label(to)} is already on the other side's explored set — the searches meet on this edge. Forward half costs ${gF[to] ?? 0}, backward half ${gB[to] ?? 0}; joined path (${path.length - 1} step${path.length - 1 === 1 ? "" : "s"}) costs ${cost}.`,
+            6,
+            "meet",
+            { current: n, meet: to, path, cost, done: true, found: true }
+          );
+          break;
+        }
+        myParent[to] = n;
+        const newG = (myG[n] ?? 0) + w;
+        if (side === "fwd") gF[to] = newG;
+        else gB[to] = newG;
+        (side === "fwd" ? frontierF : frontierB).push(to);
+        snap(
+          `Edge ${label(n)}–${label(to)} (w=${w}): ${label(to)} joins the ${side === "fwd" ? "forward" : "backward"} frontier with ${side === "fwd" ? "g" : "distance-to-goal"} ${newG}.`,
+          7,
+          "generate",
+          { current: n }
+        );
+      }
+      maxFrontier = Math.max(maxFrontier, frontierF.length + frontierB.length);
+    }
+  }
+
+  if (!meet) {
+    snap(
+      `A frontier ran empty — the two searches cannot meet, so no path exists between ${label(start)} and ${label(goal)}.`,
+      2,
+      "fail",
+      { failed: true, done: true }
+    );
+  }
+
+  return {
+    found: meet !== null,
+    path,
+    cost: meet ? cost : Infinity,
+    expanded,
+    generated: exploredF.size + exploredB.size,
+    maxFrontier,
+    steps,
+  };
+}
+
+/** One entry point for all eight algorithms (the lab calls this). */
+export function runSearchAny(graph: SGraph, kind: SearchKind, dlsLimit = 3): SearchResult {
+  if (kind === "dls") return runDLS(graph, dlsLimit);
+  if (kind === "ids") return runIDS(graph, dlsLimit);
+  if (kind === "bi") return runBidirectional(graph);
+  return runSearch(graph, kind);
 }
 
 /** True optimal cost-to-go from every node (Dijkstra from the goal) — the

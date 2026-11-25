@@ -15,6 +15,7 @@ import {
   Gamepad2,
   GitBranch,
   Gauge,
+  Lightbulb,
   Network,
   Puzzle,
   Scale,
@@ -30,6 +31,7 @@ import { GameTreeLab } from "./lab-gametree";
 import { CspLab } from "./lab-csp";
 import { LogicLab } from "./lab-logic";
 import { ExpertLab } from "./lab-expert";
+import { KnowledgeLab } from "./lab-knowledge";
 import { PlanningLab } from "./lab-planning";
 import { BayesLab } from "./lab-bayes";
 import { FuzzyLab } from "./lab-fuzzy";
@@ -40,7 +42,7 @@ export const CLASSICAL_LABS = [
     group: "Search & heuristics",
     name: "Search Algorithm Visualizer",
     short: "Search algorithms",
-    desc: "BFS, DFS, uniform-cost, greedy best-first and A* on real weighted maps — Romania, a city grid, a trap, or your own graph.",
+    desc: "All eight classical search algorithms on real weighted maps — BFS, DFS, uniform-cost, greedy, A*, depth-limited, iterative deepening and bidirectional — with frontiers, cutoffs, meets and an honest eight-way comparison.",
     icon: Network,
   },
   {
@@ -64,7 +66,7 @@ export const CLASSICAL_LABS = [
     group: "Games & constraints",
     name: "Constraint Satisfaction Lab",
     short: "CSPs",
-    desc: "N-Queens, Australia colouring and 4×4 Sudoku on one backtracking engine with MRV and forward checking, compared live.",
+    desc: "N-Queens, Australia colouring, 4×4 and 9×9 Sudoku and an explicit constraint graph — one backtracking engine with MRV, forward checking and genuine AC-3 arc propagation, compared live.",
     icon: Puzzle,
   },
   {
@@ -72,8 +74,16 @@ export const CLASSICAL_LABS = [
     group: "Logic & knowledge",
     name: "Logic Laboratory",
     short: "Logic",
-    desc: "A real formula parser builds truth tables; the entailment checker hunts counterexamples; quantifiers run over a blocks world.",
+    desc: "A real formula parser builds truth tables; the entailment checker hunts counterexamples; quantifiers run over a blocks world; resolution derives the empty clause; unification computes MGUs with the occurs check.",
     icon: Scale,
+  },
+  {
+    id: "knowledge",
+    group: "Logic & knowledge",
+    name: "Knowledge Representation Lab",
+    short: "Knowledge",
+    desc: "Semantic networks with exception-aware inheritance, frames with slots and overrides, an ontology with subsumption testing, and a queryable knowledge graph of triples.",
+    icon: Lightbulb,
   },
   {
     id: "expert",
@@ -88,7 +98,7 @@ export const CLASSICAL_LABS = [
     group: "Actions & uncertainty",
     name: "Automated Planning Lab",
     short: "Planning",
-    desc: "A genuine STRIPS blocks world: preconditions, add/delete effects, progression search — including the Sussman anomaly — and plan playback.",
+    desc: "A genuine STRIPS blocks world: progression search with plan playback — plus Graphplan's leveled planning graph with no-ops, mutex propagation and backward plan extraction.",
     icon: Gamepad2,
   },
   {
@@ -127,8 +137,9 @@ export function ClassicalAILab({ labId, navigate }: { labId?: string; navigate: 
           <p className="eyebrow text-viz-3">School J · the laboratories</p>
           <h1 className="t-display mt-2 text-ink">The Classical AI Laboratory</h1>
           <p className="t-lede mt-3 max-w-3xl">
-            Nine interactive environments where the algorithms of the course actually run — every frontier, window,
-            domain, rule firing and posterior on screen is computed by the genuine logic, step by step, in your browser.
+            Ten interactive environments where the algorithms of the course actually run — every frontier, window,
+            domain, arc revision, clause derivation, inheritance hop and posterior on screen is computed by the genuine
+            logic, step by step, in your browser.
           </p>
         </div>
       </div>
@@ -184,6 +195,7 @@ export function ClassicalAILab({ labId, navigate }: { labId?: string; navigate: 
             {active === "gametree" && <GameTreeLab />}
             {active === "csp" && <CspLab />}
             {active === "logic" && <LogicLab />}
+            {active === "knowledge" && <KnowledgeLab />}
             {active === "expert" && <ExpertLab />}
             {active === "planning" && <PlanningLab />}
             {active === "bayes" && <BayesLab />}
