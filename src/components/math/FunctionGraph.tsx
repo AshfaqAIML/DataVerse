@@ -64,7 +64,7 @@ export function FunctionGraph({ spec }: { spec: GraphSpec }) {
             })}
             {(spec.points ?? []).map((p, i) => (
               <g key={`p${i}`}>
-                <circle cx={m.toX(p.x)} cy={m.toY(p.y)} r={5} fill="#dc2626" stroke="white" strokeWidth={1.4} />
+                <circle cx={m.toX(p.x)} cy={m.toY(p.y)} r={5} fill="#dc2626" stroke="var(--color-canvas, #fff)" strokeWidth={1.4} />
                 {p.label && (
                   <text x={m.toX(p.x) + 8} y={m.toY(p.y) - 8} fontSize={12} fill="#dc2626" fontWeight={600}>{p.label}</text>
                 )}

@@ -1,0 +1,187 @@
+========================================================================
+SPINE: durian.csv written (1419 bytes, 17 physical lines)
+========================================================================
+### da-07 #1 — count sales in a till log
+units sold by product: {'banana': 6, 'durian': 3, 'mangosteen': 3}
+voided transactions : 1
+total units         : 12
+
+### da-07 #2 — first look at the till's CSV export
+the header promises 10 columns: ['order_id', 'order_date', 'product', 'qty'] ...
+row D-1001: 10 fields — ok
+row D-1002: 10 fields — ok
+row D-1003: 11 fields — ONE EXTRA
+row D-1004: 10 fields — ok
+the extra field on D-1003: a date with a comma in it, unquoted
+
+### da-07 tryIt (starter runs cleanly)
+bank app transaction feed                -> born as an API
+a government open-data CSV download      -> born as a file
+the till's event stream                  -> born as a log
+the supplier's shared product database   -> born as a database
+
+### da-08 #1 — one sale, three shapes
+ROW     : ['D-1001', '2025-10-03', 'durian', '2', '37.00', 'riverside']
+DOCUMENT: order D-1001 -> 2 x durian
+STREAM  : D-1001 durian qty=2
+
+### da-08 #2 — same three orders, asked a question
+tabular:  total units = 10
+document: total units = 10
+stream:   total units = 10
+
+### da-08 tryIt (starter runs cleanly)
+a folder of scanned receipts (PNG)            -> unstructured
+a monthly JSON export from the delivery app   -> semi-structured
+the till's daily sales table (CSV)            -> structured
+
+### da-09 #1 — the quoting trap, handled
+header: ['order_id', 'product', 'qty']
+row: ['D-1005', 'bananas, loose', '1']
+row: ['D-1013', 'banana', '6']
+the product field on row 1 has 14 characters — comma included, still one field
+
+### da-09 #2 — the same file, split on commas by hand
+split gives 4 fields: ['D-1005', '"bananas', ' loose"', '1']
+split gives 3 fields: ['D-1013', 'banana', '6']
+
+### da-09 #3 — the regional delimiter trap
+split on ',' -> 2 fields (mangled): ['D-1005;bananas', ' loose;1']
+split on ';' -> 3 fields (intact): ['D-1005', 'bananas, loose', '1']
+
+### da-09 #4 — the invisible BOM
+plain utf-8      : first header cell = 'order_id'
+with a utf-8 BOM : first header cell = '\ufefforder_id'
+the BOM hides in the first cell and breaks column lookups by name
+
+### da-09 #5 — reading a JSON response
+keys at the top: ['page', 'per_page', 'orders']
+D-1001 -> 2 x durian for Alicia Tan
+D-1005 -> 6 x banana for Devi Rao
+
+### da-09 #6 — shape shock, caught honestly
+keys: ['orders']
+error: IndexError - list index out of range
+the list is empty: a day with no orders is not a broken API
+
+### da-09 tryIt (starter runs cleanly)
+repaired rows:
+  ['order_id', 'product', 'qty', 'unit_price']
+  ['D-1001', 'durian', '2', '18,50']
+  ['D-1013', 'banana', '6', '0,75']
+note the prices: comma decimals (18,50) — a European export
+
+### da-10 #1 — look inside a workbook
+orders.xlsx is 1625 bytes and contains:
+   [Content_Types].xml
+   _rels/.rels
+   xl/workbook.xml
+   xl/_rels/workbook.xml.rels
+   xl/worksheets/sheet1.xml
+qty cells in sheet1.xml: 2
+
+### da-10 #2 — what the grid does to your values
+you paste   : 4111111111111111
+Excel keeps : 4111111111111110 (digits past the 15th become zeros)
+you paste   : 2025-10-03   Excel thinks: a date — serial number 45933 (days since 1899-12-30)
+re-export may print 10/3/2025 — same date, new costume, broken joins
+
+### da-10 #3 — why columnar files are small: columns make runs
+product column: 131 bytes raw, 154 as runs in arrival order,  41 as runs once sorted
+zone column: 138 bytes raw,  83 as runs in arrival order,  20 as runs once sorted
+sorting turns repetition into long runs — that is the columnar trick parquet rides
+
+### da-10 tryIt (starter runs cleanly)
+seven product values: ['durian', 'durian', 'durian', 'durian', 'banana', 'banana', 'mangosteen']
+stored as runs      : durianx4;bananax2;mangosteenx1
+30 bytes instead of 52 — repetition is nearly free
+
+### da-11 #1 — parse a cached API response
+collection says: 7 orders in 3 pages
+this page carries: ['D-1001', 'D-1005', 'D-1006']
+
+### da-11 #2 — walk every page
+page 1/3: running total 3 orders
+page 2/3: running total 6 orders
+page 3/3: running total 7 orders
+final tally: 7 orders collected
+
+### da-11 #3 — the polite pause schedule
+attempt 1: if the server says slow down, sleep 1s and retry
+attempt 2: if the server says slow down, sleep 2s and retry
+attempt 3: if the server says slow down, sleep 4s and retry
+attempt 4: if the server says slow down, sleep 8s and retry
+
+### da-11 #4 — retries until it works
+attempt 1: timeout
+attempt 2: timeout
+attempt 3: ok
+got it — stop retrying
+
+### da-11 tryIt (starter runs cleanly)
+page 1: +2 orders -> 2
+page 2: +1 orders -> 3
+reconcile with the API's own total: 3 orders promised, 3 collected
+
+### da-12 #1 — a leading question, tallied
+leading  ('How excellent was...'): {'excellent': 3, 'good': 1, 'poor': 1}
+neutral  ('How would you rate..'): {'excellent': 1, 'good': 2, 'poor': 1}
+
+### da-12 #2 — the missing middle
+forced into two options: {'love it': 3, 'hate it': 3}
+with the middle restored : {'like it': 2, 'neutral': 2, 'dislike it': 1, 'love it': 1}
+
+### da-12 #3 — non-response, honestly counted
+sent to      : 200 customers
+answered     : 48  (24% response rate)
+happy among them: 81%
+happy among ALL customers: somewhere between 0% and 100% — the 152 silent ones decide
+the honest headline: '39 of 48 responders are happy', never '81% of customers are happy'
+
+### da-12 tryIt (starter runs cleanly)
+leading  : Don't you love our new durian smoothie?
+rewritten: How would you rate our new durian smoothie?
+fix recipe: neutral verb, full scale, no opinion baked into the sentence
+
+### da-13 #1 — provenance in four hops
+1. origin   : the riverside stall's electronic till software (v3.2)
+2. export   : the owner clicked 'Export orders' on 2025-10-13, CSV, UTF-8 with BOM
+3. transport: USB stick, handed to you, no modification claimed
+4. you      : read into pandas on 2025-10-14, nothing altered yet
+
+### da-13 #2 — a programmatic profile of durian.csv
+10 columns, 16 physical rows
+order_id       missing= 0  distinct=15
+order_date     missing= 0  distinct=10
+product        missing= 1  distinct=11
+qty            missing= 0  distinct=10
+unit_price     missing= 0  distinct= 8
+total          missing= 0  distinct=12
+customer_name  missing= 1  distinct= 7
+customer_email missing= 0  distinct= 7
+zone           missing= 2  distinct= 5
+paid           missing= 0  distinct= 7
+values that are not numbers in qty : ['2 boxes', '2,5', 'mangosteen']
+values that are not flags in paid  : ['riverside']
+
+### da-13 #3 — snapshots, named by content
+orders_2025-10-13.csv: sha256 ef59475cbdb34b7b…  (1419 bytes)
+orders_2025-10-14.csv: sha256 557607ec2200f182…  (1419 bytes)
+same name would lie; the hash says these are different data
+
+### da-13 #4 — the 'anonymous' row that isn't
+combinations that appear exactly once are re-identifiable:
+  zone=riverside  fruit=durian      -> 3 orders — unique in this file
+  zone=market     fruit=banana      -> 2 orders — unique in this file
+  zone=riverside  fruit=rambutan    -> 4 orders — unique in this file
+three rows, three unique combinations: 'anonymous' bought nothing
+
+### da-13 tryIt (starter runs cleanly)
+order_id       : till receipt number, e.g. D-1001; duplicates exist (double-scans)
+order_date     : date of sale; FOUR formats in one column (ISO, US, verbose, ISO+time)
+qty            : units; may carry text ('2 boxes'), comma decimals ('2,5'), blanks, negatives
+customer_email : PII — direct identifier; missing for some rows
+
+========================================================================
+ALL BLOCKS EXECUTED
+========================================================================

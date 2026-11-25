@@ -175,6 +175,7 @@
   --color-hue-jupyter: var(--dv-viz-11);
   --color-hue-progfund: var(--dv-viz-12);
   --color-hue-data: var(--dv-viz-10);
+  --color-hue-dl: var(--dv-viz-7); /* deep blue for deep learning — School G's catalog color */
   --color-viz-1: var(--dv-viz-1);
   --color-viz-2: var(--dv-viz-2);
   --color-viz-3: var(--dv-viz-3);
@@ -776,6 +777,185 @@
   .dv-delay-1 { animation-delay: 0.08s; }
   .dv-delay-2 { animation-delay: 0.18s; }
   .dv-delay-3 { animation-delay: 0.3s; }
+}
+
+/* ---- hero visual kit (src/components/viz/hero-visuals.tsx) ----
+   The signature school-hero "instrument screen" layer: floating panels
+   bob gently at staggered depths; curves draw themselves in once. */
+@layer utilities {
+  .dv-hv-float {
+    animation: dv-float 7s ease-in-out infinite;
+  }
+  .dv-hv-draw {
+    stroke-dasharray: var(--dv-dash, 420);
+    stroke-dashoffset: var(--dv-dash, 420);
+    animation: dv-draw 1.9s var(--ease-out-dv) 0.25s forwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dv-hv-float,
+  .dv-hv-draw,
+  .dv-float,
+  .dv-pulse,
+  .dv-blink,
+  .dv-draw {
+    animation: none !important;
+  }
+  /* a reduced-motion curve must still be fully drawn */
+  .dv-hv-draw,
+  .dv-draw {
+    stroke-dashoffset: 0 !important;
+  }
+}
+
+/* ==========================================================================
+   GRAPHKIT — the Advanced Visualization Design System component library
+   (src/components/graphkit/). Motion primitives are pathLength-normalized
+   (set pathLength={1}), so one animation serves every path length.
+   ========================================================================== */
+@keyframes gk-draw-in {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes gk-grow-in {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+@keyframes gk-grow-x-in {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes gk-pop-in {
+  from { opacity: 0; transform: scale(0.35); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes gk-flow-run {
+  to { stroke-dashoffset: -24; }
+}
+@keyframes gk-sweep-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@layer utilities {
+  .gk-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: gk-draw-in 1.4s var(--ease-out-dv, ease-out) 0.25s forwards;
+  }
+  .gk-grow {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: gk-grow-in 0.9s var(--ease-out-dv, ease-out) 0.15s both;
+  }
+  .gk-grow-x {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: gk-grow-x-in 0.9s var(--ease-out-dv, ease-out) 0.15s both;
+  }
+  .gk-pop {
+    animation: gk-pop-in 0.55s var(--ease-out-dv, ease-out) both;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .gk-flow {
+    stroke-dasharray: 5 7;
+    animation: gk-flow-run 1.1s linear infinite;
+  }
+  .gk-sweep {
+    animation: gk-sweep-in 0.7s var(--ease-out-dv, ease-out) both;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  /* glowing dots breathe on hover */
+  .gk-dot circle { transition: r 0.18s ease, opacity 0.18s ease; }
+  .gk-dot:hover circle.gk-halo { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gk-draw, .gk-grow, .gk-grow-x, .gk-pop, .gk-flow, .gk-sweep {
+    animation: none !important;
+  }
+  .gk-draw { stroke-dashoffset: 0 !important; }
+  .gk-dot circle { transition: none !important; }
+}
+/* The midnight instrument canvas GkPlot renders on in screen mode. */
+@layer utilities {
+  .gk-screen {
+    background: var(--dv-editor-bg, #0C0E13);
+    border: 1px solid var(--dv-editor-border, #232833);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), inset 0 0 44px rgba(10, 12, 20, 0.6);
+  }
+  /* GraphKit chart viewport: a 30rem floor (not 36rem) keeps two-up gallery
+     columns fully visible while phones still pan instead of shrinking type. */
+  .gk-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .gk-scroll > svg:not([class*="mx-auto"]) {
+    min-width: min(30rem, 180vw);
+  }
+}
+
+/* ==========================================================================
+   BIK — the Business Intelligence suite (src/components/bik/).
+   Same motion grammar as GraphKit: CSS-only, pathLength-normalized,
+   disabled under prefers-reduced-motion.
+   ========================================================================== */
+@keyframes bik-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes bik-pulse-soft {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
+@layer utilities {
+  .bik-fade {
+    animation: bik-fade-in 0.6s var(--ease-out-dv, ease-out) both;
+  }
+  .bik-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: gk-draw-in 1.2s var(--ease-out-dv, ease-out) 0.2s forwards;
+  }
+  .bik-pulse {
+    animation: bik-pulse-soft 1.6s ease-in-out infinite;
+  }
+  /* analytics tables: scroll instead of squashing columns */
+  .bik-scroll {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .bik-scroll table {
+    min-width: 34rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bik-fade, .bik-draw, .bik-pulse {
+    animation: none !important;
+  }
+  .bik-draw { stroke-dashoffset: 0 !important; }
+}
+
+/* The mathematics course hero's stat pills (src/components/math/home.tsx) —
+   violet-tinted to match School B's identity, sized like the stats chips. */
+@layer components {
+  .chip-math {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--dv-viz-2) 32%, transparent);
+    background-color: color-mix(in srgb, var(--dv-viz-2) 10%, transparent);
+    color: color-mix(in srgb, var(--dv-viz-2) 82%, var(--dv-ink));
+    padding: 0.25rem 0.65rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    font-weight: 500;
+  }
 }
 
 /* ==========================================================================

@@ -3,12 +3,30 @@
 /**
  * LabHost — maps a lesson's lab declaration to its interactive component.
  * One place to keep the dispatch, so content files stay pure data.
+ *
+ * MathKit upgrades: the labs whose topics map 1:1 to the Mathematics
+ * Studio (vectors, matrices, systems, eigen, secant→tangent, Riemann
+ * sums, gradient descent) now render their MathKit counterparts —
+ * KaTeX formula bars, slider + typed-number controls and computed
+ * readouts — on a paper surface so the lesson reading flow stays
+ * theme-following. Foundations and geometry labs keep their tuned
+ * implementations.
  */
+import type { ReactNode } from "react";
+import { GkSurfaceProvider } from "@/components/graphkit/frame";
 import type { LabKind } from "@/lib/mathcourse/types";
 import { NumberLineLab, FractionStudio, RatioBars, LogScaleLab, SequenceLab } from "./labs-foundations";
-import { VectorBoard, MatrixLab, LinearSystemLab, EigenExplorer } from "./labs-algebra";
-import { TangentExplorer, RiemannExplorer, NewtonLab, GradientDescentLab } from "./labs-calculus";
+import { Vector2DLab, MatrixVectorLab, EigenExplorer as EigenKit, TransformationComposer } from "@/components/mathkit/linalg";
+import { IntersectionLab } from "@/components/mathkit/algebra";
+import { SecantToTangentLab, IntegralLab, OptimizationLab } from "@/components/mathkit/calculus";
+import { NewtonLab } from "./labs-calculus";
 import { UnitCircleLab } from "./labs-geometry";
+
+/** Lesson labs render on the paper surface to match the reader. */
+function Mk({ children }: { children: ReactNode }) {
+  return <GkSurfaceProvider mode="paper">{children}</GkSurfaceProvider>;
+}
+void TransformationComposer;
 
 export function LabHost({ lab, title }: { lab: LabKind; title?: string }) {
   switch (lab) {
@@ -23,21 +41,49 @@ export function LabHost({ lab, title }: { lab: LabKind; title?: string }) {
     case "sequence-terms":
       return <SequenceLab />;
     case "vector-board":
-      return <VectorBoard />;
+      return (
+        <Mk>
+          <Vector2DLab title="Vector board" subtitle="Drag the arrowheads or type exact coordinates — the lesson's vectors, live." />
+        </Mk>
+      );
     case "matrix-lab":
-      return <MatrixLab />;
+      return (
+        <Mk>
+          <MatrixVectorLab title="Matrix lab" subtitle="Edit the matrix and watch the plane, the basis vectors and the determinant respond." />
+        </Mk>
+      );
     case "linear-system":
-      return <LinearSystemLab />;
+      return (
+        <Mk>
+          <IntersectionLab title="Linear systems" subtitle="Where the two graphs meet, the system has its solution — solved by bisection." />
+        </Mk>
+      );
     case "eigen":
-      return <EigenExplorer />;
+      return (
+        <Mk>
+          <EigenKit title="Eigenvalues" subtitle="The directions this matrix refuses to turn — computed from the characteristic polynomial." />
+        </Mk>
+      );
     case "tangent":
-      return <TangentExplorer />;
+      return (
+        <Mk>
+          <SecantToTangentLab title="Secant → tangent" subtitle="Shrink h and watch the secant slope become the derivative." />
+        </Mk>
+      );
     case "riemann":
-      return <RiemannExplorer />;
+      return (
+        <Mk>
+          <IntegralLab title="Riemann sums" subtitle="Rectangles under the curve closing in on the exact area." />
+        </Mk>
+      );
     case "newton-step":
       return <NewtonLab />;
     case "gradient-descent":
-      return <GradientDescentLab />;
+      return (
+        <Mk>
+          <OptimizationLab title="Gradient descent" subtitle="A real descent run — set the learning rate and watch the bowl." />
+        </Mk>
+      );
     case "unit-circle":
       return <UnitCircleLab />;
     default:

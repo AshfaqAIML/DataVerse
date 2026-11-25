@@ -1564,13 +1564,27 @@ export function ConfusionMatrixViz() {
           <Plane xMin={0} xMax={1} yMin={0} yMax={1.05} xLabel="false positive rate (1 − specificity)" yLabel="true positive rate (recall)" aspect={1} ariaLabel="ROC curve with the current threshold marked">
             {(m) => (
               <>
+                <defs>
+                  <linearGradient id="roc-auc" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={C.indigo} stopOpacity={0.28} />
+                    <stop offset="100%" stopColor={C.indigo} stopOpacity={0.03} />
+                  </linearGradient>
+                </defs>
                 <line x1={m.toX(0)} y1={m.toY(0)} x2={m.toX(1)} y2={m.toY(1)} stroke={C.slate} strokeWidth={1.2} strokeDasharray="5 4" opacity={0.6} />
+                {/* the AUC, made literal — the trapezoid area under the curve */}
+                <polygon
+                  points={`${m.toX(0)},${m.toY(0)} ${roc.map((p) => `${m.toX(p.fpr)},${m.toY(p.tpr)}`).join(" ")} ${m.toX(1)},${m.toY(0)}`}
+                  fill="url(#roc-auc)"
+                  stroke="none"
+                />
                 <polyline
                   points={roc.map((p) => `${m.toX(p.fpr)},${m.toY(p.tpr)}`).join(" ")}
                   fill="none"
                   stroke={C.indigo}
                   strokeWidth={2.4}
+                  strokeLinejoin="round"
                 />
+                {rocPt && <circle cx={m.toX(rocPt.fpr)} cy={m.toY(rocPt.tpr)} r={8.5} fill={C.gold} opacity={0.25} />}
                 {rocPt && <circle cx={m.toX(rocPt.fpr)} cy={m.toY(rocPt.tpr)} r={5.5} fill={C.gold} stroke="var(--color-canvas, #fff)" strokeWidth={2} />}
                 <text x={m.toX(0.62)} y={m.toY(0.35)} className="fill-current text-[10.5px] font-bold opacity-50">AUC = {auc.toFixed(3)}</text>
                 <text x={m.toX(0.5)} y={m.toY(0.47)} textAnchor="end" className="fill-current text-[9.5px] opacity-40">coin flip →</text>

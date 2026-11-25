@@ -27,6 +27,7 @@ import { useStatsProgress } from "@/lib/statscourse/progress";
 import { groupDigits } from "@/lib/mathcourse/numeric";
 import { InlineText } from "@/components/course/blocks";
 import { Reveal } from "@/components/academy/motion";
+import { StatsHeroViz } from "@/components/viz/hero-visuals";
 
 /** School C (Statistics) identity — emerald, theme-aware. */
 const ACCENT = "var(--dv-viz-9)";
@@ -66,6 +67,8 @@ export function StatHomeView({ course, navigate }: { course: StatCourse; navigat
         <div className="absolute -right-10 -top-10 opacity-[0.07] dark:opacity-[0.12]">
           <BarChart3 className="h-56 w-56 text-viz-9" strokeWidth={1} />
         </div>
+        <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+          <div>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-viz-9">DataVerse Academy · School C course</p>
         <h1 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight text-foreground sm:text-[2.6rem] sm:leading-[1.15]">
           {course.title}
@@ -99,6 +102,11 @@ export function StatHomeView({ course, navigate }: { course: StatCourse; navigat
           <Sparkles className="h-3.5 w-3.5 text-viz-9" />
           Written for people who have nodded along at “statistically significant” for years. There is no such thing as “not a statistics person” — only statistics that was never explained in your order.
         </p>
+          </div>
+          <div className="mx-auto w-full max-w-md lg:max-w-none">
+            <StatsHeroViz className="w-full" />
+          </div>
+        </div>
       </section>
 
       {/* ------------------------------------------------ diagnostic / placement status */}

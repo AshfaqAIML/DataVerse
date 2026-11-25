@@ -14,6 +14,7 @@ import { curriculum } from "@/lib/curriculum/data";
 import { useClassicalProgress } from "@/lib/classicalai/progress";
 import { formatHours } from "@/components/academy/shared";
 import { Reveal } from "@/components/academy/motion";
+import { ClassicalHeroViz } from "@/components/viz/hero-visuals";
 
 export function ClassicalCourseHome({
   course,
@@ -34,6 +35,8 @@ export function ClassicalCourseHome({
     <div className="min-w-0 space-y-10">
       {/* header */}
       <header className="dv-band rounded-2xl border border-border-subtle px-6 py-8 sm:px-9 sm:py-10">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.08fr_0.92fr]">
+          <div className="min-w-0">
         <p className="eyebrow text-viz-3">School J · the interactive course</p>
         <h1 className="t-display mt-2 text-ink">
           <span className="dv-gradient-text">{course.title}</span>
@@ -82,6 +85,11 @@ export function ClassicalCourseHome({
             </div>
           </div>
         )}
+          </div>
+          <div className="mx-auto w-full max-w-md lg:max-w-none">
+            <ClassicalHeroViz className="w-full" />
+          </div>
+        </div>
       </header>
 
       {/* the parts */}

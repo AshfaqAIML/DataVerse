@@ -271,7 +271,21 @@ function SceneBackdrop() {
       />
 
       {/* the ascent path — the brand arc, drawn in on load. It flows up
-          behind the terminal card — practice is where the climb lives. */}
+          behind the terminal card — practice is where the climb lives.
+          A blurred twin beneath gives the arc its glow. */}
+      <path
+        d="M52 392 C 150 384, 236 330, 292 258 C 344 190, 372 130, 448 96"
+        stroke="url(#dv-scene-arc)"
+        strokeWidth={7}
+        strokeLinecap="round"
+        opacity={0.18}
+        filter="url(#dv-scene-glow)"
+      />
+      <defs>
+        <filter id="dv-scene-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="4.5" />
+        </filter>
+      </defs>
       <path
         d="M52 392 C 150 384, 236 330, 292 258 C 344 190, 372 130, 448 96"
         stroke="url(#dv-scene-arc)"
@@ -311,6 +325,7 @@ function SceneBackdrop() {
         { cx: 536, cy: 58, r: 12, label: "◎", fill: "var(--dv-violet-500)", delay: "1.8s" },
       ].map((n) => (
         <g key={n.label} className="dv-rise" style={{ animationDelay: n.delay }}>
+          <circle cx={n.cx} cy={n.cy} r={n.r + 12} fill={n.fill} opacity={0.07} className="dv-pulse dark:[opacity:0.14]" />
           <circle cx={n.cx} cy={n.cy} r={n.r + 7} fill={n.fill} opacity="0.12" className="dv-pulse dark:[opacity:0.2]" />
           <circle
             cx={n.cx} cy={n.cy} r={n.r}

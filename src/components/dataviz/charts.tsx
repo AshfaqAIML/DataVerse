@@ -11,7 +11,7 @@
  * SSR-safe, and honest by default (bars start at zero unless a lesson
  * deliberately demonstrates the truncated axis).
  */
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type {
   BoxStat,
   ChartSpec,
@@ -303,17 +303,32 @@ function LineChart({ spec, area }: { spec: ChartSpec; area?: boolean }) {
         const pts = sr.values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
         return (
           <g key={sr.name}>
+            <defs>
+              <linearGradient id={`lc-area-${si}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity={0.34} />
+                <stop offset="100%" stopColor={color} stopOpacity={0.03} />
+              </linearGradient>
+            </defs>
             {area ? (
               <polygon
                 points={`${M.left},${y(scale.min)} ${pts} ${x(sr.values.length - 1)},${y(scale.min)}`}
-                fill={color}
-                opacity={0.18}
+                fill={`url(#lc-area-${si})`}
               />
             ) : null}
-            <polyline points={pts} fill="none" stroke={color} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+            {/* glow twin + crisp stroke, drawn in on first paint */}
+            <polyline className="dv-hv-draw" style={{ "--dv-dash": 900 } as React.CSSProperties} points={pts} fill="none" stroke={color} strokeWidth={7} opacity={0.14} strokeLinejoin="round" strokeLinecap="round" filter="url(#chart-glow)" />
+            <polyline className="dv-hv-draw" style={{ "--dv-dash": 900, animationDelay: "0.15s" } as React.CSSProperties} points={pts} fill="none" stroke={color} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+            <defs>
+              <filter id="chart-glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3.5" />
+              </filter>
+            </defs>
             {sr.values.map((v, i) => (
-              <circle key={i} cx={x(i)} cy={y(v)} r={3} fill="#fff" stroke={color} strokeWidth={1.75} />
+              <circle key={i} cx={x(i)} cy={y(v)} r={3} fill="var(--dv-surface, #fff)" stroke={color} strokeWidth={1.75} />
             ))}
+            {/* glowing end-of-line marker — where the series "is" now */}
+            <circle cx={x(sr.values.length - 1)} cy={y(sr.values[sr.values.length - 1])} r={5.5} fill={color} opacity={0.22} />
+            <circle cx={x(sr.values.length - 1)} cy={y(sr.values[sr.values.length - 1])} r={3} fill={color} stroke="var(--dv-surface, #fff)" strokeWidth={1.5} />
           </g>
         );
       })}
@@ -454,7 +469,7 @@ function PieChart({ spec }: { spec: ChartSpec }) {
     <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto h-auto w-full max-w-[300px]" role="img" aria-label={spec.title ?? "pie chart"}>
       {slices.map((s) => (
         <g key={cats[s.i] ?? s.i}>
-          <path d={s.path} fill={colors[s.i % colors.length]} stroke="#fff" strokeWidth={1.5} />
+          <path d={s.path} fill={colors[s.i % colors.length]} stroke="var(--dv-surface, #fff)" strokeWidth={1.5} />
           {s.frac >= 0.045 ? (
             <text x={s.lx} y={s.ly + 3.5} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">
               {Math.round(s.frac * 100)}%
@@ -532,7 +547,23 @@ function Heatmap({ spec }: { spec: ChartSpec }) {
   const lo = Math.min(...flat);
   const hi = Math.max(...flat);
   const t = (v: number) => (hi === lo ? 0.5 : (v - lo) / (hi - lo));
-  const shade = (v: number) => mixColor("#f8fafc", base, 0.12 + 0.82 * t(v));
+  /* the blend base follows the theme: near-white on light surfaces, a deep
+     ink-tinted dark on dark — so the ramp never looks washed out */
+  const [isDark, setIsDark] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const el = document.documentElement;
+    const sync = () => setIsDark(el.classList.contains("dark") || mq.matches);
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(el, { attributes: true, attributeFilter: ["class"] });
+    mq.addEventListener("change", sync);
+    return () => {
+      obs.disconnect();
+      mq.removeEventListener("change", sync);
+    };
+  }, []);
+  const shade = (v: number) => mixColor(isDark ? "#151921" : "#f8fafc", base, 0.12 + 0.82 * t(v));
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={spec.title ?? "heatmap"}>
       {m.colLabels.map((c, j) => (

@@ -71,6 +71,8 @@ export interface CourseDesign {
   codePanelLabel: string;
   /** Tutor-rail walkthrough prompt (one line about this course's code) */
   tutorWalkthrough: string;
+  /** Optional subject-specific hero visualization (the signature screen) */
+  heroVisual?: ReactNode;
   /** Reset-confirm message on the course home */
   resetMessage: string;
 

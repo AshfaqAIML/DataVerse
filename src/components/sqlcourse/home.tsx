@@ -24,6 +24,7 @@ import type { SqlCourse, CaseStudy } from "@/lib/sqlcourse/types";
 import type { FinalExam } from "@/lib/finalcourse/types";
 import { countCaseQuestions } from "@/lib/sqlcourse/types";
 import { useSqlProgress } from "@/lib/sqlcourse/progress";
+import { SQLHeroViz } from "@/components/viz/hero-visuals";
 import { DATASETS } from "@/content/sql/datasets";
 import { Reveal } from "@/components/academy/motion";
 
@@ -72,7 +73,7 @@ export function SqlHomeView({
     <div className="space-y-10">
       {/* hero */}
       <section className="overflow-hidden rounded-2xl border bg-gradient-to-br from-blue-50 via-card to-blue-500/25 p-6 dark:from-blue-950/40 dark:via-card dark:to-blue-500/15 sm:p-8">
-        <div className="flex flex-wrap items-start gap-6">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.08fr_0.92fr]">
           <div className="min-w-0 flex-1">
             <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
               <Database className="h-3.5 w-3.5" />
@@ -112,7 +113,11 @@ export function SqlHomeView({
               </button>
             </div>
           </div>
-          <div className="w-full shrink-0 sm:w-64">
+          <div className="w-full lg:max-w-[26rem]">
+            <SQLHeroViz className="w-full" />
+          </div>
+        </div>
+        <div className="mt-6 max-w-sm">
             <div className="rounded-xl border bg-card/80 p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Your progress
@@ -139,7 +144,6 @@ export function SqlHomeView({
               </ul>
             </div>
           </div>
-        </div>
       </section>
 
       {/* syllabus */}

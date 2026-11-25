@@ -16,6 +16,7 @@
  */
 import { useMemo, useState } from "react";
 import {
+  AreaGradient,
   C,
   Legend,
   Plane,
@@ -272,9 +273,23 @@ export function FunctionGrapherViz() {
         <Plane xMin={xMin} xMax={xMax} yMin={yRange.yMin} yMax={yRange.yMax} xLabel="x" yLabel="f(x)" ariaLabel="Graph of the function" onPointer={onPointer}>
           {(m) => (
             <>
+              <AreaGradient id="fngrapher-area" color={C.indigo} top={0.2} />
               {segments.map((seg, i) => (
-                <path key={i} d={pathOf(m, seg)} fill="none" stroke={C.indigo} strokeWidth={2.6} strokeLinecap="round" />
+                <g key={i}>
+                  {/* soft wash under the first (primary) segment only */}
+                  {i === 0 && (
+                    <path d={`${pathOf(m, seg)} L ${m.toX(seg[seg.length - 1].x)} ${m.toY(0)} L ${m.toX(seg[0].x)} ${m.toY(0)} Z`} fill="url(#fngrapher-area)" stroke="none" opacity={0.85} />
+                  )}
+                  {/* glow twin + crisp stroke */}
+                  <path d={pathOf(m, seg)} fill="none" stroke={C.indigo} strokeWidth={7} opacity={0.14} strokeLinecap="round" filter="url(#fngrapher-blur)" />
+                  <path d={pathOf(m, seg)} fill="none" stroke={C.indigo} strokeWidth={2.6} strokeLinecap="round" />
+                </g>
               ))}
+              <defs>
+                <filter id="fngrapher-blur" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="4" />
+                </filter>
+              </defs>
               {hover.inside && Number.isFinite(hoverY) && (
                 <>
                   <line x1={m.toX(hover.x)} y1={m.toY(yRange.yMin)} x2={m.toX(hover.x)} y2={m.toY(yRange.yMax)} stroke={C.slate} strokeWidth={0.8} strokeDasharray="4 4" />

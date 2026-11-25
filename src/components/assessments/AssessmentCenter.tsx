@@ -105,6 +105,39 @@ function KindBadge({ kind, timed }: { kind: string; timed: boolean }) {
   );
 }
 
+/** Compact best-score ring with the pass-threshold drawn as a notch. */
+function ScoreRing({ best, passing, passed }: { best: number; passing: number; passed: boolean }) {
+  const size = 44, stroke = 5;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, best));
+  const hue = passed ? "var(--dv-success-solid)" : "var(--dv-warning-text)";
+  const cx = size / 2, cy = size / 2;
+  const passA = -Math.PI / 2 + (Math.max(0, Math.min(100, passing)) / 100) * 2 * Math.PI;
+  const t1 = r - stroke / 2 - 1.5;
+  const t2 = r + stroke / 2 + 1.5;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`best score ${Math.round(pct)} percent, passing score ${passing} percent`}>
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="color-mix(in srgb, var(--dv-ink) 8%, transparent)" strokeWidth={stroke} />
+      <circle
+        cx={cx} cy={cy} r={r} fill="none" stroke={hue} strokeWidth={stroke}
+        strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`}
+        transform={`rotate(-90 ${cx} ${cy})`}
+        className="dv-ring-arc"
+      />
+      {/* the pass threshold — a radial notch the arc must cross */}
+      <line
+        x1={cx + t1 * Math.cos(passA)} y1={cy + t1 * Math.sin(passA)}
+        x2={cx + t2 * Math.cos(passA)} y2={cy + t2 * Math.sin(passA)}
+        stroke="var(--dv-ink)" strokeWidth={1.4} opacity={0.55}
+      />
+      <text x="50%" y="52%" dominantBaseline="central" textAnchor="middle" className="tabular" fontSize={12} fontWeight={700} fill="var(--dv-ink)">
+        {Math.round(pct)}
+      </text>
+    </svg>
+  );
+}
+
 /* =============================== the center =============================== */
 
 export function AssessmentCenter({ navigate }: { navigate: (hash: string) => void }) {
@@ -254,9 +287,14 @@ export function AssessmentCenter({ navigate }: { navigate: (hash: string) => voi
                     </div>
                     <div className="mt-2 flex items-center justify-between">
                       {a.stats.attempts > 0 ? (
-                        <span className={cn("inline-flex items-center gap-1.5 text-[12.5px] font-semibold", a.stats.passed ? "text-success-text" : "text-warning-text")}>
-                          {a.stats.passed ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Star className="h-3.5 w-3.5" />}
-                          best {Math.round(a.stats.best ?? 0)}%{a.stats.passed ? " · passed" : ""}
+                        <span className="inline-flex items-center gap-2.5">
+                          <ScoreRing best={a.stats.best ?? 0} passing={a.passingScore} passed={!!a.stats.passed} />
+                          <span className="flex flex-col leading-tight">
+                            <span className={cn("text-[12.5px] font-semibold", a.stats.passed ? "text-success-text" : "text-warning-text")}>
+                              {a.stats.passed ? "Passed" : "Best score"}
+                            </span>
+                            <span className="t-meta">{a.stats.attempts} attempt{a.stats.attempts === 1 ? "" : "s"} · notch = {a.passingScore}% to pass</span>
+                          </span>
                         </span>
                       ) : (
                         <span className="t-meta">not attempted yet</span>

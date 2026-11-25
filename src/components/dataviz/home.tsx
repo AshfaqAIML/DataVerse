@@ -10,6 +10,7 @@ import { Reveal } from "@/components/academy/motion";
 import type { DataVizCourse } from "@/lib/dataviz/types";
 import { allDataVizLessons } from "@/lib/dataviz/types";
 import { cn } from "@/lib/utils";
+import { DataVizHeroViz } from "@/components/viz/hero-visuals";
 
 const PART_ACCENTS: Record<string, string> = {
   A: "bg-viz-10",
@@ -30,7 +31,8 @@ export function DataVizHome({
   const totalMinutes = lessons.reduce((a, r) => a + r.lesson.minutes, 0);
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6">
-      <header className="mb-10">
+      <header className="mb-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.02fr_0.98fr]">
+        <div>
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-viz-10">
           School H · Data Visualization & BI
         </p>
@@ -59,6 +61,10 @@ export function DataVizHome({
         <p className="mt-4 text-xs font-medium text-ink-3">
           {course.parts.length} parts · {lessons.length} lessons · ~{Math.round(totalMinutes / 60)} hours · every chart rendered live from data
         </p>
+        </div>
+        <div className="mx-auto w-full max-w-xl">
+          <DataVizHeroViz className="w-full" />
+        </div>
       </header>
 
       <Reveal className="grid grid-cols-1 gap-4 sm:grid-cols-2">

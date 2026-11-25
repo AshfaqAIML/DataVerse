@@ -12,6 +12,8 @@ import {
   Gauge,
 } from "lucide-react";
 import { createFinalCourseProgress } from "@/lib/finalcourse/progress";
+import { createElement } from "react";
+import { ProgFundHeroViz } from "@/components/viz/hero-visuals";
 import type { CourseDesign } from "@/components/finalcourse/design";
 
 export const useProgFundProgress = createFinalCourseProgress("dataverse-progfund-course-progress-v1");
@@ -70,6 +72,7 @@ export const PROGFUND_DESIGN: CourseDesign = {
     "These exercises are real programming work — predict, write, debug, review. Runnable ones have a Check button that runs your code in the browser; the rest you grade honestly against the worked solution.",
   codePanelLabel: "Python session",
   tutorWalkthrough: "Walk me through this lesson's code, line by line",
+  heroVisual: createElement(ProgFundHeroViz, { className: "w-full" }),
   resetMessage:
     "Reset all Programming Fundamentals course progress in this browser? This cannot be undone.",
 

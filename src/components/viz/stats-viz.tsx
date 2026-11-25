@@ -18,6 +18,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AreaGradient,
   C,
   Legend,
   Plane,
@@ -767,6 +768,8 @@ export function NormalViz() {
           const curve = samplePoints((x) => normalPdf(x, mu, sigma), xMin, xMax, 300)[0] ?? [];
           return (
             <>
+              <AreaGradient id="normalviz-prob" color={C.cyan} top={0.55} />
+              <AreaGradient id="normalviz-curve" color={C.indigo} top={0.14} />
               {/* empirical rule bands */}
               {showRule &&
                 [
@@ -786,9 +789,18 @@ export function NormalViz() {
                     strokeOpacity={0.35}
                   />
                 ))}
-              {/* shaded probability */}
-              <path d={shade(m)} fill={C.cyan} fillOpacity={0.4} stroke="none" />
-              <path d={segToPath(m, curve)} fill="none" stroke={C.indigo} strokeWidth={2.8} />
+              {/* soft wash under the whole curve — depth without noise */}
+              <path d={`${segToPath(m, curve)} L ${m.toX(xMax)} ${m.toY(0)} L ${m.toX(xMin)} ${m.toY(0)} Z`} fill="url(#normalviz-curve)" stroke="none" />
+              {/* shaded probability — now a vertical gradient instead of flat alpha */}
+              <path d={shade(m)} fill="url(#normalviz-prob)" stroke="none" />
+              {/* the density: glow twin + crisp stroke */}
+              <path d={segToPath(m, curve)} fill="none" stroke={C.indigo} strokeWidth={7} opacity={0.16} strokeLinecap="round" filter="url(#viz-blur-soft)" />
+              <defs>
+                <filter id="viz-blur-soft" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="4" />
+                </filter>
+              </defs>
+              <path d={segToPath(m, curve)} fill="none" stroke={C.indigo} strokeWidth={2.8} strokeLinecap="round" />
               <line x1={m.toX(a)} y1={m.toY(0)} x2={m.toX(a)} y2={m.toY(peak * 1.02)} stroke={C.rose} strokeWidth={1.8} strokeDasharray="4 3" />
               <line x1={m.toX(b)} y1={m.toY(0)} x2={m.toX(b)} y2={m.toY(peak * 1.02)} stroke={C.rose} strokeWidth={1.8} strokeDasharray="4 3" />
               <text x={m.toX((a + b) / 2)} y={m.toY(peak * 0.45)} textAnchor="middle" className="text-[11.5px] font-bold" fill={C.cyan}>

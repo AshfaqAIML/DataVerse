@@ -292,6 +292,32 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
                 <p className="t-caption max-w-[12rem] text-right">{s.label}</p>
               </div>
             ))}
+            {/* study hours by school — one stacked bar, one colour per school */}
+            <figure className="pt-5" aria-label="Estimated study time by school, as a stacked bar chart">
+              <figcaption className="t-caption mb-2">Study time by school</figcaption>
+              <div
+                className="flex h-3.5 w-full overflow-hidden rounded-full"
+                role="img"
+                aria-label={curriculum.registry.schools
+                  .map((s) => `${s.name}: ${Math.round(manifest.bySchool[s.code].hours)} hours`)
+                  .join(", ")}
+              >
+                {curriculum.registry.schools.map((s) => {
+                  const hours = manifest.bySchool[s.code].hours;
+                  const pct = (hours / manifest.totalHours) * 100;
+                  if (pct <= 0) return null;
+                  return (
+                    <span
+                      key={s.code}
+                      title={`${s.name} · ~${Math.round(hours)} h`}
+                      className="h-full transition-opacity hover:opacity-80"
+                      style={{ width: `${pct}%`, backgroundColor: s.color }}
+                    />
+                  );
+                })}
+              </div>
+              <p className="t-caption mt-2 text-[10.5px]">Each colour is a school · hover for hours</p>
+            </figure>
           </div>
         </div>
       </Reveal>
@@ -315,6 +341,9 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
           <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             {curriculum.registry.schools.map((school) => {
               const stats = manifest.bySchool[school.code];
+              const maxLessons = Math.max(
+                ...curriculum.registry.schools.map((s) => manifest.bySchool[s.code].lessons),
+              );
               return (
                 <button
                   key={school.code}
@@ -338,9 +367,25 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
                     {school.name}
                   </p>
                   <p className="t-caption mt-1.5 line-clamp-2 flex-1">{school.tagline}</p>
-                  <p className="tabular mt-3 border-t border-border-subtle pt-2.5 text-[11.5px] text-ink-3">
-                    {stats.subjects} subjects · {stats.lessons} lessons
-                  </p>
+                  {/* lesson-count micro bar — the ten schools, instantly comparable */}
+                  <div className="mt-3 border-t border-border-subtle pt-2.5">
+                    <div
+                      className="h-1.5 overflow-hidden rounded-full bg-surface-inset"
+                      role="img"
+                      aria-label={`${school.name}: ${stats.lessons} lessons, ${stats.subjects} subjects`}
+                    >
+                      <span
+                        className="dv-meter block h-full rounded-full"
+                        style={{
+                          width: `${Math.max((stats.lessons / maxLessons) * 100, 3)}%`,
+                          backgroundColor: school.color,
+                        }}
+                      />
+                    </div>
+                    <p className="tabular mt-2 text-[11.5px] text-ink-3">
+                      {stats.subjects} subjects · {stats.lessons} lessons · ~{Math.round(stats.hours)} h
+                    </p>
+                  </div>
                 </button>
               );
             })}

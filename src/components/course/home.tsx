@@ -26,6 +26,7 @@ import type { FinalExam } from "@/lib/finalcourse/types";
 import { allLessons, countAssessmentQuestions, countExercises, countQuizzes, totalMinutes } from "@/lib/course/types";
 import { useCourseProgress } from "@/lib/course/progress";
 import { Reveal } from "@/components/academy/motion";
+import { PythonHeroViz } from "@/components/viz/hero-visuals";
 
 export function HomeView({
   course,
@@ -68,6 +69,8 @@ export function HomeView({
     <div className="space-y-12">
       {/* hero */}
       <section className="space-y-6">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.08fr_0.92fr]">
+          <div className="space-y-6">
         <div className="inline-flex items-center gap-2 rounded-full border border-success-border bg-success-bg px-3 py-1 text-xs font-semibold text-success-text">
           <Sparkles className="h-3.5 w-3.5" />
           Zero to advanced · every output verified by actually running the code
@@ -109,6 +112,11 @@ export function HomeView({
             <Terminal className="h-4 w-4" />
             Open the Python playground
           </button>
+        </div>
+          </div>
+          <div className="mx-auto w-full max-w-md lg:max-w-none">
+            <PythonHeroViz className="w-full" />
+          </div>
         </div>
 
         {/* progress + stats */}

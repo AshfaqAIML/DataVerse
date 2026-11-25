@@ -35,6 +35,7 @@ import {
   totalNumpyMinutes,
 } from "@/lib/numpycourse/types";
 import { useNumpyProgress } from "@/lib/numpycourse/progress";
+import { NumPyHeroViz } from "@/components/viz/hero-visuals";
 import { Reveal } from "@/components/academy/motion";
 
 export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navigate: (hash: string) => void }) {
@@ -67,6 +68,8 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
     <div className="space-y-12">
       {/* hero */}
       <section className="space-y-6">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.08fr_0.92fr]">
+          <div className="space-y-6">
         <div className="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800 dark:border-cyan-900 dark:bg-cyan-950/50 dark:text-cyan-300">
           <Sparkles className="h-3.5 w-3.5" />
           Arrays to linear algebra · every output verified by actually running the code
@@ -108,6 +111,11 @@ export function NumpyHomeView({ course, navigate }: { course: NumpyCourse; navig
             <Terminal className="h-4 w-4" />
             Open the NumPy playground
           </button>
+        </div>
+          </div>
+          <div className="mx-auto w-full max-w-md lg:max-w-none">
+            <NumPyHeroViz className="w-full" />
+          </div>
         </div>
 
         {/* progress + stats */}

@@ -499,6 +499,49 @@ export function pathOf(m: Mapping, pts: Array<{ x: number; y: number }>): string
   return d.trim();
 }
 
+/**
+ * AreaGradient — a vertical fade (colour → transparent) declared once per
+ * figure and referenced by an area path. Gives every "area under the curve"
+ * in the library the same soft, layered look in both themes.
+ * `id` must be unique on the page (prefix per component instance).
+ */
+export function AreaGradient({ id, color, top = 0.32 }: { id: string; color: string; top?: number }) {
+  return (
+    <defs>
+      <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor={color} stopOpacity={top} />
+        <stop offset="100%" stopColor={color} stopOpacity={0.02} />
+      </linearGradient>
+    </defs>
+  );
+}
+
+/**
+ * GlowFilter — a soft blur twin for a stroked path. Declare once with a
+ * unique id; draw the SAME path twice: first with strokeWidth ~2.5× and
+ * this filter, then the crisp stroke on top.
+ */
+export function GlowFilter({ id, blur = 4.5 }: { id: string; blur?: number }) {
+  return (
+    <defs>
+      <filter id={id} x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation={blur} result="b" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+  );
+}
+
+/** Build a closed area path (curve + baseline) from sampled points. */
+export function areaPathOf(m: Mapping, pts: Array<{ x: number; y: number }>, baseline: number): string {
+  if (pts.length < 2) return "";
+  const d = pathOf(m, pts);
+  return `${d} L ${m.toX(pts[pts.length - 1].x).toFixed(2)} ${m.toY(baseline).toFixed(2)} L ${m.toX(pts[0].x).toFixed(2)} ${m.toY(baseline).toFixed(2)} Z`;
+}
+
 /** Break a curve into visible segments when values leave the frame. */
 export function sampleCurve(
   f: (x: number) => number,

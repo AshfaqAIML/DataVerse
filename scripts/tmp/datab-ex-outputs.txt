@@ -1,0 +1,80 @@
+========================================================================
+### db-b1
+the bank app's transaction feed        -> born as an API
+the government's open-data CSV         -> born as a file
+the till's event stream                -> born as a log
+the supplier's shared database         -> born as a database
+a folder of scanned receipts           -> born as unstructured
+
+### db-b2
+sales events: 4
+units sold  : 12
+void events : 1
+
+### db-b3
+header promises: 4 columns
+D-1001: 4 fields — ok
+D-1002: 5 fields — MISALIGNED
+D-1003: 4 fields — ok
+
+### db-b4
+collection: 7 orders in 3 pages
+this page : ['D-1001', 'D-1005', 'D-1006']
+last page will carry: 1 orders
+
+### db-i1
+repaired rows:
+  D-1001 durian      qty=2 price=18.50
+  D-1013 banana      qty=6 price=0.75
+  D-1015 mangosteen  qty=2 price=7.25
+
+### db-i2
+page 1/3: 3 collected so far
+page 2/3: 6 collected so far
+page 3/3: 7 collected so far
+final tally: 7 of 7 promised
+reconciliation: counts match
+
+### db-i3
+attempt 1: sleep 1s
+attempt 2: sleep 2s
+attempt 3: sleep 4s
+attempt 4: sleep 8s
+attempt 5: sleep 8s
+attempt 6: sleep 8s
+
+### db-i4
+sent to  : 200 customers
+responded: 48 (24% response rate)
+happy    : 39 of 48 responders (81%)
+headline : '39 of 48 responders are happy' — denominators first, always
+
+### db-a1
+4 columns, 5 physical rows
+duplicated ids: ['D-1001']
+order_id     missing=0 distinct=4
+order_date   missing=0 distinct=4
+product      missing=0 distinct=4
+qty          missing=0 distinct=4
+
+### db-a2
+order_id       | till receipt number; duplicates exist (D-1011 scanned twice)
+order_date     | sale date; FOUR formats (ISO, US, verbose, ISO+time)
+qty            | units; text ('2 boxes'), comma decimals ('2,5'), negatives are refunds
+customer_email | PII — direct identifier; minimization applies
+every sin above is backed by a profile number, not a memory
+
+### db-a3
+combination uniqueness audit:
+  (market, banana): UNIQUE — re-identifiable
+  (riverside, durian): shared by 2 rows
+  (riverside, rambutan): UNIQUE — re-identifiable
+
+### db-a4
+orders_mon.csv: sha256 a90f4886e247… (29 bytes)
+orders_tue.csv: sha256 bc7837c8f48e… (29 bytes)
+verdict: different bytes, different fingerprints — same-name files can never hide it again
+
+========================================================================
+ALL EXERCISE SOLUTIONS EXECUTED
+========================================================================

@@ -27,6 +27,7 @@ import { useMathProgress } from "@/lib/mathcourse/progress";
 import { groupDigits } from "@/lib/mathcourse/numeric";
 import { InlineText } from "@/components/course/blocks";
 import { Reveal } from "@/components/academy/motion";
+import { MathHeroViz } from "@/components/viz/hero-visuals";
 
 const METHOD_STEPS: Array<[string, string]> = [
   ["An everyday scene", "every lesson opens with something you already understand — no symbols in sight"],
@@ -61,6 +62,8 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
         <div className="absolute -right-10 -top-10 opacity-[0.07] dark:opacity-[0.12]">
           <Sigma className="h-56 w-56 text-violet-600" strokeWidth={1} />
         </div>
+        <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+          <div>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-700 dark:text-violet-300">DataVerse Academy · Third course</p>
         <h1 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight text-foreground sm:text-[2.6rem] sm:leading-[1.15]">
           {course.title}
@@ -94,6 +97,11 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
           <Sparkles className="h-3.5 w-3.5 text-violet-500" />
           Written for people who believe they are “not a math person”. There is no such thing — only math that was never explained in your order.
         </p>
+          </div>
+          <div className="mx-auto w-full max-w-md lg:max-w-none">
+            <MathHeroViz className="w-full" />
+          </div>
+        </div>
       </section>
 
       {/* ------------------------------------------------ diagnostic / placement status */}

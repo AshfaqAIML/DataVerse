@@ -156,6 +156,8 @@ const RESOURCES_GROUPS = [
     label: "Practice",
     items: [
       { hash: "#/labs", title: "Learning Laboratories", desc: "Seven disciplines, one lab interface", icon: FlaskConical, hue: "var(--dv-viz-1)" },
+      { hash: "#/graphlab", title: "Graph Lab", desc: "The advanced visualization design system", icon: LineChart, hue: "var(--dv-viz-2)" },
+      { hash: "#/mathlab", title: "Mathematics Studio", desc: "35 interactive math & statistics labs", icon: Sigma, hue: "var(--dv-viz-9)" },
       { hash: "#/visuals", title: "The Visual Library", desc: "31 interactive math & data demonstrations", icon: Shapes, hue: "var(--dv-viz-4)" },
       { hash: "#/playground", title: "Python Playground", desc: "Real CPython, in your browser", icon: Terminal, hue: "var(--dv-viz-1)" },
       { hash: "#/sql/lab", title: "SQL Lab", desc: "Query six PostgreSQL databases", icon: Database, hue: "var(--dv-viz-7)" },
@@ -326,8 +328,8 @@ export type ShellRoute =
   | "explore" | "projects" | "career" | "tutor" | "assessments"
   | "course" | "part" | "lesson" | "playground"
   | "sql" | "sql-lab" | "math" | "numpy" | "git" | "pandas" | "stats"
-  | "jupyter" | "progfund"
-  | "dashboard" | "labs" | "visuals" | "dap" | "platform";
+  | "jupyter" | "progfund" | "dl"
+  | "dashboard" | "labs" | "graphlab" | "insights" | "mathlab" | "visuals" | "dap" | "platform";
 
 interface HeaderProps {
   route: ShellRoute;
@@ -421,6 +423,9 @@ export function SiteHeader({ route, navigate }: HeaderProps) {
       route === "sql" ||
       route === "placement" ||
       route === "labs" ||
+      route === "graphlab" ||
+      route === "insights" ||
+      route === "mathlab" ||
       route === "visuals" ||
       route === "math" ||
       route === "numpy" ||

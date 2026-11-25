@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import type { GitCourse } from "@/lib/gitcourse/types";
 import { allLessons, countAssessmentQuestions, countExercises, countQuizzes, totalMinutes } from "@/lib/course/types";
 import { useGitProgress } from "@/lib/gitcourse/progress";
+import { GitHeroViz } from "@/components/viz/hero-visuals";
 import { Reveal } from "@/components/academy/motion";
 
 export function GitHomeView({ course, navigate }: { course: GitCourse; navigate: (hash: string) => void }) {
@@ -58,6 +59,8 @@ export function GitHomeView({ course, navigate }: { course: GitCourse; navigate:
     <div className="space-y-12">
       {/* hero */}
       <section className="space-y-6">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.08fr_0.92fr]">
+          <div className="space-y-6">
         <div className="inline-flex items-center gap-2 rounded-full border border-success-border bg-success-bg px-3 py-1 text-xs font-semibold text-success-text">
           <Sparkles className="h-3.5 w-3.5" />
           Absolute beginner friendly · every terminal session executed and real
@@ -98,6 +101,11 @@ export function GitHomeView({ course, navigate }: { course: GitCourse; navigate:
             <GitBranch className="h-4 w-4" />
             Subject A3 in the Academy
           </a>
+        </div>
+          </div>
+          <div className="mx-auto w-full max-w-md lg:max-w-none">
+            <GitHeroViz className="w-full" />
+          </div>
         </div>
 
         {/* progress + stats */}

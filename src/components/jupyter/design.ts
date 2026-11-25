@@ -12,6 +12,8 @@ import {
   MonitorPlay,
 } from "lucide-react";
 import { createFinalCourseProgress } from "@/lib/finalcourse/progress";
+import { createElement } from "react";
+import { JupyterHeroViz } from "@/components/viz/hero-visuals";
 import type { CourseDesign } from "@/components/finalcourse/design";
 
 export const useJupyterProgress = createFinalCourseProgress("dataverse-jupyter-course-progress-v1");
@@ -70,6 +72,7 @@ export const JUPYTER_DESIGN: CourseDesign = {
     "These exercises live in your own notebook environment — real cells, real kernel, real outputs. Do the work yourself, then compare against the worked solution and mark it honestly.",
   codePanelLabel: "Notebook session",
   tutorWalkthrough: "Walk me through this lesson's notebook sessions, cell by cell",
+  heroVisual: createElement(JupyterHeroViz, { className: "w-full" }),
   resetMessage:
     "Reset all Jupyter Notebook course progress in this browser? This cannot be undone.",
 

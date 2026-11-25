@@ -24,9 +24,8 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Reveal } from "@/components/academy/motion";
 import { AuthDialog } from "@/components/academy/auth-dialogs";
-import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
-} from "recharts";
+import { GroupedBarChart } from "@/components/bik/bars";
+import { GkSurfaceProvider } from "@/components/graphkit/frame";
 
 /* ------------------------------- payload types ------------------------------ */
 
@@ -183,19 +182,44 @@ function SectionHead({ icon: Icon, title, action }: { icon: React.ElementType; t
   );
 }
 
-function Ring({ value, size = 84, stroke = 8, hue = "var(--dv-primary)" }: { value: number; size?: number; stroke?: number; hue?: string }) {
+function Ring({ value, size = 84, stroke = 8, hue = "var(--dv-primary)", ticks = 0, tickHue }: { value: number; size?: number; stroke?: number; hue?: string; ticks?: number; tickHue?: boolean[] }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(100, value));
+  const cx = size / 2, cy = size / 2;
+  const tickR = r + stroke / 2 + 3.5;
+  const arcEnd = -Math.PI / 2 + (pct / 100) * 2 * Math.PI;
+  const endX = cx + r * Math.cos(arcEnd);
+  const endY = cy + r * Math.sin(arcEnd);
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${Math.round(pct)} percent`}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="color-mix(in srgb, var(--dv-ink) 8%, transparent)" strokeWidth={stroke} />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="color-mix(in srgb, var(--dv-ink) 8%, transparent)" strokeWidth={stroke} />
+      {/* optional per-day tick marks fanned around the ring */}
+      {ticks > 0 &&
+        Array.from({ length: ticks }, (_, i) => {
+          const a = -Math.PI / 2 + (i / ticks) * 2 * Math.PI;
+          const on = tickHue?.[i] ?? false;
+          return (
+            <circle
+              key={i}
+              cx={cx + tickR * Math.cos(a)}
+              cy={cy + tickR * Math.sin(a)}
+              r={2.4}
+              fill={on ? "var(--dv-success-solid)" : "color-mix(in srgb, var(--dv-ink) 18%, transparent)"}
+            />
+          );
+        })}
       <circle
-        cx={size / 2} cy={size / 2} r={r} fill="none" stroke={hue} strokeWidth={stroke}
+        cx={cx} cy={cy} r={r} fill="none" stroke={hue} strokeWidth={stroke}
         strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`}
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        transform={`rotate(-90 ${cx} ${cy})`}
         className="dv-ring-arc"
       />
+      {/* glow cap at the leading end of the arc */}
+      {pct > 1.5 && (
+        <circle cx={endX} cy={endY} r={stroke / 2 + 2.5} fill={hue} opacity={0.25} className="dv-ring-arc" />
+      )}
+      {pct > 1.5 && <circle cx={endX} cy={endY} r={stroke / 2 - 1.5} fill={hue} />}
       <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="tabular" fontSize={size / 4.4} fontWeight={700} fill="var(--dv-ink)">
         {Math.round(pct)}%
       </text>
@@ -427,66 +451,37 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
 
       <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* ==================== 4 · weekly learning progress =================== */}
-        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
-          <SectionHead
-            icon={TrendingUp}
-            title="This week's learning"
-            action={<span className="t-meta tabular">{(dash?.weeklyActivity ?? []).reduce((s, d) => s + d.lessons + d.exercises + d.quizzes, 0)} activities</span>}
-          />
-          <div className="h-52">
-            <ResponsiveContainer width="100%" height="100%">
-              {/* Pad to the full week so the chart never renders as a lone bar —
-                  days with zero activity still show a baseline tick. */}
-              <BarChart data={padWeek(dash?.weeklyActivity ?? [])} margin={{ top: 8, right: 4, bottom: 0, left: -22 }} barCategoryGap="28%">
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="color-mix(in srgb, var(--dv-ink) 8%, transparent)" />
-                <XAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--dv-ink-3)" }} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "var(--dv-ink-3)" }} axisLine={false} tickLine={false} />
-                <Tooltip
-                  cursor={{ fill: "color-mix(in srgb, var(--dv-ink) 5%, transparent)" }}
-                  contentStyle={{
-                    borderRadius: 12, border: "1px solid var(--dv-border-subtle)", background: "var(--dv-surface)",
-                    fontSize: 12.5, boxShadow: "var(--dv-e2)",
-                  }}
-                  formatter={(value: number | string, name: string) => {
-                    if (name === "baseline") return null as unknown as [string, string];
-                    return [value, name === "lessons" ? "Lessons" : name === "exercises" ? "Exercises" : "Quizzes"];
-                  }}
-                />
-                {/* Baseline slot inside the same stack — empty days keep a
-                    faint rounded tick; active days render it at 0 height. */}
-                <Bar
-                  dataKey={(d) => { const r = d as { lessons: number; exercises: number; quizzes: number }; return r.lessons + r.exercises + r.quizzes > 0 ? 0 : 0.9; }}
-                  stackId="a"
-                  fill="color-mix(in srgb, var(--dv-ink) 6%, transparent)"
-                  isAnimationActive={false}
-                  radius={[4, 4, 0, 0]}
-                  name="baseline"
-                />
-                <Bar dataKey="lessons" stackId="a" fill="var(--dv-primary)" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="exercises" stackId="a" fill="var(--dv-viz-5)" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="quizzes" stackId="a" fill="var(--dv-viz-2)" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-4">
-            {[
-              ["Lessons", "var(--dv-primary)"],
-              ["Exercises", "var(--dv-viz-5)"],
-              ["Quizzes", "var(--dv-viz-2)"],
-            ].map(([label, color]) => (
-              <span key={label} className="flex items-center gap-1.5 text-[12px] text-ink-3">
-                <span className="h-2.5 w-2.5 rounded-sm" style={{ background: color }} />
-                {label}
-              </span>
-            ))}
-          </div>
+        <section className="lg:col-span-2">
+          <GkSurfaceProvider mode="paper">
+            <GroupedBarChart
+              title="This week's learning"
+              subtitle={`Seven days of lessons, exercises and quizzes — the dashed rail is your ${dailyGoal}-activity daily goal.`}
+              eyebrow="My analytics"
+              categories={padWeek(dash?.weeklyActivity ?? []).map((d) => d.label)}
+              mode="stacked"
+              series={[
+                { label: "Lessons", color: "var(--dv-primary)", values: padWeek(dash?.weeklyActivity ?? []).map((d) => d.lessons) },
+                { label: "Exercises", color: "var(--dv-viz-5)", values: padWeek(dash?.weeklyActivity ?? []).map((d) => d.exercises) },
+                { label: "Quizzes", color: "var(--dv-viz-2)", values: padWeek(dash?.weeklyActivity ?? []).map((d) => d.quizzes) },
+              ]}
+              yLabel="activities"
+              format={(v) => String(Math.round(v))}
+              referenceY={{ value: dailyGoal, label: `daily goal · ${dailyGoal}` }}
+              aspect={2.2}
+            />
+          </GkSurfaceProvider>
         </section>
 
         {/* ============================ 5 · daily goal =========================== */}
         <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
           <SectionHead icon={Target} title="Today's goal" />
           <div className="flex items-center gap-5">
-            <Ring value={goalPct} hue={goalPct >= 100 ? "#10b981" : "var(--dv-primary)"} />
+            <Ring
+              value={goalPct}
+              hue={goalPct >= 100 ? "var(--dv-success-solid)" : "var(--dv-primary)"}
+              ticks={7}
+              tickHue={padWeek(dash?.weeklyActivity ?? []).map((d) => d.lessons + d.exercises + d.quizzes >= dailyGoal)}
+            />
             <div className="min-w-0">
               <p className="tabular text-[15px] font-semibold text-ink">
                 {goalPct >= 100 ? (
@@ -629,16 +624,22 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                     <p className="truncate text-[13px] font-semibold text-ink">{s.subject}</p>
                     <span className="tabular text-[12px] font-semibold text-ink-2">{s.score}</span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-surface-inset">
-                    <div
-                      className="dv-meter h-full rounded-full"
-                      style={{ width: `${s.score}%`, background: s.color }}
-                      role="progressbar"
-                      aria-valuenow={s.score}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label={`${s.subject} skill`}
-                    />
+                  {/* composite score bar + a three-part composition strip underneath:
+                      coverage (solid), quiz average (66%), exercise rate (36%) of the subject colour */}
+                  <div
+                    className="h-2 overflow-hidden rounded-full bg-surface-inset"
+                    role="progressbar"
+                    aria-valuenow={s.score}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`${s.subject} skill: coverage ${s.lessonPct}%, quizzes ${s.quizAvg != null ? Math.round(s.quizAvg) : "—"}%, exercises ${s.exerciseRate != null ? s.exerciseRate : "—"}%`}
+                  >
+                    <div className="dv-meter h-full rounded-full" style={{ width: `${s.score}%`, background: s.color }} />
+                  </div>
+                  <div className="mt-1 flex h-1.5 w-full overflow-hidden rounded-full" aria-hidden="true">
+                    <span title={`lesson coverage ${s.lessonPct}%`} className="h-full" style={{ width: `${s.lessonPct / 3}%`, background: s.color, opacity: 1 }} />
+                    <span title={`quiz average ${s.quizAvg != null ? Math.round(s.quizAvg) + "%" : "not taken"}`} className="h-full" style={{ width: `${(s.quizAvg ?? 0) / 3}%`, background: s.color, opacity: 0.6 }} />
+                    <span title={`exercise pass rate ${s.exerciseRate != null ? s.exerciseRate + "%" : "none"}`} className="h-full" style={{ width: `${(s.exerciseRate ?? 0) / 3}%`, background: s.color, opacity: 0.32 }} />
                   </div>
                   <p className="t-meta mt-1">
                     coverage {s.lessonPct}%{s.quizAvg != null ? ` · quizzes ${Math.round(s.quizAvg)}%` : ""}{s.exerciseRate != null ? ` · exercises ${s.exerciseRate}%` : ""}
@@ -659,15 +660,17 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
               title="Learning roadmap"
               action={<span className="t-meta">{roadmap.path.title}</span>}
             />
-            <div className="space-y-2">
+            <div className="relative space-y-2">
+              {/* the journey line — connects every stage circle */}
+              <span aria-hidden className="absolute bottom-4 left-[30px] top-4 w-px bg-border-subtle" />
               {roadmap.path.courses.map((slot, i) => {
                 const enrolled = enrolledCourseIds.has(slot.course.id);
                 const pct = overview?.enrollments.find((e) => e.courseId === slot.course.id)?.percentage ?? 0;
                 return (
-                  <div key={slot.course.id} className="flex items-center gap-3.5 rounded-xl border border-border-subtle bg-surface-subtle/40 px-4 py-3">
+                  <div key={slot.course.id} className="relative flex items-center gap-3.5 rounded-xl border border-border-subtle bg-surface-subtle/40 px-4 py-3">
                     <span
                       className={cn(
-                        "tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
+                        "tabular relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ring-4 ring-surface",
                         pct >= 100
                           ? "bg-success-solid text-white"
                           : enrolled
@@ -680,6 +683,11 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13.5px] font-semibold text-ink">{slot.course.title}</p>
                       <p className="t-meta truncate">{slot.course.subject.title}{enrolled ? ` · ${Math.round(pct)}% complete` : " · not enrolled yet"}</p>
+                      {enrolled && pct > 0 && pct < 100 && (
+                        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-inset" aria-hidden="true">
+                          <span className="block h-full rounded-full bg-primary/70" style={{ width: `${Math.round(pct)}%` }} />
+                        </div>
+                      )}
                     </div>
                     {pct >= 100 ? (
                       <Trophy className="h-4 w-4 shrink-0 text-success-text" aria-label="Completed" />

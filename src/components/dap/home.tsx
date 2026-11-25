@@ -12,6 +12,7 @@ import { DIFFICULTIES, type Difficulty } from "@/lib/dap/types";
 import { CategoryIcon, Chip, DifficultyBadge } from "./bits";
 import { countStepsDone, useDapProgress } from "@/lib/dap/progress";
 import { cn } from "@/lib/utils";
+import { AnalyticsHeroViz } from "@/components/viz/hero-visuals";
 
 const DIFF_FILTERS: Array<{ id: Difficulty | "all"; label: string }> = [
   { id: "all", label: "All levels" },
@@ -54,7 +55,8 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6">
       {/* ------------------------------------------------------------- hero */}
-      <header className="mb-12">
+      <header className="mb-12 grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.02fr_0.98fr]">
+        <div>
         <p className="eyebrow">DataVerse Academy · The Project Academy</p>
         <h1 className="mt-2 font-serif text-4xl font-semibold leading-tight text-ink sm:text-5xl">
           The Data Analyst Project Academy
@@ -70,6 +72,10 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
           <span>{DAP_STATS.projects} projects · {DAP_STATS.categories} categories</span>
           <span>{DAP_STATS.beginner} beginner · {DAP_STATS.intermediate} intermediate · {DAP_STATS.advanced} advanced</span>
           <span>~{DAP_STATS.hours} hours of analysis · {DAP_STATS.guidedSteps} guided steps</span>
+        </div>
+        </div>
+        <div className="mx-auto w-full max-w-xl">
+          <AnalyticsHeroViz className="w-full" />
         </div>
       </header>
 
