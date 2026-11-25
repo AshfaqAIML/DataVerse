@@ -1,0 +1,807 @@
+     1→     1→"use client";
+     2→     2→
+     3→     3→/**
+     4→     4→ * libviz/shared.tsx — the Library Studio's shared presentation kit.
+     5→     5→ *
+     6→     6→ * Everything the four library sections (NumPy, pandas, plotting,
+     7→     7→ * scikit-learn) have in common:
+     8→     8→ *
+     9→     9→ *   PyRunnerProvider   one shared Pyodide worker for the whole studio, so
+    10→    10→ *                      forty demos never spin up forty Python engines
+    11→    11→ *   CodePanel          syntax-highlighted Python beside every demo, with a
+    12→    12→ *                      Run button that executes the REAL library code in
+    13→    13→ *                      the browser (numpy / pandas / sklearn / matplotlib)
+    14→    14→ *                      and shows its actual stdout and figures
+    15→    15→ *   DemoFrame          the demo anatomy: stage (left) · parameters, code
+    16→    16→ *                      and explanation (right)
+    17→    17→ *   ArrayGrid          NumPy's "memory grid" renderer — 1-D strips,
+    18→    18→ *                      2-D matrices with index rails, 3-D layer panels
+    19→    19→ *   DataTable          pandas' worksheet renderer with row/cell states
+    20→    20→ *   BeforeAfter        the before → after comparison layout
+    21→    21→ *   controls           RangeCtl / SelectCtl / ChipsCtl / ToggleCtl
+    22→    22→ *
+    23→    23→ * Design: each library keeps its own accent (NumPy cyan, pandas moss,
+    24→    24→ * plotting amber, scikit-learn rose) but every section uses this same
+    25→    25→ * chassis, so the studio feels like one instrument, not four.
+    26→    26→ */
+    27→    27→
+    28→    28→import {
+    29→    29→  createContext,
+    30→    30→  useCallback,
+    31→    31→  useContext,
+    32→    32→  useMemo,
+    33→    33→  useState,
+    34→    34→  type ReactNode,
+    35→    35→} from "react";
+    36→    36→import { Play, RotateCcw, ChevronRight, Info } from "lucide-react";
+    37→    37→import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+    38→    38→import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
+    39→    39→import { usePyodide, type RunResult } from "@/components/playground/usePyodide";
+    40→    40→import { cn } from "@/lib/utils";
+    41→    41→import type { NdArray } from "@/lib/libviz/npengine";
+    42→    42→import { formatScalar, unravel } from "@/lib/libviz/npengine";
+    43→    43→import { formatCell, nRows, type CellValue, type Frame } from "@/lib/libviz/pdengine";
+    44→    44→
+    45→    45→// ---------------------------------------------------------------------------
+    46→    46→// library identities
+    47→    47→// ---------------------------------------------------------------------------
+    48→    48→
+    49→    49→export type LibId = "numpy" | "pandas" | "plotting" | "sklearn";
+    50→    50→
+    51→    51→export const LIB_TONE: Record<LibId, string> = {
+    52→    52→  numpy: "var(--dv-viz-5)", // cyan
+    53→    53→  pandas: "var(--dv-viz-6)", // moss
+    54→    54→  plotting: "var(--dv-viz-11)", // amber
+    55→    55→  sklearn: "var(--dv-viz-4)", // rose
+    56→    56→};
+    57→    57→
+    58→    58→export const LIB_PACKAGE: Record<LibId, string[]> = {
+    59→    59→  numpy: ["numpy"],
+    60→    60→  pandas: ["pandas"],
+    61→    61→  plotting: ["matplotlib"],
+    62→    62→  sklearn: ["scikit-learn"],
+    63→    63→};
+    64→    64→
+    65→    65→// ---------------------------------------------------------------------------
+    66→    66→// shared Pyodide runner
+    67→    67→// ---------------------------------------------------------------------------
+    68→    68→
+    69→    69→const PyRunnerCtx = createContext<{
+    70→    70→  run: (code: string, packages?: string[]) => Promise<RunResult>;
+    71→    71→  running: boolean;
+    72→    72→  loadingEngine: boolean;
+    73→    73→  engineError: string | null;
+    74→    74→} | null>(null);
+    75→    75→
+    76→    76→export function PyRunnerProvider({ children }: { children: ReactNode }) {
+    77→    77→  const py = usePyodide();
+    78→    78→  const run = useCallback(
+    79→    79→    async (code: string, packages: string[] = []) => py.run(code, { packages }),
+    80→    80→    [py],
+    81→    81→  );
+    82→    82→  const value = useMemo(
+    83→    83→    () => ({ run, running: py.running, loadingEngine: py.loadingEngine, engineError: py.engineError }),
+    84→    84→    [run, py.running, py.loadingEngine, py.engineError],
+    85→    85→  );
+    86→    86→  return <PyRunnerCtx.Provider value={value}>{children}</PyRunnerCtx.Provider>;
+    87→    87→}
+    88→    88→
+    89→    89→export function usePyRunner() {
+    90→    90→  const ctx = useContext(PyRunnerCtx);
+    91→    91→  if (!ctx) throw new Error("usePyRunner requires <PyRunnerProvider>");
+    92→    92→  return ctx;
+    93→    93→}
+    94→    94→
+    95→    95→// ---------------------------------------------------------------------------
+    96→    96→// CodePanel — real Python execution beside every demo
+    97→    97→// ---------------------------------------------------------------------------
+    98→    98→
+    99→    99→export function CodePanel({
+   100→   100→  code,
+   101→   101→  packages = [],
+   102→   102→  lib,
+   103→   103→  caption,
+   104→   104→  compact = false,
+   105→   105→}: {
+   106→   106→  code: string;
+   107→   107→  packages?: string[];
+   108→   108→  lib?: LibId;
+   109→   109→  caption?: string;
+   110→   110→  compact?: boolean;
+   111→   111→}) {
+   112→   112→  const { run, running, loadingEngine } = usePyRunner();
+   113→   113→  const [result, setResult] = useState<RunResult | null>(null);
+   114→   114→  const [busy, setBusy] = useState(false);
+   115→   115→
+   116→   116→  const execute = async () => {
+   117→   117→    setBusy(true);
+   118→   118→    const r = await run(code, packages);
+   119→   119→    setResult(r);
+   120→   120→    setBusy(false);
+   121→   121→  };
+   122→   122→
+   123→   123→  const effectivePackages = packages.length ? packages : lib ? LIB_PACKAGE[lib] : [];
+   124→   124→  const images = result?.images ?? [];
+   125→   125→
+   126→   126→  return (
+   127→   127→    <div className="overflow-hidden rounded-xl border border-border-subtle">
+   128→   128→      <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface-inset px-3 py-2">
+   129→   129→        <span className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-3">
+   130→   130→          <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: lib ? LIB_TONE[lib] : "var(--dv-viz-1)" }} />
+   131→   131→          python
+   132→   132→        </span>
+   133→   133→        <button
+   134→   134→          type="button"
+   135→   135→          onClick={execute}
+   136→   136→          disabled={busy || running}
+   137→   137→          className={cn(
+   138→   138→            "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-e1 transition-opacity",
+   139→   139→            "disabled:opacity-50",
+   140→   140→          )}
+   141→   141→          style={{ background: lib ? LIB_TONE[lib] : "var(--dv-viz-1)" }}
+   142→   142→        >
+   143→   143→          <Play className="h-3 w-3" />
+   144→   144→          {busy || running ? (loadingEngine ? "loading engine…" : "running…") : "run real Python"}
+   145→   145→        </button>
+   146→   146→      </div>
+   147→   147→      <SyntaxHighlighter
+   148→   148→        language="python"
+   149→   149→        style={oneDark}
+   150→   150→        customStyle={{
+   151→   151→          margin: 0,
+   152→   152→          fontSize: compact ? "11.5px" : "12.5px",
+   153→   153→          lineHeight: 1.55,
+   154→   154→          background: "var(--dv-editor-bg, #0C0E13)",
+   155→   155→          padding: compact ? "10px 12px" : "12px 14px",
+   156→   156→        }}
+   157→   157→        codeTagProps={{ className: "font-mono" }}
+   158→   158→      >
+   159→   159→        {code}
+   160→   160→      </SyntaxHighlighter>
+   161→   161→      {caption && (
+   162→   162→        <p className="border-t border-editor-border/60 bg-surface px-3 py-2 text-[11.5px] leading-relaxed text-ink-3">{caption}</p>
+   163→   163→      )}
+   164→   164→      {result && (
+   165→   165→        <div className="border-t border-border-subtle">
+   166→   166→          <div className="flex items-center justify-between px-3 py-1.5">
+   167→   167→            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-3">
+   168→   168→              {result.ok ? "output" : "error"}
+   169→   169→            </span>
+   170→   170→            <button
+   171→   171→              type="button"
+   172→   172→              onClick={() => setResult(null)}
+   173→   173→              className="inline-flex items-center gap-1 text-[10.5px] font-medium text-ink-3 hover:text-ink"
+   174→   174→            >
+   175→   175→              <RotateCcw className="h-3 w-3" /> clear
+   176→   176→            </button>
+   177→   177→          </div>
+   178→   178→          {result.stdout && (
+   179→   179→            <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words border-t border-border-subtle bg-editor-bg/95 px-3 py-2 font-mono text-[11.5px] leading-relaxed text-editor-ink">
+   180→   180→              {result.stdout}
+   181→   181→            </pre>
+   182→   182→          )}
+   183→   183→          {result.error && (
+   184→   184→            <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words border-t border-border-subtle bg-editor-bg/95 px-3 py-2 font-mono text-[11.5px] leading-relaxed text-editor-err">
+   185→   185→              {result.error}
+   186→   186→            </pre>
+   187→   187→          )}
+   188→   188→          {images.length > 0 && (
+   189→   189→            <div className="space-y-2 border-t border-border-subtle bg-surface-inset p-2">
+   190→   190→              {images.map((img, i) => (
+   191→   191→                // eslint-disable-next-line @next/next/no-img-element
+   192→   192→                <img
+   193→   193→                  key={i}
+   194→   194→                  src={`data:image/png;base64,${img}`}
+   195→   195→                  alt={`matplotlib figure ${i + 1} rendered by the run`}
+   196→   196→                  className="w-full rounded-lg border border-border-subtle bg-white"
+   197→   197→                />
+   198→   198→              ))}
+   199→   199→            </div>
+   200→   200→          )}
+   201→   201→          {!result.stdout && !result.error && images.length === 0 && (
+   202→   202→            <p className="border-t border-border-subtle px-3 py-2 text-[11.5px] text-ink-3">
+   203→   203→              (the run produced no printed output)
+   204→   204→            </p>
+   205→   205→          )}
+   206→   206→        </div>
+   207→   207→      )}
+   208→   208→    </div>
+   209→   209→  );
+   210→   210→}
+   211→   211→
+   212→   212→// ---------------------------------------------------------------------------
+   213→   213→// DemoFrame — the demo anatomy
+   214→   214→// ---------------------------------------------------------------------------
+   215→   215→
+   216→   216→export function DemoFrame({
+   217→   217→  lib,
+   218→   218→  eyebrow,
+   219→   219→  title,
+   220→   220→  subtitle,
+   221→   221→  viz,
+   222→   222→  controls,
+   223→   223→  code,
+   224→   224→  packages,
+   225→   225→  codeCaption,
+   226→   226→  explanation,
+   227→   227→  footer,
+   228→   228→  stageClassName,
+   229→   229→}: {
+   230→   230→  lib: LibId;
+   231→   231→  eyebrow: string;
+   232→   232→  title: string;
+   233→   233→  subtitle?: string;
+   234→   234→  /** the interactive stage — left column */
+   235→   235→  viz: ReactNode;
+   236→   236→  /** parameter cluster, rendered in a titled panel above the code */
+   237→   237→  controls?: ReactNode;
+   238→   238→  code?: string;
+   239→   239→  packages?: string[];
+   240→   240→  codeCaption?: string;
+   241→   241→  /** "what you are looking at" prose, rendered below the code */
+   242→   242→  explanation?: ReactNode;
+   243→   243→  footer?: ReactNode;
+   244→   244→  stageClassName?: string;
+   245→   245→}) {
+   246→   246→  const tone = LIB_TONE[lib];
+   247→   247→  return (
+   248→   248→    <section className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-e3">
+   249→   249→      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-border-subtle px-5 py-4">
+   250→   250→        <div className="min-w-0">
+   251→   251→          <div className="flex items-center gap-2.5">
+   252→   252→            <span
+   253→   253→              className="inline-block h-2 w-2 rounded-full"
+   254→   254→              style={{ background: tone, boxShadow: `0 0 10px ${tone}` }}
+   255→   255→              aria-hidden
+   256→   256→            />
+   257→   257→            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: tone }}>
+   258→   258→              {eyebrow}
+   259→   259→            </span>
+   260→   260→          </div>
+   261→   261→          <h3 className="mt-1.5 text-lg font-semibold leading-snug text-ink">{title}</h3>
+   262→   262→          {subtitle && <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-2">{subtitle}</p>}
+   263→   263→        </div>
+   264→   264→      </header>
+   265→   265→      <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+   266→   266→        {/* stage */}
+   267→   267→        <div className={cn("min-w-0", stageClassName)}>{viz}</div>
+   268→   268→        {/* instruments */}
+   269→   269→        <div className="flex min-w-0 flex-col gap-4">
+   270→   270→          {controls && (
+   271→   271→            <div className="rounded-xl border border-border-subtle bg-surface-inset p-3.5">
+   272→   272→              <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-ink-3">parameters</p>
+   273→   273→              <div className="space-y-3.5">{controls}</div>
+   274→   274→            </div>
+   275→   275→          )}
+   276→   276→          {code && <CodePanel code={code} lib={lib} packages={packages} caption={codeCaption} compact />}
+   277→   277→          {explanation && (
+   278→   278→            <div className="rounded-xl border border-border-subtle bg-surface-inset p-3.5">
+   279→   279→              <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-ink-3">
+   280→   280→                <Info className="h-3 w-3" /> what you are seeing
+   281→   281→              </p>
+   282→   282→              <div className="space-y-2 text-[12.5px] leading-relaxed text-ink-2">{explanation}</div>
+   283→   283→            </div>
+   284→   284→          )}
+   285→   285→          {footer}
+   286→   286→        </div>
+   287→   287→      </div>
+   288→   288→    </section>
+   289→   289→  );
+   290→   290→}
+   291→   291→
+   292→   292→// ---------------------------------------------------------------------------
+   293→   293→// controls
+   294→   294→// ---------------------------------------------------------------------------
+   295→   295→
+   296→   296→export function RangeCtl({
+   297→   297→  label,
+   298→   298→  value,
+   299→   299→  min,
+   300→   300→  max,
+   301→   301→  step = 1,
+   302→   302→  onChange,
+   303→   303→  format,
+   304→   304→  hint,
+   305→   305→}: {
+   306→   306→  label: string;
+   307→   307→  value: number;
+   308→   308→  min: number;
+   309→   309→  max: number;
+   310→   310→  step?: number;
+   311→   311→  onChange: (v: number) => void;
+   312→   312→  format?: (v: number) => string;
+   313→   313→  hint?: string;
+   314→   314→}) {
+   315→   315→  return (
+   316→   316→    <label className="block">
+   317→   317→      <span className="flex items-baseline justify-between gap-3">
+   318→   318→        <span className="text-[12px] font-semibold text-ink-2">{label}</span>
+   319→   319→        <span className="font-mono text-[12px] font-semibold tabular-nums text-ink">{format ? format(value) : value}</span>
+   320→   320→      </span>
+   321→   321→      <input
+   322→   322→        type="range"
+   323→   323→        value={value}
+   324→   324→        min={min}
+   325→   325→        max={max}
+   326→   326→        step={step}
+   327→   327→        onChange={(e) => onChange(Number(e.target.value))}
+   328→   328→        className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-surface-raised accent-viz-1"
+   329→   329→        aria-label={label}
+   330→   330→      />
+   331→   331→      {hint && <span className="mt-1 block text-[11px] leading-snug text-ink-3">{hint}</span>}
+   332→   332→    </label>
+   333→   333→  );
+   334→   334→}
+   335→   335→
+   336→   336→export function SelectCtl<T extends string>({
+   337→   337→  label,
+   338→   338→  value,
+   339→   339→  options,
+   340→   340→  onChange,
+   341→   341→}: {
+   342→   342→  label: string;
+   343→   343→  value: T;
+   344→   344→  options: Array<{ value: T; label: string }>;
+   345→   345→  onChange: (v: T) => void;
+   346→   346→}) {
+   347→   347→  return (
+   348→   348→    <label className="block">
+   349→   349→      <span className="mb-1 block text-[12px] font-semibold text-ink-2">{label}</span>
+   350→   350→      <select
+   351→   351→        value={value}
+   352→   352→        onChange={(e) => onChange(e.target.value as T)}
+   353→   353→        className="w-full rounded-lg border border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-[12px] text-ink focus:border-viz-1/60 focus:outline-none"
+   354→   354→      >
+   355→   355→        {options.map((o) => (
+   356→   356→          <option key={o.value} value={o.value}>
+   357→   357→            {o.label}
+   358→   358→          </option>
+   359→   359→        ))}
+   360→   360→      </select>
+   361→   361→    </label>
+   362→   362→  );
+   363→   363→}
+   364→   364→
+   365→   365→export function ChipsCtl<T extends string | number>({
+   366→   366→  label,
+   367→   367→  value,
+   368→   368→  options,
+   369→   369→  onChange,
+   370→   370→  mono = true,
+   371→   371→}: {
+   372→   372→  label?: string;
+   373→   373→  value: T;
+   374→   374→  options: Array<{ value: T; label: string }>;
+   375→   375→  onChange: (v: T) => void;
+   376→   376→  mono?: boolean;
+   377→   377→}) {
+   378→   378→  return (
+   379→   379→    <div>
+   380→   380→      {label && <span className="mb-1.5 block text-[12px] font-semibold text-ink-2">{label}</span>}
+   381→   381→      <div className="flex flex-wrap gap-1" role="group" aria-label={label}>
+   382→   382→        {options.map((o) => (
+   383→   383→          <button
+   384→   384→            key={String(o.value)}
+   385→   385→            type="button"
+   386→   386→            aria-pressed={o.value === value}
+   387→   387→            onClick={() => onChange(o.value)}
+   388→   388→            className={cn(
+   389→   389→              "rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+   390→   390→              mono && "font-mono",
+   391→   391→              o.value === value
+   392→   392→                ? "border-viz-1/60 bg-viz-1/15 text-ink"
+   393→   393→                : "border-border-subtle bg-surface text-ink-3 hover:border-viz-1/40 hover:text-ink",
+   394→   394→            )}
+   395→   395→          >
+   396→   396→            {o.label}
+   397→   397→          </button>
+   398→   398→        ))}
+   399→   399→      </div>
+   400→   400→    </div>
+   401→   401→  );
+   402→   402→}
+   403→   403→
+   404→   404→export function ToggleCtl({
+   405→   405→  label,
+   406→   406→  value,
+   407→   407→  onChange,
+   408→   408→  hint,
+   409→   409→}: {
+   410→   410→  label: string;
+   411→   411→  value: boolean;
+   412→   412→  onChange: (v: boolean) => void;
+   413→   413→  hint?: string;
+   414→   414→}) {
+   415→   415→  return (
+   416→   416→    <label className="flex cursor-pointer items-start justify-between gap-3">
+   417→   417→      <span>
+   418→   418→        <span className="block text-[12px] font-semibold text-ink-2">{label}</span>
+   419→   419→        {hint && <span className="mt-0.5 block text-[11px] leading-snug text-ink-3">{hint}</span>}
+   420→   420→      </span>
+   421→   421→      <button
+   422→   422→        type="button"
+   423→   423→        role="switch"
+   424→   424→        aria-checked={value}
+   425→   425→        onClick={() => onChange(!value)}
+   426→   426→        className={cn(
+   427→   427→          "relative mt-0.5 h-5 w-9 shrink-0 rounded-full border transition-colors",
+   428→   428→          value ? "border-viz-1/60 bg-viz-1/40" : "border-border-subtle bg-surface-raised",
+   429→   429→        )}
+   430→   430→      >
+   431→   431→        <span
+   432→   432→          className={cn(
+   433→   433→            "absolute top-0.5 h-3.5 w-3.5 rounded-full bg-surface shadow-e1 transition-all",
+   434→   434→            value ? "left-[18px]" : "left-0.5",
+   435→   435→          )}
+   436→   436→        />
+   437→   437→      </button>
+   438→   438→    </label>
+   439→   439→  );
+   440→   440→}
+   441→   441→
+   442→   442→/** Small readout chips under a stage. */
+   443→   443→export function StatChips({ items, tone }: { items: Array<{ label: string; value: string }>; tone?: string }) {
+   444→   444→  return (
+   445→   445→    <div className="flex flex-wrap gap-1.5">
+   446→   446→      {items.map((it) => (
+   447→   447→        <span
+   448→   448→          key={it.label}
+   449→   449→          className="inline-flex items-baseline gap-1.5 rounded-lg border border-border-subtle bg-surface-inset px-2.5 py-1"
+   450→   450→        >
+   451→   451→          <span className="text-[10.5px] font-medium uppercase tracking-wide text-ink-3">{it.label}</span>
+   452→   452→          <span className="font-mono text-[12px] font-semibold tabular-nums" style={tone ? { color: tone } : undefined}>
+   453→   453→            {it.value}
+   454→   454→          </span>
+   455→   455→        </span>
+   456→   456→      ))}
+   457→   457→    </div>
+   458→   458→  );
+   459→   459→}
+   460→   460→
+   461→   461→// ---------------------------------------------------------------------------
+   462→   462→// ArrayGrid — the NumPy "memory grid"
+   463→   463→// ---------------------------------------------------------------------------
+   464→   464→
+   465→   465→export interface CellVisual {
+   466→   466→  /** group colour 0-7 (viz-1 … viz-8 utilities) */
+   467→   467→  tone?: number;
+   468→   468→  selected?: boolean;
+   469→   469→  dimmed?: boolean;
+   470→   470→  ring?: boolean;
+   471→   471→  /** tiny corner badge (e.g. the original flat index) */
+   472→   472→  badge?: string;
+   473→   473→}
+   474→   474→
+   475→   475→const TONE_CLASS = [
+   476→   476→  "bg-viz-1/15 border-viz-1/50 text-ink",
+   477→   477→  "bg-viz-2/15 border-viz-2/50 text-ink",
+   478→   478→  "bg-viz-4/15 border-viz-4/50 text-ink",
+   479→   479→  "bg-viz-9/15 border-viz-9/50 text-ink",
+   480→   480→  "bg-viz-6/15 border-viz-6/50 text-ink",
+   481→   481→  "bg-viz-7/15 border-viz-7/50 text-ink",
+   482→   482→  "bg-viz-8/15 border-viz-8/50 text-ink",
+   483→   483→  "bg-viz-3/15 border-viz-3/50 text-ink",
+   484→   484→];
+   485→   485→
+   486→   486→export function ArrayGrid({
+   487→   487→  arr,
+   488→   488→  cellState,
+   489→   489→  onCell,
+   490→   490→  showFlat = false,
+   491→   491→  showRails = true,
+   492→   492→  layerLabel,
+   493→   493→  format = formatScalar,
+   494→   494→  cellPx = 40,
+   495→   495→  ariaLabel = "array",
+   496→   496→}: {
+   497→   497→  arr: NdArray;
+   498→   498→  /** visual state per flat index */
+   499→   499→  cellState?: (flat: number, indices: number[]) => CellVisual | undefined;
+   500→   500→  onCell?: (flat: number, indices: number[]) => void;
+   501→   501→  /** corner badge with the flat (row-major) position */
+   502→   502→  showFlat?: boolean;
+   503→   503→  /** row / column index rails for 2-D, index rail for 1-D */
+   504→   504→  showRails?: boolean;
+   505→   505→  /** label per layer of a 3-D array, e.g. a[1] */
+   506→   506→  layerLabel?: (layer: number) => string;
+   507→   507→  format?: (v: number) => string;
+   508→   508→  cellPx?: number;
+   509→   509→  ariaLabel?: string;
+   510→   510→}) {
+   511→   511→  const dims = arr.shape.length;
+   512→   512→
+   513→   513→  const Cell = ({ flat, indices }: { flat: number; indices: number[] }) => {
+   514→   514→    const st = cellState?.(flat, indices);
+   515→   515→    const tone = st?.tone ?? -1;
+   516→   516→    return (
+   517→   517→      <button
+   518→   518→        type="button"
+   519→   519→        onClick={onCell ? () => onCell(flat, indices) : undefined}
+   520→   520→        title={`a[${indices.join(", ")}] = ${format(arr.data[flat])} · flat ${flat}`}
+   521→   521→        className={cn(
+   522→   522→          "relative flex items-center justify-center border font-mono tabular-nums transition-all duration-200",
+   523→   523→          tone >= 0 ? TONE_CLASS[tone % TONE_CLASS.length] : "border-border-subtle bg-surface-inset text-ink",
+   524→   524→          st?.selected && "ring-2 ring-viz-1 ring-offset-1 ring-offset-surface",
+   525→   525→          st?.ring && "outline outline-2 outline-dashed outline-viz-1/70",
+   526→   526→          st?.dimmed && "opacity-35",
+   527→   527→          onCell && "cursor-pointer hover:border-viz-1/70 hover:bg-viz-1/10",
+   528→   528→        )}
+   529→   529→        style={{ width: cellPx, height: cellPx }}
+   530→   530→        aria-label={`element ${indices.join(", ")} value ${arr.data[flat]}`}
+   531→   531→      >
+   532→   532→        {format(arr.data[flat])}
+   533→   533→        {(showFlat || st?.badge) && (
+   534→   534→          <span className="absolute left-0.5 top-0 font-mono text-[8px] leading-none text-ink-3/80">
+   535→   535→            {st?.badge ?? flat}
+   536→   536→          </span>
+   537→   537→        )}
+   538→   538→      </button>
+   539→   539→    );
+   540→   540→  };
+   541→   541→
+   542→   542→  const grid1d = (
+   543→   543→    <div role="grid" aria-label={ariaLabel} className="inline-block">
+   544→   544→      {showRails && (
+   545→   545→        <div className="mb-1 flex">
+   546→   546→          {arr.shape[0] > 0 &&
+   547→   547→            Array.from({ length: arr.shape[0] }, (_, j) => (
+   548→   548→              <span key={j} className="text-center font-mono text-[9px] text-ink-3" style={{ width: cellPx }}>
+   549→   549→                {j}
+   550→   550→              </span>
+   551→   551→            ))}
+   552→   552→        </div>
+   553→   553→      )}
+   554→   554→      <div className="flex">
+   555→   555→        {arr.data.map((_, flat) => (
+   556→   556→          <Cell key={flat} flat={flat} indices={[flat]} />
+   557→   557→        ))}
+   558→   558→      </div>
+   559→   559→    </div>
+   560→   560→  );
+   561→   561→
+   562→   562→  if (dims === 1) return grid1d;
+   563→   563→
+   564→   564→  const grid2d = (
+   565→   565→    <div role="grid" aria-label={ariaLabel} className="inline-block">
+   566→   566→      {showRails && (
+   567→   567→        <div className="mb-1 flex pl-7">
+   568→   568→          {Array.from({ length: arr.shape[1] }, (_, j) => (
+   569→   569→            <span key={j} className="text-center font-mono text-[9px] text-ink-3" style={{ width: cellPx }}>
+   570→   570→              {j}
+   571→   571→            </span>
+   572→   572→          ))}
+   573→   573→        </div>
+   574→   574→      )}
+   575→   575→      <div>
+   576→   576→        {Array.from({ length: arr.shape[0] }, (_, i) => (
+   577→   577→          <div key={i} className="flex items-center">
+   578→   578→            {showRails && (
+   579→   579→              <span className="w-7 pr-1 text-right font-mono text-[9px] text-ink-3" aria-hidden>
+   580→   580→                {i}
+   581→   581→              </span>
+   582→   582→            )}
+   583→   583→            {Array.from({ length: arr.shape[1] }, (_, j) => (
+   584→   584→              <Cell key={`${i}-${j}`} flat={i * arr.shape[1] + j} indices={[i, j]} />
+   585→   585→            ))}
+   586→   586→          </div>
+   587→   587→        ))}
+   588→   588→      </div>
+   589→   589→    </div>
+   590→   590→  );
+   591→   591→
+   592→   592→  if (dims === 2) return grid2d;
+   593→   593→
+   594→   594→  // 3-D: one labelled panel per a[l] slice
+   595→   595→  const layers = arr.shape[0];
+   596→   596→  const rows = arr.shape[1];
+   597→   597→  const cols = arr.shape[2];
+   598→   598→  const layerSize = rows * cols;
+   599→   599→  return (
+   600→   600→    <div className="flex flex-wrap items-start gap-4" role="grid" aria-label={ariaLabel}>
+   601→   601→      {Array.from({ length: layers }, (_, l) => (
+   602→   602→        <div key={l} className="rounded-lg border border-border-subtle bg-surface-inset/60 p-2">
+   603→   603→          <p className="mb-1.5 font-mono text-[10.5px] font-semibold text-ink-2">{layerLabel ? layerLabel(l) : `a[${l}]`}</p>
+   604→   604→          {Array.from({ length: rows }, (_, i) => (
+   605→   605→            <div key={i} className="flex">
+   606→   606→              {Array.from({ length: cols }, (_, j) => {
+   607→   607→                const flat = l * layerSize + i * cols + j;
+   608→   608→                return <Cell key={flat} flat={flat} indices={[l, i, j]} />;
+   609→   609→              })}
+   610→   610→            </div>
+   611→   611→          ))}
+   612→   612→        </div>
+   613→   613→      ))}
+   614→   614→    </div>
+   615→   615→  );
+   616→   616→}
+   617→   617→
+   618→   618→// ---------------------------------------------------------------------------
+   619→   619→// DataTable — the pandas worksheet
+   620→   620→// ---------------------------------------------------------------------------
+   621→   621→
+   622→   622→export interface TableStyler {
+   623→   623→  /** row tone groups (0-7) */
+   624→   624→  rowTone?: (r: number) => number | undefined;
+   625→   625→  rowState?: (r: number) => "kept" | "dropped" | "dup" | "new" | undefined;
+   626→   626→  cellState?: (r: number, col: string) => "nan" | "changed" | "key" | "selected" | "grouped" | undefined;
+   627→   627→  colTone?: (col: string) => number | undefined;
+   628→   628→}
+   629→   629→
+   630→   630→export function DataTable({
+   631→   631→  frame,
+   632→   632→  styler,
+   633→   633→  maxRows = 12,
+   634→   634→  caption,
+   635→   635→  dense = false,
+   636→   636→  ariaLabel = "data table",
+   637→   637→}: {
+   638→   638→  frame: Frame;
+   639→   639→  styler?: TableStyler;
+   640→   640→  maxRows?: number;
+   641→   641→  caption?: string;
+   642→   642→  dense?: boolean;
+   643→   643→  ariaLabel?: string;
+   644→   644→}) {
+   645→   645→  const total = nRows(frame);
+   646→   646→  const shown = Math.min(total, maxRows);
+   647→   647→  const cellCls = (r: number, col: string): string => {
+   648→   648→    const s = styler?.cellState?.(r, col);
+   649→   649→    switch (s) {
+   650→   650→      case "nan":
+   651→   651→        return "bg-viz-4/15 text-viz-4 font-semibold italic";
+   652→   652→      case "changed":
+   653→   653→        return "bg-viz-11/20 text-ink";
+   654→   654→      case "key":
+   655→   655→        return "font-bold text-ink";
+   656→   656→      case "selected":
+   657→   657→        return "bg-viz-1/15 text-ink";
+   658→   658→      case "grouped":
+   659→   659→        return "bg-viz-9/10";
+   660→   660→      default:
+   661→   661→        return "text-ink-2";
+   662→   662→    }
+   663→   663→  };
+   664→   664→  const rowCls = (r: number): string => {
+   665→   665→    const state = styler?.rowState?.(r);
+   666→   666→    const tone = styler?.rowTone?.(r);
+   667→   667→    const cls: string[] = [];
+   668→   668→    if (tone !== undefined && state !== "dropped") cls.push(TONE_CLASS[tone % TONE_CLASS.length]);
+   669→   669→    if (state === "dropped") cls.push("opacity-40 line-through");
+   670→   670→    if (state === "new") cls.push("border-l-2 border-l-viz-9");
+   671→   671→    if (state === "dup") cls.push("opacity-60 italic");
+   672→   672→    return cn(cls);
+   673→   673→  };
+   674→   674→
+   675→   675→  return (
+   676→   676→    <div className="min-w-0 overflow-hidden rounded-xl border border-border-subtle">
+   677→   677→      <div className="overflow-x-auto">
+   678→   678→        <table className="w-full border-collapse font-mono text-[12px]" aria-label={ariaLabel}>
+   679→   679→          <thead>
+   680→   680→            <tr>
+   681→   681→              <th className="sticky left-0 z-10 border-b border-r border-border-subtle bg-surface-inset px-2.5 py-1.5 text-left text-[9.5px] font-semibold uppercase tracking-wider text-ink-3">
+   682→   682→                {frame.indexName ?? "index"}
+   683→   683→              </th>
+   684→   684→              {frame.columns.map((c) => {
+   685→   685→                const tone = styler?.colTone?.(c.name);
+   686→   686→                return (
+   687→   687→                  <th
+   688→   688→                    key={c.name}
+   689→   689→                    className={cn(
+   690→   690→                      "whitespace-nowrap border-b border-border-subtle bg-surface-inset px-2.5 py-1.5 text-left font-semibold",
+   691→   691→                      tone !== undefined ? TONE_CLASS[tone % TONE_CLASS.length] : "text-ink",
+   692→   692→                    )}
+   693→   693→                  >
+   694→   694→                    {c.name}
+   695→   695→                    <span className="ml-1.5 text-[9px] font-normal text-ink-3">{c.dtype}</span>
+   696→   696→                  </th>
+   697→   697→                );
+   698→   698→              })}
+   699→   699→            </tr>
+   700→   700→          </thead>
+   701→   701→          <tbody>
+   702→   702→            {Array.from({ length: shown }, (_, r) => (
+   703→   703→              <tr key={r} className={cn("border-b border-border-subtle/60 last:border-0", rowCls(r))}>
+   704→   704→                <td
+   705→   705→                  className={cn(
+   706→   706→                    "sticky left-0 z-10 border-r border-border-subtle bg-surface-inset px-2.5 text-[11px] text-ink-3",
+   707→   707→                    dense ? "py-0.5" : "py-1",
+   708→   708→                  )}
+   709→   709→                >
+   710→   710→                  {frame.index[r]}
+   711→   711→                </td>
+   712→   712→                {frame.columns.map((c) => (
+   713→   713→                  <td
+   714→   714→                    key={c.name}
+   715→   715→                    className={cn(
+   716→   716→                      "whitespace-nowrap px-2.5 tabular-nums",
+   717→   717→                      dense ? "py-0.5" : "py-1",
+   718→   718→                      cellCls(r, c.name),
+   719→   719→                      c.values[r] === null && "italic",
+   720→   720→                    )}
+   721→   721→                  >
+   722→   722→                    {formatCell(c.values[r] as CellValue)}
+   723→   723→                  </td>
+   724→   724→                ))}
+   725→   725→              </tr>
+   726→   726→            ))}
+   727→   727→          </tbody>
+   728→   728→        </table>
+   729→   729→      </div>
+   730→   730→      <div className="flex items-center justify-between gap-3 border-t border-border-subtle bg-surface-inset px-3 py-1.5">
+   731→   731→        <span className="font-mono text-[10px] text-ink-3">
+   732→   732→          {total} rows × {frame.columns.length} columns
+   733→   733→          {total > shown && ` · first ${shown} shown`}
+   734→   734→        </span>
+   735→   735→        {caption && <span className="truncate text-[10.5px] text-ink-3">{caption}</span>}
+   736→   736→      </div>
+   737→   737→    </div>
+   738→   738→  );
+   739→   739→}
+   740→   740→
+   741→   741→// ---------------------------------------------------------------------------
+   742→   742→// BeforeAfter
+   743→   743→// ---------------------------------------------------------------------------
+   744→   744→
+   745→   745→export function BeforeAfter({
+   746→   746→  before,
+   747→   747→  after,
+   748→   748→  beforeLabel = "before",
+   749→   749→  afterLabel = "after",
+   750→   750→}: {
+   751→   751→  before: ReactNode;
+   752→   752→  after: ReactNode;
+   753→   753→  beforeLabel?: string;
+   754→   754→  afterLabel?: string;
+   755→   755→}) {
+   756→   756→  return (
+   757→   757→    <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+   758→   758→      <div className="min-w-0 space-y-2">
+   759→   759→        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-ink-3">{beforeLabel}</p>
+   760→   760→        {before}
+   761→   761→      </div>
+   762→   762→      <div className="flex items-center justify-center py-6 sm:py-14" aria-hidden>
+   763→   763→        <ChevronRight className="h-5 w-5 text-ink-3" />
+   764→   764→      </div>
+   765→   765→      <div className="min-w-0 space-y-2">
+   766→   766→        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-viz-1">{afterLabel}</p>
+   767→   767→        {after}
+   768→   768→      </div>
+   769→   769→    </div>
+   770→   770→  );
+   771→   771→}
+   772→   772→
+   773→   773→// ---------------------------------------------------------------------------
+   774→   774→// stage wrapper — a soft drafting surface for the demo stages
+   775→   775→// ---------------------------------------------------------------------------
+   776→   776→
+   777→   777→export function Stage({ children, className }: { children: ReactNode; className?: string }) {
+   778→   778→  return (
+   779→   779→    <div
+   780→   780→      className={cn(
+   781→   781→        "rounded-xl border border-border-subtle bg-surface-inset/60 p-4",
+   782→   782→        className,
+   783→   783→      )}
+   784→   784→    >
+   785→   785→      {children}
+   786→   786→    </div>
+   787→   787→  );
+   788→   788→}
+   789→   789→
+   790→   790→/** Console-style output block (np/pd reprs). */
+   791→   791→export function ConsoleOut({ text, label = "result" }: { text: string; label?: string }) {
+   792→   792→  return (
+   793→   793→    <div className="overflow-hidden rounded-xl border border-border-subtle">
+   794→   794→      <p className="border-b border-border-subtle bg-surface-inset px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink-3">
+   795→   795→        {label}
+   796→   796→      </p>
+   797→   797→      <pre className="overflow-x-auto whitespace-pre bg-editor-bg/95 px-3 py-2.5 font-mono text-[12px] leading-relaxed text-editor-ink">
+   798→   798→        {text}
+   799→   799→      </pre>
+   800→   800→    </div>
+   801→   801→  );
+   802→   802→}
+   803→   803→
+   804→   804→/** Multi-label for flat → index readouts. */
+   805→   805→export const cellIndices = (flat: number, shape: number[]): string =>
+   806→   806→  `(${unravel(flat, shape).join(", ")})`;
+   807→   807→

@@ -582,3 +582,288 @@ export function assertAnalyticsScope(actor: SessionUser, targetUserId?: string) 
   if (targetUserId && actor.id === targetUserId && actor.permissions.includes("analytics:read-own")) return;
   throw forbidden("You can only read your own analytics");
 }
+
+/* =====================================================================
+ * learningInsights — the Analytics Studio payload: the learner's own
+ * history aggregated into BI shapes (12-week series, subject mix,
+ * score distributions, weekday heatmap, enrollment table, 28-day
+ * period comparison). Own data only; zeros are honest zeros.
+ * ===================================================================== */
+
+function weekStartOf(d: Date): Date {
+  const w = new Date(d);
+  w.setHours(0, 0, 0, 0);
+  w.setDate(w.getDate() - ((w.getDay() + 6) % 7)); // Monday
+  return w;
+}
+
+
+export interface InsightsWeek {
+  weekStart: string;
+  label: string;
+  lessons: number;
+  exercises: number;
+  quizzes: number;
+  minutes: number;
+}
+
+export interface InsightsDay {
+  date: string;
+  lessons: number;
+  exercises: number;
+  quizzes: number;
+  minutes: number;
+}
+
+export interface InsightsPeriod {
+  lessons: number;
+  exercises: number;
+  quizzes: number;
+  minutes: number;
+  quizAvg: number | null;
+}
+
+export interface InsightsSubjectMix {
+  subject: string;
+  color: string;
+  lessons: number;
+  exercises: number;
+  quizzes: number;
+  minutes: number;
+}
+
+export interface InsightsScoreDist {
+  subject: string;
+  color: string;
+  scores: number[];
+}
+
+export interface InsightsEnrollment {
+  courseTitle: string;
+  subject: string | null;
+  color: string;
+  percentage: number;
+  lessonsCompleted: number;
+  lessonsTotal: number;
+  lastTouchedAt: string | null;
+}
+
+export async function learningInsights(userId: string) {
+  const WEEKS = 12;
+  const DAYS = 30;
+  const now = new Date();
+  const thisWeek = weekStartOf(now);
+
+  const [lessonRows, submissionRows, attemptRows, enrollments] = await Promise.all([
+    db.lessonProgress.findMany({
+      where: { userId },
+      select: {
+        completedAt: true,
+        timeSpentMinutes: true,
+        lastAccessedAt: true,
+        lesson: { select: { chapter: { select: { module: { select: { course: { select: { subject: { select: { title: true, color: true } } } } } } } } } },
+      },
+    }),
+    db.submission.findMany({
+      where: { userId },
+      select: {
+        createdAt: true,
+        exercise: { select: { lesson: { select: { chapter: { select: { module: { select: { course: { select: { subject: { select: { title: true, color: true } } } } } } } } } } } },
+      },
+    }),
+    db.assessmentAttempt.findMany({
+      where: { userId, status: "GRADED" },
+      select: {
+        gradedAt: true,
+        score: true,
+        quiz: { select: { lesson: { select: { chapter: { select: { module: { select: { course: { select: { subject: { select: { title: true, color: true } } } } } } } } } } } },
+      },
+    }),
+    db.enrollment.findMany({
+      where: { userId, status: { in: ["ACTIVE", "COMPLETED"] } },
+      select: {
+        course: { select: { title: true, subject: { select: { title: true, color: true } } } },
+        courseProgress: { select: { percentage: true, lessonsCompleted: true, lessonsTotal: true, updatedAt: true } },
+      },
+      orderBy: { enrolledAt: "desc" },
+    }),
+  ]);
+
+  // ------------------------------------------------------------- 12-week series
+  const weeks: InsightsWeek[] = [];
+  const weekBuckets = new Map<string, InsightsWeek>();
+  for (let i = WEEKS - 1; i >= 0; i--) {
+    const ws = new Date(thisWeek);
+    ws.setDate(thisWeek.getDate() - i * 7);
+    const row: InsightsWeek = {
+      weekStart: dayKey(ws),
+      label: ws.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      lessons: 0, exercises: 0, quizzes: 0, minutes: 0,
+    };
+    weeks.push(row);
+    weekBuckets.set(row.weekStart, row);
+  }
+  const weekOf = (d: Date): InsightsWeek | undefined => {
+    const ws = dayKey(weekStartOf(d));
+    return weekBuckets.get(ws);
+  };
+
+  for (const l of lessonRows) {
+    if (!l.completedAt) continue;
+    const w = weekOf(l.completedAt);
+    if (w) {
+      w.lessons += 1;
+      w.minutes += l.timeSpentMinutes ?? 0;
+    }
+  }
+  for (const s of submissionRows) {
+    const w = weekOf(s.createdAt);
+    if (w) w.exercises += 1;
+  }
+  for (const a of attemptRows) {
+    if (!a.gradedAt) continue;
+    const w = weekOf(a.gradedAt);
+    if (w) w.quizzes += 1;
+  }
+
+  // -------------------------------------------------------------- 30-day series
+  const days: InsightsDay[] = [];
+  const dayBuckets = new Map<string, InsightsDay>();
+  for (let i = DAYS - 1; i >= 0; i--) {
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - i);
+    const row: InsightsDay = {
+      date: dayKey(d),
+      lessons: 0, exercises: 0, quizzes: 0, minutes: 0,
+    };
+    days.push(row);
+    dayBuckets.set(row.date, row);
+  }
+  for (const l of lessonRows) {
+    if (!l.completedAt) continue;
+    const b = dayBuckets.get(dayKey(l.completedAt));
+    if (b) {
+      b.lessons += 1;
+      b.minutes += l.timeSpentMinutes ?? 0;
+    }
+  }
+  for (const s of submissionRows) {
+    const b = dayBuckets.get(dayKey(s.createdAt));
+    if (b) b.exercises += 1;
+  }
+  for (const a of attemptRows) {
+    if (!a.gradedAt) continue;
+    const b = dayBuckets.get(dayKey(a.gradedAt));
+    if (b) b.quizzes += 1;
+  }
+
+  // ------------------------------------------------- 28-day current vs previous
+  const periodOf = (from: Date, to: Date): InsightsPeriod => {
+    let lessons = 0, exercises = 0, quizzes = 0, minutes = 0;
+    const scores: number[] = [];
+    for (const l of lessonRows) {
+      if (!l.completedAt || l.completedAt < from || l.completedAt > to) continue;
+      lessons += 1;
+      minutes += l.timeSpentMinutes ?? 0;
+    }
+    for (const s of submissionRows) {
+      if (s.createdAt < from || s.createdAt > to) continue;
+      exercises += 1;
+    }
+    for (const a of attemptRows) {
+      if (!a.gradedAt || a.gradedAt < from || a.gradedAt > to) continue;
+      quizzes += 1;
+      if (a.score !== null && a.score !== undefined) scores.push(a.score);
+    }
+    return {
+      lessons, exercises, quizzes, minutes,
+      quizAvg: scores.length ? Math.round((scores.reduce((x, y) => x + y, 0) / scores.length) * 10) / 10 : null,
+    };
+  };
+  const to28 = new Date(now); to28.setHours(23, 59, 59, 999);
+  const from28 = new Date(to28); from28.setDate(from28.getDate() - 27); from28.setHours(0, 0, 0, 0);
+  const fromPrev = new Date(from28); fromPrev.setDate(fromPrev.getDate() - 28);
+  const prevTo = new Date(from28); prevTo.setDate(prevTo.getDate() - 1); prevTo.setHours(23, 59, 59, 999);
+  const current = periodOf(from28, to28);
+  const previous = periodOf(fromPrev, prevTo);
+
+  // ------------------------------------------------------------ subject mix
+  const mix = new Map<string, InsightsSubjectMix>();
+  const bump = (subjectTitle: string | null | undefined, color: string | null | undefined, key: "lessons" | "exercises" | "quizzes" | "minutes", by = 1) => {
+    if (!subjectTitle) return;
+    const row = mix.get(subjectTitle) ?? {
+      subject: subjectTitle,
+      color: color ?? "#6366f1",
+      lessons: 0, exercises: 0, quizzes: 0, minutes: 0,
+    };
+    row[key] += by;
+    mix.set(subjectTitle, row);
+  };
+  for (const l of lessonRows) {
+    if (!l.completedAt) continue;
+    const subject = l.lesson.chapter.module.course.subject;
+    bump(subject?.title, subject?.color, "lessons");
+    bump(subject?.title, subject?.color, "minutes", l.timeSpentMinutes ?? 0);
+  }
+  for (const s of submissionRows) {
+    const subject = s.exercise.lesson.chapter.module.course.subject;
+    bump(subject?.title, subject?.color, "exercises");
+  }
+  for (const a of attemptRows) {
+    const subject = a.quiz.lesson.chapter.module.course.subject;
+    bump(subject?.title, subject?.color, "quizzes");
+  }
+  const subjectMix = [...mix.values()].sort((a, b) => b.lessons + b.exercises + b.quizzes - (a.lessons + a.exercises + a.quizzes));
+
+  // ----------------------------------------------------- score distributions
+  const bySubject = new Map<string, { color: string; scores: number[] }>();
+  for (const a of attemptRows) {
+    if (a.score === null || a.score === undefined) continue;
+    const subject = a.quiz.lesson.chapter.module.course.subject;
+    if (!subject) continue;
+    const row = bySubject.get(subject.title) ?? { color: subject.color ?? "#6366f1", scores: [] };
+    row.scores.push(a.score);
+    bySubject.set(subject.title, row);
+  }
+  const scoreBySubject: InsightsScoreDist[] = [...bySubject.entries()]
+    .map(([subject, v]) => ({ subject, color: v.color, scores: v.scores }))
+    .sort((a, b) => b.scores.length - a.scores.length);
+
+  // ------------------------------------------------------ weekday × week heat
+  const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const heat = dayLabels.map(() => weeks.map(() => 0));
+  const addHeat = (d: Date) => {
+    const ws = weekStartOf(d);
+    const wi = weeks.findIndex((w) => w.weekStart === dayKey(ws));
+    if (wi === -1) return;
+    const di = (d.getDay() + 6) % 7;
+    heat[di][wi] += 1;
+  };
+  for (const l of lessonRows) if (l.completedAt) addHeat(l.completedAt);
+  for (const s of submissionRows) addHeat(s.createdAt);
+  for (const a of attemptRows) if (a.gradedAt) addHeat(a.gradedAt);
+
+  // ---------------------------------------------------------- enrollments
+  const enrollmentRows: InsightsEnrollment[] = enrollments.map((e) => ({
+    courseTitle: e.course.title,
+    subject: e.course.subject?.title ?? null,
+    color: e.course.subject?.color ?? "#6366f1",
+    percentage: e.courseProgress?.percentage ?? 0,
+    lessonsCompleted: e.courseProgress?.lessonsCompleted ?? 0,
+    lessonsTotal: e.courseProgress?.lessonsTotal ?? 0,
+    lastTouchedAt: e.courseProgress?.updatedAt?.toISOString() ?? null,
+  }));
+
+  return {
+    generatedAt: now.toISOString(),
+    weeks,
+    days,
+    current,
+    previous,
+    subjectMix,
+    scoreBySubject,
+    weekdayHeat: { dayLabels, matrix: heat },
+    enrollments: enrollmentRows,
+  };
+}

@@ -1,0 +1,1104 @@
+     1→     1→"use client";
+     2→     2→
+     3→     3→/**
+     4→     4→ * math-viz.tsx — the Mathematics collection, part 1 (algebra & geometry):
+     5→     5→ *
+     6→     6→ *   CoordinatePlaneViz   drag a point; quadrants, projections, distance
+     7→     7→ *   FunctionGrapherViz   expression + parameter sliders + hover trace
+     8→     8→ *   LineViz              y = mx + b: slope triangle, intercepts, angle
+     9→     9→ *   ParabolaViz          y = ax²+bx+c: vertex, roots, focus & directrix
+    10→    10→ *   VectorViz            two draggable vectors: sum, difference, dot, angle
+    11→    11→ *   MatrixViz            editable 2×2: det, inverse, transformed grid
+    12→    12→ *   MatrixMultiplyViz    A×B with the dot-product anatomy per cell
+    13→    13→ *   TransformationViz    rotation/scale/shear/translate composite matrix
+    14→    14→ *
+    15→    15→ * All values are computed live — nothing here is a static picture.
+    16→    16→ */
+    17→    17→import { useMemo, useState } from "react";
+    18→    18→import {
+    19→    19→  C,
+    20→    20→  Legend,
+    21→    21→  Plane,
+    22→    22→  PlaneBox,
+    23→    23→  Readouts,
+    24→    24→  Seg,
+    25→    25→  Tip,
+    26→    26→  ToggleChip,
+    27→    27→  VizButton,
+    28→    28→  VizCard,
+    29→    29→  VizSlider,
+    30→    30→  fmtNum,
+    31→    31→  fmtSigned,
+    32→    32→  pathOf,
+    33→    33→  sampleCurve,
+    34→    34→  usePlaneDrag,
+    35→    35→  usePlaneHover,
+    36→    36→} from "./core";
+    37→    37→import { evalExpr, sampleFunction } from "@/lib/mathcourse/expr";
+    38→    38→import { det, matInverse, matMul, matTranspose } from "@/lib/mathcourse/linalg";
+    39→    39→import { cn } from "@/lib/utils";
+    40→    40→
+    41→    41→// ===========================================================================
+    42→    42→// 1. Coordinate plane
+    43→    43→// ===========================================================================
+    44→    44→
+    45→    45→export function CoordinatePlaneViz() {
+    46→    46→  const [p, setP] = useState({ x: 3, y: 2 });
+    47→    47→  const [showProj, setShowProj] = useState(true);
+    48→    48→  const drag = usePlaneDrag((x, y) => setP({ x: snap(x, 0.5), y: snap(y, 0.5) }));
+    49→    49→  const { hover, onPointer } = usePlaneHover();
+    50→    50→  const r = Math.hypot(p.x, p.y);
+    51→    51→  const quadrant =
+    52→    52→    p.x === 0 || p.y === 0 ? "on an axis" : p.x > 0 ? (p.y > 0 ? "I" : "IV") : p.y > 0 ? "II" : "III";
+    53→    53→
+    54→    54→  return (
+    55→    55→    <VizCard
+    56→    56→      title="The coordinate plane"
+    57→    57→      subtitle="Every point is an address: (x, y). Drag the point and watch its coordinates, quadrant and distance from the origin respond."
+    58→    58→      domain="math"
+    59→    59→      explanation={
+    60→    60→        <>
+    61→    61→          The <strong>distance to the origin</strong> is Pythagoras in disguise: r = √(x² + y²) — the hypotenuse of
+    62→    62→          the right triangle the dashed projections draw. The x-coordinate says how far <em>right</em> (negative =
+    63→    63→          left); the y-coordinate how far <em>up</em> (negative = down).
+    64→    64→        </>
+    65→    65→      }
+    66→    66→      controls={
+    67→    67→        <>
+    68→    68→          <div className="flex flex-wrap items-center gap-2">
+    69→    69→            <ToggleChip active={showProj} onClick={() => setShowProj((v) => !v)}>
+    70→    70→              Projections
+    71→    71→            </ToggleChip>
+    72→    72→            <VizButton onClick={() => setP({ x: 3, y: 2 })}>Reset point</VizButton>
+    73→    73→          </div>
+    74→    74→          <VizSlider label="x (rightward)" symbol="x" value={p.x} min={-6} max={6} step={0.5} onChange={(x) => setP((q) => ({ ...q, x }))} format={(v) => fmtSigned(v, 1)} />
+    75→    75→          <VizSlider label="y (upward)" symbol="y" value={p.y} min={-5} max={5} step={0.5} onChange={(y) => setP((q) => ({ ...q, y }))} format={(v) => fmtSigned(v, 1)} />
+    76→    76→        </>
+    77→    77→      }
+    78→    78→      readouts={
+    79→    79→        <Readouts
+    80→    80→          items={[
+    81→    81→            { label: "Point (x, y)", value: `(${fmtNum(p.x, 1)}, ${fmtNum(p.y, 1)})`, tone: "accent" },
+    82→    82→            { label: "Quadrant", value: quadrant },
+    83→    83→            { label: "Distance r = √(x²+y²)", value: fmtNum(r, 3) },
+    84→    84→            { label: "Distance to x-axis", value: fmtNum(Math.abs(p.y), 1) },
+    85→    85→          ]}
+    86→    86→        />
+    87→    87→      }
+    88→    88→    >
+    89→    89→      <PlaneBox>
+    90→    90→        <Plane
+    91→    91→          xMin={-6}
+    92→    92→          xMax={6}
+    93→    93→          yMin={-5}
+    94→    94→          yMax={5}
+    95→    95→          xLabel="x →"
+    96→    96→          yLabel="y ↑"
+    97→    97→          ariaLabel="Coordinate plane with a draggable point"
+    98→    98→          onPointer={onPointer}
+    99→    99→        >
+   100→   100→          {(m) => (
+   101→   101→            <>
+   102→   102→              {/* quadrant numerals */}
+   103→   103→              <text x={m.toX(4.6)} y={m.toY(3.6)} textAnchor="middle" className="fill-current text-[13px] font-bold opacity-20">I</text>
+   104→   104→              <text x={m.toX(-4.6)} y={m.toY(3.6)} textAnchor="middle" className="fill-current text-[13px] font-bold opacity-20">II</text>
+   105→   105→              <text x={m.toX(-4.6)} y={m.toY(-3.7)} textAnchor="middle" className="fill-current text-[13px] font-bold opacity-20">III</text>
+   106→   106→              <text x={m.toX(4.6)} y={m.toY(-3.7)} textAnchor="middle" className="fill-current text-[13px] font-bold opacity-20">IV</text>
+   107→   107→
+   108→   108→              {showProj && (
+   109→   109→                <>
+   110→   110→                  <path d={`M ${m.toX(p.x)} ${m.toY(p.y)} L ${m.toX(p.x)} ${m.toY(0)} L ${m.toX(0)} ${m.toY(0)}`} fill="none" stroke={C.slate} strokeWidth={1.6} strokeDasharray="5 4" />
+   111→   111→                  <path d={`M ${m.toX(p.x)} ${m.toY(p.y)} L ${m.toX(0)} ${m.toY(p.y)} L ${m.toX(0)} ${m.toY(0)}`} fill="none" stroke={C.slate} strokeWidth={1.6} strokeDasharray="5 4" />
+   112→   112→                  <text x={m.toX(p.x / 2)} y={m.toY(p.y) - 7} textAnchor="middle" className="fill-current text-[11px] font-medium opacity-60">x = {fmtNum(p.x, 1)}</text>
+   113→   113→                  <text x={m.toX(p.x) + 8} y={m.toY(p.y / 2) + 4} className="fill-current text-[11px] font-medium opacity-60">y = {fmtNum(p.y, 1)}</text>
+   114→   114→                </>
+   115→   115→              )}
+   116→   116→
+   117→   117→              {/* radius vector */}
+   118→   118→              <line x1={m.toX(0)} y1={m.toY(0)} x2={m.toX(p.x)} y2={m.toY(p.y)} stroke={C.cyan} strokeWidth={2.4} />
+   119→   119→              <text
+   120→   120→                x={m.toX(p.x / 2) + (p.x >= 0 ? 10 : -10)}
+   121→   121→                y={m.toY(p.y / 2) - 8}
+   122→   122→                textAnchor={p.x >= 0 ? "start" : "end"}
+   123→   123→                className="fill-current text-[11px] font-semibold"
+   124→   124→                fill={C.cyan}
+   125→   125→              >
+   126→   126→                r = {fmtNum(r, 2)}
+   127→   127→              </text>
+   128→   128→
+   129→   129→              {/* the point */}
+   130→   130→              <g
+   131→   131→                className="dv-handle"
+   132→   132→                onPointerDown={drag.handleDown}
+   133→   133→                onPointerMove={(e) => drag.handleMove(e, m)}
+   134→   134→                onPointerUp={drag.handleUp}
+   135→   135→                onKeyDown={(e) => drag.handleKeys(e, m, () => p)}
+   136→   136→                tabIndex={0}
+   137→   137→                role="button"
+   138→   138→                aria-label={`Point p at (${fmtNum(p.x, 1)}, ${fmtNum(p.y, 1)}) — drag, or use the arrow keys to move`}
+   139→   139→                style={{ cursor: drag.dragging ? "grabbing" : "grab" }}
+   140→   140→              >
+   141→   141→                <circle cx={m.toX(p.x)} cy={m.toY(p.y)} r={22} fill="transparent" />
+   142→   142→                <circle cx={m.toX(p.x)} cy={m.toY(p.y)} r={7} fill={C.indigo} stroke="var(--color-canvas, #fff)" strokeWidth={2.5} />
+   143→   143→                <text x={m.toX(p.x) + 11} y={m.toY(p.y) - 11} className="fill-current text-[12px] font-bold" fill={C.indigo}>
+   144→   144→                  ({fmtNum(p.x, 1)}, {fmtNum(p.y, 1)})
+   145→   145→                </text>
+   146→   146→              </g>
+   147→   147→            </>
+   148→   148→          )}
+   149→   149→        </Plane>
+   150→   150→        {hover.inside && (
+   151→   151→          <Tip px={hover.px} py={hover.py} W={640} H={480}>
+   152→   152→            ({fmtNum(hover.x, 1)}, {fmtNum(hover.y, 1)})
+   153→   153→          </Tip>
+   154→   154→        )}
+   155→   155→      </PlaneBox>
+   156→   156→    </VizCard>
+   157→   157→  );
+   158→   158→}
+   159→   159→
+   160→   160→function snap(v: number, step: number): number {
+   161→   161→  return Math.round(v / step) * step;
+   162→   162→}
+   163→   163→
+   164→   164→// ===========================================================================
+   165→   165→// 2. Function grapher
+   166→   166→// ===========================================================================
+   167→   167→
+   168→   168→const FN_PRESETS: Array<{ expr: string; label: string }> = [
+   169→   169→  { expr: "a * x**2 + b * x + c", label: "a·x² + b·x + c" },
+   170→   170→  { expr: "a * sin(b * x) + c", label: "a·sin(bx) + c" },
+   171→   171→  { expr: "a * exp(-((x - b)**2) / 4)", label: "Gaussian bell" },
+   172→   172→  { expr: "a * x**3 + b * x", label: "a·x³ + b·x" },
+   173→   173→  { expr: "a * ln(abs(x - b)) + c", label: "a·ln|x−b| + c" },
+   174→   174→  { expr: "a / x + b", label: "a/x + b" },
+   175→   175→];
+   176→   176→
+   177→   177→export function FunctionGrapherViz() {
+   178→   178→  const [expr, setExpr] = useState(FN_PRESETS[0].expr);
+   179→   179→  const [params, setParams] = useState({ a: 1, b: 0, c: 0 });
+   180→   180→  const { hover, onPointer } = usePlaneHover();
+   181→   181→  const { a: pa, b: pb, c: pc } = params;
+   182→   182→  const f = (x: number) => evalExpr(expr, { a: pa, b: pb, c: pc, x });
+   183→   183→
+   184→   184→  const xMin = -6;
+   185→   185→  const xMax = 6;
+   186→   186→  // auto-fit y range with headroom (robust against blow-ups)
+   187→   187→  const yRange = useMemo(() => {
+   188→   188→    const env = { a: pa, b: pb, c: pc };
+   189→   189→    let lo = Infinity;
+   190→   190→    let hi = -Infinity;
+   191→   191→    for (let i = 0; i <= 400; i++) {
+   192→   192→      const x = xMin + ((xMax - xMin) * i) / 400;
+   193→   193→      let y: number;
+   194→   194→      try {
+   195→   195→        y = evalExpr(expr, { ...env, x });
+   196→   196→      } catch {
+   197→   197→        continue;
+   198→   198→      }
+   199→   199→      if (Number.isFinite(y)) {
+   200→   200→        lo = Math.min(lo, y);
+   201→   201→        hi = Math.max(hi, y);
+   202→   202→      }
+   203→   203→    }
+   204→   204→    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return { yMin: -5, yMax: 5 };
+   205→   205→    const pad = Math.max(1, (hi - lo) * 0.12);
+   206→   206→    lo = Math.max(-50, lo - pad);
+   207→   207→    hi = Math.min(50, hi + pad);
+   208→   208→    if (hi - lo < 1e-6) return { yMin: lo - 2, yMax: hi + 2 };
+   209→   209→    return { yMin: lo, yMax: hi };
+   210→   210→  }, [expr, pa, pb, pc]);
+   211→   211→
+   212→   212→  const segments = useMemo(
+   213→   213→    () => sampleFunction(expr, xMin, xMax, { a: pa, b: pb, c: pc }, 420).filter((s) => s.length > 1),
+   214→   214→    [expr, pa, pb, pc],
+   215→   215→  );
+   216→   216→
+   217→   217→  const hoverY = hover.inside ? safeEval(f, hover.x) : NaN;
+   218→   218→
+   219→   219→  return (
+   220→   220→    <VizCard
+   221→   221→      title="Function grapher"
+   222→   222→      subtitle="Type any expression in x (with parameters a, b, c) — the curve, its values and the trace respond instantly."
+   223→   223→      domain="math"
+   224→   224→      explanation={
+   225→   225→        <>
+   226→   226→          Hover the plane to trace the curve: the crosshair reads <strong>x</strong> and the machine-evaluated{" "}
+   227→   227→          <strong>f(x)</strong> at that exact position. The parser understands + − × ÷ ^ (as <code>*</code>,{" "}
+   228→   228→          <code>**</code>), parentheses, and the usual functions: <code>sin cos tan exp ln log2 sqrt abs</code>.
+   229→   229→        </>
+   230→   230→      }
+   231→   231→      controls={
+   232→   232→        <>
+   233→   233→          <div className="flex flex-wrap gap-1.5">
+   234→   234→            {FN_PRESETS.map((p) => (
+   235→   235→              <button
+   236→   236→                key={p.expr}
+   237→   237→                type="button"
+   238→   238→                onClick={() => setExpr(p.expr)}
+   239→   239→                className={cn(
+   240→   240→                  "rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors",
+   241→   241→                  expr === p.expr ? "border-viz-2/60 bg-viz-2/10 text-viz-2" : "border-border-subtle text-ink-3 hover:text-ink",
+   242→   242→                )}
+   243→   243→              >
+   244→   244→                {p.label}
+   245→   245→              </button>
+   246→   246→            ))}
+   247→   247→          </div>
+   248→   248→          <input
+   249→   249→            value={expr}
+   250→   250→            onChange={(e) => setExpr(e.target.value)}
+   251→   251→            spellCheck={false}
+   252→   252→            className="w-full rounded-lg border border-border-subtle bg-surface-inset px-3 py-2 font-mono text-[13px] text-ink focus:border-viz-2/60 focus:outline-none"
+   253→   253→            aria-label="Function expression in x"
+   254→   254→          />
+   255→   255→          <VizSlider label="parameter a" symbol="a" value={params.a} min={-3} max={3} step={0.1} onChange={(a) => setParams((q) => ({ ...q, a }))} format={(v) => fmtSigned(v, 1)} />
+   256→   256→          <VizSlider label="parameter b" symbol="b" value={params.b} min={-4} max={4} step={0.1} onChange={(b) => setParams((q) => ({ ...q, b }))} format={(v) => fmtSigned(v, 1)} />
+   257→   257→          <VizSlider label="parameter c" symbol="c" value={params.c} min={-5} max={5} step={0.1} onChange={(c) => setParams((q) => ({ ...q, c }))} format={(v) => fmtSigned(v, 1)} />
+   258→   258→        </>
+   259→   259→      }
+   260→   260→      readouts={
+   261→   261→        <Readouts
+   262→   262→          items={[
+   263→   263→            { label: "f(0)", value: fmtNum(safeEval(f, 0), 3) },
+   264→   264→            { label: "f(1)", value: fmtNum(safeEval(f, 1), 3) },
+   265→   265→            { label: "f(−1)", value: fmtNum(safeEval(f, -1), 3) },
+   266→   266→            { label: "f(2)", value: fmtNum(safeEval(f, 2), 3) },
+   267→   267→          ]}
+   268→   268→        />
+   269→   269→      }
+   270→   270→    >
+   271→   271→      <PlaneBox>
+   272→   272→        <Plane xMin={xMin} xMax={xMax} yMin={yRange.yMin} yMax={yRange.yMax} xLabel="x" yLabel="f(x)" ariaLabel="Graph of the function" onPointer={onPointer}>
+   273→   273→          {(m) => (
+   274→   274→            <>
+   275→   275→              {segments.map((seg, i) => (
+   276→   276→                <path key={i} d={pathOf(m, seg)} fill="none" stroke={C.indigo} strokeWidth={2.6} strokeLinecap="round" />
+   277→   277→              ))}
+   278→   278→              {hover.inside && Number.isFinite(hoverY) && (
+   279→   279→                <>
+   280→   280→                  <line x1={m.toX(hover.x)} y1={m.toY(yRange.yMin)} x2={m.toX(hover.x)} y2={m.toY(yRange.yMax)} stroke={C.slate} strokeWidth={0.8} strokeDasharray="4 4" />
+   281→   281→                  <circle cx={m.toX(hover.x)} cy={m.toY(hoverY)} r={4.5} fill={C.rose} stroke="var(--color-canvas, #fff)" strokeWidth={1.5} />
+   282→   282→                </>
+   283→   283→              )}
+   284→   284→            </>
+   285→   285→          )}
+   286→   286→        </Plane>
+   287→   287→        {hover.inside && (
+   288→   288→          <Tip px={hover.px} py={hover.py} W={640} H={480}>
+   289→   289→            x = {fmtNum(hover.x, 2)}
+   290→   290→            <br />
+   291→   291→            f(x) = {fmtNum(hoverY, 3)}
+   292→   292→          </Tip>
+   293→   293→        )}
+   294→   294→      </PlaneBox>
+   295→   295→    </VizCard>
+   296→   296→  );
+   297→   297→}
+   298→   298→
+   299→   299→function safeEval(f: (x: number) => number, x: number): number {
+   300→   300→  try {
+   301→   301→    const v = f(x);
+   302→   302→    return Number.isFinite(v) ? v : NaN;
+   303→   303→  } catch {
+   304→   304→    return NaN;
+   305→   305→  }
+   306→   306→}
+   307→   307→
+   308→   308→// ===========================================================================
+   309→   309→// 3. Straight lines
+   310→   310→// ===========================================================================
+   311→   311→
+   312→   312→export function LineViz() {
+   313→   313→  const [mSlope, setM] = useState(1.5);
+   314→   314→  const [b, setB] = useState(-2);
+   315→   315→  const f = (x: number) => mSlope * x + b;
+   316→   316→  const xIntercept = mSlope !== 0 ? -b / mSlope : NaN;
+   317→   317→  const angle = (Math.atan(mSlope) * 180) / Math.PI;
+   318→   318→
+   319→   319→  // slope triangle on x ∈ [1, 2]
+   320→   320→  const x1 = 1;
+   321→   321→  const x2 = 2;
+   322→   322→  const y1 = f(x1);
+   323→   323→  const y2 = f(x2);
+   324→   324→
+   325→   325→  return (
+   326→   326→    <VizCard
+   327→   327→      title="Straight lines: y = mx + b"
+   328→   328→      subtitle="Two numbers place every line: the slope m (steepness) and the intercept b (where it crosses the y-axis)."
+   329→   329→      domain="math"
+   330→   330→      explanation={
+   331→   331→        <>
+   332→   332→          The <strong>slope triangle</strong> makes m concrete: over a run of exactly 1, the line rises by m. Positive
+   333→   333→          m climbs to the right, negative m falls. The line crosses the x-axis where y = 0, at x = −b/m (when m ≠ 0).
+   334→   334→          The inclination angle is arctan(m).
+   335→   335→        </>
+   336→   336→      }
+   337→   337→      controls={
+   338→   338→        <>
+   339→   339→          <VizSlider label="slope (rise per 1 run)" symbol="m" value={mSlope} min={-4} max={4} step={0.1} onChange={setM} format={(v) => fmtSigned(v, 1)} />
+   340→   340→          <VizSlider label="y-intercept" symbol="b" value={b} min={-5} max={5} step={0.5} onChange={setB} format={(v) => fmtSigned(v, 1)} />
+   341→   341→        </>
+   342→   342→      }
+   343→   343→      readouts={
+   344→   344→        <Readouts
+   345→   345→          items={[
+   346→   346→            { label: "Equation", value: `y = ${fmtNum(mSlope, 1)}x ${b >= 0 ? "+" : "−"} ${fmtNum(Math.abs(b), 1)}`, tone: "accent", mono: false },
+   347→   347→            { label: "y-intercept (0, b)", value: `(0, ${fmtNum(b, 1)})` },
+   348→   348→            { label: "x-intercept (−b/m)", value: mSlope === 0 ? (b === 0 ? "every x (y≡0)" : "none") : `(${fmtNum(xIntercept, 2)}, 0)` },
+   349→   349→            { label: "Inclination arctan(m)", value: `${fmtNum(angle, 1)}°` },
+   350→   350→          ]}
+   351→   351→        />
+   352→   352→      }
+   353→   353→    >
+   354→   354→      <Plane xMin={-6} xMax={6} yMin={-6} yMax={6} xLabel="x" yLabel="y" ariaLabel="Line with slope triangle">
+   355→   355→        {(mm) => (
+   356→   356→          <>
+   357→   357→            {/* slope triangle */}
+   358→   358→            <path
+   359→   359→              d={`M ${mm.toX(x1)} ${mm.toY(y1)} L ${mm.toX(x2)} ${mm.toY(y1)} L ${mm.toX(x2)} ${mm.toY(y2)}`}
+   360→   360→              fill="none"
+   361→   361→              stroke={C.amber}
+   362→   362→              strokeWidth={2}
+   363→   363→              strokeDasharray="none"
+   364→   364→            />
+   365→   365→            <text x={mm.toX((x1 + x2) / 2)} y={mm.toY(y1) + (mSlope >= 0 ? 15 : -8)} textAnchor="middle" className="text-[11px] font-bold" fill={C.amber}>
+   366→   366→              run = 1
+   367→   367→            </text>
+   368→   368→            <text x={mm.toX(x2) + 7} y={mm.toY((y1 + y2) / 2) + 4} className="text-[11px] font-bold" fill={C.amber}>
+   369→   369→              rise = {fmtSigned(mSlope, 1)}
+   370→   370→            </text>
+   371→   371→
+   372→   372→            <line x1={mm.toX(-6)} y1={mm.toY(f(-6))} x2={mm.toX(6)} y2={mm.toY(f(6))} stroke={C.indigo} strokeWidth={2.8} />
+   373→   373→            <circle cx={mm.toX(0)} cy={mm.toY(b)} r={5} fill={C.rose} stroke="var(--color-canvas, #fff)" strokeWidth={2} />
+   374→   374→            {Number.isFinite(xIntercept) && xIntercept > -6 && xIntercept < 6 && (
+   375→   375→              <circle cx={mm.toX(xIntercept)} cy={mm.toY(0)} r={5} fill={C.green} stroke="var(--color-canvas, #fff)" strokeWidth={2} />
+   376→   376→            )}
+   377→   377→            <text x={mm.toX(0) + 10} y={mm.toY(b) + (b > 5.4 ? 14 : -10)} className="text-[11.5px] font-bold" fill={C.rose}>
+   378→   378→              b = {fmtNum(b, 1)}
+   379→   379→            </text>
+   380→   380→            {Number.isFinite(xIntercept) && xIntercept > -6 && xIntercept < 6 && (
+   381→   381→              <text x={mm.toX(xIntercept)} y={mm.toY(0) - 10} textAnchor="middle" className="text-[11.5px] font-bold" fill={C.green}>
+   382→   382→                x₀ = {fmtNum(xIntercept, 2)}
+   383→   383→              </text>
+   384→   384→            )}
+   385→   385→          </>
+   386→   386→        )}
+   387→   387→      </Plane>
+   388→   388→      <Legend
+   389→   389→        className="mt-3"
+   390→   390→        items={[
+   391→   391→          { color: C.indigo, label: "the line y = mx + b" },
+   392→   392→          { color: C.rose, label: "y-intercept" },
+   393→   393→          { color: C.green, label: "x-intercept" },
+   394→   394→          { color: C.amber, label: "slope triangle" },
+   395→   395→        ]}
+   396→   396→      />
+   397→   397→    </VizCard>
+   398→   398→  );
+   399→   399→}
+   400→   400→
+   401→   401→// ===========================================================================
+   402→   402→// 4. Parabolas
+   403→   403→// ===========================================================================
+   404→   404→
+   405→   405→export function ParabolaViz() {
+   406→   406→  const [a, setA] = useState(1);
+   407→   407→  const [b, setB] = useState(-1);
+   408→   408→  const [c, setC] = useState(-2);
+   409→   409→  const [showFocus, setShowFocus] = useState(false);
+   410→   410→  const f = (x: number) => a * x * x + b * x + c;
+   411→   411→  const h = a !== 0 ? -b / (2 * a) : NaN;
+   412→   412→  const k = a !== 0 ? f(h) : NaN;
+   413→   413→  const disc = b * b - 4 * a * c;
+   414→   414→  const roots =
+   415→   415→    a === 0
+   416→   416→      ? []
+   417→   417→      : disc > 0
+   418→   418→        ? [(-b - Math.sqrt(disc)) / (2 * a), (-b + Math.sqrt(disc)) / (2 * a)].sort((u, v) => u - v)
+   419→   419→        : disc === 0
+   420→   420→          ? [-b / (2 * a)]
+   421→   421→          : [];
+   422→   422→  const focusY = k + 1 / (4 * a);
+   423→   423→  const directrixY = k - 1 / (4 * a);
+   424→   424→
+   425→   425→  return (
+   426→   426→    <VizCard
+   427→   427→      title="Parabolas: y = ax² + bx + c"
+   428→   428→      subtitle="One coefficient (a) sets the opening, the vertex formula locates the turning point, the discriminant decides the roots."
+   429→   429→      domain="math"
+   430→   430→      explanation={
+   431→   431→        <>
+   432→   432→          The <strong>vertex</strong> sits at x = −b/2a, y = f(−b/2a). The <strong>discriminant</strong> Δ = b² − 4ac
+   433→   433→          counts the x-axis crossings: Δ &gt; 0 two roots, Δ = 0 one (the vertex touches), Δ &lt; 0 none — the parabola
+   434→   434→          floats clear. Every non-degenerate parabola is also the set of points equidistant from its{" "}
+   435→   435→          <strong>focus</strong> and <strong>directrix</strong> (toggle them on).
+   436→   436→        </>
+   437→   437→      }
+   438→   438→      controls={
+   439→   439→        <>
+   440→   440→          <div className="flex flex-wrap items-center gap-2">
+   441→   441→            <ToggleChip active={showFocus} onClick={() => setShowFocus((v) => !v)}>Focus &amp; directrix</ToggleChip>
+   442→   442→            <span className="text-[11px] text-ink-3">a = 0 flattens the parabola into a line.</span>
+   443→   443→          </div>
+   444→   444→          <VizSlider label="curvature (opens up if > 0)" symbol="a" value={a} min={-2} max={2} step={0.1} onChange={setA} format={(v) => fmtSigned(v, 1)} />
+   445→   445→          <VizSlider label="linear coefficient" symbol="b" value={b} min={-5} max={5} step={0.1} onChange={setB} format={(v) => fmtSigned(v, 1)} />
+   446→   446→          <VizSlider label="constant (y-intercept)" symbol="c" value={c} min={-6} max={6} step={0.5} onChange={setC} format={(v) => fmtSigned(v, 1)} />
+   447→   447→        </>
+   448→   448→      }
+   449→   449→      readouts={
+   450→   450→        <Readouts
+   451→   451→          items={[
+   452→   452→            { label: "Vertex (−b/2a, f(h))", value: a === 0 ? "— (a = 0)" : `(${fmtNum(h, 2)}, ${fmtNum(k, 2)})`, tone: "accent" },
+   453→   453→            { label: "Discriminant b²−4ac", value: fmtNum(disc, 2), tone: disc < 0 ? "warn" : "default" },
+   454→   454→            { label: "Real roots", value: roots.length === 0 ? "none" : roots.map((r) => fmtNum(r, 2)).join(" , ") },
+   455→   455→            { label: "Opens", value: a === 0 ? "— (linear)" : a > 0 ? "upward (min)" : "downward (max)" },
+   456→   456→          ]}
+   457→   457→        />
+   458→   458→      }
+   459→   459→    >
+   460→   460→      <Plane xMin={-6} xMax={6} yMin={-8} yMax={10} xLabel="x" yLabel="y" ariaLabel="Parabola with vertex and roots">
+   461→   461→        {(m) => {
+   462→   462→          const segs = sampleCurve(f, -6, 6, -8, 10, 420);
+   463→   463→          return (
+   464→   464→            <>
+   465→   465→              {segs.map((s, i) => (
+   466→   466→                <path key={i} d={pathOf(m, s)} fill="none" stroke={C.indigo} strokeWidth={2.6} />
+   467→   467→              ))}
+   468→   468→              {/* axis of symmetry */}
+   469→   469→              {a !== 0 && <line x1={m.toX(h)} y1={m.toY(-8)} x2={m.toX(h)} y2={m.toY(10)} stroke={C.slate} strokeWidth={1} strokeDasharray="6 5" />}
+   470→   470→              {/* vertex */}
+   471→   471→              {a !== 0 && (
+   472→   472→                <>
+   473→   473→                  <circle cx={m.toX(h)} cy={m.toY(k)} r={5.5} fill={C.violet} stroke="var(--color-canvas, #fff)" strokeWidth={2} />
+   474→   474→                  <text x={m.toX(h) + 9} y={m.toY(k) + (a > 0 ? 16 : -10)} className="text-[11.5px] font-bold" fill={C.violet}>
+   475→   475→                    vertex ({fmtNum(h, 2)}, {fmtNum(k, 2)})
+   476→   476→                  </text>
+   477→   477→                </>
+   478→   478→              )}
+   479→   479→              {/* roots */}
+   480→   480→              {roots.map((r, i) => (
+   481→   481→                <circle key={i} cx={m.toX(r)} cy={m.toY(0)} r={5} fill={C.green} stroke="var(--color-canvas, #fff)" strokeWidth={2} />
+   482→   482→              ))}
+   483→   483→              {/* y-intercept */}
+   484→   484→              <circle cx={m.toX(0)} cy={m.toY(c)} r={4.5} fill={C.rose} stroke="var(--color-canvas, #fff)" strokeWidth={2} />
+   485→   485→              {showFocus && a !== 0 && (
+   486→   486→                <>
+   487→   487→                  <line x1={m.toX(-6)} y1={m.toY(directrixY)} x2={m.toX(6)} y2={m.toY(directrixY)} stroke={C.gold} strokeWidth={1.4} strokeDasharray="7 5" />
+   488→   488→                  <circle cx={m.toX(h)} cy={m.toY(focusY)} r={4} fill={C.gold} />
+   489→   489→                  <text x={m.toX(h) + 8} y={m.toY(focusY) - 7} className="text-[11px] font-bold" fill={C.gold}>focus</text>
+   490→   490→                  <text x={m.toX(5.7)} y={m.toY(directrixY) - 7} textAnchor="end" className="text-[11px] font-bold" fill={C.gold}>directrix</text>
+   491→   491→                </>
+   492→   492→              )}
+   493→   493→            </>
+   494→   494→          );
+   495→   495→        }}
+   496→   496→      </Plane>
+   497→   497→      <Legend
+   498→   498→        className="mt-3"
+   499→   499→        items={[
+   500→   500→          { color: C.indigo, label: "y = ax² + bx + c" },
+   501→   501→          { color: C.violet, label: "vertex" },
+   502→   502→          { color: C.green, label: "roots" },
+   503→   503→          { color: C.rose, label: "y-intercept" },
+   504→   504→          ...(showFocus && a !== 0 ? [{ color: C.gold, label: "focus & directrix", dashed: true } as const] : []),
+   505→   505→        ]}
+   506→   506→      />
+   507→   507→    </VizCard>
+   508→   508→  );
+   509→   509→}
+   510→   510→
+   511→   511→// ===========================================================================
+   512→   512→// 5. Vectors
+   513→   513→// ===========================================================================
+   514→   514→
+   515→   515→interface Vec {
+   516→   516→  x: number;
+   517→   517→  y: number;
+   518→   518→}
+   519→   519→
+   520→   520→export function VectorViz() {
+   521→   521→  const [u, setU] = useState<Vec>({ x: 4, y: 1 });
+   522→   522→  const [v, setV] = useState<Vec>({ x: 1, y: 3 });
+   523→   523→  const [show, setShow] = useState({ sum: true, diff: false, angle: true });
+   524→   524→
+   525→   525→  const dragU = usePlaneDrag((x, y) => setU({ x: snap(x, 0.5), y: snap(y, 0.5) }));
+   526→   526→  const dragV = usePlaneDrag((x, y) => setV({ x: snap(x, 0.5), y: snap(y, 0.5) }));
+   527→   527→
+   528→   528→  const magU = Math.hypot(u.x, u.y);
+   529→   529→  const magV = Math.hypot(v.x, v.y);
+   530→   530→  const dot = u.x * v.x + u.y * v.y;
+   531→   531→  const cosTheta = magU && magV ? Math.max(-1, Math.min(1, dot / (magU * magV))) : NaN;
+   532→   532→  const thetaDeg = (Math.acos(cosTheta) * 180) / Math.PI;
+   533→   533→  const sum: Vec = { x: u.x + v.x, y: u.y + v.y };
+   534→   534→  const diff: Vec = { x: u.x - v.x, y: u.y - v.y };
+   535→   535→
+   536→   536→  const arrow = (m: { toX: (x: number) => number; toY: (y: number) => number }, vec: Vec, color: string, label: string, width = 2.6) => {
+   537→   537→    const x2 = m.toX(vec.x);
+   538→   538→    const y2 = m.toY(vec.y);
+   539→   539→    const x1 = m.toX(0);
+   540→   540→    const y1 = m.toY(0);
+   541→   541→    const ang = Math.atan2(y2 - y1, x2 - x1);
+   542→   542→    const head = 10;
+   543→   543→    return (
+   544→   544→      <g>
+   545→   545→        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={width} />
+   546→   546→        <path
+   547→   547→          d={`M ${x2} ${y2} L ${x2 - head * Math.cos(ang - 0.42)} ${y2 - head * Math.sin(ang - 0.42)} L ${x2 - head * Math.cos(ang + 0.42)} ${y2 - head * Math.sin(ang + 0.42)} Z`}
+   548→   548→          fill={color}
+   549→   549→        />
+   550→   550→        <text x={x2 + Math.cos(ang) * 13} y={y2 + Math.sin(ang) * 13 + 4} textAnchor="middle" className="text-[11.5px] font-bold" fill={color}>
+   551→   551→          {label}
+   552→   552→        </text>
+   553→   553→      </g>
+   554→   554→    );
+   555→   555→  };
+   556→   556→
+   557→   557→  return (
+   558→   558→    <VizCard
+   559→   559→      title="Vectors: magnitude, direction, dot product"
+   560→   560→      subtitle="Drag either arrowhead. Head-to-tail addition builds u + v; the dot product measures agreement."
+   561→   561→      domain="math"
+   562→   562→      explanation={
+   563→   563→        <>
+   564→   564→          <strong>u + v</strong> walks u then v (the dashed parallelogram completes the picture).{" "}
+   565→   565→          <strong>u · v = |u||v| cos θ</strong> — positive when the vectors point roughly the same way, zero at
+   566→   566→          right angles, negative when opposed. |u| is the vector&rsquo;s length by Pythagoras.
+   567→   567→        </>
+   568→   568→      }
+   569→   569→      controls={
+   570→   570→        <div className="flex flex-wrap items-center gap-2">
+   571→   571→          <ToggleChip active={show.sum} onClick={() => setShow((s) => ({ ...s, sum: !s.sum }))}>u + v</ToggleChip>
+   572→   572→          <ToggleChip active={show.diff} onClick={() => setShow((s) => ({ ...s, diff: !s.diff }))}>u − v</ToggleChip>
+   573→   573→          <ToggleChip active={show.angle} onClick={() => setShow((s) => ({ ...s, angle: !s.angle }))}>Angle arc</ToggleChip>
+   574→   574→          <VizButton onClick={() => { setU({ x: 4, y: 1 }); setV({ x: 1, y: 3 }); }}>Reset</VizButton>
+   575→   575→        </div>
+   576→   576→      }
+   577→   577→      readouts={
+   578→   578→        <Readouts
+   579→   579→          cols={5}
+   580→   580→          items={[
+   581→   581→            { label: "u", value: `(${fmtNum(u.x, 1)}, ${fmtNum(u.y, 1)})` },
+   582→   582→            { label: "v", value: `(${fmtNum(v.x, 1)}, ${fmtNum(v.y, 1)})` },
+   583→   583→            { label: "|u| , |v|", value: `${fmtNum(magU, 2)} , ${fmtNum(magV, 2)}` },
+   584→   584→            { label: "u · v", value: fmtNum(dot, 2), tone: "accent" },
+   585→   585→            { label: "Angle θ", value: Number.isFinite(thetaDeg) ? `${fmtNum(thetaDeg, 1)}°` : "—" },
+   586→   586→          ]}
+   587→   587→        />
+   588→   588→      }
+   589→   589→    >
+   590→   590→      <Plane xMin={-6} xMax={7} yMin={-5} yMax={6} xLabel="x" yLabel="y" ariaLabel="Two draggable vectors, their sum, difference and angle">
+   591→   591→        {(m) => (
+   592→   592→          <>
+   593→   593→            {/* parallelogram construction */}
+   594→   594→            {show.sum && (
+   595→   595→              <>
+   596→   596→                <line x1={m.toX(u.x)} y1={m.toY(u.y)} x2={m.toX(sum.x)} y2={m.toY(sum.y)} stroke={C.slate} strokeWidth={1.4} strokeDasharray="5 4" />
+   597→   597→                <line x1={m.toX(v.x)} y1={m.toY(v.y)} x2={m.toX(sum.x)} y2={m.toY(sum.y)} stroke={C.slate} strokeWidth={1.4} strokeDasharray="5 4" />
+   598→   598→              </>
+   599→   599→            )}
+   600→   600→            {arrow(m, u, C.indigo, "u")}
+   601→   601→            {arrow(m, v, C.cyan, "v")}
+   602→   602→            {show.sum && arrow(m, sum, C.green, "u+v")}
+   603→   603→            {show.diff && arrow(m, diff, C.rose, "u−v")}
+   604→   604→
+   605→   605→            {/* angle arc */}
+   606→   606→            {show.angle && Number.isFinite(thetaDeg) && magU > 0.4 && magV > 0.4 && (
+   607→   607→              <path
+   608→   608→                d={describeArc(m, Math.atan2(u.y, u.x), Math.atan2(v.y, v.x), 1.6)}
+   609→   609→                fill="none"
+   610→   610→                stroke={C.amber}
+   611→   611→                strokeWidth={1.8}
+   612→   612→              />
+   613→   613→            )}
+   614→   614→            {show.angle && Number.isFinite(thetaDeg) && (
+   615→   615→              <text
+   616→   616→                x={m.toX(2.2 * Math.cos((Math.atan2(u.y, u.x) + Math.atan2(v.y, v.x)) / 2))}
+   617→   617→                y={m.toY(2.2 * Math.sin((Math.atan2(u.y, u.x) + Math.atan2(v.y, v.x)) / 2)) + 4}
+   618→   618→                textAnchor="middle"
+   619→   619→                className="text-[11.5px] font-bold"
+   620→   620→                fill={C.amber}
+   621→   621→              >
+   622→   622→                θ = {fmtNum(thetaDeg, 0)}°
+   623→   623→              </text>
+   624→   624→            )}
+   625→   625→
+   626→   626→            {/* draggable heads */}
+   627→   627→            <g
+   628→   628→              className="dv-handle"
+   629→   629→              onPointerDown={dragU.handleDown}
+   630→   630→              onPointerMove={(e) => dragU.handleMove(e, m)}
+   631→   631→              onPointerUp={dragU.handleUp}
+   632→   632→              onKeyDown={(e) => dragU.handleKeys(e, m, () => u)}
+   633→   633→              tabIndex={0}
+   634→   634→              role="button"
+   635→   635→              aria-label={`Head of vector u at (${fmtNum(u.x, 1)}, ${fmtNum(u.y, 1)}) — drag, or use the arrow keys to move`}
+   636→   636→              style={{ cursor: dragU.dragging ? "grabbing" : "grab" }}
+   637→   637→            >
+   638→   638→              <circle cx={m.toX(u.x)} cy={m.toY(u.y)} r={18} fill="transparent" />
+   639→   639→              <circle cx={m.toX(u.x)} cy={m.toY(u.y)} r={8} fill={C.indigo} stroke="var(--color-canvas, #fff)" strokeWidth={2.5} />
+   640→   640→            </g>
+   641→   641→            <g
+   642→   642→              className="dv-handle"
+   643→   643→              onPointerDown={dragV.handleDown}
+   644→   644→              onPointerMove={(e) => dragV.handleMove(e, m)}
+   645→   645→              onPointerUp={dragV.handleUp}
+   646→   646→              onKeyDown={(e) => dragV.handleKeys(e, m, () => v)}
+   647→   647→              tabIndex={0}
+   648→   648→              role="button"
+   649→   649→              aria-label={`Head of vector v at (${fmtNum(v.x, 1)}, ${fmtNum(v.y, 1)}) — drag, or use the arrow keys to move`}
+   650→   650→              style={{ cursor: dragV.dragging ? "grabbing" : "grab" }}
+   651→   651→            >
+   652→   652→              <circle cx={m.toX(v.x)} cy={m.toY(v.y)} r={18} fill="transparent" />
+   653→   653→              <circle cx={m.toX(v.x)} cy={m.toY(v.y)} r={8} fill={C.cyan} stroke="var(--color-canvas, #fff)" strokeWidth={2.5} />
+   654→   654→            </g>
+   655→   655→          </>
+   656→   656→        )}
+   657→   657→      </Plane>
+   658→   658→      <Legend
+   659→   659→        className="mt-3"
+   660→   660→        items={[
+   661→   661→          { color: C.indigo, label: "u (drag)" },
+   662→   662→          { color: C.cyan, label: "v (drag)" },
+   663→   663→          ...(show.sum ? [{ color: C.green, label: "u + v" }] : []),
+   664→   664→          ...(show.diff ? [{ color: C.rose, label: "u − v" }] : []),
+   665→   665→          ...(show.angle ? [{ color: C.amber, label: "angle θ" }] : []),
+   666→   666→        ]}
+   667→   667→      />
+   668→   668→    </VizCard>
+   669→   669→  );
+   670→   670→}
+   671→   671→
+   672→   672→function describeArc(
+   673→   673→  m: { toX: (x: number) => number; toY: (y: number) => number },
+   674→   674→  a1: number,
+   675→   675→  a2: number,
+   676→   676→  r: number,
+   677→   677→): string {
+   678→   678→  // arc from angle a1 to a2 (radians), radius r in data units
+   679→   679→  let start = a1;
+   680→   680→  let end = a2;
+   681→   681→  let sweep = end - start;
+   682→   682→  while (sweep <= -Math.PI) sweep += 2 * Math.PI;
+   683→   683→  while (sweep > Math.PI) sweep -= 2 * Math.PI;
+   684→   684→  const x1 = m.toX(r * Math.cos(start));
+   685→   685→  const y1 = m.toY(r * Math.sin(start));
+   686→   686→  const x2 = m.toX(r * Math.cos(start + sweep));
+   687→   687→  const y2 = m.toY(r * Math.sin(start + sweep));
+   688→   688→  return `M ${x1} ${y1} A ${Math.abs(m.toX(r) - m.toX(0))} ${Math.abs(m.toY(0) - m.toY(r))} 0 ${Math.abs(sweep) > Math.PI ? 1 : 0} ${sweep > 0 ? 1 : 0} ${x2} ${y2}`;
+   689→   689→}
+   690→   690→
+   691→   691→// ===========================================================================
+   692→   692→// 6. Matrix playground (2×2 transform)
+   693→   693→// ===========================================================================
+   694→   694→
+   695→   695→const MATRIX_PRESETS: Array<{ label: string; m: number[][]; note: string }> = [
+   696→   696→  { label: "Identity", m: [[1, 0], [0, 1]], note: "does nothing" },
+   697→   697→  { label: "Rotate 45°", m: [[Math.SQRT1_2, -Math.SQRT1_2], [Math.SQRT1_2, Math.SQRT1_2]], note: "rotation by 45°" },
+   698→   698→  { label: "Scale ×1.5, ×0.75", m: [[1.5, 0], [0, 0.75]], note: "anisotropic stretch" },
+   699→   699→  { label: "Shear", m: [[1, 1], [0, 1]], note: "x-tilt shear" },
+   700→   700→  { label: "Reflect in y-axis", m: [[-1, 0], [0, 1]], note: "mirror" },
+   701→   701→  { label: "Project to x-axis", m: [[1, 0], [0, 0]], note: "squashes the plane flat" },
+   702→   702→];
+   703→   703→
+   704→   704→export function MatrixViz() {
+   705→   705→  const [a, setA] = useState<number[][]>([[1.2, -0.6], [0.4, 1.1]]);
+   706→   706→  const detA = det(a);
+   707→   707→  const inv = Math.abs(detA) > 1e-9 ? matInverse(a) : null;
+   708→   708→  const trans = matTranspose(a);
+   709→   709→  const set = (i: number, j: number, value: number) =>
+   710→   710→    setA((prev) => prev.map((row, ri) => row.map((v, ci) => (ri === i && ci === j ? value : v))));
+   711→   711→  const apply = (x: number, y: number): Vec => ({ x: a[0][0] * x + a[0][1] * y, y: a[1][0] * x + a[1][1] * y });
+   712→   712→
+   713→   713→  const unitSquare = [
+   714→   714→    [0, 0],
+   715→   715→    [1, 0],
+   716→   716→    [1, 1],
+   717→   717→    [0, 1],
+   718→   718→  ].map(([x, y]) => apply(x, y));
+   719→   719→  const sq = (m: { toX: (x: number) => number; toY: (y: number) => number }) =>
+   720→   720→    `${m.toX(unitSquare[0].x)},${m.toY(unitSquare[0].y)} ${m.toX(unitSquare[1].x)},${m.toY(unitSquare[1].y)} ${m.toX(unitSquare[2].x)},${m.toY(unitSquare[2].y)} ${m.toX(unitSquare[3].x)},${m.toY(unitSquare[3].y)}`;
+   721→   721→
+   722→   722→  const ib = apply(1, 0);
+   723→   723→  const jb = apply(0, 1);
+   724→   724→
+   725→   725→  return (
+   726→   726→    <VizCard
+   727→   727→      title="Matrices as transformations"
+   728→   728→      subtitle="Edit the 2×2 matrix and watch where it sends the unit square, the grid, and the basis vectors î and ĵ."
+   729→   729→      domain="math"
+   730→   730→      explanation={
+   731→   731→        <>
+   732→   732→          The <strong>determinant</strong> is the area scale factor: |det A| tells how the unit square&rsquo;s area
+   733→   733→          grows or shrinks, and its <em>sign</em> says whether the plane flips orientation. det = 0 collapses
+   734→   734→          everything onto a line — no inverse exists, and the readout shows it. Columns of A are the images of the
+   735→   735→          basis vectors: the first column is where î lands, the second where ĵ lands.
+   736→   736→        </>
+   737→   737→      }
+   738→   738→      controls={
+   739→   739→        <>
+   740→   740→          <div className="flex flex-wrap items-center gap-2">
+   741→   741→            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">A =</span>
+   742→   742→            {a.map((row, i) =>
+   743→   743→              row.map((v, j) => (
+   744→   744→                <input
+   745→   745→                  key={`${i}${j}`}
+   746→   746→                  type="number"
+   747→   747→                  step={0.1}
+   748→   748→                  value={v}
+   749→   749→                  onChange={(e) => set(i, j, Number(e.target.value) || 0)}
+   750→   750→                  className="w-16 rounded-md border border-border-subtle bg-surface-inset px-2 py-1 text-center font-mono text-xs tabular text-ink focus:border-viz-2/60 focus:outline-none"
+   751→   751→                  aria-label={`matrix entry row ${i + 1} column ${j + 1}`}
+   752→   752→                />
+   753→   753→              )),
+   754→   754→            )}
+   755→   755→          </div>
+   756→   756→          <div className="flex flex-wrap gap-1.5">
+   757→   757→            {MATRIX_PRESETS.map((p) => (
+   758→   758→              <button
+   759→   759→                key={p.label}
+   760→   760→                type="button"
+   761→   761→                title={p.note}
+   762→   762→                onClick={() => setA(p.m.map((r) => [...r]))}
+   763→   763→                className="rounded-md border border-border-subtle px-2.5 py-1 text-[11px] font-medium text-ink-3 transition-colors hover:border-border hover:text-ink"
+   764→   764→              >
+   765→   765→                {p.label}
+   766→   766→              </button>
+   767→   767→            ))}
+   768→   768→          </div>
+   769→   769→        </>
+   770→   770→      }
+   771→   771→      readouts={
+   772→   772→        <Readouts
+   773→   773→          items={[
+   774→   774→            { label: "det A (area factor)", value: fmtNum(detA, 3), tone: Math.abs(detA) < 1e-9 ? "bad" : "accent" },
+   775→   775→            { label: "î ↦ (first column)", value: `(${fmtNum(a[0][0], 2)}, ${fmtNum(a[1][0], 2)})` },
+   776→   776→            { label: "ĵ ↦ (second column)", value: `(${fmtNum(a[0][1], 2)}, ${fmtNum(a[1][1], 2)})` },
+   777→   777→            { label: "A⁻¹", value: inv ? `[[${inv.map((r) => r.map((v) => fmtNum(v, 2)).join(", ")).join("], [")}]]` : "singular — none", tone: inv ? "default" : "warn" },
+   778→   778→          ]}
+   779→   779→        />
+   780→   780→      }
+   781→   781→    >
+   782→   782→      <Plane xMin={-4} xMax={4} yMin={-3} yMax={4} xLabel="x" yLabel="y" ariaLabel="Unit square and grid transformed by the matrix">
+   783→   783→        {(m) => (
+   784→   784→          <>
+   785→   785→            {/* transformed grid lines */}
+   786→   786→            {[-3, -2, -1, 1, 2, 3].map((t) => (
+   787→   787→              <g key={t} opacity={0.42}>
+   788→   788→                <line x1={m.toX(apply(t, -4).x)} y1={m.toY(apply(t, -4).y)} x2={m.toX(apply(t, 4).x)} y2={m.toY(apply(t, 4).y)} stroke={C.violet} strokeWidth={0.7} />
+   789→   789→                <line x1={m.toX(apply(-4, t).x)} y1={m.toY(apply(-4, t).y)} x2={m.toX(apply(4, t).x)} y2={m.toY(apply(4, t).y)} stroke={C.violet} strokeWidth={0.7} />
+   790→   790→              </g>
+   791→   791→            ))}
+   792→   792→            {/* ghost unit square */}
+   793→   793→            <polygon
+   794→   794→              points={`${m.toX(0)},${m.toY(0)} ${m.toX(1)},${m.toY(0)} ${m.toX(1)},${m.toY(1)} ${m.toX(0)},${m.toY(1)}`}
+   795→   795→              fill={C.slate}
+   796→   796→              fillOpacity={0.12}
+   797→   797→              stroke={C.slate}
+   798→   798→              strokeWidth={1.3}
+   799→   799→              strokeDasharray="4 3"
+   800→   800→            />
+   801→   801→            {/* transformed unit square */}
+   802→   802→            <polygon points={sq(m)} fill={C.indigo} fillOpacity={0.22} stroke={C.indigo} strokeWidth={2.2} />
+   803→   803→            {/* basis vectors */}
+   804→   804→            <line x1={m.toX(0)} y1={m.toY(0)} x2={m.toX(ib.x)} y2={m.toY(ib.y)} stroke={C.cyan} strokeWidth={2.8} />
+   805→   805→            <circle cx={m.toX(ib.x)} cy={m.toY(ib.y)} r={4.5} fill={C.cyan} />
+   806→   806→            <text x={m.toX(ib.x) + 8} y={m.toY(ib.y) - 8} className="text-[11px] font-bold" fill={C.cyan}>î ↦ col 1</text>
+   807→   807→            <line x1={m.toX(0)} y1={m.toY(0)} x2={m.toX(jb.x)} y2={m.toY(jb.y)} stroke={C.rose} strokeWidth={2.8} />
+   808→   808→            <circle cx={m.toX(jb.x)} cy={m.toY(jb.y)} r={4.5} fill={C.rose} />
+   809→   809→            <text x={m.toX(jb.x) + 8} y={m.toY(jb.y) - 8} className="text-[11px] font-bold" fill={C.rose}>ĵ ↦ col 2</text>
+   810→   810→          </>
+   811→   811→        )}
+   812→   812→      </Plane>
+   813→   813→      <Legend
+   814→   814→        className="mt-3"
+   815→   815→        items={[
+   816→   816→          { color: C.indigo, label: "transformed unit square (area × |det A|)" },
+   817→   817→          { color: C.slate, label: "original unit square", dashed: true },
+   818→   818→          { color: C.cyan, label: "image of î" },
+   819→   819→          { color: C.rose, label: "image of ĵ" },
+   820→   820→        ]}
+   821→   821→      />
+   822→   822→    </VizCard>
+   823→   823→  );
+   824→   824→}
+   825→   825→
+   826→   826→// ===========================================================================
+   827→   827→// 7. Matrix multiplication
+   828→   828→// ===========================================================================
+   829→   829→
+   830→   830→function MatrixGrid({
+   831→   831→  which,
+   832→   832→  M,
+   833→   833→  hiRow,
+   834→   834→  hiCol,
+   835→   835→  label,
+   836→   836→  onEntry,
+   837→   837→  onHoverCell,
+   838→   838→}: {
+   839→   839→  which?: "A" | "B";
+   840→   840→  M: number[][];
+   841→   841→  hiRow?: number | null;
+   842→   842→  hiCol?: number | null;
+   843→   843→  label: string;
+   844→   844→  onEntry?: (which: "A" | "B", i: number, j: number, value: number) => void;
+   845→   845→  onHoverCell?: (cell: { i: number; j: number }) => void;
+   846→   846→}) {
+   847→   847→  return (
+   848→   848→    <div>
+   849→   849→      <p className="mb-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-ink-3">{label}</p>
+   850→   850→      <div className="inline-grid gap-1" style={{ gridTemplateColumns: `repeat(${M[0].length}, minmax(2.6rem, 1fr))` }}>
+   851→   851→        {M.map((row, i) =>
+   852→   852→          row.map((v, j) => {
+   853→   853→            const inRow = hiRow === i;
+   854→   854→            const inCol = hiCol === j;
+   855→   855→            const hot = inRow || inCol;
+   856→   856→            return which ? (
+   857→   857→              <input
+   858→   858→                key={`${i}${j}`}
+   859→   859→                type="number"
+   860→   860→                step={1}
+   861→   861→                value={v}
+   862→   862→                onChange={(e) => onEntry?.(which, i, j, Number(e.target.value) || 0)}
+   863→   863→                className={cn(
+   864→   864→                  "w-[2.8rem] rounded-md border px-1 py-1 text-center font-mono text-xs tabular focus:outline-none",
+   865→   865→                  hot ? "border-viz-3/70 bg-viz-3/10 text-ink" : "border-border-subtle bg-surface-inset text-ink focus:border-viz-2/50",
+   866→   866→                )}
+   867→   867→                aria-label={`${label} row ${i + 1} column ${j + 1}`}
+   868→   868→              />
+   869→   869→            ) : (
+   870→   870→              <div
+   871→   871→                key={`${i}${j}`}
+   872→   872→                className={cn(
+   873→   873→                  "w-[3.2rem] cursor-pointer rounded-md border px-1 py-1 text-center font-mono text-xs font-bold tabular transition-colors",
+   874→   874→                  inRow && inCol
+   875→   875→                    ? "border-viz-3 bg-viz-3/20 text-ink"
+   876→   876→                    : hot
+   877→   877→                      ? "border-viz-3/50 bg-viz-3/8 text-ink"
+   878→   878→                      : "border-border-subtle bg-surface-inset text-ink hover:border-viz-2/50",
+   879→   879→                )}
+   880→   880→                onMouseEnter={() => onHoverCell?.({ i, j })}
+   881→   881→              >
+   882→   882→                {fmtNum(v, 1)}
+   883→   883→              </div>
+   884→   884→            );
+   885→   885→          }),
+   886→   886→        )}
+   887→   887→      </div>
+   888→   888→    </div>
+   889→   889→  );
+   890→   890→}
+   891→   891→
+   892→   892→export function MatrixMultiplyViz() {
+   893→   893→  const [A, setA] = useState<number[][]>([[-2, 5, 1], [3, 0, -4]]);
+   894→   894→  const [B, setB] = useState<number[][]>([[1, -2], [4, 3], [5, -1]]);
+   895→   895→  const [cell, setCell] = useState<{ i: number; j: number } | null>(null);
+   896→   896→  const Cmat = useMemo(() => matMul(A, B), [A, B]);
+   897→   897→  const rows = A.length;
+   898→   898→  const inner = B.length;
+   899→   899→  const cols = B[0].length;
+   900→   900→
+   901→   901→  const setEntry = (
+   902→   902→    which: "A" | "B",
+   903→   903→    i: number,
+   904→   904→    j: number,
+   905→   905→    value: number,
+   906→   906→  ) => {
+   907→   907→    if (which === "A") setA((p) => p.map((r, ri) => r.map((v, ci) => (ri === i && ci === j ? value : v))));
+   908→   908→    else setB((p) => p.map((r, ri) => r.map((v, ci) => (ri === i && ci === j ? value : v))));
+   909→   909→  };
+   910→   910→
+   911→   911→  const highlight = cell !== null;
+   912→   912→  const dotExpr =
+   913→   913→    highlight && cell.i < rows && cell.j < cols
+   914→   914→      ? {
+   915→   915→          terms: Array.from({ length: inner }, (_, k) => A[cell.i][k] * B[k][cell.j]),
+   916→   916→          result: Cmat[cell.i][cell.j],
+   917→   917→        }
+   918→   918→      : null;
+   919→   919→
+   920→   920→  return (
+   921→   921→    <VizCard
+   922→   922→      title="Matrix multiplication, cell by cell"
+   923→   923→      subtitle="Edit A and B, then hover any cell of C: its row of A and column of B light up — the cell is their dot product."
+   924→   924→      domain="math"
+   925→   925→      explanation={
+   926→   926→        <>
+   927→   927→          c<sub>ij</sub> = (row i of A) · (column j of B) = Σ<sub>k</sub> a<sub>ik</sub>b<sub>kj</sub>. Multiplying a{" "}
+   928→   928→          {rows}×{inner} by a {inner}×{cols} matrix costs {rows}·{inner}·{cols} = {rows * inner * cols} scalar
+   929→   929→          multiplications. The inner dimensions must match — that is the whole compatibility rule.
+   930→   930→        </>
+   931→   931→      }
+   932→   932→      controls={
+   933→   933→        <div className="flex flex-wrap gap-1.5">
+   934→   934→          <VizButton onClick={() => { setA([[-2, 5, 1], [3, 0, -4]]); setB([[1, -2], [4, 3], [5, -1]]); setCell(null); }}>Reset</VizButton>
+   935→   935→          <span className="self-center text-[11px] text-ink-3">Shapes are fixed at 2×3 · 3×2 — every number is editable.</span>
+   936→   936→        </div>
+   937→   937→      }
+   938→   938→      readouts={
+   939→   939→        <Readouts
+   940→   940→          items={[
+   941→   941→            { label: "Shape of A", value: `${rows}×${inner}` },
+   942→   942→            { label: "Shape of B", value: `${inner}×${cols}` },
+   943→   943→            { label: "Shape of C = AB", value: `${rows}×${cols}`, tone: "accent" },
+   944→   944→            { label: "Scalar multiplies", value: String(rows * inner * cols) },
+   945→   945→          ]}
+   946→   946→        />
+   947→   947→      }
+   948→   948→      footer={
+   949→   949→        dotExpr && (
+   950→   950→          <div className="border-t border-border-subtle bg-surface-inset px-5 py-3.5">
+   951→   951→            <p className="font-mono text-[12.5px] leading-relaxed text-ink">
+   952→   952→              <span className="font-bold text-viz-3">
+   953→   953→                c<sub>{cell!.i + 1}{cell!.j + 1}</sub>
+   954→   954→              </span>{" "}
+   955→   955→              = {dotExpr.terms.map((t, k) => `${fmtNum(A[cell!.i][k], 0)}·${fmtNum(B[k][cell!.j], 0)}`).join(" + ")} ={" "}
+   956→   956→              {dotExpr.terms.map((t) => fmtNum(t, 1)).join(" + ")} ={" "}
+   957→   957→              <span className="font-bold">{fmtNum(dotExpr.result, 1)}</span>
+   958→   958→            </p>
+   959→   959→            <p className="mt-1 text-[11px] text-ink-3">
+   960→   960→              Row {cell!.i + 1} of A dotted with column {cell!.j + 1} of B — the k-th term pairs a<sub>{cell!.i + 1}k</sub> with b<sub>k{cell!.j + 1}</sub>.
+   961→   961→            </p>
+   962→   962→          </div>
+   963→   963→        )
+   964→   964→      }
+   965→   965→    >
+   966→   966→      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-4 sm:gap-x-6">
+   967→   967→        <MatrixGrid which="A" M={A} hiRow={highlight ? cell!.i : null} label={`A (${rows}×${inner})`} onEntry={setEntry} />
+   968→   968→        <span className="mt-5 text-lg font-light text-ink-3">×</span>
+   969→   969→        <MatrixGrid which="B" M={B} hiCol={highlight ? cell!.j : null} label={`B (${inner}×${cols})`} onEntry={setEntry} />
+   970→   970→        <span className="mt-5 text-lg font-light text-ink-3">=</span>
+   971→   971→        <MatrixGrid M={Cmat} hiRow={highlight ? cell!.i : null} hiCol={highlight ? cell!.j : null} label={`C (${rows}×${cols})`} onHoverCell={setCell} />
+   972→   972→      </div>
+   973→   973→    </VizCard>
+   974→   974→  );
+   975→   975→}
+   976→   976→
+   977→   977→// ===========================================================================
+   978→   978→// 8. Geometric transformations
+   979→   979→// ===========================================================================
+   980→   980→
+   981→   981→const F_SHAPE: Array<[number, number]> = [
+   982→   982→  [0, 0], [0.6, 0], [0.6, 0.22], [0.22, 0.22], [0.22, 0.45], [0.5, 0.45],
+   983→   983→  [0.5, 0.68], [0.22, 0.68], [0.22, 1], [0, 1],
+   984→   984→];
+   985→   985→
+   986→   986→export function TransformationViz() {
+   987→   987→  const [t, setT] = useState({ theta: 30, sx: 1.2, sy: 0.9, kx: 0.3, ky: 0, tx: 0.4, ty: 0.2 });
+   988→   988→  const [showGrid, setShowGrid] = useState(true);
+   989→   989→
+   990→   990→  const rad = (t.theta * Math.PI) / 180;
+   991→   991→  const cos = Math.cos(rad);
+   992→   992→  const sin = Math.sin(rad);
+   993→   993→  // Composite: T · Sh · S · R  (rotate, then scale, then shear, then translate)
+   994→   994→  // affine as 2×3
+   995→   995→  const M = useMemo(() => {
+   996→   996→    const R = [[cos, -sin], [sin, cos]];
+   997→   997→    const S = [[t.sx, 0], [0, t.sy]];
+   998→   998→    const Sh = [[1, t.kx], [t.ky, 1]];
+   999→   999→    const mul = (a: number[][], b: number[][]) => matMul(a, b);
+  1000→  1000→    const L = mul(mul(Sh, S), R); // linear part
+  1001→  1001→    return { L, tx: t.tx, ty: t.ty };
+  1002→  1002→  }, [cos, sin, t.sx, t.sy, t.kx, t.ky, t.tx, t.ty]);
+  1003→  1003→
+  1004→  1004→  const apply = (p: [number, number]): [number, number] => [
+  1005→  1005→    M.L[0][0] * p[0] + M.L[0][1] * p[1] + M.tx,
+  1006→  1006→    M.L[1][0] * p[0] + M.L[1][1] * p[1] + M.ty,
+  1007→  1007→  ];
+  1008→  1008→  const detL = det(M.L);
+  1009→  1009→
+  1010→  1010→  return (
+  1011→  1011→    <VizCard
+  1012→  1012→      title="Geometric transformations"
+  1013→  1013→      subtitle="Rotate, scale, shear and translate the letter F — the composite affine matrix updates live."
+  1014→  1014→      domain="math"
+  1015→  1015→      explanation={
+  1016→  1016→        <>
+  1017→  1017→          Order matters: this composition applies <strong>rotation → scaling → shear → translation</strong> (write it
+  1018→  1018→          as T·Sh·S·R acting on column vectors — rightmost acts first). The 2×2 linear part has determinant{" "}
+  1019→  1019→          <strong>{fmtNum(detL, 3)}</strong>: its magnitude is the area factor, its sign records a flip. The last
+  1020→  1020→          column (t<sub>x</sub>, t<sub>y</sub>) is pure translation — matrices of this size cannot represent it, which
+  1021→  1021→          is why graphics code uses 3×3 homogeneous coordinates.
+  1022→  1022→        </>
+  1023→  1023→      }
+  1024→  1024→      controls={
+  1025→  1025→        <>
+  1026→  1026→          <div className="flex flex-wrap items-center gap-2">
+  1027→  1027→            <ToggleChip active={showGrid} onClick={() => setShowGrid((v) => !v)}>Transformed grid</ToggleChip>
+  1028→  1028→            <VizButton onClick={() => setT({ theta: 30, sx: 1.2, sy: 0.9, kx: 0.3, ky: 0, tx: 0.4, ty: 0.2 })}>Reset</VizButton>
+  1029→  1029→          </div>
+  1030→  1030→          <VizSlider label="rotation θ (degrees)" value={t.theta} min={-180} max={180} step={5} onChange={(theta) => setT((q) => ({ ...q, theta }))} format={(v) => `${v}°`} />
+  1031→  1031→          <VizSlider label="scale x" symbol="sx" value={t.sx} min={0.2} max={2.4} step={0.1} onChange={(sx) => setT((q) => ({ ...q, sx }))} format={(v) => fmtNum(v, 1)} />
+  1032→  1032→          <VizSlider label="scale y" symbol="sy" value={t.sy} min={0.2} max={2.4} step={0.1} onChange={(sy) => setT((q) => ({ ...q, sy }))} format={(v) => fmtNum(v, 1)} />
+  1033→  1033→          <VizSlider label="shear x by y" symbol="kx" value={t.kx} min={-1} max={1} step={0.05} onChange={(kx) => setT((q) => ({ ...q, kx }))} format={(v) => fmtSigned(v, 2)} />
+  1034→  1034→          <VizSlider label="shear y by x" symbol="ky" value={t.ky} min={-1} max={1} step={0.05} onChange={(ky) => setT((q) => ({ ...q, ky }))} format={(v) => fmtSigned(v, 2)} />
+  1035→  1035→          <VizSlider label="translate x" symbol="tx" value={t.tx} min={-2.5} max={2.5} step={0.1} onChange={(tx) => setT((q) => ({ ...q, tx }))} format={(v) => fmtSigned(v, 1)} />
+  1036→  1036→          <VizSlider label="translate y" symbol="ty" value={t.ty} min={-2.5} max={2.5} step={0.1} onChange={(ty) => setT((q) => ({ ...q, ty }))} format={(v) => fmtSigned(v, 1)} />
+  1037→  1037→        </>
+  1038→  1038→      }
+  1039→  1039→      readouts={
+  1040→  1040→        <Readouts
+  1041→  1041→          items={[
+  1042→  1042→            { label: "det (area factor)", value: fmtNum(detL, 3), tone: "accent" },
+  1043→  1043→            { label: "Rotation", value: `${fmtNum(t.theta, 0)}°` },
+  1044→  1044→            { label: "Scale (sx , sy)", value: `${fmtNum(t.sx, 1)} , ${fmtNum(t.sy, 1)}` },
+  1045→  1045→            { label: "Translate (tx , ty)", value: `${fmtNum(t.tx, 1)} , ${fmtNum(t.ty, 1)}` },
+  1046→  1046→          ]}
+  1047→  1047→        />
+  1048→  1048→      }
+  1049→  1049→      footer={
+  1050→  1050→        <div className="overflow-x-auto border-t border-border-subtle px-5 py-3.5">
+  1051→  1051→          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-3">Composite affine matrix (2×3)</p>
+  1052→  1052→          <p className="mt-1.5 whitespace-nowrap font-mono text-[13px] leading-relaxed text-ink">
+  1053→  1053→            [[{M.L[0][0].toFixed(3)}, {M.L[0][1].toFixed(3)}, {M.tx.toFixed(2)}], [{M.L[1][0].toFixed(3)}, {M.L[1][1].toFixed(3)}, {M.ty.toFixed(2)}]]
+  1054→  1054→          </p>
+  1055→  1055→        </div>
+  1056→  1056→      }
+  1057→  1057→    >
+  1058→  1058→      <Plane xMin={-3.4} xMax={3.4} yMin={-2.2} yMax={3} xLabel="x" yLabel="y" aspect={16 / 10} ariaLabel="Letter F transformed by rotation, scale, shear and translation">
+  1059→  1059→        {(m) => {
+  1060→  1060→          const ghost = F_SHAPE.map(([x, y]) => `${m.toX(x)},${m.toY(y)}`).join(" ");
+  1061→  1061→          const moved = F_SHAPE.map(([x, y]) => apply([x, y]));
+  1062→  1062→          const poly = moved.map(([x, y]) => `${m.toX(x)},${m.toY(y)}`).join(" ");
+  1063→  1063→          return (
+  1064→  1064→            <>
+  1065→  1065→              {showGrid &&
+  1066→  1066→                [-2, -1, 1, 2].map((g) => (
+  1067→  1067→                  <g key={g} opacity={0.35}>
+  1068→  1068→                    <path d={gridLinePath(m, [g, -3], [g, 3])} stroke={C.violet} strokeWidth={0.7} />
+  1069→  1069→                    <path d={gridLinePath(m, [-3, g], [3, g])} stroke={C.violet} strokeWidth={0.7} />
+  1070→  1070→                  </g>
+  1071→  1071→                ))}
+  1072→  1072→              <polygon points={ghost} fill={C.slate} fillOpacity={0.12} stroke={C.slate} strokeWidth={1.3} strokeDasharray="4 3" />
+  1073→  1073→              <polygon points={poly} fill={C.indigo} fillOpacity={0.25} stroke={C.indigo} strokeWidth={2.4} />
+  1074→  1074→              {/* corner markers to read the rotation */}
+  1075→  1075→              <circle cx={m.toX(moved[1][0])} cy={m.toY(moved[1][1])} r={3.6} fill={C.rose} />
+  1076→  1076→              <circle cx={m.toX(moved[8][0])} cy={m.toY(moved[8][1])} r={3.6} fill={C.green} />
+  1077→  1077→              <text x={m.toX(moved[8][0]) + 8} y={m.toY(moved[8][1]) + 4} className="text-[10.5px] font-bold" fill={C.green}>(0,1) corner</text>
+  1078→  1078→            </>
+  1079→  1079→          );
+  1080→  1080→        }}
+  1081→  1081→      </Plane>
+  1082→  1082→      <Legend
+  1083→  1083→        className="mt-3"
+  1084→  1084→        items={[
+  1085→  1085→          { color: C.indigo, label: "transformed F" },
+  1086→  1086→          { color: C.slate, label: "original F", dashed: true },
+  1087→  1087→          { color: C.violet, label: "transformed grid" },
+  1088→  1088→        ]}
+  1089→  1089→      />
+  1090→  1090→    </VizCard>
+  1091→  1091→  );
+  1092→  1092→}
+  1093→  1093→
+  1094→  1094→function gridLinePath(
+  1095→  1095→  m: { toX: (x: number) => number; toY: (y: number) => number },
+  1096→  1096→  p1: [number, number],
+  1097→  1097→  p2: [number, number],
+  1098→  1098→): string {
+  1099→  1099→  return `M ${m.toX(p1[0])} ${m.toY(p1[1])} L ${m.toX(p2[0])} ${m.toY(p2[1])}`;
+  1100→  1100→}
+  1101→  1101→
+  1102→  1102→// Re-export Seg for use by sibling files
+  1103→  1103→export { Seg };
+  1104→  1104→

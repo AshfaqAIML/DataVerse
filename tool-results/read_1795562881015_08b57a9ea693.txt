@@ -1,0 +1,730 @@
+     1→     1→/**
+     2→     2→ * skengine.ts — the Library Studio's scikit-learn semantics engine.
+     3→     3→ *
+     4→     4→ * Real model mathematics, computed live from real generated data:
+     5→     5→ *   · train_test_split with seeded Fisher–Yates shuffle (± stratification)
+     6→     6→ *   · ordinary least squares (closed form) with R²
+     7→     7→ *   · logistic regression trained by real batch gradient descent
+     8→     8→ *     (one-vs-rest for multiclass), with the loss history
+     9→     9→ *   · k-nearest-neighbour prediction
+    10→    10→ *   · k-means with full Lloyd-iteration traces
+    11→    11→ *   · PCA via covariance + Jacobi eigendecomposition
+    12→    12→ *   · a depth-limited CART decision tree with gini splits and
+    13→    13→ *     impurity-based feature importances
+    14→    14→ *   · confusion matrices + precision/recall/F1, learning curves and
+    15→    15→ *     k-fold validation curves — each point a genuine fitted model
+    16→    16→ *
+    17→    17→ * Nothing here is pre-baked: change a slider and every number on screen is
+    18→    18→ * recomputed. The Python panels re-run the same fit in real scikit-learn
+    19→    19→ * via Pyodide for cross-checking.
+    20→    20→ */
+    21→    21→
+    22→    22→// ---------------------------------------------------------------------------
+    23→    23→// RNG (mulberry32 — deterministic datasets)
+    24→    24→// ---------------------------------------------------------------------------
+    25→    25→
+    26→    26→export function seeded(seed: number): () => number {
+    27→    27→  let a = seed >>> 0;
+    28→    28→  return () => {
+    29→    29→    a |= 0;
+    30→    30→    a = (a + 0x6d2b79f5) | 0;
+    31→    31→    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    32→    32→    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    33→    33→    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    34→    34→  };
+    35→    35→}
+    36→    36→
+    37→    37→const gauss = (rng: () => number): number => {
+    38→    38→  const u = Math.max(rng(), 1e-12);
+    39→    39→  const v = rng();
+    40→    40→  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    41→    41→};
+    42→    42→
+    43→    43→export interface Pt {
+    44→    44→  x: number;
+    45→    45→  y: number;
+    46→    46→  label: number;
+    47→    47→}
+    48→    48→
+    49→    49→// ---------------------------------------------------------------------------
+    50→    50→// dataset generators
+    51→    51→// ---------------------------------------------------------------------------
+    52→    52→
+    53→    53→/** Linear data with Gaussian noise — like make_regression (1 feature). */
+    54→    54→export function makeRegression(n: number, noise: number, seed: number): { x: number[]; y: number[] } {
+    55→    55→  const rng = seeded(seed);
+    56→    56→  const x: number[] = [];
+    57→    57→  const y: number[] = [];
+    58→    58→  for (let i = 0; i < n; i++) {
+    59→    59→    const xi = rng() * 10;
+    60→    60→    x.push(Number(xi.toFixed(2)));
+    61→    61→    y.push(Number((0.8 * xi + 2 + noise * gauss(rng)).toFixed(3)));
+    62→    62→  }
+    63→    63→  return { x, y };
+    64→    64→}
+    65→    65→
+    66→    66→/** Two interleaved half-circles — like sklearn.make_moons. */
+    67→    67→export function makeMoons(n: number, noise: number, seed: number): Pt[] {
+    68→    68→  const rng = seeded(seed);
+    69→    69→  const pts: Pt[] = [];
+    70→    70→  const half = Math.floor(n / 2);
+    71→    71→  for (let i = 0; i < half; i++) {
+    72→    72→    const t = (Math.PI * i) / half;
+    73→    73→    pts.push({ x: Number((Math.cos(t) + gauss(rng) * noise).toFixed(3)), y: Number((Math.sin(t) - 0.25 + gauss(rng) * noise).toFixed(3)), label: 0 });
+    74→    74→  }
+    75→    75→  for (let i = 0; i < n - half; i++) {
+    76→    76→    const t = (Math.PI * i) / (n - half);
+    77→    77→    pts.push({ x: Number((1 - Math.cos(t) + gauss(rng) * noise).toFixed(3)), y: Number((0.25 - Math.sin(t) + gauss(rng) * noise).toFixed(3)), label: 1 });
+    78→    78→  }
+    79→    79→  return pts;
+    80→    80→}
+    81→    81→
+    82→    82→/** Gaussian blobs — like make_blobs. */
+    83→    83→export function makeBlobs(nPer: number, k: number, spread: number, seed: number): Pt[] {
+    84→    84→  const rng = seeded(seed);
+    85→    85→  const centers: Array<[number, number]> = [];
+    86→    86→  const cx = 2.2;
+    87→    87→  for (let i = 0; i < k; i++) {
+    88→    88→    const ang = (2 * Math.PI * i) / k + 0.6;
+    89→    89→    centers.push([cx * Math.cos(ang), cx * Math.sin(ang)]);
+    90→    90→  }
+    91→    91→  const pts: Pt[] = [];
+    92→    92→  for (let c = 0; c < k; c++) {
+    93→    93→    for (let i = 0; i < nPer; i++) {
+    94→    94→      pts.push({
+    95→    95→        x: Number((centers[c][0] + spread * gauss(rng)).toFixed(3)),
+    96→    96→        y: Number((centers[c][1] + spread * gauss(rng)).toFixed(3)),
+    97→    97→        label: c,
+    98→    98→      });
+    99→    99→    }
+   100→   100→  }
+   101→   101→  return pts;
+   102→   102→}
+   103→   103→
+   104→   104→/**
+   105→   105→ * A tabular classification set with informative + noise features, for the
+   106→   106→ * feature-importance demo: only the first two features carry signal.
+   107→   107→ */
+   108→   108→export function makeTabular(n: number, seed: number): { X: number[][]; y: number[]; names: string[] } {
+   109→   109→  const rng = seeded(seed);
+   110→   110→  const X: number[][] = [];
+   111→   111→  const y: number[] = [];
+   112→   112→  for (let i = 0; i < n; i++) {
+   113→   113→    const x1 = rng() * 10;
+   114→   114→    const x2 = rng() * 10;
+   115→   115→    const row = [Number(x1.toFixed(2)), Number(x2.toFixed(2)), rng() * 10, rng() * 10, rng() * 10, rng() * 10].map((v) => Number(v.toFixed(2)));
+   116→   116→    X.push(row);
+   117→   117→    // signal: class 1 when the two informative features sum high
+   118→   118→    y.push(x1 + 0.7 * x2 > 8.5 ? 1 : 0);
+   119→   119→  }
+   120→   120→  return { X, y, names: ["length_mm", "mass_g", "shade", "humidity", "code", "minute"] };
+   121→   121→}
+   122→   122→
+   123→   123→// ---------------------------------------------------------------------------
+   124→   124→// train / test split
+   125→   125→// ---------------------------------------------------------------------------
+   126→   126→
+   127→   127→export interface SplitResult {
+   128→   128→  trainIdx: number[];
+   129→   129→  testIdx: number[];
+   130→   130→  train: Pt[];
+   131→   131→  test: Pt[];
+   132→   132→}
+   133→   133→
+   134→   134→export function trainTestSplit(pts: Pt[], testSize: number, seed: number, stratify: boolean): SplitResult {
+   135→   135→  const rng = seeded(seed);
+   136→   136→  // Fisher–Yates on a copy of the indices
+   137→   137→  const idx = pts.map((_, i) => i);
+   138→   138→  for (let i = idx.length - 1; i > 0; i--) {
+   139→   139→    const j = Math.floor(rng() * (i + 1));
+   140→   140→    [idx[i], idx[j]] = [idx[j], idx[i]];
+   141→   141→  }
+   142→   142→  let trainIdx: number[] = [];
+   143→   143→  let testIdx: number[] = [];
+   144→   144→  if (stratify) {
+   145→   145→    const classes = [...new Set(pts.map((p) => p.label))].sort();
+   146→   146→    for (const c of classes) {
+   147→   147→      const ofClass = idx.filter((i) => pts[i].label === c);
+   148→   148→      const nTest = Math.round(ofClass.length * testSize);
+   149→   149→      testIdx.push(...ofClass.slice(0, nTest));
+   150→   150→      trainIdx.push(...ofClass.slice(nTest));
+   151→   151→    }
+   152→   152→  } else {
+   153→   153→    const nTest = Math.round(idx.length * testSize);
+   154→   154→    testIdx = idx.slice(0, nTest);
+   155→   155→    trainIdx = idx.slice(nTest);
+   156→   156→  }
+   157→   157→  trainIdx.sort((a, b) => a - b);
+   158→   158→  testIdx.sort((a, b) => a - b);
+   159→   159→  return { trainIdx, testIdx, train: trainIdx.map((i) => pts[i]), test: testIdx.map((i) => pts[i]) };
+   160→   160→}
+   161→   161→
+   162→   162→// ---------------------------------------------------------------------------
+   163→   163→// ordinary least squares
+   164→   164→// ---------------------------------------------------------------------------
+   165→   165→
+   166→   166→export interface OlsFit {
+   167→   167→  slope: number;
+   168→   168→  intercept: number;
+   169→   169→  r2: number;
+   170→   170→  predictions: number[];
+   171→   171→  residuals: number[];
+   172→   172→}
+   173→   173→
+   174→   174→export function fitOLS(x: number[], y: number[], trainIdx?: number[]): OlsFit {
+   175→   175→  const use = trainIdx ?? x.map((_, i) => i);
+   176→   176→  const xs = use.map((i) => x[i]);
+   177→   177→  const ys = use.map((i) => y[i]);
+   178→   178→  const mx = xs.reduce((p, c) => p + c, 0) / xs.length;
+   179→   179→  const my = ys.reduce((p, c) => p + c, 0) / ys.length;
+   180→   180→  let num = 0;
+   181→   181→  let den = 0;
+   182→   182→  for (let i = 0; i < xs.length; i++) {
+   183→   183→    num += (xs[i] - mx) * (ys[i] - my);
+   184→   184→    den += (xs[i] - mx) * (xs[i] - mx);
+   185→   185→  }
+   186→   186→  const slope = den === 0 ? 0 : num / den;
+   187→   187→  const intercept = my - slope * mx;
+   188→   188→  const predictions = x.map((xi) => intercept + slope * xi);
+   189→   189→  const residuals = y.map((yi, i) => yi - predictions[i]);
+   190→   190→  // R² over all points (or train points when a split is given)
+   191→   191→  const evalIdx = trainIdx ?? x.map((_, i) => i);
+   192→   192→  const yEval = evalIdx.map((i) => y[i]);
+   193→   193→  const pEval = evalIdx.map((i) => predictions[i]);
+   194→   194→  const mean = yEval.reduce((p, c) => p + c, 0) / yEval.length;
+   195→   195→  const ssRes = yEval.reduce((p, _, i) => p + (yEval[i] - pEval[i]) ** 2, 0);
+   196→   196→  const ssTot = yEval.reduce((p, c) => p + (c - mean) ** 2, 0);
+   197→   197→  const r2 = ssTot === 0 ? 1 : 1 - ssRes / ssTot;
+   198→   198→  return { slope, intercept, r2, predictions, residuals };
+   199→   199→}
+   200→   200→
+   201→   201→// ---------------------------------------------------------------------------
+   202→   202→// logistic regression (real batch gradient descent)
+   203→   203→// ---------------------------------------------------------------------------
+   204→   204→
+   205→   205→export interface LogisticFit {
+   206→   206→  w1: number;
+   207→   207→  w2: number;
+   208→   208→  b: number;
+   209→   209→  history: Array<{ epoch: number; loss: number; acc: number }>;
+   210→   210→  accuracy: number;
+   211→   211→  epochs: number;
+   212→   212→}
+   213→   213→
+   214→   214→const sigmoid = (z: number): number => 1 / (1 + Math.exp(-z));
+   215→   215→
+   216→   216→export function fitLogistic(pts: Pt[], lr = 0.1, epochs = 200): LogisticFit {
+   217→   217→  let w1 = 0;
+   218→   218→  let w2 = 0;
+   219→   219→  let b = 0;
+   220→   220→  const history: LogisticFit["history"] = [];
+   221→   221→  const m = pts.length;
+   222→   222→  for (let e = 0; e <= epochs; e++) {
+   223→   223→    // loss + accuracy bookkeeping
+   224→   224→    let loss = 0;
+   225→   225→    let correct = 0;
+   226→   226→    for (const p of pts) {
+   227→   227→      const prob = sigmoid(w1 * p.x + w2 * p.y + b);
+   228→   228→      const y = p.label;
+   229→   229→      loss += -(y * Math.log(Math.max(prob, 1e-12)) + (1 - y) * Math.log(Math.max(1 - prob, 1e-12)));
+   230→   230→      correct += (prob >= 0.5 ? 1 : 0) === y ? 1 : 0;
+   231→   231→    }
+   232→   232→    history.push({ epoch: e, loss: loss / m, acc: correct / m });
+   233→   233→    if (e === epochs) break;
+   234→   234→    // one gradient-descent step
+   235→   235→    let g1 = 0;
+   236→   236→    let g2 = 0;
+   237→   237→    let gb = 0;
+   238→   238→    for (const p of pts) {
+   239→   239→      const err = sigmoid(w1 * p.x + w2 * p.y + b) - p.label;
+   240→   240→      g1 += err * p.x;
+   241→   241→      g2 += err * p.y;
+   242→   242→      gb += err;
+   243→   243→    }
+   244→   244→    w1 -= (lr / m) * g1;
+   245→   245→    w2 -= (lr / m) * g2;
+   246→   246→    b -= (lr / m) * gb;
+   247→   247→  }
+   248→   248→  const accuracy = history[history.length - 1].acc;
+   249→   249→  return { w1, w2, b, history, accuracy, epochs };
+   250→   250→}
+   251→   251→
+   252→   252→/** One-vs-rest multiclass logistic — one binary model per class. */
+   253→   253→export interface OvrModel {
+   254→   254→  classes: number[];
+   255→   255→  models: Array<{ w1: number; w2: number; b: number }>;
+   256→   256→}
+   257→   257→
+   258→   258→export function fitOvrLogistic(pts: Pt[], lr = 0.1, epochs = 300): OvrModel {
+   259→   259→  const classes = [...new Set(pts.map((p) => p.label))].sort();
+   260→   260→  const models = classes.map((c) => {
+   261→   261→    const oneVrest = pts.map((p) => ({ ...p, label: p.label === c ? 1 : 0 }));
+   262→   262→    const f = fitLogistic(oneVrest, lr, epochs);
+   263→   263→    return { w1: f.w1, w2: f.w2, b: f.b };
+   264→   264→  });
+   265→   265→  return { classes, models };
+   266→   266→}
+   267→   267→
+   268→   268→export function predictOvr(model: OvrModel, x: number, y: number): number {
+   269→   269→  let best = 0;
+   270→   270→  let bestScore = -Infinity;
+   271→   271→  model.models.forEach((m, i) => {
+   272→   272→    const s = m.w1 * x + m.w2 * y + m.b;
+   273→   273→    if (s > bestScore) {
+   274→   274→      bestScore = s;
+   275→   275→      best = i;
+   276→   276→    }
+   277→   277→  });
+   278→   278→  return model.classes[best];
+   279→   279→}
+   280→   280→
+   281→   281→// ---------------------------------------------------------------------------
+   282→   282→// k-nearest neighbours
+   283→   283→// ---------------------------------------------------------------------------
+   284→   284→
+   285→   285→export function knnPredict(train: Pt[], k: number, x: number, y: number): number {
+   286→   286→  const dists = train.map((p) => ({ p, d: (p.x - x) ** 2 + (p.y - y) ** 2 }));
+   287→   287→  dists.sort((a, b) => a.d - b.d);
+   288→   288→  const top = dists.slice(0, Math.min(k, dists.length));
+   289→   289→  const votes = new Map<number, number>();
+   290→   290→  for (const t of top) votes.set(t.p.label, (votes.get(t.p.label) ?? 0) + 1);
+   291→   291→  let bestLabel = top[0]?.p.label ?? 0;
+   292→   292→  let bestVotes = -1;
+   293→   293→  for (const [label, count] of votes) {
+   294→   294→    if (count > bestVotes) {
+   295→   295→      bestVotes = count;
+   296→   296→      bestLabel = label;
+   297→   297→    }
+   298→   298→  }
+   299→   299→  return bestLabel;
+   300→   300→}
+   301→   301→
+   302→   302→export function knnAccuracy(train: Pt[], test: Pt[], k: number): number {
+   303→   303→  if (!test.length) return NaN;
+   304→   304→  let ok = 0;
+   305→   305→  for (const p of test) ok += knnPredict(train, k, p.x, p.y) === p.label ? 1 : 0;
+   306→   306→  return ok / test.length;
+   307→   307→}
+   308→   308→
+   309→   309→// ---------------------------------------------------------------------------
+   310→   310→// k-means with a Lloyd trace
+   311→   311→// ---------------------------------------------------------------------------
+   312→   312→
+   313→   313→export interface KmeansIteration {
+   314→   314→  step: "assign" | "update";
+   315→   315→  iter: number;
+   316→   316→  centroids: Array<{ x: number; y: number }>;
+   317→   317→  assignments: number[];
+   318→   318→  inertia: number;
+   319→   319→  shift: number; // total centroid movement in the update step
+   320→   320→}
+   321→   321→
+   322→   322→export interface KmeansTrace {
+   323→   323→  iters: KmeansIteration[];
+   324→   324→  final: { centroids: Array<{ x: number; y: number }>; assignments: number[]; inertia: number };
+   325→   325→  convergedAt: number;
+   326→   326→}
+   327→   327→
+   328→   328→export function kmeansTrace(pts: Pt[], k: number, seed: number, maxIter = 12): KmeansTrace {
+   329→   329→  const rng = seeded(seed);
+   330→   330→  // init: k distinct data points (like sklearn's random_state init)
+   331→   331→  const pool = pts.map((p) => ({ x: p.x, y: p.y }));
+   332→   332→  const centroids: Array<{ x: number; y: number }> = [];
+   333→   333→  const picked = new Set<number>();
+   334→   334→  while (centroids.length < k && picked.size < pool.length) {
+   335→   335→    const i = Math.floor(rng() * pool.length);
+   336→   336→    if (!picked.has(i)) {
+   337→   337→      picked.add(i);
+   338→   338→      centroids.push({ ...pool[i] });
+   339→   339→    }
+   340→   340→  }
+   341→   341→  const iters: KmeansIteration[] = [];
+   342→   342→  let assignments = pool.map(() => 0);
+   343→   343→  let inertia = 0;
+   344→   344→  let convergedAt = -1;
+   345→   345→  for (let iter = 1; iter <= maxIter; iter++) {
+   346→   346→    // assign step
+   347→   347→    assignments = pool.map((p) => {
+   348→   348→      let best = 0;
+   349→   349→      let bestD = Infinity;
+   350→   350→      centroids.forEach((c, ci) => {
+   351→   351→        const d = (p.x - c.x) ** 2 + (p.y - c.y) ** 2;
+   352→   352→        if (d < bestD) {
+   353→   353→          bestD = d;
+   354→   354→          best = ci;
+   355→   355→        }
+   356→   356→      });
+   357→   357→      return best;
+   358→   358→    });
+   359→   359→    inertia = pool.reduce((acc, p, i) => acc + (p.x - centroids[assignments[i]].x) ** 2 + (p.y - centroids[assignments[i]].y) ** 2, 0);
+   360→   360→    iters.push({ step: "assign", iter, centroids: centroids.map((c) => ({ ...c })), assignments: [...assignments], inertia, shift: 0 });
+   361→   361→    // update step
+   362→   362→    let shift = 0;
+   363→   363→    const next = centroids.map((c, ci) => {
+   364→   364→      const members = pool.filter((_, i) => assignments[i] === ci);
+   365→   365→      if (!members.length) return { ...c };
+   366→   366→      const nx = members.reduce((p, m) => p + m.x, 0) / members.length;
+   367→   367→      const ny = members.reduce((p, m) => p + m.y, 0) / members.length;
+   368→   368→      shift += Math.hypot(nx - c.x, ny - c.y);
+   369→   369→      return { x: nx, y: ny };
+   370→   370→    });
+   371→   371→    // apply
+   372→   372→    next.forEach((c, ci) => {
+   373→   373→      shift += 0; // already accumulated
+   374→   374→      centroids[ci] = { ...c };
+   375→   375→    });
+   376→   376→    iters.push({ step: "update", iter, centroids: centroids.map((c) => ({ ...c })), assignments: [...assignments], inertia, shift });
+   377→   377→    if (shift < 1e-9) {
+   378→   378→      convergedAt = iters.length - 1;
+   379→   379→      break;
+   380→   380→    }
+   381→   381→  }
+   382→   382→  return { iters, final: { centroids, assignments, inertia }, convergedAt };
+   383→   383→}
+   384→   384→
+   385→   385→// ---------------------------------------------------------------------------
+   386→   386→// PCA (covariance + Jacobi eigendecomposition)
+   387→   387→// ---------------------------------------------------------------------------
+   388→   388→
+   389→   389→export function jacobiEigen(Ain: number[][]): { values: number[]; vectors: number[][] } {
+   390→   390→  const n = Ain.length;
+   391→   391→  const A = Ain.map((r) => [...r]);
+   392→   392→  const V: number[][] = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+   393→   393→  for (let sweep = 0; sweep < 100; sweep++) {
+   394→   394→    let off = 0;
+   395→   395→    for (let p = 0; p < n - 1; p++) for (let q = p + 1; q < n; q++) off += A[p][q] * A[p][q];
+   396→   396→    if (off < 1e-22) break;
+   397→   397→    for (let p = 0; p < n - 1; p++) {
+   398→   398→      for (let q = p + 1; q < n; q++) {
+   399→   399→        if (Math.abs(A[p][q]) < 1e-15) continue;
+   400→   400→        const app = A[p][p];
+   401→   401→        const aqq = A[q][q];
+   402→   402→        const apq = A[p][q];
+   403→   403→        const theta = (aqq - app) / (2 * apq);
+   404→   404→        const t = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+   405→   405→        const c = 1 / Math.sqrt(t * t + 1);
+   406→   406→        const s = t * c;
+   407→   407→        for (let kk = 0; kk < n; kk++) {
+   408→   408→          const akp = A[kk][p];
+   409→   409→          const akq = A[kk][q];
+   410→   410→          A[kk][p] = c * akp - s * akq;
+   411→   411→          A[kk][q] = s * akp + c * akq;
+   412→   412→        }
+   413→   413→        for (let kk = 0; kk < n; kk++) {
+   414→   414→          const apk = A[p][kk];
+   415→   415→          const aqk = A[q][kk];
+   416→   416→          A[p][kk] = c * apk - s * aqk;
+   417→   417→          A[q][kk] = s * apk + c * aqk;
+   418→   418→        }
+   419→   419→        for (let kk = 0; kk < n; kk++) {
+   420→   420→          const vkp = V[kk][p];
+   421→   421→          const vkq = V[kk][q];
+   422→   422→          V[kk][p] = c * vkp - s * vkq;
+   423→   423→          V[kk][q] = s * vkp + c * vkq;
+   424→   424→        }
+   425→   425→      }
+   426→   426→    }
+   427→   427→  }
+   428→   428→  const values = A.map((r, i) => r[i]);
+   429→   429→  const vectors = values.map((_, j) => V.map((row) => row[j])); // column j
+   430→   430→  return { values, vectors };
+   431→   431→}
+   432→   432→
+   433→   433→export interface PcaTrace {
+   434→   434→  mean: number[];
+   435→   435→  cov: number[][];
+   436→   436→  eigvals: number[]; // sorted desc
+   437→   437→  eigvecs: number[][]; // matching columns (unit length)
+   438→   438→  explained: number[]; // ratio per component
+   439→   439→  projected: number[][]; // rows in PC space (all components)
+   440→   440→  loadings: number[][]; // feature × component (eigvec * sqrt(λ))
+   441→   441→  featureNames: string[];
+   442→   442→}
+   443→   443→
+   444→   444→/** X: rows × features. */
+   445→   445→export function pca(X: number[][], featureNames: string[]): PcaTrace {
+   446→   446→  const n = X.length;
+   447→   447→  const d = X[0].length;
+   448→   448→  const mean = Array.from({ length: d }, (_, j) => X.reduce((p, r) => p + r[j], 0) / n);
+   449→   449→  const C = X.map((r) => r.map((v, j) => v - mean[j]));
+   450→   450→  const cov: number[][] = Array.from({ length: d }, () => new Array(d).fill(0));
+   451→   451→  for (let i = 0; i < d; i++) {
+   452→   452→    for (let j = 0; j < d; j++) {
+   453→   453→      let s = 0;
+   454→   454→      for (let r = 0; r < n; r++) s += C[r][i] * C[r][j];
+   455→   455→      cov[i][j] = s / (n - 1);
+   456→   456→    }
+   457→   457→  }
+   458→   458→  const { values, vectors } = jacobiEigen(cov);
+   459→   459→  const order = values.map((v, i) => [v, i] as [number, number]).sort((a, b) => b[0] - a[0]);
+   460→   460→  const eigvals = order.map(([v]) => v);
+   461→   461→  const eigvecs = order.map(([, i]) => vectors[i]);
+   462→   462→  const total = eigvals.reduce((p, c) => p + Math.max(c, 0), 0) || 1;
+   463→   463→  const explained = eigvals.map((v) => Math.max(v, 0) / total);
+   464→   464→  const projected = C.map((row) => eigvecs.map((vec) => row.reduce((p, v, j) => p + v * vec[j], 0)));
+   465→   465→  const loadings = eigvecs.map((vec, ci) => vec.map((v) => v * Math.sqrt(Math.max(eigvals[ci], 0))));
+   466→   466→  return { mean, cov, eigvals, eigvecs, explained, projected, loadings, featureNames };
+   467→   467→}
+   468→   468→
+   469→   469→/** 2-D / 3-D correlated data for PCA demos. */
+   470→   470→export function makeCorrelated3d(n: number, seed: number, rho1 = 0.85, rho2 = 0.35): number[][] {
+   471→   471→  const rng = seeded(seed);
+   472→   472→  const X: number[][] = [];
+   473→   473→  for (let i = 0; i < n; i++) {
+   474→   474→    const z = gauss(rng);
+   475→   475→    const x = 3 + 2 * z;
+   476→   476→    const y = 2 + 1.4 * z + 1.1 * gauss(rng);
+   477→   477→    const w = 1 + 1.2 * z * rho1 + 1.8 * gauss(rng) * (1 - rho2);
+   478→   478→    X.push([Number(x.toFixed(3)), Number(y.toFixed(3)), Number(w.toFixed(3))]);
+   479→   479→  }
+   480→   480→  return X;
+   481→   481→}
+   482→   482→
+   483→   483→// ---------------------------------------------------------------------------
+   484→   484→// confusion matrix + metrics
+   485→   485→// ---------------------------------------------------------------------------
+   486→   486→
+   487→   487→export interface ConfusionResult {
+   488→   488→  classes: number[];
+   489→   489→  matrix: number[][]; // [true][pred]
+   490→   490→  accuracy: number;
+   491→   491→  perClass: Array<{ cls: number; precision: number; recall: number; f1: number; support: number }>;
+   492→   492→}
+   493→   493→
+   494→   494→export function confusionOf(yTrue: number[], yPred: number[], classes?: number[]): ConfusionResult {
+   495→   495→  const cls = classes ?? [...new Set([...yTrue, ...yPred])].sort();
+   496→   496→  const map = new Map(cls.map((c, i) => [c, i]));
+   497→   497→  const matrix = cls.map(() => cls.map(() => 0));
+   498→   498→  yTrue.forEach((t, i) => {
+   499→   499→    matrix[map.get(t)!][map.get(yPred[i])!] += 1;
+   500→   500→  });
+   501→   501→  const total = yTrue.length;
+   502→   502→  const correct = matrix.reduce((p, row, i) => p + row[i], 0);
+   503→   503→  const perClass = cls.map((c, i) => {
+   504→   504→    const tp = matrix[i][i];
+   505→   505→    const fp = matrix.reduce((p, row, ri) => p + (ri === i ? 0 : row[i]), 0);
+   506→   506→    const fn = matrix[i].reduce((p, v, ci) => p + (ci === i ? 0 : v), 0);
+   507→   507→    const support = matrix[i].reduce((p, v) => p + v, 0);
+   508→   508→    const precision = tp + fp === 0 ? NaN : tp / (tp + fp);
+   509→   509→    const recall = tp + fn === 0 ? NaN : tp / (tp + fn);
+   510→   510→    const f1 = precision + recall === 0 || Number.isNaN(precision) || Number.isNaN(recall) ? NaN : (2 * precision * recall) / (precision + recall);
+   511→   511→    return { cls: c, precision, recall, f1, support };
+   512→   512→  });
+   513→   513→  return { classes: cls, matrix, accuracy: total ? correct / total : NaN, perClass };
+   514→   514→}
+   515→   515→
+   516→   516→/**
+   517→   517→ * Confusion of a binary classifier over a score threshold — the demo lets
+   518→   518→ * students watch precision/recall trade off as the threshold moves.
+   519→   519→ */
+   520→   520→export function thresholdConfusion(pts: Pt[], model: { w1: number; w2: number; b: number }, threshold: number): ConfusionResult {
+   521→   521→  const yPred = pts.map((p) => (sigmoid(model.w1 * p.x + model.w2 * p.y + model.b) >= threshold ? 1 : 0));
+   522→   522→  return confusionOf(pts.map((p) => p.label), yPred, [0, 1]);
+   523→   523→}
+   524→   524→
+   525→   525→// ---------------------------------------------------------------------------
+   526→   526→// CART decision tree (gini, depth-limited) + impurity importances
+   527→   527→// ---------------------------------------------------------------------------
+   528→   528→
+   529→   529→export interface TreeNode {
+   530→   530→  depth: number;
+   531→   531→  n: number;
+   532→   532→  gini: number;
+   533→   533→  isLeaf: boolean;
+   534→   534→  prediction?: number;
+   535→   535→  feature?: number;
+   536→   536→  threshold?: number;
+   537→   537→  left?: TreeNode;
+   538→   538→  right?: TreeNode;
+   539→   539→  samples: number[]; // class counts
+   540→   540→}
+   541→   541→
+   542→   542→export interface TreeFit {
+   543→   543→  root: TreeNode;
+   544→   544→  importances: number[];
+   545→   545→  nNodes: number;
+   546→   546→  maxDepthReached: number;
+   547→   547→  accuracy: number;
+   548→   548→}
+   549→   549→
+   550→   550→const giniOf = (counts: number[], n: number): number => {
+   551→   551→  if (n === 0) return 0;
+   552→   552→  return 1 - counts.reduce((p, c) => p + (c / n) ** 2, 0);
+   553→   553→};
+   554→   554→
+   555→   555→export function fitCart(X: number[][], y: number[], maxDepth: number, featureNames: string[]): TreeFit {
+   556→   556→  const nFeatures = X[0].length;
+   557→   557→  const classes = [...new Set(y)].sort();
+   558→   558→  const importances = new Array(nFeatures).fill(0);
+   559→   559→  let nNodes = 0;
+   560→   560→  let maxDepthReached = 0;
+   561→   561→
+   562→   562→  const countsOf = (idx: number[]): number[] => classes.map((c) => idx.filter((i) => y[i] === c).length);
+   563→   563→
+   564→   564→  const build = (idx: number[], depth: number): TreeNode => {
+   565→   565→    nNodes += 1;
+   566→   566→    maxDepthReached = Math.max(maxDepthReached, depth);
+   567→   567→    const n = idx.length;
+   568→   568→    const counts = countsOf(idx);
+   569→   569→    const gini = giniOf(counts, n);
+   570→   570→    const majority = counts.indexOf(Math.max(...counts));
+   571→   571→    if (depth >= maxDepth || gini === 0 || n < 2) {
+   572→   572→      return { depth, n, gini, isLeaf: true, prediction: classes[majority], samples: counts };
+   573→   573→    }
+   574→   574→    // best split over all features × candidate thresholds
+   575→   575→    let best: { feature: number; threshold: number; gain: number; left: number[]; right: number[] } | null = null;
+   576→   576→    for (let f = 0; f < nFeatures; f++) {
+   577→   577→      const vals = [...new Set(idx.map((i) => X[i][f]))].sort((a, b) => a - b);
+   578→   578→      for (let vi = 0; vi < vals.length - 1; vi++) {
+   579→   579→        const threshold = (vals[vi] + vals[vi + 1]) / 2;
+   580→   580→        const left = idx.filter((i) => X[i][f] <= threshold);
+   581→   581→        const right = idx.filter((i) => X[i][f] > threshold);
+   582→   582→        if (!left.length || !right.length) continue;
+   583→   583→        const gL = giniOf(countsOf(left), left.length);
+   584→   584→        const gR = giniOf(countsOf(right), right.length);
+   585→   585→        const gain = gini - (left.length / n) * gL - (right.length / n) * gR;
+   586→   586→        if (!best || gain > best.gain + 1e-12) best = { feature: f, threshold, gain, left, right };
+   587→   587→      }
+   588→   588→    }
+   589→   589→    if (!best || best.gain <= 0) {
+   590→   590→      return { depth, n, gini, isLeaf: true, prediction: classes[majority], samples: counts };
+   591→   591→    }
+   592→   592→    // sklearn-style impurity importance: weighted gain at this node
+   593→   593→    importances[best.feature] += (n / X.length) * best.gain;
+   594→   594→    const node: TreeNode = {
+   595→   595→      depth,
+   596→   596→      n,
+   597→   597→      gini,
+   598→   598→      isLeaf: false,
+   599→   599→      feature: best.feature,
+   600→   600→      threshold: Number(best.threshold.toFixed(3)),
+   601→   601→      samples: counts,
+   602→   602→    };
+   603→   603→    node.left = build(best.left, depth + 1);
+   604→   604→    node.right = build(best.right, depth + 1);
+   605→   605→    return node;
+   606→   606→  };
+   607→   607→
+   608→   608→  const root = build(X.map((_, i) => i), 0);
+   609→   609→  const sum = importances.reduce((p, c) => p + c, 0);
+   610→   610→  const norm = sum > 0 ? importances.map((v) => v / sum) : importances.map(() => 0);
+   611→   611→  // training accuracy
+   612→   612→  const predictRow = (row: number[], node: TreeNode): number => {
+   613→   613→    while (!node.isLeaf) node = row[node.feature!] <= node.threshold! ? node.left! : node.right!;
+   614→   614→    return node.prediction!;
+   615→   615→  };
+   616→   616→  let ok = 0;
+   617→   617→  X.forEach((row, i) => (ok += predictRow(row, root) === y[i] ? 1 : 0));
+   618→   618→  return { root, importances: norm, nNodes, maxDepthReached, accuracy: ok / X.length };
+   619→   619→}
+   620→   620→
+   621→   621→/** Indented text tree — the same thing sklearn's plot_tree draws. */
+   622→   622→export function treeToText(node: TreeNode, featureNames: string[], classNames: string[], prefix = ""): string[] {
+   623→   623→  const lines: string[] = [];
+   624→   624→  const gini = node.gini.toFixed(3);
+   625→   625→  const dist = node.samples.join("/");
+   626→   626→  if (node.isLeaf) {
+   627→   627→    lines.push(`${prefix}└─ class = ${classNames[node.prediction ?? 0]}  (gini ${gini}, n=${node.n} [${dist}])`);
+   628→   628→  } else {
+   629→   629→    lines.push(
+   630→   630→      `${prefix}├─ if ${featureNames[node.feature!]} <= ${node.threshold} → left (gini ${gini}, n=${node.n} [${dist}])`,
+   631→   631→    );
+   632→   632→    lines.push(...treeToText(node.left!, featureNames, classNames, `${prefix}│  `));
+   633→   633→    lines.push(...treeToText(node.right!, featureNames, classNames, `${prefix}│  `));
+   634→   634→  }
+   635→   635→  return lines;
+   636→   636→}
+   637→   637→
+   638→   638→// ---------------------------------------------------------------------------
+   639→   639→// learning + validation curves (every point is a real fit)
+   640→   640→// ---------------------------------------------------------------------------
+   641→   641→
+   642→   642→export interface CurvePoint {
+   643→   643→  size: number;
+   644→   644→  trainMean: number;
+   645→   645→  trainStd: number;
+   646→   646→  valMean: number;
+   647→   647→  valStd: number;
+   648→   648→}
+   649→   649→
+   650→   650→/**
+   651→   651→ * Learning curve for OLS on makeRegression: a fixed validation set is
+   652→   652→ * held out (30%), then models are fitted on growing prefixes of the
+   653→   653→ * training pool; repeated across seeds → mean ± std bands.
+   654→   654→ */
+   655→   655→export function learningCurveOLS(
+   656→   656→  n: number,
+   657→   657→  noise: number,
+   658→   658→  sizes: number[],
+   659→   659→  seeds: number[],
+   660→   660→): CurvePoint[] {
+   661→   661→  const pts: CurvePoint[] = [];
+   662→   662→  const r2 = (yTrue: number[], yPred: number[]): number => {
+   663→   663→    if (!yTrue.length) return NaN;
+   664→   664→    const m = yTrue.reduce((p, c) => p + c, 0) / yTrue.length;
+   665→   665→    const ssRes = yTrue.reduce((p, _, i) => p + (yTrue[i] - yPred[i]) ** 2, 0);
+   666→   666→    const ssTot = yTrue.reduce((p, c) => p + (c - m) ** 2, 0);
+   667→   667→    return ssTot === 0 ? 1 : 1 - ssRes / ssTot;
+   668→   668→  };
+   669→   669→  for (const size of sizes) {
+   670→   670→    const trainScores: number[] = [];
+   671→   671→    const valScores: number[] = [];
+   672→   672→    for (const seed of seeds) {
+   673→   673→      const { x, y } = makeRegression(n, noise, seed);
+   674→   674→      const rng = seeded(seed * 7 + 1);
+   675→   675→      const idx = x.map((_, i) => i);
+   676→   676→      for (let i = idx.length - 1; i > 0; i--) {
+   677→   677→        const j = Math.floor(rng() * (i + 1));
+   678→   678→        [idx[i], idx[j]] = [idx[j], idx[i]];
+   679→   679→      }
+   680→   680→      const pool = idx.slice(0, Math.max(2, Math.floor(idx.length * 0.7)));
+   681→   681→      const valIdx = idx.slice(pool.length);
+   682→   682→      const trainIdx = pool.slice(0, Math.min(size, pool.length));
+   683→   683→      const fit = fitOLS(x, y, trainIdx);
+   684→   684→      // train score: fit evaluated on its own training points
+   685→   685→      trainScores.push(r2(trainIdx.map((i) => y[i]), trainIdx.map((i) => fit.predictions[i])));
+   686→   686→      // validation score: the same fit on the untouched held-out points
+   687→   687→      valScores.push(r2(valIdx.map((i) => y[i]), valIdx.map((i) => fit.predictions[i])));
+   688→   688→    }
+   689→   689→    const mean = (xs: number[]) => xs.reduce((p, c) => p + c, 0) / xs.length;
+   690→   690→    const stdv = (xs: number[]) => Math.sqrt(xs.reduce((p, c) => p + (c - mean(xs)) ** 2, 0) / xs.length);
+   691→   691→    pts.push({ size, trainMean: mean(trainScores), trainStd: stdv(trainScores), valMean: mean(valScores), valStd: stdv(valScores) });
+   692→   692→  }
+   693→   693→  return pts;
+   694→   694→}
+   695→   695→
+   696→   696→/**
+   697→   697→ * Validation curve: kNN accuracy across k, with real 5-fold CV on moons.
+   698→   698→ */
+   699→   699→export function validationCurveKnn(
+   700→   700→  kGrid: number[],
+   701→   701→  n: number,
+   702→   702→  noise: number,
+   703→   703→  seed: number,
+   704→   704→  folds = 5,
+   705→   705→): { k: number; trainScore: number; valMean: number; valStd: number }[] {
+   706→   706→  const pts = makeMoons(n, noise, seed);
+   707→   707→  const rng = seeded(seed + 99);
+   708→   708→  const idx = pts.map((_, i) => i);
+   709→   709→  for (let i = idx.length - 1; i > 0; i--) {
+   710→   710→    const j = Math.floor(rng() * (i + 1));
+   711→   711→    [idx[i], idx[j]] = [idx[j], idx[i]];
+   712→   712→  }
+   713→   713→  const foldOf = idx.map((_, i) => i % folds);
+   714→   714→  const results = kGrid.map((k) => {
+   715→   715→    // train score: fit + score on everything
+   716→   716→    const trainScore = knnAccuracy(pts, pts, k);
+   717→   717→    // CV
+   718→   718→    const scores: number[] = [];
+   719→   719→    for (let f = 0; f < folds; f++) {
+   720→   720→      const testIdx = idx.filter((_, i) => foldOf[i] === f);
+   721→   721→      const trainIdx = idx.filter((_, i) => foldOf[i] !== f);
+   722→   722→      scores.push(knnAccuracy(trainIdx.map((i) => pts[i]), testIdx.map((i) => pts[i]), k));
+   723→   723→    }
+   724→   724→    const mean = scores.reduce((p, c) => p + c, 0) / scores.length;
+   725→   725→    const std = Math.sqrt(scores.reduce((p, c) => p + (c - mean) ** 2, 0) / scores.length);
+   726→   726→    return { k, trainScore, valMean: mean, valStd: std };
+   727→   727→  });
+   728→   728→  return results;
+   729→   729→}
+   730→   730→

@@ -1,0 +1,990 @@
+     1→"use client";
+     2→
+     3→/**
+     4→ * graphkit/frame.tsx — the Advanced Visualization Design System chassis.
+     5→ *
+     6→ * Every GraphKit chart sits in the same layered anatomy:
+     7→ *
+     8→ *   GkFrame            the figure card: eyebrow chip + title + toolbar,
+     9→ *                      plot region, footer (legend · readouts · explanation)
+    10→ *     GkPlot           the SVG coordinate stage — responsive viewBox, fine
+    11→ *                      coordinate grid, elegant ticks, axis titles, optional
+    12→ *                      wheel-zoom + drag-pan with floating glass controls
+    13→ *       overlay        HTML layer over the SVG for tooltips & floating
+    14→ *                      annotations (GkTip, GkAnnotation, GkFloatPanel)
+    15→ *
+    16→ * Surface modes ("screen" / "paper") come from context (GkSurfaceProvider):
+    17→ *   screen — midnight instrument canvas: cosmetic drafting grid + ambient
+    18→ *            indigo/violet glows, fixed dark-tuned ink and series hues
+    19→ *   paper  — theme-following: currentColor ink, --dv-viz-* adaptive hues
+    20→ *
+    21→ * All motion is CSS-only (gk-* classes in globals.css) and disabled under
+    22→ * prefers-reduced-motion. Nothing here fabricates data — components compute
+    23→ * every plotted value and every readout from real input arrays.
+    24→ */
+    25→
+    26→import {
+    27→  createContext,
+    28→  useCallback,
+    29→  useContext,
+    30→  useEffect,
+    31→  useId,
+    32→  useMemo,
+    33→  useRef,
+    34→  useState,
+    35→  type CSSProperties,
+    36→  type PointerEvent as ReactPointerEvent,
+    37→  type ReactNode,
+    38→} from "react";
+    39→import { cn } from "@/lib/utils";
+    40→import { SCREEN, type GkSurfaceMode, seriesFor, fmtTick } from "./tokens";
+    41→
+    42→export { seriesFor };
+    43→
+    44→// ---------------------------------------------------------------------------
+    45→// Surface context
+    46→// ---------------------------------------------------------------------------
+    47→
+    48→const GkSurfaceCtx = createContext<GkSurfaceMode>("screen");
+    49→
+    50→export function GkSurfaceProvider({
+    51→  mode,
+    52→  children,
+    53→}: {
+    54→  mode: GkSurfaceMode;
+    55→  children: ReactNode;
+    56→}) {
+    57→  return <GkSurfaceCtx.Provider value={mode}>{children}</GkSurfaceCtx.Provider>;
+    58→}
+    59→
+    60→export function useGkSurface(): GkSurfaceMode {
+    61→  return useContext(GkSurfaceCtx);
+    62→}
+    63→
+    64→// ---------------------------------------------------------------------------
+    65→// Mapping + scales
+    66→// ---------------------------------------------------------------------------
+    67→
+    68→export interface GkMap {
+    69→  W: number;
+    70→  H: number;
+    71→  xMin: number;
+    72→  xMax: number;
+    73→  yMin: number;
+    74→  yMax: number;
+    75→  padL: number;
+    76→  padR: number;
+    77→  padT: number;
+    78→  padB: number;
+    79→  toX: (x: number) => number;
+    80→  toY: (y: number) => number;
+    81→  fromX: (px: number) => number;
+    82→  fromY: (py: number) => number;
+    83→}
+    84→
+    85→/** Nice tick step for a range targeting ~`target` ticks. */
+    86→export function niceStepFor(range: number, target = 8): number {
+    87→  if (!Number.isFinite(range) || range <= 0) return 1;
+    88→  const raw = range / Math.max(2, target);
+    89→  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    90→  const norm = raw / mag;
+    91→  const step = norm < 1.5 ? 1 : norm < 3.2 ? 2 : norm < 7.5 ? 5 : 10;
+    92→  return step * mag;
+    93→}
+    94→
+    95→export function ticksBetween(min: number, max: number, step: number): number[] {
+    96→  const out: number[] = [];
+    97→  if (step <= 0) return [min, max];
+    98→  const first = Math.ceil(min / step - 1e-9) * step;
+    99→  for (let v = first; v <= max + step * 1e-6; v += step) out.push(Number(v.toPrecision(12)));
+   100→  return out;
+   101→}
+   102→
+   103→export function extentOf(values: number[]): [number, number] {
+   104→  let lo = Infinity;
+   105→  let hi = -Infinity;
+   106→  for (const v of values) {
+   107→    if (!Number.isFinite(v)) continue;
+   108→    if (v < lo) lo = v;
+   109→    if (v > hi) hi = v;
+   110→  }
+   111→  return lo === Infinity ? [0, 1] : [lo, hi];
+   112→}
+   113→
+   114→/** Expand an extent into nice padding (5% both sides, or zero-anchored). */
+   115→export function paddedExtent(values: number[], zeroAnchor = false): [number, number] {
+   116→  const [lo, hi] = extentOf(values);
+   117→  if (zeroAnchor && lo > 0) return [0, hi * 1.06 || 1];
+   118→  const pad = (hi - lo) * 0.06 || 0.5;
+   119→  return [lo - pad, hi + pad];
+   120→}
+   121→
+   122→/** Catmull-Rom → cubic Bézier: the smooth-curve renderer for line/area paths. */
+   123→export function smoothPath(pts: Array<{ x: number; y: number }>, tension = 0.5): string {
+   124→  if (pts.length === 0) return "";
+   125→  if (pts.length <= 2) return pts.map((p, i) => `${i ? "L" : "M"} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(" ");
+   126→  let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+   127→  for (let i = 0; i < pts.length - 1; i++) {
+   128→    const p0 = pts[Math.max(0, i - 1)];
+   129→    const p1 = pts[i];
+   130→    const p2 = pts[i + 1];
+   131→    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+   132→    const c1x = p1.x + ((p2.x - p0.x) / 6) * tension * 2 * 0.5 * 2;
+   133→    const c1y = p1.y + ((p2.y - p0.y) / 6) * tension * 2 * 0.5 * 2;
+   134→    const c2x = p2.x - ((p3.x - p1.x) / 6) * tension * 2 * 0.5 * 2;
+   135→    const c2y = p2.y - ((p3.y - p1.y) / 6) * tension * 2 * 0.5 * 2;
+   136→    d += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)}, ${c2x.toFixed(2)} ${c2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+   137→  }
+   138→  return d;
+   139→}
+   140→
+   141→/** Straight polyline path. */
+   142→export function linePath(pts: Array<{ x: number; y: number }>): string {
+   143→  return pts.map((p, i) => `${i ? "L" : "M"} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(" ");
+   144→}
+   145→
+   146→/** Convert data-space points to pixel-space via a mapping. */
+   147→export function px(m: GkMap, pts: Array<{ x: number; y: number }>): Array<{ x: number; y: number }> {
+   148→  return pts.map((p) => ({ x: m.toX(p.x), y: m.toY(p.y) }));
+   149→}
+   150→
+   151→// ---------------------------------------------------------------------------
+   152→// GkFrame — the figure card
+   153→// ---------------------------------------------------------------------------
+   154→
+   155→export function GkFrame({
+   156→  eyebrow,
+   157→  tone,
+   158→  title,
+   159→  subtitle,
+   160→  toolbar,
+   161→  legend,
+   162→  readouts,
+   163→  explanation,
+   164→  footer,
+   165→  surface,
+   166→  className,
+   167→  children,
+   168→}: {
+   169→  /** Small uppercase domain chip, e.g. "Statistics". */
+   170→  eyebrow?: string;
+   171→  /** Chip + annotation accent (CSS color; defaults to indigo). */
+   172→  tone?: string;
+   173→  title: string;
+   174→  subtitle?: string;
+   175→  /** Header-right controls (GkToolButton etc.). */
+   176→  toolbar?: ReactNode;
+   177→  legend?: ReactNode;
+   178→  readouts?: ReactNode;
+   179→  explanation?: ReactNode;
+   180→  footer?: ReactNode;
+   181→  /** Force a surface mode for this figure (default: inherited context). */
+   182→  surface?: GkSurfaceMode;
+   183→  className?: string;
+   184→  children: ReactNode;
+   185→}) {
+   186→  const inherited = useGkSurface();
+   187→  const mode = surface ?? inherited;
+   188→  const accent = tone ?? "var(--dv-viz-1)";
+   189→  return (
+   190→    <GkSurfaceProvider mode={mode}>
+   191→      <figure
+   192→        className={cn(
+   193→          "overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-e3",
+   194→          className,
+   195→        )}
+   196→      >
+   197→        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-border-subtle px-5 py-3.5">
+   198→          <div className="min-w-0">
+   199→            <div className="flex items-center gap-2.5">
+   200→              {eyebrow && (
+   201→                <span
+   202→                  className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em]"
+   203→                  style={{
+   204→                    color: accent,
+   205→                    background: `color-mix(in srgb, ${accent} 12%, transparent)`,
+   206→                    border: `1px solid color-mix(in srgb, ${accent} 38%, transparent)`,
+   207→                  }}
+   208→                >
+   209→                  {eyebrow}
+   210→                </span>
+   211→              )}
+   212→              <figcaption className="truncate text-[15px] font-semibold leading-tight text-ink">
+   213→                {title}
+   214→              </figcaption>
+   215→            </div>
+   216→            {subtitle && <p className="mt-0.5 text-xs leading-snug text-ink-3">{subtitle}</p>}
+   217→          </div>
+   218→          {toolbar && <div className="flex shrink-0 items-center gap-1.5">{toolbar}</div>}
+   219→        </div>
+   220→        <div className="p-4 sm:p-5">{children}</div>
+   221→        {(legend || readouts || explanation) && (
+   222→          <div className="space-y-3 border-t border-border-subtle px-5 py-3.5">
+   223→            {legend}
+   224→            {readouts}
+   225→            {explanation && (
+   226→              <p className="rounded-xl bg-surface-inset px-4 py-3 text-[12.5px] leading-relaxed text-ink-2">
+   227→                {explanation}
+   228→              </p>
+   229→            )}
+   230→          </div>
+   231→        )}
+   232→        {footer}
+   233→      </figure>
+   234→    </GkSurfaceProvider>
+   235→  );
+   236→}
+   237→
+   238→// ---------------------------------------------------------------------------
+   239→// GkToolButton — compact toolbar button for the frame header
+   240→// ---------------------------------------------------------------------------
+   241→
+   242→export function GkToolButton({
+   243→  label,
+   244→  onClick,
+   245→  active,
+   246→  children,
+   247→  disabled,
+   248→}: {
+   249→  label: string;
+   250→  onClick: () => void;
+   251→  active?: boolean;
+   252→  disabled?: boolean;
+   253→  children: ReactNode;
+   254→}) {
+   255→  return (
+   256→    <button
+   257→      type="button"
+   258→      title={label}
+   259→      aria-label={label}
+   260→      aria-pressed={active}
+   261→      disabled={disabled}
+   262→      onClick={onClick}
+   263→      className={cn(
+   264→        "grid h-7 w-7 place-items-center rounded-lg border text-[11px] font-semibold transition-colors",
+   265→        active
+   266→          ? "border-viz-1/50 bg-viz-1/12 text-viz-1"
+   267→          : "border-border-subtle bg-surface text-ink-3 hover:border-border hover:text-ink",
+   268→        disabled && "cursor-not-allowed opacity-40",
+   269→      )}
+   270→    >
+   271→      {children}
+   272→    </button>
+   273→  );
+   274→}
+   275→
+   276→// ---------------------------------------------------------------------------
+   277→// GkPlot — the coordinate stage
+   278→// ---------------------------------------------------------------------------
+   279→
+   280→export interface GkZoomSpec {
+   281→  /** Absolute x bounds zooming can never escape. */
+   282→  limits: [number, number];
+   283→  /** Initial domain (defaults to the plot's x domain). */
+   284→  initial?: [number, number];
+   285→  /** Notified on every domain change (readouts, external controls). */
+   286→  onDomain?: (d: [number, number]) => void;
+   287→}
+   288→
+   289→type GridDensity = "fine" | "standard" | "off";
+   290→
+   291→export function GkPlot({
+   292→  xMin,
+   293→  xMax,
+   294→  yMin,
+   295→  yMax,
+   296→  xLabel,
+   297→  yLabel,
+   298→  aspect = 1.6,
+   299→  grid = "standard",
+   300→  ariaLabel,
+   301→  onPointer,
+   302→  overlay,
+   303→  zoom,
+   304→  status = "ready",
+   305→  emptyLabel,
+   306→  loadingLabel,
+   307→  xTicks,
+   308→  yTicks,
+   309→  xTickFormat,
+   310→  yTickFormat,
+   311→  children,
+   312→}: {
+   313→  xMin: number;
+   314→  xMax: number;
+   315→  yMin: number;
+   316→  yMax: number;
+   317→  xLabel?: string;
+   318→  yLabel?: string;
+   319→  aspect?: number;
+   320→  grid?: GridDensity;
+   321→  ariaLabel: string;
+   322→  /** SVG pointer events with the mapping (hover tracking). */
+   323→  onPointer?: (e: ReactPointerEvent<SVGSVGElement>, m: GkMap) => void;
+   324→  /** HTML layer over the plot: tooltips, floating annotations, panels. */
+   325→  overlay?: (m: GkMap) => ReactNode;
+   326→  /** Enable wheel-zoom + drag-pan + floating zoom controls. */
+   327→  zoom?: GkZoomSpec;
+   328→  status?: "ready" | "loading" | "empty";
+   329→  emptyLabel?: string;
+   330→  loadingLabel?: string;
+   331→  /** Override computed axis ticks (e.g. powers of ten, category indices). */
+   332→  xTicks?: number[];
+   333→  yTicks?: number[];
+   334→  xTickFormat?: (v: number) => string;
+   335→  yTickFormat?: (v: number) => string;
+   336→  children: (m: GkMap) => ReactNode;
+   337→}) {
+   338→  const mode = useGkSurface();
+   339→  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+   340→  const svgRef = useRef<SVGSVGElement | null>(null);
+   341→
+   342→  // ---- zoom/pan domain ----------------------------------------------------
+   343→  const [domain, setDomain] = useState<[number, number]>(
+   344→    zoom?.initial ?? [xMin, xMax],
+   345→  );
+   346→  const domainRef = useRef(domain);
+   347→  domainRef.current = domain;
+   348→  useEffect(() => {
+   349→    setDomain(zoom?.initial ?? [xMin, xMax]);
+   350→    // eslint-disable-next-line react-hooks/exhaustive-deps
+   351→  }, [xMin, xMax]);
+   352→  useEffect(() => {
+   353→    zoom?.onDomain?.(domain);
+   354→    // eslint-disable-next-line react-hooks/exhaustive-deps
+   355→  }, [domain]);
+   356→
+   357→  const effXMin = zoom ? domain[0] : xMin;
+   358→  const effXMax = zoom ? domain[1] : xMax;
+   359→
+   360→  const applyDomain = useCallback(
+   361→    (next: [number, number]) => {
+   362→      if (!zoom) return;
+   363→      const [lo, hi] = zoom.limits;
+   364→      const full = hi - lo;
+   365→      let span = Math.min(Math.max(next[1] - next[0], full * 0.02), full);
+   366→      let a = next[0];
+   367→      let b = a + span;
+   368→      if (a < lo) {
+   369→        a = lo;
+   370→        b = a + span;
+   371→      }
+   372→      if (b > hi) {
+   373→        b = hi;
+   374→        a = b - span;
+   375→      }
+   376→      setDomain([a, b]);
+   377→    },
+   378→    [zoom],
+   379→  );
+   380→
+   381→  const zoomAt = useCallback(
+   382→    (factor: number, anchorDataX: number) => {
+   383→      const [a, b] = domainRef.current;
+   384→      const na = anchorDataX - (anchorDataX - a) * factor;
+   385→      const nb = anchorDataX + (b - anchorDataX) * factor;
+   386→      applyDomain([na, nb]);
+   387→    },
+   388→    [applyDomain],
+   389→  );
+   390→
+   391→  // ---- geometry ------------------------------------------------------------
+   392→  const W = 680;
+   393→  const H = Math.round(W / aspect);
+   394→  const padL = yLabel ? 50 : 34;
+   395→  const padR = 16;
+   396→  const padT = 16;
+   397→  const padB = xLabel ? 38 : 30;
+   398→  const toX = useCallback(
+   399→    (x: number) => padL + ((x - effXMin) / (effXMax - effXMin)) * (W - padL - padR),
+   400→    [effXMin, effXMax, padL, padR, W],
+   401→  );
+   402→  const toY = useCallback(
+   403→    (y: number) => H - padB - ((y - yMin) / (yMax - yMin)) * (H - padT - padB),
+   404→    [yMin, yMax, padB, padT, H],
+   405→  );
+   406→  const fromX = useCallback(
+   407→    (pxv: number) => effXMin + ((pxv - padL) / (W - padL - padR)) * (effXMax - effXMin),
+   408→    [effXMin, effXMax, padL, padR, W],
+   409→  );
+   410→  const fromY = useCallback(
+   411→    (pyv: number) => yMin + ((H - padB - pyv) / (H - padT - padB)) * (yMax - yMin),
+   412→    [yMin, yMax, padB, padT, H],
+   413→  );
+   414→  const m: GkMap = {
+   415→    W, H, xMin: effXMin, xMax: effXMax, yMin, yMax, padL, padR, padT, padB,
+   416→    toX, toY, fromX, fromY,
+   417→  };
+   418→
+   419→  // ---- pointer → data coordinates helper ------------------------------------
+   420→  const eventDataX = useCallback(
+   421→    (clientX: number) => {
+   422→      const svg = svgRef.current;
+   423→      if (!svg) return effXMin;
+   424→      const rect = svg.getBoundingClientRect();
+   425→      const pxv = ((clientX - rect.left) / rect.width) * W;
+   426→      return fromX(Math.max(padL, Math.min(W - padR, pxv)));
+   427→    },
+   428→    [fromX, effXMin, W, padL, padR],
+   429→  );
+   430→
+   431→  // ---- native wheel zoom (non-passive, so the page never scrolls) -----------
+   432→  useEffect(() => {
+   433→    const svg = svgRef.current;
+   434→    if (!svg || !zoom) return;
+   435→    const onWheel = (e: WheelEvent) => {
+   436→      e.preventDefault();
+   437→      zoomAt(e.deltaY < 0 ? 0.84 : 1.19, eventDataX(e.clientX));
+   438→    };
+   439→    svg.addEventListener("wheel", onWheel, { passive: false });
+   440→    return () => svg.removeEventListener("wheel", onWheel);
+   441→  }, [zoom, zoomAt, eventDataX]);
+   442→
+   443→  // ---- drag pan ---------------------------------------------------------------
+   444→  const panRef = useRef<{ px: number; domain: [number, number]; moved: boolean } | null>(null);
+   445→  const [panning, setPanning] = useState(false);
+   446→  const onPanDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+   447→    if (!zoom) return;
+   448→    if ((e.target as Element).closest("[data-gk-nodrag]")) return;
+   449→    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+   450→    panRef.current = { px: e.clientX, domain: domainRef.current, moved: false };
+   451→    setPanning(true);
+   452→  };
+   453→  const onPanMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+   454→    onPointer?.(e, m);
+   455→    const st = panRef.current;
+   456→    if (!st || !zoom) return;
+   457→    const svg = svgRef.current;
+   458→    if (!svg) return;
+   459→    const dxPx = e.clientX - st.px;
+   460→    if (Math.abs(dxPx) < 4 && !st.moved) return;
+   461→    st.moved = true;
+   462→    const rect = svg.getBoundingClientRect();
+   463→    const dxData = (dxPx / rect.width) * (st.domain[1] - st.domain[0]);
+   464→    applyDomain([st.domain[0] - dxData, st.domain[1] - dxData]);
+   465→  };
+   466→  const onPanUp = () => {
+   467→    panRef.current = null;
+   468→    setPanning(false);
+   469→  };
+   470→
+   471→  // ---- grid + ticks ----------------------------------------------------------
+   472→  const gridLines: ReactNode[] = [];
+   473→  const ink = mode === "screen" ? SCREEN.dim : undefined;
+   474→  const gridColor = mode === "screen" ? SCREEN.grid : "currentColor";
+   475→  const majorColor = mode === "screen" ? SCREEN.gridMajor : "currentColor";
+   476→  const xTickVals = xTicks ?? ticksBetween(effXMin, effXMax, niceStepFor(effXMax - effXMin, 8));
+   477→  const yTickVals = yTicks ?? ticksBetween(yMin, yMax, niceStepFor(yMax - yMin, 5));
+   478→  const xStep = xTicks ? Infinity : niceStepFor(effXMax - effXMin, 8);
+   479→  const yStep = yTicks ? Infinity : niceStepFor(yMax - yMin, 5);
+   480→  if (grid !== "off" && status === "ready") {
+   481→    const minor = grid === "fine";
+   482→    if (minor && !xTicks) {
+   483→      const hstep = niceStepFor(effXMax - effXMin, 8) / 2;
+   484→      for (const gx of ticksBetween(effXMin, effXMax, hstep))
+   485→        if (Math.abs(gx % (hstep * 2)) > hstep * 1e-6 && Math.abs(gx) > hstep * 1e-6)
+   486→          gridLines.push(
+   487→            <line key={`mx${gx}`} x1={toX(gx)} y1={toY(yMin)} x2={toX(gx)} y2={toY(yMax)} stroke={gridColor} strokeWidth={0.5} opacity={mode === "screen" ? 0.55 : 0.07} />,
+   488→          );
+   489→    }
+   490→    if (minor && !yTicks) {
+   491→      const vstep = niceStepFor(yMax - yMin, 5) / 2;
+   492→      for (const gy of ticksBetween(yMin, yMax, vstep))
+   493→        if (Math.abs(gy % (vstep * 2)) > vstep * 1e-6 && Math.abs(gy) > vstep * 1e-6)
+   494→          gridLines.push(
+   495→            <line key={`my${gy}`} x1={toX(effXMin)} y1={toY(gy)} x2={toX(effXMax)} y2={toY(gy)} stroke={gridColor} strokeWidth={0.5} opacity={mode === "screen" ? 0.55 : 0.07} />,
+   496→          );
+   497→    }
+   498→    for (const gx of xTickVals) {
+   499→      const isZero = Math.abs(gx) < (Number.isFinite(xStep) ? xStep : Infinity) * 1e-6;
+   500→      gridLines.push(
+   501→        <line key={`gx${gx}`} x1={toX(gx)} y1={toY(yMin)} x2={toX(gx)} y2={toY(yMax)} stroke={isZero ? majorColor : gridColor} strokeWidth={isZero ? 1 : 0.6} opacity={isZero ? 0.9 : mode === "screen" ? 1 : 0.13} />,
+   502→      );
+   503→    }
+   504→    for (const gy of yTickVals) {
+   505→      const isZero = Math.abs(gy) < (Number.isFinite(yStep) ? yStep : Infinity) * 1e-6;
+   506→      gridLines.push(
+   507→        <line key={`gy${gy}`} x1={toX(effXMin)} y1={toY(gy)} x2={toX(effXMax)} y2={toY(gy)} stroke={isZero ? majorColor : gridColor} strokeWidth={isZero ? 1 : 0.6} opacity={isZero ? 0.9 : mode === "screen" ? 1 : 0.13} />,
+   508→      );
+   509→    }
+   510→  }
+   511→
+   512→  const tickText = mode === "screen" ? { fill: SCREEN.dim } : undefined;
+   513→
+   514→  return (
+   515→    <div
+   516→      className={cn(
+   517→        "gk-scroll relative overflow-hidden rounded-xl",
+   518→        mode === "screen" ? "gk-screen" : "border border-border-subtle bg-surface-inset",
+   519→      )}
+   520→      style={panning ? { cursor: "grabbing" } : zoom ? { cursor: "grab" } : undefined}
+   521→    >
+   522→      {/* ambient background: drafting texture + glows (screen mode only) */}
+   523→      {mode === "screen" && (
+   524→        <>
+   525→          <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+   526→            <defs>
+   527→              <pattern id={`gk-tex${uid}`} width="26" height="26" patternUnits="userSpaceOnUse">
+   528→                <path d="M 26 0 L 0 0 0 26" fill="none" stroke="rgba(129,137,223,0.055)" strokeWidth="1" />
+   529→              </pattern>
+   530→              <radialGradient id={`gk-glowA${uid}`} cx="22%" cy="12%" r="55%">
+   531→                <stop offset="0%" stopColor="#8189DF" stopOpacity="0.16" />
+   532→                <stop offset="100%" stopColor="#8189DF" stopOpacity="0" />
+   533→              </radialGradient>
+   534→              <radialGradient id={`gk-glowB${uid}`} cx="84%" cy="88%" r="60%">
+   535→                <stop offset="0%" stopColor="#A98BDF" stopOpacity="0.12" />
+   536→                <stop offset="100%" stopColor="#A98BDF" stopOpacity="0" />
+   537→              </radialGradient>
+   538→            </defs>
+   539→            <rect width="100%" height="100%" fill={`url(#gk-tex${uid})`} />
+   540→            <rect width="100%" height="100%" fill={`url(#gk-glowA${uid})`} />
+   541→            <rect width="100%" height="100%" fill={`url(#gk-glowB${uid})`} />
+   542→          </svg>
+   543→        </>
+   544→      )}
+   545→
+   546→      {status === "ready" ? (
+   547→        <svg
+   548→          ref={svgRef}
+   549→          viewBox={`0 0 ${W} ${H}`}
+   550→          role="img"
+   551→          aria-label={ariaLabel}
+   552→          style={{ width: "100%", height: "auto", display: "block", userSelect: "none", touchAction: zoom ? "none" : undefined }}
+   553→          onPointerDown={zoom ? onPanDown : onPointer ? (e) => onPointer(e, m) : undefined}
+   554→          onPointerMove={zoom ? onPanMove : onPointer ? (e) => onPointer(e, m) : undefined}
+   555→          onPointerUp={zoom ? onPanUp : onPointer ? (e) => onPointer(e, m) : undefined}
+   556→          onPointerLeave={onPointer ? (e) => onPointer(e, m) : undefined}
+   557→          onDoubleClick={zoom ? () => setDomain(zoom.initial ?? [xMin, xMax]) : undefined}
+   558→        >
+   559→          {gridLines}
+   560→          {children(m)}
+   561→          {/* tick labels along the frame edges */}
+   562→          <g>
+   563→            {xTickVals.map((gx) => (
+   564→              <text key={`tx${gx}`} x={toX(gx)} y={H - padB + 15} textAnchor="middle" className="fill-current font-mono text-[9.5px] tabular opacity-60" style={tickText ? { fill: SCREEN.dim, opacity: 0.9 } : undefined}>
+   565→                {xTickFormat ? xTickFormat(gx) : fmtTick(gx)}
+   566→              </text>
+   567→            ))}
+   568→            {yTickVals.map((gy) => (
+   569→              <text key={`ty${gy}`} x={padL - 8} y={toY(gy) + 3.2} textAnchor="end" className="fill-current font-mono text-[9.5px] tabular opacity-60" style={tickText ? { fill: SCREEN.dim, opacity: 0.9 } : undefined}>
+   570→                {yTickFormat ? yTickFormat(gy) : fmtTick(gy)}
+   571→              </text>
+   572→            ))}
+   573→          </g>
+   574→          {/* hairline plot frame */}
+   575→          <rect x={padL} y={padT} width={W - padL - padR} height={H - padT - padB} fill="none" stroke={ink ?? "currentColor"} strokeWidth={1} opacity={mode === "screen" ? 0.28 : 0.16} />
+   576→          {xLabel && (
+   577→            <text x={(padL + W - padR) / 2} y={H - 6} textAnchor="middle" className="fill-current text-[10.5px] font-semibold opacity-70" style={tickText ? { fill: SCREEN.dim, opacity: 0.85 } : undefined}>
+   578→              {xLabel}
+   579→            </text>
+   580→          )}
+   581→          {yLabel && (
+   582→            <text x={13} y={(padT + H - padB) / 2} textAnchor="middle" transform={`rotate(-90 13 ${(padT + H - padB) / 2})`} className="fill-current text-[10.5px] font-semibold opacity-70" style={tickText ? { fill: SCREEN.dim, opacity: 0.85 } : undefined}>
+   583→              {yLabel}
+   584→            </text>
+   585→          )}
+   586→        </svg>
+   587→      ) : status === "loading" ? (
+   588→        <GkSkeleton label={loadingLabel} aspect={W / H} />
+   589→      ) : (
+   590→        <GkEmptyPlot label={emptyLabel} aspect={W / H} />
+   591→      )}
+   592→
+   593→      {/* floating zoom cluster (screen glass) */}
+   594→      {zoom && status === "ready" && (
+   595→        <div className="absolute right-2.5 top-2.5 z-10 flex items-center gap-0.5 rounded-lg border border-white/10 bg-black/45 p-0.5 backdrop-blur-sm">
+   596→          <button type="button" aria-label="Zoom in" title="Zoom in (+)" onClick={() => zoomAt(0.7, (domainRef.current[0] + domainRef.current[1]) / 2)} className="grid h-6 w-6 place-items-center rounded-md text-[13px] font-semibold text-slate-200 hover:bg-white/10">
+   597→            +
+   598→          </button>
+   599→          <button type="button" aria-label="Zoom out" title="Zoom out (−)" onClick={() => zoomAt(1.42, (domainRef.current[0] + domainRef.current[1]) / 2)} className="grid h-6 w-6 place-items-center rounded-md text-[13px] font-semibold text-slate-200 hover:bg-white/10">
+   600→            −
+   601→          </button>
+   602→          <button type="button" aria-label="Reset zoom" title="Reset view (double-click)" onClick={() => setDomain(zoom.initial ?? [xMin, xMax])} className="grid h-6 w-6 place-items-center rounded-md text-[11px] font-semibold text-slate-200 hover:bg-white/10">
+   603→            ⤢
+   604→          </button>
+   605→        </div>
+   606→      )}
+   607→
+   608→      {status === "ready" && overlay && (
+   609→        <div className="pointer-events-none absolute inset-0">{overlay(m)}</div>
+   610→      )}
+   611→    </div>
+   612→  );
+   613→}
+   614→
+   615→// ---------------------------------------------------------------------------
+   616→// Loading / empty states
+   617→// ---------------------------------------------------------------------------
+   618→
+   619→function GkSkeleton({ label, aspect }: { label?: string; aspect: number }) {
+   620→  return (
+   621→    <div className="relative w-full" style={{ aspectRatio: String(aspect) }} role="status" aria-live="polite">
+   622→      <div className="dv-skel absolute inset-3 rounded-lg" />
+   623→      <div className="absolute inset-0 grid place-items-center">
+   624→        <span className="rounded-full border border-white/10 bg-black/40 px-3 py-1 font-mono text-[10.5px] text-slate-300 backdrop-blur-sm">
+   625→          {label ?? "loading data…"}
+   626→        </span>
+   627→      </div>
+   628→    </div>
+   629→  );
+   630→}
+   631→
+   632→function GkEmptyPlot({ label, aspect }: { label?: string; aspect: number }) {
+   633→  return (
+   634→    <div className="relative w-full" style={{ aspectRatio: String(aspect) }}>
+   635→      <div className="absolute inset-0 grid place-items-center">
+   636→        <div className="text-center">
+   637→          <svg width="46" height="34" viewBox="0 0 46 34" className="mx-auto opacity-40" aria-hidden="true">
+   638→            <path d="M4 26 L14 16 L22 22 L34 8 L42 13" fill="none" stroke="#A98BDF" strokeWidth="1.6" strokeLinecap="round" />
+   639→            <circle cx="34" cy="8" r="2.4" fill="#A98BDF" />
+   640→          </svg>
+   641→          <p className="mt-2 text-[12px] font-medium text-ink-3">{label ?? "no data to plot yet"}</p>
+   642→        </div>
+   643→      </div>
+   644→    </div>
+   645→  );
+   646→}
+   647→
+   648→// ---------------------------------------------------------------------------
+   649→// Tooltip + annotations (HTML overlay layer)
+   650→// ---------------------------------------------------------------------------
+   651→
+   652→/** A tooltip pinned by viewBox pixels; flips below / aligns edges near borders. */
+   653→export function GkTip({
+   654→  px: pxv,
+   655→  py: pyv,
+   656→  W,
+   657→  H,
+   658→  children,
+   659→}: {
+   660→  px: number;
+   661→  py: number;
+   662→  W: number;
+   663→  H: number;
+   664→  children: ReactNode;
+   665→}) {
+   666→  const below = pyv < 74;
+   667→  const leftPct = Math.min(Math.max((pxv / W) * 100, 12), 88);
+   668→  const style: CSSProperties = {
+   669→    position: "absolute",
+   670→    left: `${leftPct}%`,
+   671→    top: `${(pyv / H) * 100}%`,
+   672→    transform: below
+   673→      ? "translate(-50%, 14px)"
+   674→      : "translate(-50%, calc(-100% - 12px))",
+   675→    pointerEvents: "none",
+   676→  };
+   677→  return (
+   678→    <div
+   679→      style={style}
+   680→      className="z-20 whitespace-nowrap rounded-lg border border-white/12 bg-black/70 px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-slate-100 shadow-e2 backdrop-blur-md"
+   681→    >
+   682→      {children}
+   683→    </div>
+   684→  );
+   685→}
+   686→
+   687→/** A floating annotation chip tethered to a data point (violet highlight). */
+   688→export function GkAnnotation({
+   689→  m,
+   690→  x,
+   691→  y,
+   692→  label,
+   693→  sub,
+   694→  dy = -34,
+   695→  dx = 0,
+   696→}: {
+   697→  m: GkMap;
+   698→  x: number;
+   699→  y: number;
+   700→  label: string;
+   701→  sub?: string;
+   702→  /** vertical offset in viewBox px (negative = above the point) */
+   703→  dy?: number;
+   704→  dx?: number;
+   705→}) {
+   706→  const pxv = m.toX(x);
+   707→  const pyv = m.toY(y);
+   708→  const leftPct = Math.min(Math.max(((pxv + dx) / m.W) * 100, 10), 90);
+   709→  const topPct = Math.min(Math.max(((pyv + dy) / m.H) * 100, 6), 94);
+   710→  return (
+   711→    <div
+   712→      className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg border px-2.5 py-1.5 text-left shadow-e2"
+   713→      style={{
+   714→        left: `${leftPct}%`,
+   715→        top: `${topPct}%`,
+   716→        borderColor: "color-mix(in srgb, #A98BDF 45%, transparent)",
+   717→        background: "color-mix(in srgb, #161926 88%, transparent)",
+   718→        backdropFilter: "blur(6px)",
+   719→      }}
+   720→    >
+   721→      <div className="font-mono text-[11px] font-semibold text-violet-200">{label}</div>
+   722→      {sub && <div className="mt-0.5 font-mono text-[10px] text-slate-400">{sub}</div>}
+   723→    </div>
+   724→  );
+   725→}
+   726→
+   727→/** A compact floating stats panel pinned inside the plot (top-left default). */
+   728→export function GkFloatPanel({
+   729→  title,
+   730→  children,
+   731→  style,
+   732→}: {
+   733→  title: string;
+   734→  children: ReactNode;
+   735→  style?: CSSProperties;
+   736→}) {
+   737→  return (
+   738→    <div
+   739→      className="pointer-events-none absolute z-10 rounded-lg border border-white/10 bg-black/45 px-3 py-2 backdrop-blur-sm"
+   740→      style={{ left: "3.4%", top: "5.5%", ...style }}
+   741→    >
+   742→      <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400">{title}</div>
+   743→      <div className="mt-1 space-y-0.5 font-mono text-[11px] leading-relaxed text-slate-100">{children}</div>
+   744→    </div>
+   745→  );
+   746→}
+   747→
+   748→// ---------------------------------------------------------------------------
+   749→// Legend + readouts
+   750→// ---------------------------------------------------------------------------
+   751→
+   752→export interface GkLegendItem {
+   753→  color: string;
+   754→  label: string;
+   755→  shape?: "line" | "dot" | "square" | "bar" | "area";
+   756→  value?: string;
+   757→}
+   758→
+   759→/** Interactive legend: clicking a series toggles it (data selection). */
+   760→export function GkLegend({
+   761→  items,
+   762→  hidden,
+   763→  onToggle,
+   764→  className,
+   765→}: {
+   766→  items: GkLegendItem[];
+   767→  /** indices currently hidden (dimmed) */
+   768→  hidden?: Set<number>;
+   769→  onToggle?: (i: number) => void;
+   770→  className?: string;
+   771→}) {
+   772→  const interactive = !!onToggle;
+   773→  return (
+   774→    <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-1.5", className)}>
+   775→      {items.map((it, i) => {
+   776→        const off = hidden?.has(i);
+   777→        const swatch =
+   778→          it.shape === "square" || it.shape === "bar" ? (
+   779→            <span className="h-2.5 w-3.5 rounded-[3px]" style={{ background: it.color, opacity: off ? 0.25 : 1 }} />
+   780→          ) : it.shape === "dot" ? (
+   781→            <span className="h-2.5 w-2.5 rounded-full" style={{ background: it.color, boxShadow: `0 0 6px ${it.color}66`, opacity: off ? 0.25 : 1 }} />
+   782→          ) : it.shape === "area" ? (
+   783→            <span className="h-2.5 w-4 rounded-[3px]" style={{ background: `color-mix(in srgb, ${it.color} 30%, transparent)`, borderTop: `2px solid ${it.color}`, opacity: off ? 0.25 : 1 }} />
+   784→          ) : (
+   785→            <span className="h-0.5 w-4 rounded-full" style={{ background: it.color, opacity: off ? 0.25 : 1 }} />
+   786→          );
+   787→        return interactive ? (
+   788→          <button
+   789→            key={it.label}
+   790→            type="button"
+   791→            aria-pressed={!off}
+   792→            onClick={() => onToggle?.(i)}
+   793→            className={cn(
+   794→              "inline-flex items-center gap-1.5 text-[11px] font-medium transition-opacity",
+   795→              off ? "text-ink-3 opacity-60 line-through decoration-ink-3/50" : "text-ink-2 hover:text-ink",
+   796→            )}
+   797→          >
+   798→            {swatch}
+   799→            {it.label}
+   800→            {it.value && <span className="font-mono tabular text-ink-3">{it.value}</span>}
+   801→          </button>
+   802→        ) : (
+   803→          <span key={it.label} className={cn("inline-flex items-center gap-1.5 text-[11px] font-medium", off ? "text-ink-3 opacity-60" : "text-ink-2")}>
+   804→            {swatch}
+   805→            {it.label}
+   806→            {it.value && <span className="font-mono tabular text-ink-3">{it.value}</span>}
+   807→          </span>
+   808→        );
+   809→      })}
+   810→    </div>
+   811→  );
+   812→}
+   813→
+   814→/** Compact stat chips for the figure footer. */
+   815→export function GkReadouts({
+   816→  items,
+   817→  cols = 4,
+   818→}: {
+   819→  items: Array<{ label: string; value: string; tone?: "default" | "accent" | "good" | "warn" | "bad"; color?: string; mono?: boolean }>;
+   820→  cols?: 2 | 3 | 4 | 5 | 6;
+   821→}) {
+   822→  const colCls =
+   823→    cols === 2 ? "sm:grid-cols-2"
+   824→    : cols === 3 ? "sm:grid-cols-3"
+   825→    : cols === 5 ? "sm:grid-cols-5"
+   826→    : cols === 6 ? "sm:grid-cols-6"
+   827→    : "sm:grid-cols-4";
+   828→  return (
+   829→    <div className={cn("grid grid-cols-2 gap-2", colCls)}>
+   830→      {items.map((it) => (
+   831→        <div
+   832→          key={it.label}
+   833→          className={cn("rounded-lg border px-3 py-2", !it.tone && "border-border-subtle bg-surface-inset")}
+   834→          style={
+   835→            it.color
+   836→              ? {
+   837→                  borderColor: `color-mix(in srgb, ${it.color} 38%, transparent)`,
+   838→                  background: `color-mix(in srgb, ${it.color} 10%, transparent)`,
+   839→                }
+   840→              : it.tone === "accent"
+   841→                ? { borderColor: "color-mix(in srgb, var(--dv-viz-2) 40%, transparent)", background: "color-mix(in srgb, var(--dv-viz-2) 10%, transparent)" }
+   842→                : it.tone === "good"
+   843→                  ? { borderColor: "var(--dv-success-border)", background: "var(--dv-success-bg)" }
+   844→                  : it.tone === "warn"
+   845→                    ? { borderColor: "var(--dv-warning-border)", background: "var(--dv-warning-bg)" }
+   846→                    : it.tone === "bad"
+   847→                      ? { borderColor: "var(--dv-danger-border)", background: "var(--dv-danger-bg)" }
+   848→                      : undefined
+   849→          }
+   850→        >
+   851→          <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-ink-3">{it.label}</div>
+   852→          <div className="mt-0.5 font-mono text-[13px] tabular text-ink">{it.value}</div>
+   853→        </div>
+   854→      ))}
+   855→    </div>
+   856→  );
+   857→}
+   858→
+   859→// ---------------------------------------------------------------------------
+   860→// Mark primitives — animated drawing + glow
+   861→// ---------------------------------------------------------------------------
+   862→
+   863→/** A stroke that draws itself in (pathLength-normalized CSS animation). */
+   864→export function AnimatedLine({
+   865→  d,
+   866→  color,
+   867→  width = 2,
+   868→  glow = true,
+   869→  delay = 0,
+   870→  draw = true,
+   871→  opacity = 1,
+   872→  dash,
+   873→  cap = "round",
+   874→}: {
+   875→  d: string;
+   876→  color: string;
+   877→  width?: number;
+   878→  glow?: boolean;
+   879→  delay?: number;
+   880→  draw?: boolean;
+   881→  opacity?: number;
+   882→  dash?: string;
+   883→  cap?: "round" | "butt";
+   884→}) {
+   885→  return (
+   886→    <>
+   887→      {glow && <path d={d} fill="none" stroke={color} strokeWidth={width * 3} strokeLinecap={cap} strokeLinejoin="round" opacity={0.14} />}
+   888→      <path
+   889→        d={d}
+   890→        fill="none"
+   891→        stroke={color}
+   892→        strokeWidth={width}
+   893→        strokeLinecap={cap}
+   894→        strokeLinejoin="round"
+   895→        opacity={opacity}
+   896→        pathLength={draw && !dash ? 1 : undefined}
+   897→        className={draw && !dash ? "gk-draw" : undefined}
+   898→        strokeDasharray={dash}
+   899→        style={draw && !dash ? { animationDelay: `${delay}s` } : undefined}
+   900→      />
+   901→    </>
+   902→  );
+   903→}
+   904→
+   905→/** A softly glowing data point with staggered pop-in. */
+   906→export function GlowDot({
+   907→  cx,
+   908→  cy,
+   909→  r = 3.4,
+   910→  color,
+   911→  delay = 0,
+   912→  active,
+   913→  dim,
+   914→  onClick,
+   915→  onKeyDown,
+   916→  label,
+   917→  focusable,
+   918→}: {
+   919→  cx: number;
+   920→  cy: number;
+   921→  r?: number;
+   922→  color: string;
+   923→  delay?: number;
+   924→  active?: boolean;
+   925→  dim?: boolean;
+   926→  onClick?: () => void;
+   927→  onKeyDown?: (e: React.KeyboardEvent) => void;
+   928→  label?: string;
+   929→  focusable?: boolean;
+   930→}) {
+   931→  const rr = active ? r * 1.5 : r;
+   932→  return (
+   933→    <g
+   934→      className={cn("gk-dot", onClick && "cursor-pointer")}
+   935→      style={{ animationDelay: `${delay}s`, opacity: dim ? 0.35 : 1 }}
+   936→      onClick={onClick}
+   937→      onKeyDown={onKeyDown}
+   938→      tabIndex={focusable ? 0 : undefined}
+   939→      role={focusable ? "button" : undefined}
+   940→      aria-label={label}
+   941→    >
+   942→      <circle cx={cx} cy={cy} r={rr * 3} fill={color} opacity={active ? 0.3 : 0.16} className="gk-halo" />
+   943→      <circle cx={cx} cy={cy} r={rr} fill={color} stroke="rgba(255,255,255,0.9)" strokeWidth={1} />
+   944→      {active && <circle cx={cx} cy={cy} r={rr + 4.5} fill="none" stroke={color} strokeWidth={1.2} opacity={0.7} />}
+   945→    </g>
+   946→  );
+   947→}
+   948→
+   949→/** Vertical reference rule at a data x (crosshair spine). */
+   950→export function CrosshairX({ m, x, color = "#8189DF" }: { m: GkMap; x: number; color?: string }) {
+   951→  const pxv = m.toX(x);
+   952→  if (pxv < m.padL || pxv > m.W - m.padR) return null;
+   953→  return <line x1={pxv} y1={m.padT} x2={pxv} y2={m.H - m.padB} stroke={color} strokeWidth={1} strokeDasharray="3 4" opacity={0.55} />;
+   954→}
+   955→
+   956→// ---------------------------------------------------------------------------
+   957→// Series helpers
+   958→// ---------------------------------------------------------------------------
+   959→
+   960→export interface GkSeries {
+   961→  name: string;
+   962→  points: Array<{ x: number; y: number }>;
+   963→  color?: string;
+   964→  /** hide from the plot but keep in the legend */
+   965→  dashed?: boolean;
+   966→}
+   967→
+   968→export function visibleSeries(series: GkSeries[], hidden: Set<number>): GkSeries[] {
+   969→  return series.filter((_, i) => !hidden.has(i));
+   970→}
+   971→
+   972→export function seriesColor(mode: GkSurfaceMode, series: GkSeries[], i: number): string {
+   973→  return series[i]?.color ?? seriesFor(mode)[i % seriesFor(mode).length];
+   974→}
+   975→
+   976→/** The nearest point of a series to data-x (hover snapping). */
+   977→export function nearestPoint(points: Array<{ x: number; y: number }>, x: number): { x: number; y: number } | null {
+   978→  if (points.length === 0) return null;
+   979→  let best = points[0];
+   980→  let bd = Infinity;
+   981→  for (const p of points) {
+   982→    const d = Math.abs(p.x - x);
+   983→    if (d < bd) {
+   984→      bd = d;
+   985→      best = p;
+   986→    }
+   987→  }
+   988→  return best;
+   989→}
+   990→

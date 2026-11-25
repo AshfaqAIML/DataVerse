@@ -1,0 +1,1481 @@
+     1→"use client";
+     2→
+     3→/**
+     4→ * libviz/numpy-demos.tsx — twelve interactive NumPy visualisers.
+     5→ *
+     6→ * Every grid, number and verdict on screen is computed by
+     7→ * src/lib/libviz/npengine.ts from the live parameters; the Python panels
+     8→ * re-run the identical operation in real NumPy (Pyodide) so students can
+     9→ * connect code to result and cross-check the two engines.
+    10→ */
+    11→
+    12→import { useEffect, useMemo, useRef, useState } from "react";
+    13→import { Pause, Play, SkipBack, SkipForward, Layers, MousePointerClick, Repeat } from "lucide-react";
+    14→import {
+    15→  arange,
+    16→  broadcastOp,
+    17→  broadcastShapes,
+    18→  compare,
+    19→  fancyIndex,
+    20→  booleanMask,
+    21→  flatIndex,
+    22→  formatArray,
+    23→  formatScalar,
+    24→  formatShape,
+    25→  fromNested,
+    26→  indexAt,
+    27→  linspace,
+    28→  matmul,
+    29→  reduceAxis,
+    30→  reshape,
+    31→  reshapeTrace,
+    32→  shapedArange,
+    33→  shapeSize,
+    34→  sliceNd,
+    35→  stridesOf,
+    36→  unaryMap,
+    37→  unravel,
+    38→  vectorizedLanes,
+    39→  type BinaryOp,
+    40→  type NdArray,
+    41→  type ReduceOp,
+    42→  type SlicePart,
+    43→  type UnaryFn,
+    44→} from "@/lib/libviz/npengine";
+    45→import {
+    46→  ArrayGrid,
+    47→  BeforeAfter,
+    48→  ChipsCtl,
+    49→  ConsoleOut,
+    50→  DemoFrame,
+    51→  RangeCtl,
+    52→  SelectCtl,
+    53→  Stage,
+    54→  StatChips,
+    55→  ToggleCtl,
+    56→  type CellVisual,
+    57→} from "./shared";
+    58→import { cn } from "@/lib/utils";
+    59→
+    60→// shared helpers -----------------------------------------------------------
+    61→
+    62→function pyList(xs: number[]): string {
+    63→  return `[${xs.map((v) => (Number.isInteger(v) ? v : v.toFixed(2))).join(", ")}]`;
+    64→}
+    65→
+    66→const ATTRS = (a: NdArray) => [
+    67→  { label: "shape", value: formatShape(a.shape) },
+    68→  { label: "ndim", value: String(a.shape.length) },
+    69→  { label: "size", value: String(a.data.length) },
+    70→  { label: "dtype", value: a.data.every((v) => Number.isInteger(v)) ? "int64" : "float64" },
+    71→];
+    72→
+    73→// ---------------------------------------------------------------------------
+    74→// 1 · one-dimensional arrays
+    75→// ---------------------------------------------------------------------------
+    76→
+    77→export function ArraysOneDimensionalDemo() {
+    78→  const [n, setN] = useState(8);
+    79→  const [start, setStart] = useState(3);
+    80→  const [step, setStep] = useState(2);
+    81→  const [asFloat, setAsFloat] = useState(false);
+    82→  const [hover, setHover] = useState<number | null>(null);
+    83→
+    84→  const a = useMemo(() => {
+    85→    const base = arange(n, start, step);
+    86→    return asFloat ? { ...base, data: base.data.map((v) => Number((v / 10).toFixed(2))) } : base;
+    87→  }, [n, start, step, asFloat]);
+    88→
+    89→  const code = `import numpy as np
+    90→
+    91→a = np.arange(${start}, ${start + n * step}, ${step})${asFloat ? " / 10" : ""}
+    92→print(a)
+    93→print("shape:", a.shape, "ndim:", a.ndim, "size:", a.size, "dtype:", a.dtype)`;
+    94→
+    95→  return (
+    96→    <DemoFrame
+    97→      lib="numpy"
+    98→      eyebrow="NumPy · one-dimensional arrays"
+    99→      title="A 1-D array is a strip of memory"
+   100→      subtitle="One axis, a fixed dtype, and a value at every position from 0 to size-1. Hover a cell to see its index; click to pin it."
+   101→      controls={
+   102→        <>
+   103→          <RangeCtl label="number of elements" value={n} min={4} max={12} onChange={setN} />
+   104→          <RangeCtl label="start value" value={start} min={0} max={10} onChange={setStart} />
+   105→          <RangeCtl label="step" value={step} min={1} max={5} onChange={setStep} />
+   106→          <ToggleCtl label="float64 instead of int64" value={asFloat} onChange={setAsFloat} hint="Divide by 10 so the dtype changes — NumPy has one dtype for the whole array." />
+   107→        </>
+   108→      }
+   109→      viz={
+   110→        <Stage>
+   111→          <ArrayGrid
+   112→            arr={a}
+   113→            cellPx={46}
+   114→            ariaLabel="one dimensional array"
+   115→            cellState={(flat) => (hover === flat ? { selected: true } : undefined)}
+   116→            onCell={(flat) => setHover(hover === flat ? null : flat)}
+   117→          />
+   118→          <div className="mt-4 space-y-3">
+   119→            <StatChips items={ATTRS(a)} tone="var(--dv-viz-5)" />
+   120→            {hover !== null && (
+   121→              <div className="rounded-lg border border-viz-5/40 bg-viz-5/10 px-3 py-2 font-mono text-[12px] text-ink">
+   122→                a[{hover}] = {formatScalar(a.data[hover])} — and from the right: a[{hover - n}] ={" "}
+   123→                {formatScalar(a.data[hover - n < 0 ? hover - n + n : hover - n])}
+   124→              </div>
+   125→            )}
+   126→          </div>
+   127→        </Stage>
+   128→      }
+   129→      code={code}
+   130→      explanation={
+   131→        <>
+   132→          <p>
+   133→            A 1-D array has <strong>one axis</strong> (<span className="font-mono">ndim = 1</span>). The shape is a
+   134→            one-number tuple, <span className="font-mono">(n,)</span> — note the trailing comma in Python, which is
+   135→            what makes it a tuple at all.
+   136→          </p>
+   137→          <p>
+   138→            Unlike a Python list, every element shares one <strong>dtype</strong>, so NumPy can store the strip as one
+   139→            contiguous block of memory and jump straight to index <span className="font-mono">i</span> — no walking
+   140→            the list, no type checks per element.
+   141→          </p>
+   142→          <p>Negative indices count from the end: <span className="font-mono">a[-1]</span> is always the last element.</p>
+   143→        </>
+   144→      }
+   145→    />
+   146→  );
+   147→}
+   148→
+   149→// ---------------------------------------------------------------------------
+   150→// 2 · two-dimensional arrays
+   151→// ---------------------------------------------------------------------------
+   152→
+   153→export function ArraysTwoDimensionalDemo() {
+   154→  const [rows, setRows] = useState(3);
+   155→  const [cols, setCols] = useState(4);
+   156→  const [showFlat, setShowFlat] = useState(false);
+   157→  const [hover, setHover] = useState<number | null>(null);
+   158→
+   159→  const a = useMemo(() => shapedArange([rows, cols]), [rows, cols]);
+   160→  const strides = stridesOf([rows, cols]);
+   161→  const hoverIdx = hover !== null ? unravel(hover, [rows, cols]) : null;
+   162→
+   163→  const code = `import numpy as np
+   164→
+   165→a = np.arange(1, ${rows * cols + 1}).reshape(${rows}, ${cols})
+   166→print(a)
+   167→print("shape:", a.shape, "strides:", a.strides)  # bytes: ${strides.map((s) => (s === 1 ? 8 : s * 8)).join(", ")}`;
+   168→
+   169→  return (
+   170→    <DemoFrame
+   171→      lib="numpy"
+   172→      eyebrow="NumPy · two-dimensional arrays"
+   173→      title="Rows, columns and the flat memory underneath"
+   174→      subtitle="A 2-D array is still one strip of memory — the shape just says how to fold it. Click any cell to see its full identity."
+   175→      controls={
+   176→        <>
+   177→          <RangeCtl label="rows (axis 0)" value={rows} min={2} max={6} onChange={setRows} />
+   178→          <RangeCtl label="columns (axis 1)" value={cols} min={2} max={8} onChange={setCols} />
+   179→          <ToggleCtl label="show flat indices" value={showFlat} onChange={setShowFlat} hint="The row-major position of every cell in the underlying memory strip." />
+   180→        </>
+   181→      }
+   182→      viz={
+   183→        <Stage>
+   184→          <div className="mb-3 flex gap-2 text-[10.5px] font-semibold">
+   185→            <span className="rounded-md bg-viz-5/15 px-2 py-0.5 text-ink-2">axis 0 ↓ rows</span>
+   186→            <span className="rounded-md bg-viz-9/15 px-2 py-0.5 text-ink-2">axis 1 → columns</span>
+   187→          </div>
+   188→          <ArrayGrid
+   189→            arr={a}
+   190→            showFlat={showFlat}
+   191→            cellPx={44}
+   192→            ariaLabel="two dimensional array"
+   193→            cellState={(flat) =>
+   194→              hover === flat
+   195→                ? { selected: true, tone: 4 }
+   196→                : hoverIdx && (hoverIdx[0] === unravel(flat, [rows, cols])[0] || hoverIdx[1] === unravel(flat, [rows, cols])[1])
+   197→                  ? { tone: 4, dimmed: false }
+   198→                  : hoverIdx
+   199→                    ? { dimmed: true }
+   200→                    : undefined
+   201→            }
+   202→            onCell={(flat) => setHover(hover === flat ? null : flat)}
+   203→          />
+   204→          <div className="mt-4 space-y-3">
+   205→            <StatChips items={ATTRS(a)} tone="var(--dv-viz-5)" />
+   206→            {hoverIdx && (
+   207→              <div className="rounded-lg border border-viz-5/40 bg-viz-5/10 px-3 py-2 font-mono text-[12px] text-ink">
+   208→                a[{hoverIdx.join(", ")}] = {a.data[hover!]} · flat index {hover} · a.strides tells NumPy:{" "}
+   209→                {hoverIdx[0]} × {strides[0]} + {hoverIdx[1]} × {strides[1]} = {hover} elements in
+   210→              </div>
+   211→            )}
+   212→          </div>
+   213→        </Stage>
+   214→      }
+   215→      code={code}
+   216→      explanation={
+   217→        <>
+   218→          <p>
+   219→            Two axes: <strong>axis 0 runs down the rows</strong>, axis 1 runs across the columns. The address{" "}
+   220→            <span className="font-mono">a[i, j]</span> resolves through the <strong>strides</strong> — how many
+   221→            elements to skip per step of each axis.
+   222→          </p>
+   223→          <p>
+   224→            The same memory can be read as a matrix only because the shape says so: <span className="font-mono">a[1, 2]</span>{" "}
+   225→            is just flat position <span className="font-mono">1×{cols} + 2</span>. Turn on the flat-index overlay and
+   226→            count along the row — that row-major order is what <span className="font-mono">reshape</span> and{" "}
+   227→            <span className="font-mono">ravel</span> rely on.
+   228→          </p>
+   229→        </>
+   230→      }
+   231→    />
+   232→  );
+   233→}
+   234→
+   235→// ---------------------------------------------------------------------------
+   236→// 3 · three-dimensional arrays
+   237→// ---------------------------------------------------------------------------
+   238→
+   239→export function ArraysThreeDimensionalDemo() {
+   240→  const [d0, setD0] = useState(3);
+   241→  const [d1, setD1] = useState(3);
+   242→  const [d2, setD2] = useState(4);
+   243→  const [layer, setLayer] = useState(0);
+   244→  const [mode, setMode] = useState<"layers" | "slice">("layers");
+   245→
+   246→  const a = useMemo(() => shapedArange([d0, d1, d2]), [d0, d1, d2]);
+   247→  const sliceArr = useMemo(() => {
+   248→    const inner = a.data.slice(layer * d1 * d2, (layer + 1) * d1 * d2);
+   249→    return { data: inner, shape: [d1, d2] };
+   250→  }, [a, layer, d1, d2]);
+   251→
+   252→  const code = `import numpy as np
+   253→
+   254→a = np.arange(1, ${d0 * d1 * d2 + 1}).reshape(${d0}, ${d1}, ${d2})
+   255→print(a.shape)          # (${d0}, ${d1}, ${d2})
+   256→print(a[${layer}])      # one 2-D slice: shape (${d1}, ${d2})
+   257→print(a[${layer}, 1, 2])  # a single scalar`;
+   258→
+   259→  return (
+   260→    <DemoFrame
+   261→      lib="numpy"
+   262→      eyebrow="NumPy · three-dimensional arrays"
+   263→      title="A 3-D array is a stack of 2-D slices"
+   264→      subtitle="Three axes: a[l, i, j] — layer, row, column. Fix one index and the result drops a dimension."
+   265→      controls={
+   266→        <>
+   267→          <RangeCtl label="axis 0 — layers" value={d0} min={2} max={4} onChange={(v) => { setD0(v); setLayer(0); }} />
+   268→          <RangeCtl label="axis 1 — rows per layer" value={d1} min={2} max={4} onChange={setD1} />
+   269→          <RangeCtl label="axis 2 — columns" value={d2} min={2} max={6} onChange={setD2} />
+   270→          <ChipsCtl
+   271→            label="view"
+   272→            value={mode}
+   273→            options={[
+   274→              { value: "layers", label: "all layers" },
+   275→              { value: "slice", label: "a[l] slice" },
+   276→            ]}
+   277→            onChange={setMode}
+   278→          />
+   279→          {mode === "slice" && (
+   280→            <RangeCtl label="l — which layer" value={layer} min={0} max={d0 - 1} onChange={setLayer} />
+   281→          )}
+   282→        </>
+   283→      }
+   284→      viz={
+   285→        <Stage>
+   286→          {mode === "layers" ? (
+   287→            <ArrayGrid
+   288→              arr={a}
+   289→              cellPx={38}
+   290→              cellState={(flat) => (Math.floor(flat / (d1 * d2)) === layer ? { tone: 4 } : { dimmed: true })}
+   291→              layerLabel={(l) => `a[${l}]  ·  shape (${d1}, ${d2})`}
+   292→              ariaLabel="three dimensional array"
+   293→            />
+   294→          ) : (
+   295→            <div className="space-y-3">
+   296→              <p className="font-mono text-[12px] text-ink-2">
+   297→                a[{layer}] has shape ({d1}, {d2}) — one axis was consumed:
+   298→              </p>
+   299→              <ArrayGrid arr={sliceArr} cellPx={44} cellState={() => ({ tone: 4 })} ariaLabel={`slice ${layer}`} />
+   300→              <p className="font-mono text-[12px] text-ink-2">
+   301→                a[{layer}, 1, 2] = {indexAt(a, [layer, 1, 2])} — two more indices consumed, a scalar is left.
+   302→              </p>
+   303→            </div>
+   304→          )}
+   305→          <div className="mt-4">
+   306→            <StatChips items={ATTRS(a)} tone="var(--dv-viz-5)" />
+   307→          </div>
+   308→        </Stage>
+   309→      }
+   310→      code={code}
+   311→      explanation={
+   312→        <>
+   313→          <p>
+   314→            Indexing one axis at a time <strong>peels dimensions off</strong>: <span className="font-mono">a[l]</span> is
+   315→            2-D, <span className="font-mono">a[l, i]</span> is 1-D, and <span className="font-mono">a[l, i, j]</span> is
+   316→            a plain number. Slices like <span className="font-mono">a[l]</span> keep the remaining axes intact.
+   317→          </p>
+   318→          <p>
+   319→            Under the hood it is still one flat strip: layer <em>l</em> simply owns the block of flat positions{" "}
+   320→            <span className="font-mono">
+   321→              {layer * d1 * d2} … {(layer + 1) * d1 * d2 - 1}
+   322→            </span>{" "}
+   323→            here.
+   324→          </p>
+   325→          <p>
+   326→            Real 3-D data looks exactly like this: a stack of grayscale images (image, row, column), or a batch of
+   327→            coloured ones (batch, height, width).
+   328→          </p>
+   329→        </>
+   330→      }
+   331→    />
+   332→  );
+   333→}
+   334→
+   335→// ---------------------------------------------------------------------------
+   336→// 4 · array shapes
+   337→// ---------------------------------------------------------------------------
+   338→
+   339→const SHAPE_CHOICES = [
+   340→  [24],
+   341→  [2, 12],
+   342→  [3, 8],
+   343→  [4, 6],
+   344→  [6, 4],
+   345→  [2, 3, 4],
+   346→  [2, 2, 6],
+   347→  [2, 2, 2, 3],
+   348→];
+   349→
+   350→export function ArrayShapesDemo() {
+   351→  const [si, setSi] = useState(4);
+   352→  const shape = SHAPE_CHOICES[si];
+   353→  const a = useMemo(() => shapedArange(shape), [shape]);
+   354→  const strides = stridesOf(shape);
+   355→  const sameSize = shapeSize(shape) === 24;
+   356→
+   357→  const code = `import numpy as np
+   358→
+   359→a = np.arange(1, 25)
+   360→b = a.reshape(${shape.join(", ")})   # same 24 values, folded differently
+   361→print(b.shape)      # ${formatShape(shape)}
+   362→print(b.ndim)       # ${shape.length}
+   363→print(b.size)       # ${sameSize ? 24 : "?"}
+   364→print(b.strides)    # ${strides.map((s) => s * 8).join(", ")} bytes`;
+   365→
+   366→  return (
+   367→    <DemoFrame
+   368→      lib="numpy"
+   369→      eyebrow="NumPy · shapes"
+   370→      title="One strip of 24 values, many legal shapes"
+   371→      subtitle="reshape never moves data — it re-describes the same memory. Every shape below holds exactly 24 elements."
+   372→      controls={
+   373→        <ChipsCtl
+   374→          label="target shape"
+   375→          value={si}
+   376→          options={SHAPE_CHOICES.map((s, i) => ({ value: i, label: formatShape(s) }))}
+   377→          onChange={setSi}
+   378→        />
+   379→      }
+   380→      viz={
+   381→        <Stage>
+   382→          <p className="mb-3 font-mono text-[11.5px] text-ink-3">np.arange(1, 25) — the flat source strip</p>
+   383→          <ArrayGrid arr={shapedArange([24])} cellPx={34} cellState={() => ({ tone: 3 })} ariaLabel="flat source" />
+   384→          <div className="my-4 flex items-center gap-2 text-[11px] text-ink-3">
+   385→            <span className="font-mono">.reshape({shape.join(", ")})</span>
+   386→            <span className="h-px flex-1 border-t border-dashed border-border-subtle" />
+   387→          </div>
+   388→          <ArrayGrid
+   389→            arr={a}
+   390→            cellPx={38}
+   391→            cellState={() => ({ tone: 4 })}
+   392→            layerLabel={(l) => `b[${l}]`}
+   393→            ariaLabel={`reshaped to ${formatShape(shape)}`}
+   394→          />
+   395→          <div className="mt-4 space-y-3">
+   396→            <StatChips items={ATTRS(a)} tone="var(--dv-viz-5)" />
+   397→            <StatChips
+   398→              items={[{ label: "strides (elements)", value: strides.join(", ") }, { label: "rank", value: String(shape.length) }]}
+   399→            />
+   400→          </div>
+   401→        </Stage>
+   402→      }
+   403→      code={code}
+   404→      explanation={
+   405→        <>
+   406→          <p>
+   407→            <strong>size</strong> is the number of elements; <strong>shape</strong> is how they are folded;{" "}
+   408→            <strong>ndim</strong> (the rank) is how many numbers the shape has. The invariant:{" "}
+   409→            <span className="font-mono">prod(shape) = size</span> — always 24 here, which is why every reshape below is
+   410→            legal and <span className="font-mono">reshape(-1)</span> can ask NumPy to work the missing dimension out.
+   411→          </p>
+   412→          <p>
+   413→            <strong>Strides</strong> record how far to jump per axis: <span className="font-mono">
+   414→              {strides.join(", ")}
+   415→            </span>{" "}
+   416→            elements here. Notice how only the shape and strides change — the values, and their flat order, stay put.
+   417→          </p>
+   418→        </>
+   419→      }
+   420→    />
+   421→  );
+   422→}
+   423→
+   424→// ---------------------------------------------------------------------------
+   425→// 5 · dimensions & axes
+   426→// ---------------------------------------------------------------------------
+   427→
+   428→export function DimensionsDemo() {
+   429→  const [axis, setAxis] = useState<0 | 1 | 2>(0);
+   430→  const [fix, setFix] = useState(1);
+   431→  const shape = [3, 3, 4];
+   432→  const a = useMemo(() => shapedArange(shape), []);
+   433→
+   434→  const sliceShape = shape.filter((_, i) => i !== axis);
+   435→  const sliceArr: NdArray = useMemo(() => {
+   436→    // fix index `fix` along `axis`
+   437→    const data: number[] = [];
+   438→    for (let l = 0; l < 3; l++)
+   439→      for (let i = 0; i < 3; i++)
+   440→        for (let j = 0; j < 4; j++) {
+   441→          const idx = [l, i, j];
+   442→          if (idx[axis] === fix) data.push(indexAt(a, idx));
+   443→        }
+   444→    return { data, shape: sliceShape };
+   445→  }, [axis, fix, a]);
+   446→
+   447→  const highlight = (flat: number): CellVisual => {
+   448→    const idx = unravel(flat, shape);
+   449→    return idx[axis] === fix ? { tone: axis === 0 ? 4 : axis === 1 ? 2 : 1, selected: idx.every((v, i) => i === axis || v === fix) } : { dimmed: true };
+   450→  };
+   451→
+   452→  const code = `import numpy as np
+   453→
+   454→a = np.arange(1, 37).reshape(3, 3, 4)
+   455→print(a.shape)                 # (3, 3, 4) — axes 0, 1, 2
+   456→b = np.take(a, ${fix}, axis=${axis})
+   457→print(b.shape)                 # ${formatShape(sliceShape)} — axis ${axis} consumed
+   458→print(a.sum(axis=${axis}).shape)  # reductions collapse axis ${axis} the same way`;
+   459→
+   460→  return (
+   461→    <DemoFrame
+   462→      lib="numpy"
+   463→      eyebrow="NumPy · dimensions"
+   464→      title="Axes: which dimension an index belongs to"
+   465→      subtitle="Fix an index along one axis and the array loses exactly that dimension. Aggregations like sum(axis=…) collapse the same axis."
+   466→      controls={
+   467→        <>
+   468→          <ChipsCtl
+   469→            label="axis"
+   470→            value={axis}
+   471→            options={[
+   472→              { value: 0 as const, label: "axis 0 — layers" },
+   473→              { value: 1 as const, label: "axis 1 — rows" },
+   474→              { value: 2 as const, label: "axis 2 — columns" },
+   475→            ]}
+   476→            onChange={setAxis}
+   477→          />
+   478→          <RangeCtl label={`index along axis ${axis}`} value={fix} min={0} max={shape[axis] - 1} onChange={setFix} />
+   479→        </>
+   480→      }
+   481→      viz={
+   482→        <Stage>
+   483→          <ArrayGrid
+   484→            arr={a}
+   485→            cellPx={36}
+   486→            cellState={highlight}
+   487→            layerLabel={(l) => `a[${l}]`}
+   488→            ariaLabel="three dimensional array with one axis highlighted"
+   489→          />
+   490→          <div className="mt-4 rounded-lg border border-border-subtle bg-surface px-3 py-2.5 font-mono text-[12px] text-ink-2">
+   491→            a take index {fix} along axis {axis} → shape {formatShape(sliceShape)}
+   492→            <span className="ml-2 text-ink-3">(ndim {3} → {sliceShape.length})</span>
+   493→          </div>
+   494→          <div className="mt-3">
+   495→            <ArrayGrid arr={sliceArr} cellPx={36} cellState={() => ({ tone: 4 })} ariaLabel="slice along fixed axis" />
+   496→          </div>
+   497→        </Stage>
+   498→      }
+   499→      code={code}
+   500→      explanation={
+   501→        <>
+   502→          <p>
+   503→            "Dimension" has two meanings in NumPy — the <strong>number of axes</strong> (ndim) and the{" "}
+   504→            <strong>length of one axis</strong> (shape[i]). An index positions you along one axis; slicing or indexing
+   505→            an axis removes it from the result.
+   506→          </p>
+   507→          <p>
+   508→            The same idea powers reductions: <span className="font-mono">a.sum(axis={axis})</span> collapses axis{" "}
+   509→            {axis}, leaving shape {formatShape(shape.filter((_, i) => i !== axis))}. The axis number counts from the
+   510→            outside in: 0 = layers, 1 = rows within a layer, 2 = columns within a row.
+   511→          </p>
+   512→        </>
+   513→      }
+   514→    />
+   515→  );
+   516→}
+   517→
+   518→// ---------------------------------------------------------------------------
+   519→// 6 · indexing
+   520→// ---------------------------------------------------------------------------
+   521→
+   522→export function IndexingDemo() {
+   523→  const [mode, setMode] = useState<"basic" | "negative" | "fancy" | "boolean">("basic");
+   524→  const [rows, setRows] = useState(4);
+   525→  const [cols, setCols] = useState(5);
+   526→  const [pick, setPick] = useState(6);
+   527→  const a = useMemo(() => shapedArange([rows, cols]), [rows, cols]);
+   528→  const [r, c] = unravel(pick, [rows, cols]);
+   529→
+   530→  const fancyList = useMemo(() => [0, 2, rows - 1].filter((v) => v >= 0 && v < rows), [rows]);
+   531→  const fancy = useMemo(() => fancyIndex(a, fancyList), [a, fancyList]);
+   532→  const mask = useMemo(() => a.data.map((v) => v % 2 === 0), [a]);
+   533→  const masked = useMemo(() => booleanMask(a, mask), [a, mask]);
+   534→
+   535→  const cellState = (flat: number, idx: number[]): CellVisual => {
+   536→    if (mode === "basic" || mode === "negative") {
+   537→      return flat === pick ? { selected: true, tone: 4 } : idx[0] === r || idx[1] === c ? { tone: 4, dimmed: true } : { dimmed: true };
+   538→    }
+   539→    if (mode === "fancy") return fancyList.includes(idx[0]) ? { tone: 2 } : { dimmed: true };
+   540→    return mask[flat] ? { tone: 1 } : { dimmed: true };
+   541→  };
+   542→
+   543→  const code =
+   544→    mode === "fancy"
+   545→      ? `import numpy as np
+   546→
+   547→a = np.arange(1, ${rows * cols + 1}).reshape(${rows}, ${cols})
+   548→rows_wanted = [${fancyList.join(", ")}]
+   549→print(a[rows_wanted])        # fancy indexing: a *list* of row numbers
+   550→print(a[[${fancyList.join(", ")}], 1])  # lists on both axes → scattered cells`
+   551→      : mode === "boolean"
+   552→        ? `import numpy as np
+   553→
+   554→a = np.arange(1, ${rows * cols + 1}).reshape(${rows}, ${cols})
+   555→mask = a % 2 == 0            # a boolean array, same shape as a
+   556→print(mask.sum(), "even values")
+   557→print(a[mask])               # boolean mask: keep only True cells`
+   558→        : `import numpy as np
+   559→
+   560→a = np.arange(1, ${rows * cols + 1}).reshape(${rows}, ${cols})
+   561→print(a[${r}, ${c}])          # row ${r}, column ${c} → a scalar
+   562→print(a[${r - rows}, ${c - cols}])  # same cell, negative indices (from the end)`;
+   563→
+   564→  return (
+   565→    <DemoFrame
+   566→      lib="numpy"
+   567→      eyebrow="NumPy · indexing"
+   568→      title="Four ways to point at elements"
+   569→      subtitle="Basic a[i, j], negative counting from the end, fancy index lists, and boolean masks — all real selections with real results."
+   570→      controls={
+   571→        <>
+   572→          <ChipsCtl
+   573→            label="indexing style"
+   574→            value={mode}
+   575→            options={[
+   576→              { value: "basic" as const, label: "a[i, j]" },
+   577→              { value: "negative" as const, label: "a[-i, -j]" },
+   578→              { value: "fancy" as const, label: "a[[…]]" },
+   579→              { value: "boolean" as const, label: "a[mask]" },
+   580→            ]}
+   581→            onChange={setMode}
+   582→          />
+   583→          {(mode === "basic" || mode === "negative") && (
+   584→            <RangeCtl label="flat cell to inspect" value={pick} min={0} max={rows * cols - 1} onChange={setPick} />
+   585→          )}
+   586→          <RangeCtl label="rows" value={rows} min={2} max={6} onChange={(v) => { setRows(v); setPick(Math.min(pick, v * cols - 1)); }} />
+   587→          <RangeCtl label="columns" value={cols} min={3} max={8} onChange={(v) => { setCols(v); setPick(Math.min(pick, rows * v - 1)); }} />
+   588→        </>
+   589→      }
+   590→      viz={
+   591→        <Stage>
+   592→          <ArrayGrid arr={a} cellPx={42} cellState={cellState} onCell={(flat) => setPick(flat)} ariaLabel="array being indexed" />
+   593→          <div className="mt-4 space-y-3">
+   594→            {mode === "basic" && (
+   595→              <div className="rounded-lg border border-viz-5/40 bg-viz-5/10 px-3 py-2 font-mono text-[12px] text-ink">
+   596→                a[{r}, {c}] = {a.data[pick]} · flat index {pick} = {r}×{cols} + {c}
+   597→              </div>
+   598→            )}
+   599→            {mode === "negative" && (
+   600→              <div className="rounded-lg border border-viz-5/40 bg-viz-5/10 px-3 py-2 font-mono text-[12px] text-ink">
+   601→                a[{r - rows}, {c - cols}] = {a.data[pick]} — the same cell as a[{r}, {c}]
+   602→              </div>
+   603→            )}
+   604→            {mode === "fancy" && (
+   605→              <ConsoleOut label={`a[${JSON.stringify(fancyList)}] — shape ${formatShape(fancy.result.shape)}`} text={formatArray(fancy.result)} />
+   606→            )}
+   607→            {mode === "boolean" && (
+   608→              <ConsoleOut label={`a[mask] — ${mask.filter(Boolean).length} cells kept, shape (${masked.data.length},)`} text={`[${masked.data.join(", ")}]`} />
+   609→            )}
+   610→          </div>
+   611→        </Stage>
+   612→      }
+   613→      code={code}
+   614→      explanation={
+   615→        <>
+   616→          <p>
+   617→            <strong>Basic indexing</strong> with integers returns a scalar and consumes axes. <strong>Negative
+   618→            indices</strong> wrap around: <span className="font-mono">a[-1, -1]</span> is the bottom-right corner —
+   619→            handy when you do not know the size.
+   620→          </p>
+   621→          <p>
+   622→            <strong>Fancy indexing</strong> (a list of positions) can select scattered rows in any order and even
+   623→            repeat them — the result is a new, copied array. <strong>Boolean masks</strong> keep exactly the cells
+   624→            where the mask is True; <span className="font-mono">a[a &gt; 5]</span> is the everyday filter.
+   625→          </p>
+   626→        </>
+   627→      }
+   628→    />
+   629→  );
+   630→}
+   631→
+   632→// ---------------------------------------------------------------------------
+   633→// 7 · slicing
+   634→// ---------------------------------------------------------------------------
+   635→
+   636→export function SlicingDemo() {
+   637→  const [dim, setDim] = useState<"1d" | "2d">("2d");
+   638→  const [start, setStart] = useState(1);
+   639→  const [stop, setStop] = useState(3);
+   640→  const [step, setStep] = useState(1);
+   641→  const [colStart, setColStart] = useState(0);
+   642→  const [colStop, setColStop] = useState(4);
+   643→  const [neg, setNeg] = useState(false);
+   644→
+   645→  const rows = 4;
+   646→  const cols = 6;
+   647→  const a2 = useMemo(() => shapedArange([rows, cols]), []);
+   648→  const a1 = useMemo(() => arange(12), []);
+   649→
+   650→  const rowPart: SlicePart = { start: neg ? start - rows : start, stop: neg ? stop - rows : stop, step };
+   651→  const colPart: SlicePart = { start: colStart, stop: colStop, step: 1 };
+   652→
+   653→  const sl1 = useMemo(() => sliceNd(a1, [rowPart]), [a1, start, stop, step, neg]);
+   654→  const sl2 = useMemo(() => sliceNd(a2, [rowPart, colPart]), [a2, start, stop, step, neg, colStart, colStop]);
+   655→
+   656→  const expr = dim === "1d" ? `a[${start}:${stop}:${step}]` : `a[${neg ? `${start - rows}:${stop - rows}` : `${start}:${stop}`}, ${colStart}:${colStop}]`;
+   657→  const sl = dim === "1d" ? sl1 : sl2;
+   658→  const slArr: NdArray = { data: sl.values, shape: sl.resultShape };
+   659→  const expr1d = `a[${neg ? `${start - 12}:${stop - 12}` : `${start}:${stop}`}:${step}]`;
+   660→
+   661→  const cellState = (flat: number, idx: number[]): CellVisual => {
+   662→    const inRows = dim === "1d" ? true : idx[0] >= (neg ? start - rows : start) && idx[0] < (neg ? stop - rows + rows : stop);
+   663→    const rowOk = dim === "1d" ? true : idx[0] >= start && idx[0] < stop;
+   664→    const colOk = dim === "1d" ? true : idx[1] >= colStart && idx[1] < colStop;
+   665→    const selected = dim === "1d" ? sl.flats.includes(flat) : sl.flats.includes(flat);
+   666→    return selected ? { tone: 4 } : inRows && rowOk && colOk ? { dimmed: false } : { dimmed: true };
+   667→  };
+   668→
+   669→  const code = `import numpy as np
+   670→
+   671→a = ${dim === "1d" ? "np.arange(12)" : `np.arange(1, ${rows * cols + 1}).reshape(${rows}, ${cols})`}
+   672→b = a[${dim === "1d" ? expr1d : `${neg ? `${start - rows}:${stop - rows}` : `${start}:${stop}`}, ${colStart}:${colStop}`}]
+   673→print(b)
+   674→print("shape:", b.shape)`;
+   675→
+   676→  return (
+   677→    <DemoFrame
+   678→      lib="numpy"
+   679→      eyebrow="NumPy · slicing"
+   680→      title="start : stop : step — and why stop is excluded"
+   681→      subtitle="Watch exactly which cells a slice selects, then read the resulting array it returns. Step can even run backwards."
+   682→      controls={
+   683→        <>
+   684→          <ChipsCtl label="array" value={dim} options={[{ value: "1d" as const, label: "1-D" }, { value: "2d" as const, label: "2-D" }]} onChange={setDim} />
+   685→          <RangeCtl label="row start (inclusive)" value={start} min={neg ? -rows : 0} max={neg ? 0 : rows} onChange={(v) => setStart(Math.min(v, stop - 1))} />
+   686→          <RangeCtl label="row stop (exclusive)" value={stop} min={neg ? start + 1 : start + 1} max={neg ? 1 : rows} onChange={setStop} />
+   687→          <RangeCtl label="step" value={step} min={1} max={3} onChange={setStep} />
+   688→          <ToggleCtl label="negative index form" value={neg} onChange={setNeg} hint="Write a[-3:-1] instead of a[1:3] — the same cells, counted from the end." />
+   689→          {dim === "2d" && (
+   690→            <>
+   691→              <RangeCtl label="column start" value={colStart} min={0} max={cols - 1} onChange={(v) => setColStart(Math.min(v, colStop - 1))} />
+   692→              <RangeCtl label="column stop" value={colStop} min={colStart + 1} max={cols} onChange={setColStop} />
+   693→            </>
+   694→          )}
+   695→        </>
+   696→      }
+   697→      viz={
+   698→        <Stage>
+   699→          <p className="mb-3 font-mono text-[13px] text-ink">
+   700→            <span className="text-ink-3">expr</span> {dim === "1d" ? expr1d : expr}
+   701→            <span className="ml-3 text-ink-3">→</span> shape {formatShape(sl.resultShape)}
+   702→          </p>
+   703→          <ArrayGrid
+   704→            arr={dim === "1d" ? a1 : a2}
+   705→            cellPx={40}
+   706→            cellState={cellState}
+   707→            ariaLabel="array with the slice selected"
+   708→          />
+   709→          <div className="mt-4">
+   710→            <ConsoleOut label="the slice returns a view" text={formatArray(slArr)} />
+   711→          </div>
+   712→        </Stage>
+   713→      }
+   714→      code={code}
+   715→      explanation={
+   716→        <>
+   717→          <p>
+   718→            A slice selects <strong>[start, stop)</strong> — start is included, stop is not, which is why{" "}
+   719→            <span className="font-mono">a[1:3]</span> gives two elements, not three. Omitting either side opens it to
+   720→            the array edge.
+   721→          </p>
+   722→          <p>
+   723→            Every slice is a <strong>view</strong>, not a copy: the result shares memory with the source, so writing{" "}
+   724→            <span className="font-mono">b[0] = 999</span> would change <span className="font-mono">a</span> too. Copy
+   725→            explicitly with <span className="font-mono">.copy()</span> when you need independence.
+   726→          </p>
+   727→          <p>
+   728→            Negative bounds count from the end: with {rows} rows, <span className="font-mono">a[-{rows - start}:</span>{" "}
+   729→            <span className="font-mono">-{rows - stop}]</span> selects the same rows as{" "}
+   730→            <span className="font-mono">a[{start}:{stop}]</span>.
+   731→          </p>
+   732→        </>
+   733→      }
+   734→    />
+   735→  );
+   736→}
+   737→
+   738→// ---------------------------------------------------------------------------
+   739→// 8 · reshaping
+   740→// ---------------------------------------------------------------------------
+   741→
+   742→const RESHAPE_TARGETS = [
+   743→  [6, 4],
+   744→  [4, 6],
+   745→  [2, 12],
+   746→  [3, 8],
+   747→  [2, 3, 4],
+   748→  [12, 2],
+   749→];
+   750→
+   751→export function ReshapingDemo() {
+   752→  const [ti, setTi] = useState(0);
+   753→  const [showFlat, setShowFlat] = useState(true);
+   754→  const target = RESHAPE_TARGETS[ti];
+   755→  const source = useMemo(() => arange(24), []);
+   756→  const reshaped = useMemo(() => reshape(source, target), [target]);
+   757→  const trace = useMemo(() => reshapeTrace(source, target), [target]);
+   758→
+   759→  const code = `import numpy as np
+   760→
+   761→a = np.arange(24)
+   762→b = a.reshape(${target.join(", ")})   # C (row-major) order by default
+   763→print(b)
+   764→print(b.ravel())              # back to the flat strip — unchanged order
+   765→c = a.reshape(${target.join(", ")}, order="F")  # Fortran order: column-major
+   766→print(c)`;
+   767→
+   768→  return (
+   769→    <DemoFrame
+   770→      lib="numpy"
+   771→      eyebrow="NumPy · reshaping"
+   772→      title="reshape re-folds memory in row-major order"
+   773→      subtitle="The 24 values keep their flat order; the shape change re-lays them out left-to-right, top-to-bottom, layer-by-layer. Every cell shows where it came from."
+   774→      controls={
+   775→        <>
+   776→          <ChipsCtl label="target shape" value={ti} options={RESHAPE_TARGETS.map((s, i) => ({ value: i, label: formatShape(s) }))} onChange={setTi} />
+   777→          <ToggleCtl label="show source flat index" value={showFlat} onChange={setShowFlat} hint="Each cell is annotated with its position in the original (24,) strip." />
+   778→        </>
+   779→      }
+   780→      viz={
+   781→        <Stage>
+   782→          <p className="mb-2 font-mono text-[11.5px] text-ink-3">a = np.arange(24) — shape (24,)</p>
+   783→          <ArrayGrid arr={source} cellPx={30} cellState={() => ({ tone: 3 })} showRails={false} ariaLabel="source strip" />
+   784→          <div className="my-4 flex items-center gap-2 text-[11px] text-ink-3">
+   785→            <span className="font-mono">.reshape({target.join(", ")})</span>
+   786→            <span className="h-px flex-1 border-t border-dashed border-border-subtle" />
+   787→            <span className="font-mono text-[10px]">size {shapeSize(target)} = 24 ✓</span>
+   788→          </div>
+   789→          <ArrayGrid
+   790→            arr={reshaped}
+   791→            cellPx={38}
+   792→            showFlat={false}
+   793→            cellState={(flat) => ({ tone: 4, badge: showFlat ? String(trace[flat].from) : undefined })}
+   794→            layerLabel={(l) => `b[${l}]`}
+   795→            ariaLabel={`reshaped to ${formatShape(target)}`}
+   796→          />
+   797→          <div className="mt-4 space-y-2">
+   798→            <StatChips
+   799→              items={[
+   800→                { label: "from", value: "(24,)" },
+   801→                { label: "to", value: formatShape(target) },
+   802→                { label: "moved", value: "0 elements — a view" },
+   803→              ]}
+   804→              tone="var(--dv-viz-5)"
+   805→            />
+   806→          </div>
+   807→        </Stage>
+   808→      }
+   809→      code={code}
+   810→      explanation={
+   811→        <>
+   812→          <p>
+   813→            Reshaping follows <strong>C (row-major) order</strong>: values fill the last axis fastest, exactly like
+   814→            reading text. Trace the badges: source flat {trace[0]?.from} lands at b[0, 0], flat {trace[1]?.from} at
+   815→            the next cell of the row, and after {target[target.length - 1]} of them the row wraps.
+   816→          </p>
+   817→          <p>
+   818→            Because no data moves, <span className="font-mono">reshape</span> returns a <strong>view</strong> whenever
+   819→            it can. <span className="font-mono">ravel()</span> flattens back — and returns the same values in the same
+   820→            order. <span className="font-mono">-1</span> lets NumPy infer one axis:{" "}
+   821→            <span className="font-mono">reshape(4, -1)</span> → shape (4, 6).
+   822→          </p>
+   823→          <p>
+   824→            <span className="font-mono">order=&quot;F&quot;</span> (Fortran) fills columns first instead — the run
+   825→            button shows both layouts side by side.
+   826→          </p>
+   827→        </>
+   828→      }
+   829→    />
+   830→  );
+   831→}
+   832→
+   833→// ---------------------------------------------------------------------------
+   834→// 9 · broadcasting
+   835→// ---------------------------------------------------------------------------
+   836→
+   837→const BC_PRESETS: Array<{ label: string; a: number[]; b: number[] }> = [
+   838→  { label: "(2, 3) + (3,)", a: [2, 3], b: [3] },
+   839→  { label: "(3, 1) + (1, 4)", a: [3, 1], b: [1, 4] },
+   840→  { label: "(4, 1) + (3,)", a: [4, 1], b: [3] },
+   841→  { label: "(1,) + (5, 4)", a: [1], b: [5, 4] },
+   842→  { label: "(3, 2) + (3,)", a: [3, 2], b: [3] },
+   843→];
+   844→
+   845→export function BroadcastingDemo() {
+   846→  const [pi, setPi] = useState(0);
+   847→  const [op, setOp] = useState<BinaryOp>("+");
+   848→  const [hoverOut, setHoverOut] = useState<number | null>(null);
+   849→  const preset = BC_PRESETS[pi];
+   850→
+   851→  const A = useMemo(() => shapedArange(preset.a, 1, 1, 3), [preset]);
+   852→  const B = useMemo(() => shapedArange(preset.b, 10, 5), [preset]);
+   853→  const verdict = broadcastShapes(preset.a, preset.b);
+   854→  const res = useMemo(() => {
+   855→    if (!verdict) return null;
+   856→    try {
+   857→      return broadcastOp(A, B, op);
+   858→    } catch {
+   859→      return null;
+   860→    }
+   861→  }, [A, B, op, verdict]);
+   862→
+   863→  const srcCell = (side: "a" | "b", flat: number): CellVisual => {
+   864→    if (!res || hoverOut === null) return { tone: side === "a" ? 4 : 2 };
+   865→    const src = side === "a" ? res.aSrc[hoverOut] : res.bSrc[hoverOut];
+   866→    return flat === src ? { tone: side === "a" ? 4 : 2, selected: true } : { tone: side === "a" ? 4 : 2, dimmed: true };
+   867→  };
+   868→
+   869→  const code = verdict
+   870→    ? `import numpy as np
+   871→
+   872→A = np.arange(1, ${shapeSize(preset.a) + 1}).reshape(${preset.a.join(", ")}) * ${preset.a.length === 1 ? "1" : "1"}
+   873→B = np.array(${pyList(B.data)})
+   874→C = A ${op} B              # broadcasting at work
+   875→print(C.shape)             # ${formatShape(verdict.shape)}
+   876→print(C)`
+   877→    : `import numpy as np
+   878→
+   879→A = np.zeros((${preset.a.join(", ")}))
+   880→B = np.zeros((${preset.b.join(", ")}))
+   881→C = A ${op} B              # ValueError!
+   882→print(C)`;
+   883→
+   884→  return (
+   885→    <DemoFrame
+   886→      lib="numpy"
+   887→      eyebrow="NumPy · broadcasting"
+   888→      title="How two shapes agree — dimension by dimension"
+   889→      subtitle="NumPy compares shapes from the trailing edge. Equal sizes pass, a 1 stretches, and nothing else is allowed. Hover any result cell to see which source cells fed it."
+   890→      controls={
+   891→        <>
+   892→          <ChipsCtl label="shape pair" value={pi} options={BC_PRESETS.map((p, i) => ({ value: i, label: p.label }))} onChange={setPi} />
+   893→          <ChipsCtl
+   894→            label="operation"
+   895→            value={op}
+   896→            options={(["+", "-", "*"] as BinaryOp[]).map((o) => ({ value: o, label: `A ${o} B` }))}
+   897→            onChange={setOp}
+   898→          />
+   899→        </>
+   900→      }
+   901→      viz={
+   902→        <Stage>
+   903→          <div className="grid items-start gap-4 md:grid-cols-2">
+   904→            <div>
+   905→              <p className="mb-2 font-mono text-[11.5px] text-ink-2">A · shape {formatShape(preset.a)}</p>
+   906→              <ArrayGrid arr={A} cellPx={38} cellState={(f) => srcCell("a", f)} ariaLabel="operand A" />
+   907→            </div>
+   908→            <div>
+   909→              <p className="mb-2 font-mono text-[11.5px] text-ink-2">B · shape {formatShape(preset.b)}</p>
+   910→              <ArrayGrid arr={B} cellPx={38} cellState={(f) => srcCell("b", f)} ariaLabel="operand B" />
+   911→            </div>
+   912→          </div>
+   913→
+   914→          <div className="my-4 overflow-x-auto rounded-lg border border-border-subtle">
+   915→            <table className="w-full min-w-[420px] font-mono text-[11.5px]">
+   916→              <thead>
+   917→                <tr className="border-b border-border-subtle bg-surface-inset text-ink-3">
+   918→                  <th className="px-3 py-1.5 text-left font-semibold">dim</th>
+   919→                  <th className="px-3 py-1.5 text-left font-semibold">A</th>
+   920→                  <th className="px-3 py-1.5 text-left font-semibold">B</th>
+   921→                  <th className="px-3 py-1.5 text-left font-semibold">result</th>
+   922→                  <th className="px-3 py-1.5 text-left font-semibold">verdict</th>
+   923→                </tr>
+   924→              </thead>
+   925→              <tbody>
+   926→                {verdict ? (
+   927→                  verdict.verdicts.map((v) => (
+   928→                    <tr key={v.dim} className="border-b border-border-subtle/60 last:border-0">
+   929→                      <td className="px-3 py-1.5 text-ink-3">axis {v.dim}</td>
+   930→                      <td className="px-3 py-1.5 text-ink">{v.a}</td>
+   931→                      <td className="px-3 py-1.5 text-ink">{v.b}</td>
+   932→                      <td className="px-3 py-1.5 text-ink">{v.out}</td>
+   933→                      <td className="px-3 py-1.5">
+   934→                        {v.aKind === "stretch" || v.bKind === "stretch" ? (
+   935→                          <span className="rounded bg-viz-9/15 px-1.5 py-0.5 text-ink-2">1 → {v.out} (stretched)</span>
+   936→                        ) : v.aKind === "pad" || v.bKind === "pad" ? (
+   937→                          <span className="rounded bg-viz-2/15 px-1.5 py-0.5 text-ink-2">new axis prepended</span>
+   938→                        ) : (
+   939→                          <span className="rounded bg-viz-5/15 px-1.5 py-0.5 text-ink-2">equal ✓</span>
+   940→                        )}
+   941→                      </td>
+   942→                    </tr>
+   943→                  ))
+   944→                ) : (
+   945→                  <tr>
+   946→                    <td colSpan={5} className="px-3 py-2 text-viz-4">
+   947→                      shapes ({preset.a.join(", ")}) and ({preset.b.join(", ")}) are not broadcastable — trailing
+   948→                      dimensions {preset.a[preset.a.length - 1]} and {preset.b[preset.b.length - 1]} disagree and
+   949→                      neither is 1.
+   950→                    </td>
+   951→                  </tr>
+   952→                )}
+   953→              </tbody>
+   954→            </table>
+   955→          </div>
+   956→
+   957→          {res && (
+   958→            <div
+   959→              onMouseLeave={() => setHoverOut(null)}
+   960→            >
+   961→              <p className="mb-2 font-mono text-[11.5px] text-ink-2">
+   962→                A {op} B · shape {formatShape(res.shape)} — hover a cell
+   963→              </p>
+   964→              <ArrayGrid
+   965→                arr={res.result}
+   966→                cellPx={38}
+   967→                cellState={(f) => (hoverOut === f ? { tone: 1, selected: true } : { tone: 1 })}
+   968→                onCell={(f) => setHoverOut(hoverOut === f ? null : f)}
+   969→                ariaLabel="broadcast result"
+   970→              />
+   971→            </div>
+   972→          )}
+   973→        </Stage>
+   974→      }
+   975→      code={code}
+   976→      explanation={
+   977→        <>
+   978→          <p>
+   979→            Broadcasting is how NumPy applies an operation to arrays of different shapes without copying data. The
+   980→            rules, applied to each dimension from the <strong>right</strong>:
+   981→          </p>
+   982→          <ol className="list-decimal space-y-1 pl-5">
+   983→            <li>equal sizes → pass;</li>
+   984→            <li>one side is 1 → it stretches to the other size (its values repeat);</li>
+   985→            <li>a missing dimension → a new axis of length 1 is prepended;</li>
+   986→            <li>anything else → <span className="font-mono">ValueError</span>.</li>
+   987→          </ol>
+   988→          <p>
+   989→            The classic use: a (rows, cols) matrix plus a (cols,) row vector — every row gets the same offset, like
+   990→            adding a per-column bias. The (3, 1) + (1, 4) preset shows both sides stretching at once into a full
+   991→            3×4 grid.
+   992→          </p>
+   993→        </>
+   994→      }
+   995→    />
+   996→  );
+   997→}
+   998→
+   999→// ---------------------------------------------------------------------------
+  1000→// 10 · vectorization
+  1001→// ---------------------------------------------------------------------------
+  1002→
+  1003→export function VectorizationDemo() {
+  1004→  const [n, setN] = useState(6);
+  1005→  const [op, setOp] = useState<BinaryOp>("*");
+  1006→  const [lift, setLift] = useState(false);
+  1007→
+  1008→  const a = useMemo(() => shapedArange([n], 2), [n]);
+  1009→  const b = useMemo(() => shapedArange([n], 3), [n]);
+  1010→  const { lanes } = vectorizedLanes(a, b, op);
+  1011→  const applied = useMemo(() => {
+  1012→    if (!lift) return b;
+  1013→    return unaryMap(broadcastOp(a, b, op).result, "square");
+  1014→  }, [a, b, op, lift]);
+  1015→
+  1016→  const code = `import numpy as np, time
+  1017→
+  1018→n = ${n * 100_000}
+  1019→a = np.arange(2, n + 2)
+  1020→b = np.arange(3, n + 3)
+  1021→
+  1022→t0 = time.perf_counter()
+  1023→out = a ${op} b                      # vectorized: one C-level pass
+  1024→t_vec = time.perf_counter() - t0
+  1025→
+  1026→t0 = time.perf_counter()
+  1027→out = [a[i] ${op} b[i] for i in range(n)]   # Python loop: per-element dispatch
+  1028→t_loop = time.perf_counter() - t0
+  1029→
+  1030→print(f"vectorized: {t_vec*1000:.2f} ms")
+  1031→print(f"python loop: {t_loop*1000:.2f} ms")
+  1032→print(f"speed-up: {t_loop/t_vec:.0f}x")`;
+  1033→
+  1034→  return (
+  1035→    <DemoFrame
+  1036→      lib="numpy"
+  1037→      eyebrow="NumPy · vectorization"
+  1038→      title="One vectorized expression replaces the whole loop"
+  1039→      subtitle="Each lane below is one real arithmetic step the machine performs. The same expression scaled to ${n * 100}k elements is what the run button times — for real."
+  1040→      controls={
+  1041→        <>
+  1042→          <RangeCtl label="elements shown" value={n} min={4} max={10} onChange={setN} />
+  1043→          <ChipsCtl label="operation" value={op} options={(["+", "*"] as BinaryOp[]).map((o) => ({ value: o, label: `a ${o} b` }))} onChange={setOp} />
+  1044→          <ToggleCtl label="then square everything" value={lift} onChange={setLift} hint="Chained vectorized ops are still one C pass per op — no loops appear." />
+  1045→        </>
+  1046→      }
+  1047→      viz={
+  1048→        <Stage>
+  1049→          <div className="space-y-1.5 font-mono text-[12px]">
+  1050→            <p className="text-ink-3">a = np.arange(2, {n + 2})</p>
+  1051→            <p className="text-ink-3">b = np.arange(3, {n + 3})</p>
+  1052→            <p className="text-ink">
+  1053→              c = a {op} b{lift ? " ** 2" : ""}
+  1054→            </p>
+  1055→          </div>
+  1056→          <div className="mt-4 overflow-x-auto">
+  1057→            <table className="min-w-[460px] border-collapse font-mono text-[12px] tabular-nums">
+  1058→              <thead>
+  1059→                <tr className="border-b border-border-subtle text-ink-3">
+  1060→                  <th className="px-3 py-1.5 text-left font-semibold">i</th>
+  1061→                  <th className="px-3 py-1.5 text-right font-semibold">a[i]</th>
+  1062→                  <th className="px-3 py-1.5 text-right font-semibold">b[i]</th>
+  1063→                  <th className="px-3 py-1.5 text-right font-semibold">c[i]</th>
+  1064→                </tr>
+  1065→              </thead>
+  1066→              <tbody>
+  1067→                {lanes.map((lane) => {
+  1068→                  const out = lift ? applied.data[lane.i] : lane.out;
+  1069→                  return (
+  1070→                    <tr key={lane.i} className="border-b border-border-subtle/50 last:border-0">
+  1071→                      <td className="px-3 py-1 text-ink-3">{lane.i}</td>
+  1072→                      <td className="px-3 py-1 text-right text-ink">{lane.aVal}</td>
+  1073→                      <td className="px-3 py-1 text-right text-ink">{lane.bVal}</td>
+  1074→                      <td className="px-3 py-1 text-right font-semibold text-viz-5">{Number.isFinite(out) ? out.toFixed(0) : "—"}</td>
+  1075→                    </tr>
+  1076→                  );
+  1077→                })}
+  1078→              </tbody>
+  1079→            </table>
+  1080→          </div>
+  1081→          <div className="mt-4">
+  1082→            <StatChips
+  1083→              items={[
+  1084→                { label: "lanes", value: String(n) },
+  1085→                { label: "loops you write", value: "0" },
+  1086→                { label: "dtype dispatches", value: `${n} → 1` },
+  1087→              ]}
+  1088→              tone="var(--dv-viz-5)"
+  1089→            />
+  1090→          </div>
+  1091→        </Stage>
+  1092→      }
+  1093→      code={code}
+  1094→      codeCaption="This run measures real wall-clock times inside your browser (Pyodide + NumPy). Expect the vectorized pass to be many times faster than the Python loop."
+  1095→      explanation={
+  1096→        <>
+  1097→          <p>
+  1098→            <span className="font-mono">a {op} b</span> looks like one operation, and at the NumPy level it is: a
+  1099→            compiled ufunc walks both arrays once in C. The Python equivalent — indexing, dispatching the operator,
+  1100→            boxing each result — pays interpreter overhead on every element.
+  1101→          </p>
+  1102→          <p>
+  1103→            That is the whole trick behind NumPy speed: not faster arithmetic, but <strong>amortizing the
+  1104→            bookkeeping</strong> across millions of elements. Press run and read the measured speed-up.
+  1105→          </p>
+  1106→          <p>
+  1107→            Vectorized style also composes: <span className="font-mono">np.sqrt(x) + 1</span> stays loop-free at the
+  1108→            Python level, whatever the array size.
+  1109→          </p>
+  1110→        </>
+  1111→      }
+  1112→    />
+  1113→  );
+  1114→}
+  1115→
+  1116→// ---------------------------------------------------------------------------
+  1117→// 11 · matrix multiplication
+  1118→// ---------------------------------------------------------------------------
+  1119→
+  1120→export function MatrixMultiplicationDemo() {
+  1121→  const [m, setM] = useState(3);
+  1122→  const [k, setK] = useState(4);
+  1123→  const [n, setN] = useState(2);
+  1124→  const [step, setStep] = useState(0);
+  1125→  const [playing, setPlaying] = useState(false);
+  1126→  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  1127→
+  1128→  const A = useMemo(() => shapedArange([m, k], 1), [m, k]);
+  1129→  const B = useMemo(() => shapedArange([k, n], 2, 3), [k, n]);
+  1130→  const mm = useMemo(() => {
+  1131→    try {
+  1132→      return matmul(A, B);
+  1133→    } catch {
+  1134→      return null;
+  1135→    }
+  1136→  }, [A, B]);
+  1137→
+  1138→  const totalSteps = mm ? mm.steps.length : 0;
+  1139→
+  1140→  useEffect(() => {
+  1141→    if (!playing || !mm) return;
+  1142→    timer.current = setInterval(() => {
+  1143→      setStep((s) => {
+  1144→        if (s + 1 >= totalSteps) {
+  1145→          setPlaying(false);
+  1146→          return s;
+  1147→        }
+  1148→        return s + 1;
+  1149→      });
+  1150→    }, 900);
+  1151→    return () => {
+  1152→      if (timer.current) clearInterval(timer.current);
+  1153→    };
+  1154→  }, [playing, mm, totalSteps]);
+  1155→
+  1156→  const stepData = mm && step < totalSteps ? mm.steps[step] : null;
+  1157→  const [ci, cj] = stepData ? [stepData.i, stepData.j] : [0, 0];
+  1158→
+  1159→  const aState = (flat: number, idx: number[]): CellVisual => {
+  1160→    if (!stepData) return { tone: 4 };
+  1161→    const inRow = idx[0] === ci;
+  1162→    const used = stepData.terms.some((t) => t.aFlat === flat);
+  1163→    return used ? { tone: 1, selected: true } : inRow ? { tone: 4, dimmed: false } : { dimmed: true };
+  1164→  };
+  1165→  const bState = (flat: number, idx: number[]): CellVisual => {
+  1166→    if (!stepData) return { tone: 2 };
+  1167→    const inCol = idx[1] === cj;
+  1168→    const used = stepData.terms.some((t) => t.bFlat === flat);
+  1169→    return used ? { tone: 1, selected: true } : inCol ? { tone: 2, dimmed: false } : { dimmed: true };
+  1170→  };
+  1171→  const cState = (flat: number, idx: number[]): CellVisual => {
+  1172→    if (!mm) return { dimmed: true };
+  1173→    const done = idx[0] * n + idx[1] < step;
+  1174→    const current = stepData && idx[0] === ci && idx[1] === cj;
+  1175→    return current ? { tone: 1, selected: true, badge: String(mm.steps[step].sum) } : done ? { tone: 9 } : { dimmed: true };
+  1176→  };
+  1177→
+  1178→  const code = `import numpy as np
+  1179→
+  1180→A = np.arange(1, ${m * k + 1}).reshape(${m}, ${k})
+  1181→B = np.arange(2, ${k * n * 3 + 2}).reshape(${k}, ${n})  # ${k}×${n}, step 3
+  1182→C = A @ B                    # or np.matmul(A, B)
+  1183→print(C.shape)               # (${m}, ${n})
+  1184→print(C)
+  1185→
+  1186→# the dot product behind cell C[0, 0]:
+  1187→print(A[0, :] @ B[:, 0])     # ${mm ? mm.steps[0].sum : "…"} — same as C[0, 0]`;
+  1188→
+  1189→  return (
+  1190→    <DemoFrame
+  1191→      lib="numpy"
+  1192→      eyebrow="NumPy · matrix multiplication"
+  1193→      title="Every cell is a row · column dot product"
+  1194→      subtitle="A @ B multiplies m×k by k×n. Step through the computation: the highlighted row of A and column of B meet, multiply pairwise, and sum into one cell of C."
+  1195→      controls={
+  1196→        <>
+  1197→          <RangeCtl label="m — rows of A" value={m} min={2} max={5} onChange={(v) => { setM(v); setStep(0); }} />
+  1198→          <RangeCtl label="k — shared inner dimension" value={k} min={2} max={6} onChange={(v) => { setK(v); setStep(0); }} />
+  1199→          <RangeCtl label="n — columns of B" value={n} min={1} max={4} onChange={(v) => { setN(v); setStep(0); }} />
+  1200→          <div className="flex items-center gap-1.5">
+  1201→            <button
+  1202→              type="button"
+  1203→              onClick={() => setStep(Math.max(0, step - 1))}
+  1204→              className="rounded-lg border border-border-subtle bg-surface p-1.5 text-ink-2 hover:border-viz-1/50"
+  1205→              aria-label="previous step"
+  1206→            >
+  1207→              <SkipBack className="h-3.5 w-3.5" />
+  1208→            </button>
+  1209→            <button
+  1210→              type="button"
+  1211→              onClick={() => setPlaying(!playing)}
+  1212→              className="flex items-center gap-1.5 rounded-lg border border-viz-1/50 bg-viz-1/15 px-2.5 py-1.5 text-[11.5px] font-semibold text-ink"
+  1213→            >
+  1214→              {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+  1215→              {playing ? "pause" : "play"}
+  1216→            </button>
+  1217→            <button
+  1218→              type="button"
+  1219→              onClick={() => setStep(Math.min(totalSteps - 1, step + 1))}
+  1220→              className="rounded-lg border border-border-subtle bg-surface p-1.5 text-ink-2 hover:border-viz-1/50"
+  1221→              aria-label="next step"
+  1222→            >
+  1223→              <SkipForward className="h-3.5 w-3.5" />
+  1224→            </button>
+  1225→          </div>
+  1226→          <p className="font-mono text-[11px] text-ink-3">
+  1227→            step {Math.min(step + 1, totalSteps)} / {totalSteps} — C[{ci}, {cj}]
+  1228→          </p>
+  1229→        </>
+  1230→      }
+  1231→      viz={
+  1232→        <Stage>
+  1233→          <div className="flex flex-wrap items-start gap-4">
+  1234→            <div>
+  1235→              <p className="mb-2 font-mono text-[11.5px] text-ink-2">A · ({m}, {k})</p>
+  1236→              <ArrayGrid arr={A} cellPx={36} cellState={aState} showRails={false} ariaLabel="matrix A" />
+  1237→            </div>
+  1238→            <span className="pt-8 font-mono text-lg text-ink-3">@</span>
+  1239→            <div>
+  1240→              <p className="mb-2 font-mono text-[11.5px] text-ink-2">B · ({k}, {n})</p>
+  1241→              <ArrayGrid arr={B} cellPx={36} cellState={bState} showRails={false} ariaLabel="matrix B" />
+  1242→            </div>
+  1243→            <span className="pt-8 font-mono text-lg text-ink-3">=</span>
+  1244→            <div>
+  1245→              <p className="mb-2 font-mono text-[11.5px] text-ink-2">C · ({m}, {n})</p>
+  1246→              <ArrayGrid arr={mm ? mm.result : { data: [], shape: [0] }} cellPx={36} cellState={cState} showRails={false} ariaLabel="product matrix" />
+  1247→            </div>
+  1248→          </div>
+  1249→          {stepData && (
+  1250→            <div className="mt-4 rounded-lg border border-viz-5/40 bg-viz-5/10 px-3 py-2.5 font-mono text-[12px] leading-relaxed text-ink">
+  1251→              C[{ci}, {cj}] = {stepData.terms.map((t) => `${t.aVal}·${t.bVal}`).join(" + ")} ={" "}
+  1252→              <strong className="text-viz-5">{stepData.sum}</strong>
+  1253→            </div>
+  1254→          )}
+  1255→          <div className="mt-3 flex flex-wrap gap-1.5">
+  1256→            <span className="rounded-lg border border-border-subtle bg-surface-inset px-2.5 py-1 font-mono text-[11px] text-ink-3">
+  1257→              ({m}, <span className="text-viz-5">{k}</span>) @ (<span className="text-viz-5">{k}</span>, {n}) → ({m}, {n})
+  1258→            </span>
+  1259→            <span className="rounded-lg border border-border-subtle bg-surface-inset px-2.5 py-1 font-mono text-[11px] text-ink-3">
+  1260→              inner dims must match
+  1261→            </span>
+  1262→            <span className="rounded-lg border border-border-subtle bg-surface-inset px-2.5 py-1 font-mono text-[11px] text-ink-3">
+  1263→              {m * n} dot products × {k} multiply-adds
+  1264→            </span>
+  1265→          </div>
+  1266→        </Stage>
+  1267→      }
+  1268→      code={code}
+  1269→      explanation={
+  1270→        <>
+  1271→          <p>
+  1272→            The matrix product is defined only when the <strong>inner dimensions agree</strong>: (m, k) @ (k, n). The
+  1273→            result is (m, n). NumPy raises <span className="font-mono">ValueError</span> otherwise.
+  1274→          </p>
+  1275→          <p>
+  1276→            Cell C[i, j] = row i of A · column of B — a dot product of k multiply-adds. That is k³-less glamorous than
+  1277→            it sounds: it is also why @ is the workhorse of graphics (transformations) and machine learning
+  1278→            (layers = matrix products).
+  1279→          </p>
+  1280→          <p>
+  1281→            <span className="font-mono">*</span> is different — it is elementwise and needs (broadcast-)compatible
+  1282→            shapes. Mixing up <span className="font-mono">*</span> and <span className="font-mono">@</span> is the
+  1283→            classic NumPy bug.
+  1284→          </p>
+  1285→        </>
+  1286→      }
+  1287→    />
+  1288→  );
+  1289→}
+  1290→
+  1291→// ---------------------------------------------------------------------------
+  1292→// 12 · array operations
+  1293→// ---------------------------------------------------------------------------
+  1294→
+  1295→export function ArrayOperationsDemo() {
+  1296→  const [tab, setTab] = useState<"elementwise" | "unary" | "reduce" | "compare">("elementwise");
+  1297→  const [op, setOp] = useState<BinaryOp>("*");
+  1298→  const [ufn, setUfn] = useState<UnaryFn>("sqrt");
+  1299→  const [red, setRed] = useState<ReduceOp>("sum");
+  1300→  const [axis, setAxis] = useState<0 | 1 | null>(null);
+  1301→  const [rows, setRows] = useState(3);
+  1302→  const [cols, setCols] = useState(4);
+  1303→
+  1304→  const A = useMemo(() => shapedArange([rows, cols], 1), [rows, cols]);
+  1305→  const Bv = useMemo(() => shapedArange([rows, cols], 10, 7), [rows, cols]);
+  1306→
+  1307→  const elementwise = useMemo(() => broadcastOp(A, Bv, op), [A, Bv, op]);
+  1308→  const unaryRes = useMemo(() => unaryMap(A, ufn), [A, ufn]);
+  1309→  const reduction = useMemo(() => reduceAxis(A, red, axis), [A, red, axis]);
+  1310→  const cmpRes = useMemo(() => compare(A, Bv, ">"), [A, Bv]);
+  1311→
+  1312→  const groupOf = (flat: number): number | undefined =>
+  1313→    tab === "reduce" && axis !== null ? reduction.groups[flat] : undefined;
+  1314→
+  1315→  const code =
+  1316→    tab === "elementwise"
+  1317→      ? `import numpy as np
+  1318→
+  1319→A = np.arange(1, ${rows * cols + 1}).reshape(${rows}, ${cols})
+  1320→B = np.arange(10, ${10 + rows * cols * 7}, 7).reshape(${rows}, ${cols})
+  1321→print(A ${op} B)          # element-wise: same shape in, same shape out`
+  1322→      : tab === "unary"
+  1323→        ? `import numpy as np
+  1324→
+  1325→A = np.arange(1, ${rows * cols + 1}).reshape(${rows}, ${cols})
+  1326→print(np.${ufn}(A))       # a ufunc: one function, applied per element`
+  1327→        : tab === "reduce"
+  1328→          ? `import numpy as np
+  1329→
+  1330→A = np.arange(1, ${rows * cols + 1}).reshape(${rows}, ${cols})
+  1331→print(A.${red}(${axis === null ? "" : `axis=${axis}`}))${axis === null ? "" : `   # shape ${formatShape(reduction.result.shape)}`}`
+  1332→          : `import numpy as np
+  1333→
+  1334→A = np.arange(1, ${rows * cols + 1}).reshape(${rows}, ${cols})
+  1335→B = np.arange(10, ${10 + rows * cols * 7}, 7).reshape(${rows}, ${cols})
+  1336→mask = A > B
+  1337→print(mask)               # dtype: bool — same shape, True where A wins
+  1338→print(A[mask])            # filter with it`;
+  1339→
+  1340→  return (
+  1341→    <DemoFrame
+  1342→      lib="numpy"
+  1343→      eyebrow="NumPy · array operations"
+  1344→      title="One array in, one array out — or one scalar"
+  1345→      subtitle="Elementwise binaries, unary ufuncs, axis reductions and boolean comparisons: the four everyday shapes of NumPy work."
+  1346→      controls={
+  1347→        <>
+  1348→          <ChipsCtl
+  1349→            label="family"
+  1350→            value={tab}
+  1351→            options={[
+  1352→              { value: "elementwise" as const, label: "A ⊙ B" },
+  1353→              { value: "unary" as const, label: "f(A)" },
+  1354→              { value: "reduce" as const, label: "reduce" },
+  1355→              { value: "compare" as const, label: "A > B" },
+  1356→            ]}
+  1357→            onChange={setTab}
+  1358→          />
+  1359→          {tab === "elementwise" && (
+  1360→            <ChipsCtl label="operator" value={op} options={(["+", "-", "*", "//", "**"] as BinaryOp[]).map((o) => ({ value: o, label: o }))} onChange={setOp} />
+  1361→          )}
+  1362→          {tab === "unary" && (
+  1363→            <ChipsCtl label="ufunc" value={ufn} options={(["sqrt", "square", "exp", "abs", "neg"] as UnaryFn[]).map((f) => ({ value: f, label: `np.${f}` }))} onChange={setUfn} />
+  1364→          )}
+  1365→          {tab === "reduce" && (
+  1366→            <>
+  1367→              <ChipsCtl label="reduction" value={red} options={(["sum", "mean", "max", "std"] as ReduceOp[]).map((r) => ({ value: r, label: r }))} onChange={setRed} />
+  1368→              <ChipsCtl
+  1369→                label="axis"
+  1370→                value={String(axis) as "null" | "0" | "1"}
+  1371→                options={[
+  1372→                  { value: "null", label: "all" },
+  1373→                  { value: "0", label: "axis 0" },
+  1374→                  { value: "1", label: "axis 1" },
+  1375→                ]}
+  1376→                onChange={(v) => setAxis(v === "null" ? null : (Number(v) as 0 | 1))}
+  1377→              />
+  1378→            </>
+  1379→          )}
+  1380→          <RangeCtl label="rows" value={rows} min={2} max={5} onChange={setRows} />
+  1381→          <RangeCtl label="columns" value={cols} min={3} max={7} onChange={setCols} />
+  1382→        </>
+  1383→      }
+  1384→      viz={
+  1385→        <Stage>
+  1386→          <div className="space-y-3">
+  1387→            {tab !== "unary" && tab !== "reduce" && (
+  1388→              <div>
+  1389→                <p className="mb-1.5 font-mono text-[11.5px] text-ink-2">A</p>
+  1390→                <ArrayGrid arr={A} cellPx={38} cellState={() => ({ tone: 4 })} ariaLabel="array A" />
+  1391→              </div>
+  1392→            )}
+  1393→            {tab === "elementwise" && (
+  1394→              <>
+  1395→                <p className="font-mono text-[11.5px] text-ink-3">A {op} B →</p>
+  1396→                <div>
+  1397→                  <p className="mb-1.5 font-mono text-[11.5px] text-ink-2">B</p>
+  1398→                  <ArrayGrid arr={Bv} cellPx={38} cellState={() => ({ tone: 2 })} ariaLabel="array B" />
+  1399→                </div>
+  1400→                <ConsoleOut label={`result · shape ${formatShape(elementwise.result.shape)}`} text={formatArray(elementwise.result)} />
+  1401→              </>
+  1402→            )}
+  1403→            {tab === "unary" && (
+  1404→              <ConsoleOut label={`np.${ufn}(A) · shape ${formatShape(unaryRes.shape)}`} text={formatArray(unaryRes)} />
+  1405→            )}
+  1406→            {tab === "reduce" && (
+  1407→              <div className="space-y-3">
+  1408→                <ArrayGrid
+  1409→                  arr={A}
+  1410→                  cellPx={38}
+  1411→                  cellState={(flat) => (groupOf(flat) !== undefined ? { tone: groupOf(flat)! } : { tone: 4 })}
+  1412→                  ariaLabel="array with reduction groups highlighted"
+  1413→                />
+  1414→                <div className="flex flex-wrap items-center gap-3">
+  1415→                  <span className="font-mono text-[11.5px] text-ink-3">
+  1416→                    A.{red}({axis === null ? "" : `axis=${axis}`}) →
+  1417→                  </span>
+  1418→                  <ConsoleOut label={`shape ${formatShape(reduction.result.shape)}`} text={formatArray(reduction.result)} />
+  1419→                </div>
+  1420→                {axis !== null && (
+  1421→                  <div className="flex flex-wrap gap-1.5">
+  1422→                    {reduction.groupLabels.map((lbl, i) => (
+  1423→                      <span key={lbl} className={cn("rounded-md border px-2 py-0.5 font-mono text-[10.5px]", TONE_CLASS[i % TONE_CLASS.length])}>
+  1424→                        {lbl} → {formatScalar(reduction.result.data[i])}
+  1425→                      </span>
+  1426→                    ))}
+  1427→                  </div>
+  1428→                )}
+  1429→              </div>
+  1430→            )}
+  1431→            {tab === "compare" && (
+  1432→              <>
+  1433→                <ArrayGrid
+  1434→                  arr={A}
+  1435→                  cellPx={38}
+  1436→                  cellState={(flat) => (cmpRes.data[flat] ? { tone: 9 } : { dimmed: true })}
+  1437→                  ariaLabel="A greater than B mask"
+  1438→                />
+  1439→                <p className="font-mono text-[11.5px] text-ink-3">
+  1440→                  {cmpRes.data.filter((v) => v === 1).length} of {rows * cols} cells satisfy A &gt; B — the mask has
+  1441→                  dtype bool and the same shape.
+  1442→                </p>
+  1443→              </>
+  1444→            )}
+  1445→          </div>
+  1446→        </Stage>
+  1447→      }
+  1448→      code={code}
+  1449→      explanation={
+  1450→        <>
+  1451→          <p>
+  1452→            NumPy operations keep their promise: <strong>same shape in, same shape out</strong> for elementwise work.
+  1453→            Binary operators map position-to-position; unary ufuncs like{" "}
+  1454→            <span className="font-mono">np.sqrt</span> apply one compiled function per element.
+  1455→          </p>
+  1456→          <p>
+  1457→            Reductions (<span className="font-mono">sum</span>, <span className="font-mono">mean</span>,{" "}
+  1458→            <span className="font-mono">std</span>…) collapse one axis: <em>axis=0</em> folds rows into one value per
+  1459→            column; <em>axis=1</em> folds each row into one value; no axis folds everything into a scalar.
+  1460→          </p>
+  1461→          <p>
+  1462→            Comparisons produce <strong>boolean arrays</strong> — the currency of filtering, since{" "}
+  1463→            <span className="font-mono">A[mask]</span> keeps exactly the True positions.
+  1464→          </p>
+  1465→        </>
+  1466→      }
+  1467→    />
+  1468→  );
+  1469→}
+  1470→
+  1471→const TONE_CLASS = [
+  1472→  "border-viz-1/50 bg-viz-1/10",
+  1473→  "border-viz-2/50 bg-viz-2/10",
+  1474→  "border-viz-4/50 bg-viz-4/10",
+  1475→  "border-viz-9/50 bg-viz-9/10",
+  1476→  "border-viz-6/50 bg-viz-6/10",
+  1477→  "border-viz-7/50 bg-viz-7/10",
+  1478→  "border-viz-8/50 bg-viz-8/10",
+  1479→  "border-viz-3/50 bg-viz-3/10",
+  1480→];
+  1481→
