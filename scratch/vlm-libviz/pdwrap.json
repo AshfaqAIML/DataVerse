@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**QA Check: Python Code Panel (dark block)**\n\n1. **Code line truncation** — ✅ Pass. All lines in the dark Python block render fully. Long lines (`\"rep\": [...]`, `\"price\": [...]`, `\"returned\": [...]`) wrap at logical points within the block, with no mid-token clipping at the right edge. Closing tokens (`]`, `)`, `}`) and `result = df.groupby(...)`, `print(result)` are all visible.\n\n2. **Wrapped line readability** — ✅ Mostly pass, minor nit. Wrapped continuation lines (\"west\", \"south\"... / 175, 130, 120); / 10.0, 15.0, 9.0, 10.0); / 2] ) are readable and syntax-highlighted, but they return to column 0 rather than hanging-indenting under the opening bracket. Slightly hurts readability of the list literals — cosmetic only, no information lost.\n\n3. **Other panels** — ✅ No clipping or overlap. The four region cards, combined-result table, Parameters controls, aggregation chips (including `unique` on its own row — acceptable), and \"What you are seeing\" prose all fit their containers. Chips, dropdowns, and the \"run real Python\" button have proper spacing. No horizontal overflow or collision anywhere on the page (nav, breadcrumbs, footer all intact).\n\n4. **Polish: 9/10.** Dock a half-point for the non-indented code continuations, and the large empty area below the split/apply/combine panel (left column ends well above the right column's text). Otherwise clean, consistent, and readable.\n\n**Verdict: Pass** — the previous right-edge clipping is fixed; only minor indentation polish remains.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1795568415,
+  "id": "20261125090007379d9eb0d6454ae9",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261125090007379d9eb0d6454ae9",
+  "usage": {
+    "completion_tokens": 368,
+    "completion_tokens_details": {
+      "reasoning_tokens": 367
+    },
+    "prompt_tokens": 4538,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 4906
+  }
+}
