@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { StatCourse, StatsVisual } from "@/lib/statscourse/types";
+import { ML_DEMOS } from "@/components/mlviz/registry";
 import { allStatLessons, neighborStatLesson } from "@/lib/statscourse/types";
 import { statDiagnosticCleared, statLessonReady } from "@/lib/statscourse/engine";
 import { useStatsProgress } from "@/lib/statscourse/progress";
@@ -99,9 +100,38 @@ export function StatLine({ children }: { children: string }) {
   );
 }
 
+/**
+ * MlVizView — an interactive demonstration from the ML Laboratory, embedded
+ * inside a statistics lesson. Resolves through the same registry the
+ * laboratory uses, so the lesson and the lab show identical, live-computed
+ * components.
+ */
+function MlVizView({ vizId, title }: { vizId: string; title?: string }) {
+  const demo = ML_DEMOS.find((d) => d.id === vizId);
+  if (!demo) {
+    return (
+      <p className="text-[13px] text-muted-foreground">
+        Interactive demonstration “{vizId}” is not registered.
+      </p>
+    );
+  }
+  const Component = demo.component;
+  return (
+    <figure className="space-y-2">
+      {title && (
+        <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {title}
+        </figcaption>
+      )}
+      <Component />
+    </figure>
+  );
+}
+
 function VisualView({ v }: { v: StatsVisual }) {
   if (v.kind === "graph") return <FunctionGraph spec={v.spec} />;
   if (v.kind === "lab") return <LabHost lab={v.lab} title={v.title} />;
+  if (v.kind === "mlviz") return <MlVizView vizId={v.vizId} title={v.title} />;
   /* The authored svg carries role="img" without a title (svg-img-alt);
      inject its alt text as a <title> so the graphic is self-describing. */
   const svgWithTitle = v.spec.svg.replace(

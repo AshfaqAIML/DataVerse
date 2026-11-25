@@ -43,7 +43,9 @@ export type StatLabKind =
 export type StatsVisual =
   | { kind: "graph"; spec: GraphSpec }
   | { kind: "lab"; lab: StatLabKind; title?: string }
-  | { kind: "figure"; spec: FigureSpec };
+  | { kind: "figure"; spec: FigureSpec }
+  /** an interactive ML Laboratory demonstration, embedded in the lesson */
+  | { kind: "mlviz"; vizId: string; title?: string };
 
 export type StatDifficulty = "beginner" | "intermediate" | "advanced";
 

@@ -28,6 +28,7 @@ import type { Block } from "@/lib/course/types";
 import { PythonPlayground } from "@/components/playground/PythonPlayground";
 import { useCourseProgress } from "@/lib/course/progress";
 import { CopyButton } from "@/components/textbook/chrome";
+import { ML_DEMOS } from "@/components/mlviz/registry";
 
 /** Props forwarded to the embedded playground (packages, labels, notes). */
 export type PlaygroundProps = Partial<
@@ -138,6 +139,41 @@ function ExplainList({ explain }: { explain: string[] }) {
         </ul>
       )}
     </div>
+  );
+}
+
+/**
+ * VizBlock — embed an interactive ML Laboratory demonstration inside a
+ * lesson. The demo id resolves through the mlviz registry; the component
+ * computes everything live exactly as it does in the laboratory.
+ */
+function VizBlock({ block }: { block: Extract<Block, { kind: "viz" }> }) {
+  const demo = ML_DEMOS.find((d) => d.id === block.vizId);
+  if (!demo) {
+    return (
+      <figure className="space-y-2.5">
+        <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{block.title}</figcaption>
+        <p className="text-sm text-muted-foreground">
+          Interactive demonstration “{block.vizId}” is not registered — it may have been renamed.
+        </p>
+      </figure>
+    );
+  }
+  const Component = demo.component;
+  return (
+    <figure className="space-y-2.5">
+      <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {block.title} · interactive
+      </figcaption>
+      <div className="[&>figure]:!my-0">
+        <Component />
+      </div>
+      {block.caption && (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          <InlineText text={block.caption} />
+        </p>
+      )}
+    </figure>
   );
 }
 
@@ -282,6 +318,9 @@ export function BlockView({
 
     case "tryIt":
       return <TryItBlock block={block} playgroundProps={playgroundProps} />;
+
+    case "viz":
+      return <VizBlock block={block} />;
 
     case "visual":
       return (

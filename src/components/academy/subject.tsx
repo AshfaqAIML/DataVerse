@@ -8,6 +8,7 @@
 import {
   ArrowRight,
   BookOpen,
+  Brain,
   CheckCircle2,
   Circle,
   FlaskConical,
@@ -39,6 +40,7 @@ import { PYTHON_COURSE } from "@/content/python";
 import { countLessons } from "@/lib/course/types";
 import { StatusBadge, subjectStatus, formatHours, DifficultyBadge } from "./shared";
 import { Reveal } from "./motion";
+import { demosOfSubject } from "@/components/mlviz/registry";
 
 export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash: string) => void }) {
   const state = useStudentState();
@@ -400,6 +402,44 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
           ))}
         </Accordion>
       </section>
+
+      {/* ------------------------------------------ interactive ML models */}
+      {demosOfSubject(slug).length > 0 && (
+        <Reveal as="section" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+              <Brain className="h-4 w-4 text-muted-foreground" /> Interactive models
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigate("#/mllab")}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-viz-4 hover:underline"
+            >
+              open the ML Laboratory <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {demosOfSubject(slug).slice(0, 6).map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                onClick={() => navigate(`#/mllab/${d.bench}/${d.id}`)}
+                className="dv-lift group rounded-xl border bg-card p-4 text-left transition-colors hover:border-viz-4/50"
+              >
+                <p className="text-sm font-semibold group-hover:text-viz-4">{d.title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{d.blurb}</p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {d.tags.slice(0, 3).map((t) => (
+                    <Badge key={t} variant="outline" className="text-[10px]">
+                      {t}
+                    </Badge>
+                  ))}
+                </div>
+              </button>
+            ))}
+          </div>
+        </Reveal>
+      )}
 
       {/* --------------------------------------------- assessments + projects */}
       <Reveal as="section" className="grid grid-cols-1 gap-4 lg:grid-cols-2">

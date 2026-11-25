@@ -1581,6 +1581,13 @@ identical?       : True`,
           ],
         },
         {
+          kind: "viz",
+          title: "Least squares, live",
+          vizId: "linear-regression",
+          caption:
+            "The Machine Learning Laboratory's linear-regression bench, running the same mathematics this lesson just derived: the fit comes from the normal equations, the vertical drops are the residuals being squared and summed, and every slider (noise, split, seed) re-solves the system. This is lstsq's day job.",
+        },
+        {
           kind: "functionDoc",
           name: "np.linalg.lstsq",
           purpose: "Return the x that minimizes ||a @ x - b|| when the system has no exact solution — the professional line fitter.",

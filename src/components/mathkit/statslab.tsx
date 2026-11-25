@@ -1439,8 +1439,8 @@ export function RegressionLab({ title = "Regression", subtitle }: { title?: stri
             {data.map((p, i) => (
               <line key={i} x1={m.toX(p.x)} y1={m.toY(p.y)} x2={m.toX(p.x)} y2={m.toY(intercept + slope * p.x)} stroke={C.dim} strokeWidth={0.8} opacity={0.6} />
             ))}
-            {showOLS && <AnimatedLine d={`${m.toX(0)} ${m.toY(aOLS)} L ${m.toX(9.4)} ${m.toY(aOLS + bOLS * 9.4)}`} color={C.warn} width={2.2} dash="7 4" />}
-            <AnimatedLine d={`${m.toX(0)} ${m.toY(intercept)} L ${m.toX(9.4)} ${m.toY(intercept + slope * 9.4)}`} color={C.sum} width={2.4} />
+            {showOLS && <AnimatedLine d={`M ${m.toX(0)} ${m.toY(aOLS)} L ${m.toX(9.4)} ${m.toY(aOLS + bOLS * 9.4)}`} color={C.warn} width={2.2} dash="7 4" />}
+            <AnimatedLine d={`M ${m.toX(0)} ${m.toY(intercept)} L ${m.toX(9.4)} ${m.toY(intercept + slope * 9.4)}`} color={C.sum} width={2.4} />
             {data.map((p, i) => (
               <GlowDot key={i} cx={m.toX(p.x)} cy={m.toY(p.y)} r={3.4} color={C.a} delay={i * 0.01} label={`(${nfmt(p.x, 1)}, ${nfmt(p.y, 2)})`} />
             ))}

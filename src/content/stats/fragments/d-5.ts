@@ -106,6 +106,16 @@ export const fragD5: StatLesson[] = [
           title: "The regression lab: drag a point far out and watch the line obey it",
         },
         {
+          kind: "mlviz",
+          vizId: "residuals",
+          title: "The residual plot, live: curvature, funnels and outliers — switch the pathology and watch the same audit this lesson teaches",
+        },
+        {
+          kind: "mlviz",
+          vizId: "linear-regression",
+          title: "Least squares from the inside: the line, the residual drops, and R² recomputed on every change",
+        },
+        {
           kind: "figure",
           spec: {
             svg: flowDiagram([

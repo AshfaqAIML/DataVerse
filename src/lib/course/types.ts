@@ -66,6 +66,7 @@ export type Block =
       expectError?: boolean;
     }
   | { kind: "visual"; title: string; ascii: string; caption?: string }
+  | { kind: "viz"; title: string; vizId: string; caption?: string }
   | { kind: "table"; title?: string; headers: string[]; rows: string[][]; caption?: string }
   | { kind: "callout"; tone: "tip" | "warning" | "info" | "analogy"; title?: string; text: string }
   | { kind: "steps"; title?: string; items: string[] };

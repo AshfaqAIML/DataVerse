@@ -98,6 +98,7 @@ import { NumpyPartView } from "@/components/numpy/part";
 import { NumpyLessonView } from "@/components/numpy/lesson";
 import { NumpyPlaygroundView } from "@/components/numpy/playground-page";
 import { LibraryStudio } from "@/components/libviz/studio";
+import { MLLaboratory } from "@/components/mlviz/studio";
 import { PythonExamView } from "@/components/course/exam";
 import { SqlExamView } from "@/components/sqlcourse/exam";
 import { GitHomeView } from "@/components/git/home";
@@ -176,6 +177,7 @@ type Route =
   | { view: "numpy-lesson"; slug: string }
   | { view: "numpy-playground" }
   | { view: "libviz"; lib?: string; demo?: string }
+  | { view: "mllab"; bench?: string; demo?: string }
   | { view: "git-home" }
   | { view: "git-part"; letter: string }
   | { view: "git-lesson"; slug: string }
@@ -234,6 +236,14 @@ function parseHash(hash: string): Route {
     const known = ["numpy", "pandas", "plotting", "sklearn"];
     const lib = known.includes(sub) ? sub : undefined;
     return { view: "libviz", lib, demo: lib ? subArg : undefined };
+  }
+  if (head === "mllab") {
+    const [sub, subArg] = pathPart.split("/").slice(1) as string[];
+    if (!sub) return { view: "mllab" };
+    // #/mllab/<bench> or #/mllab/<bench>/<demo>
+    const known = ["supervised", "unsupervised", "evaluation", "deep"];
+    const bench = known.includes(sub) ? sub : undefined;
+    return { view: "mllab", bench, demo: bench ? subArg : undefined };
   }
   if (head === "git") {
     const [sub, subArg] = pathPart.split("/").slice(1) as string[];
@@ -559,7 +569,7 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
       : route.view.startsWith("math") ? "math"
       : route.view.startsWith("stats") ? "stats"
       : route.view.startsWith("numpy") ? "numpy"
-      : route.view === "libviz" ? "labs"
+      : route.view === "libviz" || route.view === "mllab" ? "labs"
       : route.view.startsWith("git") ? "git"
       : route.view.startsWith("jupyter") ? "jupyter"
       : route.view.startsWith("progfund") ? "progfund"
@@ -698,7 +708,7 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
       ) : (
         <main
           className={
-            route.view === "dashboard" || route.view === "lab" || route.view === "assessments" || route.view === "assessment" || route.view === "challenge" || route.view === "study" || route.view === "visuals" || route.view === "visual" || route.view === "graphlab" || route.view === "insights" || route.view === "mathlab" || route.view === "libviz"
+            route.view === "dashboard" || route.view === "lab" || route.view === "assessments" || route.view === "assessment" || route.view === "challenge" || route.view === "study" || route.view === "visuals" || route.view === "visual" || route.view === "graphlab" || route.view === "insights" || route.view === "mathlab" || route.view === "libviz" || route.view === "mllab"
               ? "mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
               : "mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
           }
@@ -821,6 +831,10 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
 
           {route.view === "libviz" && (
             <LibraryStudio lib={route.lib} demo={route.demo} navigate={navigate} />
+          )}
+
+          {route.view === "mllab" && (
+            <MLLaboratory bench={route.bench} demo={route.demo} navigate={navigate} />
           )}
 
           {route.view === "git-home" && <GitHomeView course={GIT_COURSE} navigate={navigate} />}
