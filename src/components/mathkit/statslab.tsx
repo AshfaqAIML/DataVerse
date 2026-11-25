@@ -321,7 +321,7 @@ export function FrequencyTableLab({ title = "Frequency distributions", subtitle 
       <ParamGrid>
         <ParamRow label="class width" tex="w" value={width} min={1} max={10} step={1} digits={0} onChange={setWidth} accent="accent-viz-9" />
       </ParamGrid>
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {/* the table */}
         <div className="overflow-hidden rounded-xl border border-border-subtle">
           <table className="w-full text-left font-mono text-[11.5px] tabular">
@@ -702,13 +702,15 @@ export function NormalLab({ title = "Normal distribution", subtitle }: { title?:
               ))}
             {/* shaded probability */}
             <path
-              d={`${curve.filter((_, i) => {
-                const x = xMin + ((xMax - xMin) * i) / 240;
-                return x >= boundA && x <= boundB;
-              }).map((seg) => {
-                const [cmd, xs, ys] = seg.split(" ");
-                return `${cmd} ${m.toX(Number(xs)).toFixed(1)} ${m.toY(Number(ys)).toFixed(1)}`;
-              }).join(" ")} L ${m.toX(boundB).toFixed(1)} ${m.toY(0).toFixed(1)} L ${m.toX(boundA).toFixed(1)} ${m.toY(0).toFixed(1)} Z`}
+              d={`${
+                curve.filter((_, i) => {
+                  const x = xMin + ((xMax - xMin) * i) / 240;
+                  return x >= boundA && x <= boundB;
+                }).map((seg) => {
+                  const [cmd, xs, ys] = seg.split(" ");
+                  return `${cmd} ${m.toX(Number(xs)).toFixed(1)} ${m.toY(Number(ys)).toFixed(1)}`;
+                }).join(" ").replace(/^L/, "M")
+              } L ${m.toX(boundB).toFixed(1)} ${m.toY(0).toFixed(1)} L ${m.toX(boundA).toFixed(1)} ${m.toY(0).toFixed(1)} Z`}
               fill={C.sum}
               opacity={0.26}
             />
@@ -1220,7 +1222,7 @@ export function HypothesisLab({ title = "Hypothesis testing", subtitle }: { titl
         {(m) => {
           const { d, pdf } = drawCurve(m);
           const region = (lo: number, hi: number) =>
-            `${m.toX(lo).toFixed(1)} ${m.toY(0).toFixed(1)} L ${Array.from({ length: 30 }, (_, i) => {
+            `M ${m.toX(lo).toFixed(1)} ${m.toY(0).toFixed(1)} L ${Array.from({ length: 30 }, (_, i) => {
               const x = lo + ((hi - lo) * i) / 29;
               return `${m.toX(x).toFixed(1)} ${m.toY(pdf(x)).toFixed(3)}`;
             }).join(" L ")} L ${m.toX(hi).toFixed(1)} ${m.toY(0).toFixed(1)} Z`;

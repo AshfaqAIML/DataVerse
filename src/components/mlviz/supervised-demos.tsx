@@ -1071,7 +1071,7 @@ export function BoundaryComparisonDemo() {
       subtitle="Same points, same split — the models disagree about the space. This is the whole bias-variance story in a single frame."
     >
       <>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {predictors.map((pm) => (
             <div key={pm.name}>
               <div className="mb-1.5 flex items-baseline justify-between">

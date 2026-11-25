@@ -135,7 +135,35 @@ export function useDrag(onMove: (x: number, y: number) => void) {
 
   const handleUp = useCallback(() => setDragging(false), []);
 
-  return { dragging, ref, handleDown, handleMove, handleUp };
+  /**
+   * Keyboard equivalent of the pointer drag: arrow keys nudge the handle in
+   * data coordinates (Shift = 4x finer), Home/End jump to the axis ends.
+   * Consumers pass getPos() so nudging is relative to the current point.
+   */
+  const handleKeys = useCallback(
+    (e: React.KeyboardEvent, m: PlotMapping, getPos: () => { x: number; y: number }) => {
+      const dx = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      const dy = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
+      if (e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        const pos = getPos();
+        onMove(e.key === "Home" ? m.xMin : m.xMax, pos.y);
+        return;
+      }
+      if (dx === 0 && dy === 0) return;
+      e.preventDefault();
+      const stepX = (m.xMax - m.xMin) / (e.shiftKey ? 400 : 40);
+      const stepY = (m.yMax - m.yMin) / (e.shiftKey ? 400 : 40);
+      const pos = getPos();
+      onMove(
+        Math.max(m.xMin, Math.min(m.xMax, pos.x + dx * stepX)),
+        Math.max(m.yMin, Math.min(m.yMax, pos.y + dy * stepY)),
+      );
+    },
+    [onMove]
+  );
+
+  return { dragging, ref, handleDown, handleMove, handleUp, handleKeys };
 }
 
 /** Consistent lab chrome: card wrapper with title, controls area, readouts. */

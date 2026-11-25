@@ -120,7 +120,7 @@ function Catalogue({ activeBench, navigate }: { activeBench?: string; navigate: 
                   <p className="mt-1.5 max-w-3xl text-[13px] leading-relaxed text-ink-2">{meta.blurb}</p>
                 </div>
               </div>
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {demos.map((d) => (
                   <li key={d.id}>
                     <button

@@ -85,7 +85,7 @@ export function MathStudio({ navigate }: { navigate: (hash: string) => void }) {
           </div>
 
           {/* principles strip */}
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
             {[
               {
                 h: "Parameters, not pictures",
@@ -122,9 +122,9 @@ export function MathStudio({ navigate }: { navigate: (hash: string) => void }) {
                   {counts.get(d.id) ?? 0}
                 </span>
               </div>
-              <div className="grid gap-6 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                 {entries.map((e) => (
-                  <figure key={e.id} className={cn(e.wide && "xl:col-span-2")}>
+                  <figure key={e.id} className={cn("min-w-0", e.wide && "xl:col-span-2")}>
                     <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <figcaption className="font-mono text-[12.5px] font-semibold text-ink">{e.title}</figcaption>
                       <div className="flex flex-wrap gap-1.5">

@@ -122,7 +122,7 @@ function Catalogue({ activeLib, navigate }: { activeLib?: string; navigate: (has
               <code className="hidden font-mono text-[11.5px] text-ink-3 md:block">{meta.import}</code>
             </div>
 
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {demos.map((d, i) => (
                 <li key={d.id}>
                   <button

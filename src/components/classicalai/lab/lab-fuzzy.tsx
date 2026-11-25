@@ -371,8 +371,32 @@ export function FuzzyLab() {
                           fill="var(--dv-surface)"
                           stroke={color}
                           strokeWidth="2"
-                          className="cursor-ew-resize"
+                          className="dv-handle cursor-ew-resize"
+                          tabIndex={0}
+                          role="slider"
+                          aria-label={`${m.label} membership breakpoint ${idx + 1} at ${v.toFixed(1)} degrees — drag, or use arrow keys`}
+                          aria-valuenow={Number(v.toFixed(1))}
+                          aria-valuemin={0}
+                          aria-valuemax={IN_MAX}
                           onPointerDown={(e) => onPointerDown(e, m, idx)}
+                          onKeyDown={(e) => {
+                            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                            e.preventDefault();
+                            const dv = (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 0.25 : 1);
+                            setInMfs((ms) =>
+                              ms.map((mm) => {
+                                if (mm.id !== m.id) return mm;
+                                const pts: [number, number, number, number] = [...mm.pts] as [number, number, number, number];
+                                let nv = Math.max(0, Math.min(IN_MAX, pts[idx] + dv));
+                                if (idx === 0) nv = 0;
+                                if (idx === 3 && mm.kind === "trap" && mm.pts[3] >= IN_MAX) nv = IN_MAX;
+                                if (idx === 2 && mm.kind === "tri" && mm.pts[2] >= IN_MAX) nv = IN_MAX;
+                                pts[idx] = nv;
+                                for (let i = 1; i < 4; i++) if (pts[i] < pts[i - 1]) pts[i] = pts[i - 1];
+                                return { ...mm, pts };
+                              })
+                            );
+                          }}
                         />
                       );
                     })}

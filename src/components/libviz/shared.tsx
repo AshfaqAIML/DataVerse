@@ -269,7 +269,7 @@ export function DemoFrame({
           {subtitle && <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-2">{subtitle}</p>}
         </div>
       </header>
-      <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* stage */}
         <div className={cn("min-w-0", stageClassName)}>{viz}</div>
         {/* instruments */}
@@ -761,7 +761,7 @@ export function BeforeAfter({
   afterLabel?: string;
 }) {
   return (
-    <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
       <div className="min-w-0 space-y-2">
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-ink-3">{beforeLabel}</p>
         {before}

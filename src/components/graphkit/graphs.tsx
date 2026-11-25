@@ -737,7 +737,7 @@ export function DecisionTree({
         />
       }
     >
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {/* tree panel */}
         <div>
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-3">learned tree</p>

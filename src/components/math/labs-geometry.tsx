@@ -62,9 +62,16 @@ export function UnitCircleLab() {
           <text x={(cx + px) / 2 - 10} y={(cy + py) / 2 - 8} fontSize={12} fontWeight={700} fill="#7c3aed">r = 1</text>
           {/* angle arc */}
           <path d={`M ${cx + 34} ${cy} A 34 34 0 ${rad > Math.PI ? 1 : 0} 0 ${cx + 34 * Math.cos(-rad)} ${cy + 34 * Math.sin(-rad)}`} fill="none" stroke="#dc2626" strokeWidth={1.8} />
-          {/* draggable handle */}
+          {/* draggable handle (pointer + keyboard; the angle slider below is the accessible primary control) */}
           <circle cx={px} cy={py} r={9} fill="white" stroke="#dc2626" strokeWidth={3}
-            style={{ cursor: "grab" }}
+            className="dv-handle"
+            tabIndex={0}
+            role="slider"
+            aria-label={`Angle handle at ${deg} degrees — drag, or use arrow keys`}
+            aria-valuenow={deg}
+            aria-valuemin={0}
+            aria-valuemax={360}
+            style={{ cursor: "grab", outline: "none" }}
             onPointerDown={(e) => {
               (e.target as Element).setPointerCapture?.(e.pointerId);
               dragging.on = true;
@@ -80,6 +87,13 @@ export function UnitCircleLab() {
               setDeg(Math.round(((a % 360) + 360) % 360));
             }}
             onPointerUp={() => (dragging.on = false)}
+            onKeyDown={(e) => {
+              const step = e.shiftKey ? 1 : 5;
+              if (e.key === "ArrowRight" || e.key === "ArrowUp") { setDeg((d) => (d + step) % 360); e.preventDefault(); }
+              else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setDeg((d) => (d - step + 360) % 360); e.preventDefault(); }
+              else if (e.key === "Home") { setDeg(0); e.preventDefault(); }
+              else if (e.key === "End") { setDeg(359); e.preventDefault(); }
+            }}
           />
           <text x={cx + 46} y={cy - 12} fontSize={12.5} fontWeight={700} fill="#dc2626">θ = {toDegText(deg)}</text>
         </svg>

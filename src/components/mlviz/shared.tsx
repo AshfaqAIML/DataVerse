@@ -103,7 +103,7 @@ export function MLFrame({
           <p className="mt-0.5 text-xs leading-snug text-ink-3">{subtitle}</p>
         </div>
       </div>
-      <div className="grid gap-6 p-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 p-5 lg:grid-cols-12">
         <div className="min-w-0 space-y-4 lg:col-span-7">{stage}</div>
         <div className="min-w-0 space-y-4 lg:col-span-5">{rail}</div>
       </div>

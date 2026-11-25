@@ -882,11 +882,16 @@ export function AnimatedLine({
   dash?: string;
   cap?: "round" | "butt";
 }) {
+  // Guard: a d string must start with a moveto. Call sites sometimes build
+  // "x y L x y" (raw coords) or the first segment gets filtered out leaving
+  // "L ..." — both are invalid path data the browser silently drops (the
+  // line renders as nothing). Normalize once, here, for every consumer.
+  const dd = /^\s*[Mm]/.test(d) ? d : d.replace(/^\s*(?:L )?/, "M ");
   return (
     <>
-      {glow && <path d={d} fill="none" stroke={color} strokeWidth={width * 3} strokeLinecap={cap} strokeLinejoin="round" opacity={0.14} />}
+      {glow && <path d={dd} fill="none" stroke={color} strokeWidth={width * 3} strokeLinecap={cap} strokeLinejoin="round" opacity={0.14} />}
       <path
-        d={d}
+        d={dd}
         fill="none"
         stroke={color}
         strokeWidth={width}

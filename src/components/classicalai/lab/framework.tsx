@@ -66,9 +66,11 @@ export function useStepper<T extends LabStep>(steps: T[]): Stepper<T> {
 
   useEffect(() => {
     if (!live) return;
+    // deps include `clamped` (the index) so each advance re-arms the timer —
+    // without it the chain fires once and playback stalls after one step.
     const t = setTimeout(() => setIndex((x) => Math.min(x + 1, total - 1)), 850 / speed);
     return () => clearTimeout(t);
-  }, [live, total, speed]);
+  }, [live, total, speed, clamped]);
 
   const seek = useCallback((i: number) => setIndex(Math.max(0, Math.min(i, total - 1))), [total]);
 

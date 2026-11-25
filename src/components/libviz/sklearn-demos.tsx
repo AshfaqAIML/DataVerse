@@ -1116,7 +1116,7 @@ print(scores.shape)                                 # (${n}, 2)`;
               surface="paper"
             />
           </div>
-          <div className="mt-4 grid items-start gap-3 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+          <div className="mt-4 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
             <div className="overflow-hidden rounded-xl border border-border-subtle">
               <table className="w-full border-collapse font-mono text-[12px]" aria-label="PCA loadings by feature">
                 <thead>
@@ -1311,7 +1311,7 @@ print(classification_report(y_te, y_pred, digits=3))`;
               </tbody>
             </table>
           </div>
-          <div className="mt-4 grid items-start gap-3 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+          <div className="mt-4 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
             <div className="overflow-hidden rounded-xl border border-border-subtle">
               <table className="w-full border-collapse font-mono text-[12px]" aria-label="per class precision recall f1 support">
                 <thead>

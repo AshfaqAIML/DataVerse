@@ -105,6 +105,15 @@ export function useLessonKeyboard(opts: {
         if (e.key === "Escape" && ref.current.onEscape) ref.current.onEscape();
         return;
       }
+      // A focused interactive control owns the arrow keys: SVG chart handles
+      // (role="slider"/"button"), real buttons and links. Navigating the
+      // lesson away mid-interaction would strand keyboard users. Also honor
+      // any handler that already consumed the key.
+      if (t?.closest?.('button, a[href], [role="slider"], [role="button"], [role="scrollbar"], [role="spinbutton"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="menuitem"], [role="option"], [role="treeitem"]')) {
+        if (e.key === "Escape" && ref.current.onEscape) ref.current.onEscape();
+        return;
+      }
+      if (e.defaultPrevented) return;
       if (e.key === "Escape") {
         ref.current.onEscape?.();
         return;

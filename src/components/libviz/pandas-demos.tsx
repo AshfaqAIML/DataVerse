@@ -1543,7 +1543,7 @@ print(merged)`;
       }
       viz={
         <Stage>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label>left — orders</Label>
               <DataTable
@@ -1726,7 +1726,7 @@ print(result)
       }
       viz={
         <Stage>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label>left — revenue, indexed by month</Label>
               <DataTable

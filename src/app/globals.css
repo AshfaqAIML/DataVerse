@@ -895,6 +895,17 @@
   .gk-scroll > svg:not([class*="mx-auto"]) {
     min-width: min(30rem, 180vw);
   }
+  /* Phones: when a chart pans horizontally, fade its right edge so the
+     "swipe for the rest" affordance is visible (VLM QA finding) — the
+     fade lives on the scroll container, so it stays put while content
+     moves under it. */
+  @media (max-width: 640px) {
+    .gk-scroll:has(> svg),
+    .dv-chart-scroll:has(> svg) {
+      -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+      mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+    }
+  }
 }
 
 /* ==========================================================================

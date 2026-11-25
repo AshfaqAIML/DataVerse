@@ -91,7 +91,7 @@ export function LinearExplorer({ title = "Linear functions", subtitle }: { title
         {(mm) => (
           <>
             <AnimatedLine
-              d={`${mm.toX(-8)} ${mm.toY(f(-8))} L ${mm.toX(8)} ${mm.toY(f(8))}`}
+              d={`M ${mm.toX(-8)} ${mm.toY(f(-8))} L ${mm.toX(8)} ${mm.toY(f(8))}`}
               color={ramp[0]}
               width={2.4}
             />
@@ -403,7 +403,7 @@ export function ExponentialExplorer({ title = "Exponential functions", subtitle 
       <GkPlot xMin={-4} xMax={6} yMin={-6} yMax={12} xLabel="x" yLabel="y" aspect={1.5} grid="fine" ariaLabel={`Exponential y = ${a}·${b}^x + ${c}`}>
         {(mm) => (
           <>
-            {compareLinear && <AnimatedLine d={`${mm.toX(-4)} ${mm.toY(a * -4 + c)} L ${mm.toX(6)} ${mm.toY(a * 6 + c)}`} color={ramp[5]} width={1.6} dash="6 5" />}
+            {compareLinear && <AnimatedLine d={`M ${mm.toX(-4)} ${mm.toY(a * -4 + c)} L ${mm.toX(6)} ${mm.toY(a * 6 + c)}`} color={ramp[5]} width={1.6} dash="6 5" />}
             <AnimatedLine d={pts.map((p, i) => `${i ? "L" : "M"} ${mm.toX(p.x).toFixed(1)} ${mm.toY(p.y).toFixed(1)}`).join(" ")} color={ramp[0]} width={2.4} />
             <line x1={mm.toX(-4)} y1={mm.toY(c)} x2={mm.toX(6)} y2={mm.toY(c)} stroke={ramp[3]} strokeWidth={1.2} strokeDasharray="5 4" opacity={0.8} />
             <text x={mm.toX(5.1)} y={mm.toY(c) - 7} className="fill-current font-mono text-[9px]" style={{ fill: "#57BDCE" }}>
@@ -473,7 +473,7 @@ export function LogarithmExplorer({ title = "Logarithmic functions", subtitle }:
         {(mm) => (
           <>
             {showInverse && <AnimatedLine d={expPts.map((p, i) => `${i ? "L" : "M"} ${mm.toX(p.x).toFixed(1)} ${mm.toY(p.y).toFixed(1)}`).join(" ")} color={ramp[5]} width={2} dash="7 4" />}
-            <AnimatedLine d={`${mm.toX(-6)} ${mm.toY(-6)} L ${mm.toX(8)} ${mm.toY(8)}`} color={ramp[3]} width={1.3} dash="3 4" />
+            <AnimatedLine d={`M ${mm.toX(-6)} ${mm.toY(-6)} L ${mm.toX(8)} ${mm.toY(8)}`} color={ramp[3]} width={1.3} dash="3 4" />
             <AnimatedLine d={logPts.map((p, i) => `${i ? "L" : "M"} ${mm.toX(p.x).toFixed(1)} ${mm.toY(p.y).toFixed(1)}`).join(" ")} color={ramp[0]} width={2.4} />
             {/* key anchor points */}
             <GlowDot cx={mm.toX(1)} cy={mm.toY(0)} color={ramp[4]} r={4.5} label="log_b(1) = 0 for every base" focusable />
@@ -667,7 +667,7 @@ export function IntersectionLab({ title = "Intersections of functions", subtitle
         {(mm) => (
           <>
             <AnimatedLine d={curve(g).map((p, i) => `${i ? "L" : "M"} ${mm.toX(p.x).toFixed(1)} ${mm.toY(p.y).toFixed(1)}`).join(" ")} color={ramp[5]} width={2.2} />
-            <AnimatedLine d={`${mm.toX(xMin)} ${mm.toY(f(xMin))} L ${mm.toX(xMax)} ${mm.toY(f(xMax))}`} color={ramp[0]} width={2.2} />
+            <AnimatedLine d={`M ${mm.toX(xMin)} ${mm.toY(f(xMin))} L ${mm.toX(xMax)} ${mm.toY(f(xMax))}`} color={ramp[0]} width={2.2} />
             {roots.map((r, i) => (
               <g key={i}>
                 <GlowDot cx={mm.toX(r.x)} cy={mm.toY(r.y)} color={ramp[4]} r={6} active label={`(${nfmt(r.x, 3)}, ${nfmt(r.y, 3)})`} focusable />

@@ -357,7 +357,7 @@ export function TangentLineLab({ title = "Tangent lines", subtitle }: { title?: 
       <GkPlot xMin={-6} xMax={6} yMin={-4} yMax={6} xLabel="x" yLabel="f(x)" aspect={1.45} grid="fine" ariaLabel="Tangent line explorer">
         {(m) => (
           <>
-            <AnimatedLine d={`${m.toX(-6)} ${m.toY(L(-6))} L ${m.toX(6)} ${m.toY(L(6))}`} color={C.warn} width={1.9} dash="7 4" />
+            <AnimatedLine d={`M ${m.toX(-6)} ${m.toY(L(-6))} L ${m.toX(6)} ${m.toY(L(6))}`} color={C.warn} width={1.9} dash="7 4" />
             <AnimatedLine d={curvePath(m, f, -6, 6)} color={C.a} width={2.6} />
             <GlowDot cx={m.toX(x0)} cy={m.toY(y0)} color={C.warn} r={5.5} active label={`tangent point (${nfmt(x0, 2)}, ${nfmt(y0, 2)})`} focusable />
             {/* approximation error */}

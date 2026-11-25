@@ -90,7 +90,7 @@ export function GraphLab({ navigate }: { navigate: (hash: string) => void }) {
           </div>
 
           {/* palette documentation */}
-          <div className="mt-8 grid gap-4 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
             <div className="rounded-2xl border border-border-subtle bg-surface p-5">
               <h2 className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink-2">The coordinated ramp</h2>
               <div className="mt-4 flex items-end gap-1.5">
@@ -156,7 +156,7 @@ export function GraphLab({ navigate }: { navigate: (hash: string) => void }) {
                   {entries.length}
                 </span>
               </div>
-              <div className="grid gap-6 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                 {entries.map((e) => (
                   <figure key={e.id} className={cn(!e.wide && "min-w-0", e.wide && "xl:col-span-2")}>
                     <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">

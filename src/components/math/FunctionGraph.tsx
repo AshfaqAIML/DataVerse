@@ -77,7 +77,7 @@ export function FunctionGraph({ spec }: { spec: GraphSpec }) {
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
         {spec.curves.map((c, i) => (
           <span key={i} className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke={c.color ?? RAMP[i % RAMP.length]} strokeWidth="2.6" strokeDasharray={c.dashed ? "5 4" : undefined} /></svg>
+            <svg width="22" height="8" aria-hidden="true"><line x1="0" y1="4" x2="22" y2="4" stroke={c.color ?? RAMP[i % RAMP.length]} strokeWidth="2.6" strokeDasharray={c.dashed ? "5 4" : undefined} /></svg>
             {c.label}
           </span>
         ))}
