@@ -148,12 +148,18 @@ export function CodePanel({
       <SyntaxHighlighter
         language="python"
         style={oneDark}
+        // wrapLongLines: teaching code must be fully readable — never clipped —
+        // at any viewport width (mobile included), so long lines wrap instead
+        // of overflowing the panel's right edge.
+        wrapLongLines
         customStyle={{
           margin: 0,
           fontSize: compact ? "11.5px" : "12.5px",
           lineHeight: 1.55,
           background: "var(--dv-editor-bg, #0C0E13)",
           padding: compact ? "10px 12px" : "12px 14px",
+          whiteSpace: "pre-wrap",
+          wordBreak: "break-word",
         }}
         codeTagProps={{ className: "font-mono" }}
       >

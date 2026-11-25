@@ -469,6 +469,12 @@ function parseHash(hash: string): Route {
   }
 }
 
+// The fragment the document was first loaded with, captured at module-eval
+// time — earlier than any hydration or history correction. SSR-safe: null on
+// the server. Used by useHashRoute to survive Next.js' one-time
+// history.replaceState, which can strip the fragment before effects run.
+const initialHash: string | null = typeof window === "undefined" ? null : window.location.hash;
+
 function useHashRoute() {
   // SSR renders the home view; after mount we read the real hash. This keeps
   // server/client markup identical (no hydration mismatch) while still
@@ -476,6 +482,12 @@ function useHashRoute() {
   const [route, setRoute] = useState<Route>({ view: "academy" });
 
   useEffect(() => {
+    // Next.js' one-time history correction can strip the fragment *before*
+    // this effect runs; the hash captured at module-eval time (earlier than
+    // any hydration correction) is the ground truth, so restore it first.
+    if (!window.location.hash && initialHash) {
+      window.location.hash = initialHash; // fires hashchange → routed below
+    }
     const sync = () => setRoute(parseHash(window.location.hash));
     sync();
 
@@ -486,7 +498,7 @@ function useHashRoute() {
     // In-app navigation only ever moves between "#/…" fragments, so a
     // hashchange that empties the fragment is always this bootstrap
     // correction — remember the intended fragment and re-assert it.
-    let intended = window.location.hash;
+    let intended = window.location.hash || initialHash || "";
     const onHashChange = () => {
       if (!window.location.hash && intended) {
         window.location.hash = intended; // fires hashchange again → syncs
