@@ -1,0 +1,17 @@
+import { chromium } from "playwright";
+const BASE = "http://localhost:3000";
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+await page.goto(`${BASE}/#/numpy/lesson/h-03`, { waitUntil: "domcontentloaded" });
+await page.waitForTimeout(3000);
+const t = await page.locator("body").innerText();
+console.log("URL:", page.url());
+console.log("has 'Least squares, live':", t.includes("Least squares, live"));
+console.log("has '· interactive':", t.includes("· interactive"));
+console.log("has caption 'day job':", t.includes("day job"));
+console.log("has 'Fitting the best line':", t.includes("Fitting the best line"));
+console.log("has lesson chrome 'Why this matters':", t.includes("Why this matters"));
+console.log("svg[role=img] count:", await page.locator("svg[role=img]").count());
+console.log("figcaption count:", await page.locator("figcaption").count());
+console.log("h1:", (await page.locator("h1").first().textContent().catch(() => ""))?.trim());
+await browser.close();
