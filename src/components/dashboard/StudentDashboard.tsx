@@ -25,7 +25,9 @@ import { Progress } from "@/components/ui/progress";
 import { Reveal } from "@/components/academy/motion";
 import { AuthDialog } from "@/components/academy/auth-dialogs";
 import { GroupedBarChart } from "@/components/bik/bars";
+import { RadarChart } from "@/components/graphkit/radial";
 import { GkSurfaceProvider } from "@/components/graphkit/frame";
+import { ChartPanel, ConsistencyHeatmap, StudyTrendArea, ScoreTimeline, SubjectBars, MilestoneTrack, type Milestone } from "@/components/dashboard/charts";
 
 /* ------------------------------- payload types ------------------------------ */
 
@@ -63,6 +65,11 @@ interface DashboardData {
   revision: Array<{ lessonId: string; lessonTitle: string; courseId: string; courseTitle: string; reason: string; score: number | null }>;
   continueLearning: Array<{ courseId: string; courseTitle: string; subject: { title: string; color: string } | null; percentage: number; lessonId: string; lessonTitle: string; isResume: boolean; lastTouchedAt: string | null }>;
   activity: Array<{ id: string; kind: string; title: string; detail: string; at: string }>;
+  /* --- extended analytics (all DB-backed, honest empty when unused) --- */
+  dailyActivity: Array<{ date: string; lessons: number; exercises: number; quizzes: number; total: number; minutes: number }>;
+  assessmentSeries: Array<{ at: string; score: number; passed: boolean; quizTitle: string; courseTitle: string }>;
+  projectSubmissions: Array<{ projectTitle: string; courseTitle: string | null; status: string; score: number | null; submittedAt: string }>;
+  subjectProgress: Array<{ subject: string; color: string; courses: number; lessonsCompleted: number; lessonsTotal: number; pct: number }>;
 }
 
 interface AchievementRow {
@@ -377,6 +384,63 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
   const otherCourses = (dash?.continueLearning ?? []).slice(1);
   const publishedCourses = roadmap?.path.courses.map((c) => c.course) ?? [];
 
+  /* ---- derived analytics (pure math over the genuine payloads) ---- */
+  const weekTotal = (dash?.weeklyActivity ?? []).reduce((s, d) => s + d.lessons + d.exercises + d.quizzes, 0);
+  const weekGoalPct = Math.min(100, (weekTotal / (dailyGoal * 7)) * 100);
+  const activeToday = (dash?.today.total ?? 0) > 0;
+  const hasAnyActivity = (dash?.dailyActivity ?? []).some((d) => d.total > 0);
+  const hasMinutes = (dash?.dailyActivity ?? []).some((d) => d.minutes > 0);
+  const enrollList = overview?.enrollments ?? [];
+  const overallLessons = enrollList.reduce((s, e) => s + e.lessonsCompleted, 0);
+  const overallTotal = enrollList.reduce((s, e) => s + e.lessonsTotal, 0);
+  const overallPct = overallTotal > 0 ? Math.round((overallLessons / overallTotal) * 100) : 0;
+  const completedCourses = enrollList.filter((e) => e.percentage >= 100);
+
+  const milestones: Milestone[] = (() => {
+    const anyPassed = (dash?.assessmentSeries ?? []).some((a) => a.passed);
+    const anyApproved = (dash?.projectSubmissions ?? []).some((p) => p.status === "APPROVED");
+    const nextCourse = enrollList.find((e) => e.percentage > 0 && e.percentage < 100);
+    const items: Milestone[] = [
+      { id: "m-first-lesson", label: "First lesson", sub: "where every path starts", state: (overview?.lessonsCompleted ?? 0) > 0 ? "done" : "current" },
+      { id: "m-first-assessment", label: "First assessment passed", state: anyPassed ? "done" : "future" },
+      { id: "m-streak-7", label: "7-day streak", sub: `longest ${overview?.longestStreak ?? 0}d`, state: (overview?.longestStreak ?? 0) >= 7 ? "done" : "future" },
+      { id: "m-course-1", label: "First course completed", sub: nextCourse ? `${nextCourse.courseTitle} · ${Math.round(nextCourse.percentage)}%` : completedCourses.length > 0 ? `${completedCourses.length} done` : undefined, state: completedCourses.length > 0 ? "done" : nextCourse ? "current" : "future", pct: nextCourse?.percentage },
+      { id: "m-project-1", label: "First project approved", state: anyApproved ? "done" : "future" },
+      { id: "m-certificate", label: "First certificate", sub: (overview?.certificates ?? 0) > 0 ? `${overview?.certificates} earned` : undefined, state: (overview?.certificates ?? 0) > 0 ? "done" : "future" },
+    ];
+    // exactly one "current": the first not-done milestone, or the in-progress course
+    const firstUndone = items.find((m) => m.state !== "done");
+    if (firstUndone && !items.some((m) => m.state === "current" && m.id === "m-course-1")) {
+      if (nextCourse && firstUndone.id !== "m-course-1") {
+        firstUndone.state = "future";
+        const courseM = items.find((m) => m.id === "m-course-1");
+        if (courseM && courseM.state !== "done") courseM.state = "current";
+      } else if (firstUndone.state === "future") {
+        firstUndone.state = "current";
+      }
+    }
+    return items;
+  })();
+
+  const skillRadar = (() => {
+    const skills = (dash?.skills ?? []).slice(0, 7);
+    if (skills.length < 3) return null;
+    // two courses in one subject would label the same axis twice — qualify duplicates
+    const seen = new Map<string, number>();
+    for (const s of skills) seen.set(s.subject, (seen.get(s.subject) ?? 0) + 1);
+    const axes = skills.map((s) => {
+      if ((seen.get(s.subject) ?? 0) > 1) {
+        const qualifier = s.courseTitle.split(" ").filter((w) => w.length > 2).slice(0, 2).join(" ");
+        return `${s.subject} · ${qualifier}`;
+      }
+      return s.subject;
+    });
+    return {
+      axes,
+      series: [{ name: "Skill score", values: skills.map((s) => s.score / 100) }],
+    };
+  })();
+
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       {/* ============================ 1 · welcome ============================ */}
@@ -465,7 +529,7 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
                 { label: "Quizzes", color: "var(--dv-viz-2)", values: padWeek(dash?.weeklyActivity ?? []).map((d) => d.quizzes) },
               ]}
               yLabel="activities"
-              format={(v) => String(Math.round(v))}
+              format={(v) => (Number.isInteger(v) ? String(v) : "")}
               referenceY={{ value: dailyGoal, label: `daily goal · ${dailyGoal}` }}
               aspect={2.2}
             />
@@ -544,6 +608,146 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
       </Reveal>
 
       <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {/* ==================== 5b · learning consistency heatmap =============== */}
+        <div className="lg:col-span-2">
+          <ChartPanel
+            title="Learning consistency"
+            hint="Twelve weeks of daily activity — every cell is one calendar day, the shade follows your own busiest day."
+            icon={<CalendarCheck className="h-4 w-4 text-ink-3" />}
+            empty={hasAnyActivity ? undefined : { line: "The consistency map fills one cell per day you study — complete your first lesson and today's square appears." }}
+          >
+            {hasAnyActivity ? (
+              <ConsistencyHeatmap days={dash?.dailyActivity ?? []} streak={dash?.dayStreak ?? 0} />
+            ) : null}
+          </ChartPanel>
+        </div>
+
+        {/* ========================= 5c · skill development ===================== */}
+        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
+          <SectionHead icon={Sigma} title="Skill development" />
+          {(dash?.skills ?? []).length === 0 ? (
+            <p className="t-body">Skills crystallize from your quiz scores, exercise pass rates and course coverage — take a checkpoint and watch them appear.</p>
+          ) : (
+            <div className="space-y-4">
+              {dash!.skills.slice(0, 5).map((s) => (
+                <div key={s.courseTitle}>
+                  <div className="mb-1 flex items-baseline justify-between gap-2">
+                    <p className="truncate text-[13px] font-semibold text-ink">{s.subject}</p>
+                    <span className="tabular text-[12px] font-semibold text-ink-2">{s.score}</span>
+                  </div>
+                  {/* composite score bar + a three-part composition strip underneath:
+                      coverage (solid), quiz average (66%), exercise rate (36%) of the subject colour */}
+                  <div
+                    className="h-2 overflow-hidden rounded-full bg-surface-inset"
+                    role="progressbar"
+                    aria-valuenow={s.score}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`${s.subject} skill: coverage ${s.lessonPct}%, quizzes ${s.quizAvg != null ? Math.round(s.quizAvg) : "—"}%, exercises ${s.exerciseRate != null ? s.exerciseRate : "—"}%`}
+                  >
+                    <div className="dv-meter h-full rounded-full" style={{ width: `${s.score}%`, background: s.color }} />
+                  </div>
+                  <div className="mt-1 flex h-1.5 w-full overflow-hidden rounded-full" aria-hidden="true">
+                    <span title={`lesson coverage ${s.lessonPct}%`} className="h-full" style={{ width: `${s.lessonPct / 3}%`, background: s.color, opacity: 1 }} />
+                    <span title={`quiz average ${s.quizAvg != null ? Math.round(s.quizAvg) + "%" : "not taken"}`} className="h-full" style={{ width: `${(s.quizAvg ?? 0) / 3}%`, background: s.color, opacity: 0.6 }} />
+                    <span title={`exercise pass rate ${s.exerciseRate != null ? s.exerciseRate + "%" : "none"}`} className="h-full" style={{ width: `${(s.exerciseRate ?? 0) / 3}%`, background: s.color, opacity: 0.32 }} />
+                  </div>
+                  <p className="t-meta mt-1">
+                    coverage {s.lessonPct}%{s.quizAvg != null ? ` · quizzes ${Math.round(s.quizAvg)}%` : ""}{s.exerciseRate != null ? ` · exercises ${s.exerciseRate}%` : ""}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </Reveal>
+
+      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {/* ======================= 5d · study-hour trends ======================= */}
+        <div className="lg:col-span-2">
+          <ChartPanel
+            title="Study-hour trends"
+            hint="Recorded study time per week — completed-lesson minutes, summed per week. The dashed rail is your 12-week average."
+            icon={<TrendingUp className="h-4 w-4 text-ink-3" />}
+            empty={hasMinutes ? undefined : { line: "Study hours appear here as the reader records time on completed lessons — finish a lesson and this week's point lands on the chart." }}
+          >
+            {hasMinutes ? <StudyTrendArea days={dash?.dailyActivity ?? []} /> : null}
+          </ChartPanel>
+        </div>
+
+        {/* ========================== 5e · skill radar ========================== */}
+        <div>
+          {skillRadar ? (
+            <GkSurfaceProvider mode="paper">
+              <RadarChart
+                title="Skill map"
+                subtitle="Composite mastery per subject — coverage, quizzes and exercises averaged."
+                eyebrow="My analytics"
+                axes={skillRadar.axes}
+                series={skillRadar.series}
+                maxValue={1}
+              />
+            </GkSurfaceProvider>
+          ) : (
+            <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
+              <SectionHead icon={Sigma} title="Skill map" />
+              <p className="t-body">
+                The skill radar needs at least three active subjects — enroll in a second course and your profile
+                becomes a shape you can read.
+              </p>
+            </section>
+          )}
+        </div>
+      </Reveal>
+
+      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {/* ======================== 5f · subject progress ======================= */}
+        <div className="lg:col-span-2">
+          <ChartPanel
+            title="Subject-wise progress"
+            hint="Lessons completed per subject across every enrolled course."
+            icon={<LayoutDashboard className="h-4 w-4 text-ink-3" />}
+            action={
+              <button type="button" onClick={() => navigate("#/roadmap")} className="flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-primary hover:underline">
+                The roadmaps <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            }
+            empty={(dash?.subjectProgress ?? []).length > 0 ? undefined : { line: "Enroll in a course and your subject progress bars grow with every completed lesson." }}
+          >
+            {(dash?.subjectProgress ?? []).length > 0 ? <SubjectBars rows={dash!.subjectProgress} /> : null}
+          </ChartPanel>
+        </div>
+
+        {/* ====================== 5g · course completion ring =================== */}
+        <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
+          <SectionHead icon={GraduationCap} title="Course completion" />
+          {enrollList.length === 0 || overallTotal === 0 ? (
+            <p className="t-body">Overall completion is lessons completed across every enrolled course — enroll in your first course to start the count.</p>
+          ) : (
+            <div className="flex items-center gap-5">
+              <Ring value={overallPct} size={116} stroke={10} hue="var(--dv-viz-3)" />
+              <div className="min-w-0">
+                <p className="tabular text-[24px] font-semibold leading-none text-ink">{overallPct}%</p>
+                <p className="t-caption mt-1">
+                  {overallLessons} of {overallTotal} lessons · {enrollList.length} course{enrollList.length === 1 ? "" : "s"}
+                </p>
+                <p className="t-meta mt-2">
+                  {completedCourses.length} completed · {enrollList.length - completedCourses.length} in progress
+                </p>
+                <div className="mt-2">
+                  <p className="t-meta">This week</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <Progress value={weekGoalPct} className="h-1.5 flex-1" />
+                    <span className="tabular text-[11.5px] text-ink-3">{weekTotal}/{dailyGoal * 7}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      </Reveal>
+
+      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* ========================= 6 · current courses ======================== */}
         <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1 lg:col-span-2">
           <SectionHead
@@ -611,44 +815,127 @@ export function StudentDashboard({ navigate }: { navigate: (hash: string) => voi
           )}
         </section>
 
-        {/* ========================= 7 · skill development ======================= */}
+        {/* ==================== 7 · assessment performance timeline ============= */}
+        <div>
+          <ChartPanel
+            title="Assessment performance"
+            hint="Every graded attempt, newest on the right — green is passed, rose is not yet."
+            icon={<Trophy className="h-4 w-4 text-ink-3" />}
+            empty={(dash?.assessmentSeries ?? []).length > 0 ? undefined : { line: "Graded checkpoint and exam attempts plot here — take your first quiz and the timeline begins." }}
+          >
+            {(dash?.assessmentSeries ?? []).length > 0 ? <ScoreTimeline points={dash!.assessmentSeries} /> : null}
+          </ChartPanel>
+        </div>
+      </Reveal>
+
+      <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        {/* ========================== 7b · project completion =================== */}
+        <div className="lg:col-span-2">
+          <ChartPanel
+            title="Project completion"
+            hint="Guided and independent project submissions with their review state."
+            icon={<Rocket className="h-4 w-4 text-ink-3" />}
+            action={
+              <button type="button" onClick={() => navigate("#/projects")} className="flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-primary hover:underline">
+                Projects <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            }
+            empty={(dash?.projectSubmissions ?? []).length > 0 ? undefined : { line: "Project submissions and their review states land here — the first guided project appears inside the courses themselves." }}
+          >
+            {(dash?.projectSubmissions ?? []).length > 0 ? (
+              <div className="space-y-2.5">
+                {dash!.projectSubmissions.map((p, i) => {
+                  const tone =
+                    p.status === "APPROVED"
+                      ? "border-success-text/30 bg-success-text/8"
+                      : p.status === "REJECTED" || p.status === "CHANGES_REQUESTED"
+                        ? "border-danger-text/30 bg-danger-text/8"
+                        : "border-warning-text/30 bg-warning-text/6";
+                  const statusLabel =
+                    p.status === "APPROVED" ? "approved" :
+                    p.status === "UNDER_REVIEW" ? "under review" :
+                    p.status === "REJECTED" ? "rejected" :
+                    p.status === "CHANGES_REQUESTED" ? "changes requested" : "submitted";
+                  return (
+                    <div key={i} className={cn("flex items-center gap-3.5 rounded-xl border px-4 py-3", tone)}>
+                      <span
+                        className={cn(
+                          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[12px] font-bold",
+                          p.status === "APPROVED" ? "bg-success-text/14 text-success-text" : "bg-warning-text/14 text-warning-text"
+                        )}
+                      >
+                        {p.status === "APPROVED" ? "✓" : p.score != null ? p.score : <Rocket className="h-4 w-4" />}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13.5px] font-semibold text-ink">{p.projectTitle}</p>
+                        <p className="t-caption truncate">
+                          {p.courseTitle ?? "Independent"} · submitted {relTime(p.submittedAt)}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-semibold",
+                          p.status === "APPROVED" ? "bg-success-text/12 text-success-text" : "bg-surface-inset text-ink-2"
+                        )}
+                      >
+                        {statusLabel}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
+          </ChartPanel>
+        </div>
+
+        {/* ======================= 7c · learning milestones ===================== */}
         <section className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-e1">
-          <SectionHead icon={Sigma} title="Skill development" />
-          {(dash?.skills ?? []).length === 0 ? (
-            <p className="t-body">Skills crystallize from your quiz scores, exercise pass rates and course coverage — take a checkpoint and watch them appear.</p>
-          ) : (
-            <div className="space-y-4">
-              {dash!.skills.slice(0, 5).map((s) => (
-                <div key={s.courseTitle}>
-                  <div className="mb-1 flex items-baseline justify-between gap-2">
-                    <p className="truncate text-[13px] font-semibold text-ink">{s.subject}</p>
-                    <span className="tabular text-[12px] font-semibold text-ink-2">{s.score}</span>
-                  </div>
-                  {/* composite score bar + a three-part composition strip underneath:
-                      coverage (solid), quiz average (66%), exercise rate (36%) of the subject colour */}
-                  <div
-                    className="h-2 overflow-hidden rounded-full bg-surface-inset"
-                    role="progressbar"
-                    aria-valuenow={s.score}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label={`${s.subject} skill: coverage ${s.lessonPct}%, quizzes ${s.quizAvg != null ? Math.round(s.quizAvg) : "—"}%, exercises ${s.exerciseRate != null ? s.exerciseRate : "—"}%`}
-                  >
-                    <div className="dv-meter h-full rounded-full" style={{ width: `${s.score}%`, background: s.color }} />
-                  </div>
-                  <div className="mt-1 flex h-1.5 w-full overflow-hidden rounded-full" aria-hidden="true">
-                    <span title={`lesson coverage ${s.lessonPct}%`} className="h-full" style={{ width: `${s.lessonPct / 3}%`, background: s.color, opacity: 1 }} />
-                    <span title={`quiz average ${s.quizAvg != null ? Math.round(s.quizAvg) + "%" : "not taken"}`} className="h-full" style={{ width: `${(s.quizAvg ?? 0) / 3}%`, background: s.color, opacity: 0.6 }} />
-                    <span title={`exercise pass rate ${s.exerciseRate != null ? s.exerciseRate + "%" : "none"}`} className="h-full" style={{ width: `${(s.exerciseRate ?? 0) / 3}%`, background: s.color, opacity: 0.32 }} />
-                  </div>
-                  <p className="t-meta mt-1">
-                    coverage {s.lessonPct}%{s.quizAvg != null ? ` · quizzes ${Math.round(s.quizAvg)}%` : ""}{s.exerciseRate != null ? ` · exercises ${s.exerciseRate}%` : ""}
-                  </p>
-                </div>
-              ))}
+          <SectionHead icon={Target} title="Learning goals" />
+          <div className="mb-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-[13px] font-semibold text-ink">This week</p>
+              <span className="tabular text-[12px] font-semibold text-ink-2">
+                {weekTotal}/{dailyGoal * 7} activities
+              </span>
             </div>
-          )}
+            <div className="mt-1.5 flex items-center gap-3">
+              <Progress value={weekGoalPct} className="h-2" />
+              <span className="tabular w-10 text-right text-[12px] text-ink-3">{Math.round(weekGoalPct)}%</span>
+            </div>
+            <p className="t-caption mt-1.5">
+              Your daily target is {dailyGoal} activit{dailyGoal === 1 ? "y" : "ies"} — the week goal is that, seven times.
+              {activeToday ? " Today is already on the board." : " Today has not started yet."}
+            </p>
+          </div>
+          <div className="border-t border-border-subtle pt-3">
+            <p className="t-meta mb-2">Milestone check</p>
+            <ul className="space-y-1.5">
+              {milestones.filter((m) => m.state !== "future").map((m) => (
+                <li key={m.id} className="flex items-center gap-2 text-[12.5px]">
+                  <span className={cn("flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold", m.state === "done" ? "bg-success-text/14 text-success-text" : "border border-primary text-primary")}>
+                    {m.state === "done" ? "✓" : "•"}
+                  </span>
+                  <span className="truncate text-ink-2">{m.label}</span>
+                  {m.state === "current" && m.pct != null && <span className="tabular ml-auto text-[11px] font-semibold text-primary">{Math.round(m.pct)}%</span>}
+                </li>
+              ))}
+              {milestones.every((m) => m.state === "future") && (
+                <li className="text-[12.5px] text-ink-3">Complete your first lesson to start the milestone trail.</li>
+              )}
+            </ul>
+          </div>
         </section>
+      </Reveal>
+
+      <Reveal>
+        {/* ====================== 7d · the milestone track ====================== */}
+        <ChartPanel
+          title="Milestones"
+          hint="The connected trail of firsts — every state is computed from your record, never assumed."
+          icon={<Medal className="h-4 w-4 text-ink-3" />}
+        >
+          <MilestoneTrack items={milestones} />
+        </ChartPanel>
       </Reveal>
 
       <Reveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">

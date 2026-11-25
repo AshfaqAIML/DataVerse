@@ -164,6 +164,45 @@ export type UnifiedActivity = {
   tone?: string;
 };
 
+/** One calendar day of the consistency heatmap / study-hour trend. */
+export type DailyActivityCell = {
+  date: string; // YYYY-MM-DD
+  lessons: number;
+  exercises: number;
+  quizzes: number;
+  total: number;
+  /** recorded study minutes (completed lesson time) */
+  minutes: number;
+};
+
+/** One graded assessment attempt, oldest → newest. */
+export type AssessmentPoint = {
+  at: string; // ISO
+  score: number; // 0-100
+  passed: boolean;
+  quizTitle: string;
+  courseTitle: string;
+};
+
+/** One project submission with its review state. */
+export type ProjectPanel = {
+  projectTitle: string;
+  courseTitle: string | null;
+  status: string; // SUBMITTED | UNDER_REVIEW | APPROVED | REJECTED | CHANGES_REQUESTED
+  score: number | null;
+  submittedAt: string;
+};
+
+/** Per-subject rollup across the learner's enrollments. */
+export type SubjectProgressRow = {
+  subject: string;
+  color: string;
+  courses: number;
+  lessonsCompleted: number;
+  lessonsTotal: number;
+  pct: number;
+};
+
 export async function studentDashboard(userId: string) {
   const since7 = new Date(Date.now() - 6 * DAY_MS);
   since7.setHours(0, 0, 0, 0);
@@ -276,7 +315,7 @@ export async function studentDashboard(userId: string) {
     const quizIds = [...new Set(attemptsAll.map((a) => a.quizId))];
     const quizRows = await db.quiz.findMany({
       where: { id: { in: quizIds } },
-      select: { id: true, lesson: { select: { chapter: { select: { module: { select: { courseId: true } } } } } } },
+      select: { id: true, title: true, lesson: { select: { chapter: { select: { module: { select: { courseId: true } } } } } } },
     });
     for (const q of quizRows) quizIdToCourse.set(q.id, q.lesson.chapter.module.courseId);
   }
@@ -430,6 +469,125 @@ export async function studentDashboard(userId: string) {
   feed.sort((a, b) => b.at.getTime() - a.at.getTime());
   const activity = feed.slice(0, 14);
 
+  /* =====================================================================
+   * Extended analytics — the graph-based panels. All computed from the
+   * same progress tables; lean timestamp-only scans (single-user scope)
+   * keep the 84-day heatmap and hour trend exact even for busy accounts.
+   * ===================================================================== */
+  const HEATMAP_DAYS = 84;
+  const [lessonTimes, submissionTimes, attemptTimes, projectRows] = await Promise.all([
+    db.lessonProgress.findMany({
+      where: { userId, status: "COMPLETED", completedAt: { not: null } },
+      select: { completedAt: true, timeSpentMinutes: true },
+    }),
+    db.submission.findMany({ where: { userId }, select: { createdAt: true } }),
+    db.assessmentAttempt.findMany({
+      where: { userId, status: "GRADED", gradedAt: { not: null } },
+      select: { gradedAt: true },
+    }),
+    db.projectSubmission.findMany({
+      where: { userId },
+      orderBy: { submittedAt: "desc" },
+      select: {
+        status: true,
+        score: true,
+        submittedAt: true,
+        project: { select: { title: true, course: { select: { title: true } } } },
+      },
+    }),
+  ]);
+
+  // 84-day daily activity grid (heatmap + study-hour trend source)
+  const dayCells = new Map<string, DailyActivityCell>();
+  for (let i = HEATMAP_DAYS - 1; i >= 0; i--) {
+    const d = new Date(Date.now() - i * DAY_MS);
+    dayCells.set(dayKey(d), { date: dayKey(d), lessons: 0, exercises: 0, quizzes: 0, total: 0, minutes: 0 });
+  }
+  for (const l of lessonTimes) {
+    if (!l.completedAt) continue;
+    const cell = dayCells.get(dayKey(l.completedAt));
+    if (cell) {
+      cell.lessons += 1;
+      cell.total += 1;
+      cell.minutes += l.timeSpentMinutes ?? 0;
+    }
+  }
+  for (const s of submissionTimes) {
+    const cell = dayCells.get(dayKey(s.createdAt));
+    if (cell) {
+      cell.exercises += 1;
+      cell.total += 1;
+    }
+  }
+  for (const a of attemptTimes) {
+    if (!a.gradedAt) continue;
+    const cell = dayCells.get(dayKey(a.gradedAt));
+    if (cell) {
+      cell.quizzes += 1;
+      cell.total += 1;
+    }
+  }
+  const dailyActivity = [...dayCells.values()];
+
+  // assessment performance series — latest 24 graded attempts, oldest first
+  const quizTitleById = new Map<string, { title: string; courseTitle: string }>();
+  {
+    const quizIds = [...new Set(attemptsAll.map((a) => a.quizId))];
+    const quizRows = await db.quiz.findMany({
+      where: { id: { in: quizIds } },
+      select: { id: true, title: true, lesson: { select: { chapter: { select: { module: { select: { courseId: true, course: { select: { title: true } } } } } } } } },
+    });
+    for (const q of quizRows) quizTitleById.set(q.id, { title: q.title, courseTitle: q.lesson.chapter.module.course.title });
+  }
+  const assessmentSeries: AssessmentPoint[] = attemptsAll
+    .filter((a) => a.gradedAt)
+    .sort((a, b) => (a.gradedAt!.getTime() ?? 0) - (b.gradedAt!.getTime() ?? 0))
+    .slice(-24)
+    .map((a) => {
+      const meta = quizTitleById.get(a.quizId);
+      return {
+        at: a.gradedAt!.toISOString(),
+        score: Math.round(a.score ?? 0),
+        passed: a.passed === true,
+        quizTitle: meta?.title ?? "Assessment",
+        courseTitle: meta?.courseTitle ?? "Course",
+      };
+    });
+
+  // project completion
+  const projectSubmissions: ProjectPanel[] = projectRows.map((p) => ({
+    projectTitle: p.project.title,
+    courseTitle: p.project.course?.title ?? null,
+    status: p.status,
+    score: p.score,
+    submittedAt: p.submittedAt.toISOString(),
+  }));
+
+  // subject-wise progress — enrollment rollup per subject
+  const subjectTotals = new Map<string, SubjectProgressRow>();
+  for (const e of enrollments) {
+    const key = e.course.subject?.title ?? "General";
+    const row =
+      subjectTotals.get(key) ??
+      ({
+        subject: key,
+        color: e.course.subject?.color ?? "var(--dv-primary)",
+        courses: 0,
+        lessonsCompleted: 0,
+        lessonsTotal: 0,
+        pct: 0,
+      } as SubjectProgressRow);
+    row.courses += 1;
+    row.lessonsCompleted += e.courseProgress?.lessonsCompleted ?? 0;
+    row.lessonsTotal += e.courseProgress?.lessonsTotal ?? 0;
+    subjectTotals.set(key, row);
+  }
+  const subjectProgress = [...subjectTotals.values()].map((r) => ({
+    ...r,
+    pct: r.lessonsTotal > 0 ? Math.round((r.lessonsCompleted / r.lessonsTotal) * 100) : 0,
+  }));
+  subjectProgress.sort((a, b) => b.lessonsTotal - a.lessonsTotal);
+
   return {
     weeklyActivity,
     today,
@@ -438,6 +596,10 @@ export async function studentDashboard(userId: string) {
     revision,
     continueLearning,
     activity,
+    dailyActivity,
+    assessmentSeries,
+    projectSubmissions,
+    subjectProgress,
   };
 }
 

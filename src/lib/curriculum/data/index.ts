@@ -50,7 +50,15 @@ import { schoolGPlacement } from "./placement/g-deep-learning-ai";
 import { schoolHPlacement } from "./placement/h-visualization-bi";
 import { schoolIPlacement } from "./placement/i-career-development";
 import { schoolJPlacement } from "./placement/j-classical-ai";
-import { DATA_SCIENTIST_ROADMAP } from "./roadmaps";
+import {
+  CLASSICAL_AI_ROADMAP,
+  DATA_ANALYST_ROADMAP,
+  DATA_SCIENTIST_ROADMAP,
+  MATHEMATICS_ROADMAP,
+  ML_ENGINEER_ROADMAP,
+  PYTHON_PROGRAMMING_ROADMAP,
+  STATISTICS_ROADMAP,
+} from "./roadmaps";
 
 export { SCHOOLS };
 
@@ -187,7 +195,19 @@ function fullAcademyRoadmap(): CurriculumRegistry["roadmaps"][number] {
   };
 }
 
-export const ROADMAPS = [DATA_SCIENTIST_ROADMAP, fullAcademyRoadmap()];
+export const // The seven curated programme roadmaps (analyst, scientist, engineer,
+// classical AI, mathematics, statistics, Python) plus the generated
+// full-academy path. All of them pass the registry's roadmap invariants.
+ROADMAPS = [
+  DATA_ANALYST_ROADMAP,
+  DATA_SCIENTIST_ROADMAP,
+  ML_ENGINEER_ROADMAP,
+  CLASSICAL_AI_ROADMAP,
+  MATHEMATICS_ROADMAP,
+  STATISTICS_ROADMAP,
+  PYTHON_PROGRAMMING_ROADMAP,
+  fullAcademyRoadmap(),
+];
 
 // ---------------------------------------------------------------- registry
 
