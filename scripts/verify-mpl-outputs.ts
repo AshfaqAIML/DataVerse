@@ -408,6 +408,28 @@ function checkPlotViz(part: MplPart, lesson: MplLesson, block: PlotVizBlock, bi:
       }
       break;
     }
+    case "norm": {
+      const r = block.dataRange;
+      if (!r || !(r.hi > r.lo)) {
+        fail(where, "norm visualization requires dataRange with hi > lo");
+        return;
+      }
+      const names = block.colormapNames ?? [];
+      if (names.length === 0) {
+        fail(where, "norm visualization requires at least one colormap name");
+        return;
+      }
+      const unknown = names.filter((n) => !REAL_COLORMAPS.has(n));
+      if (unknown.length > 0) {
+        fail(where, `colormap names not in the real extracted set: ${unknown.join(", ")}`);
+        return;
+      }
+      if (block.center !== undefined && !(r.lo < block.center && block.center < r.hi)) {
+        fail(where, `norm center ${block.center} must satisfy lo < center < hi (${r.lo} < c < ${r.hi})`);
+        return;
+      }
+      break;
+    }
     case "anatomy": {
       if (!block.title || block.title.trim().length < 3) {
         fail(where, "anatomy visualization requires a meaningful title");

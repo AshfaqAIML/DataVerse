@@ -157,7 +157,14 @@ export interface PlotDemoBlock {
 // plotViz — interactive structure visualizations
 // ---------------------------------------------------------------------------
 
-export type PlotVizMode = "anatomy" | "subplots" | "scale" | "colormap" | "colorblind" | "coordinates";
+export type PlotVizMode =
+  | "anatomy"
+  | "subplots"
+  | "scale"
+  | "colormap"
+  | "colorblind"
+  | "coordinates"
+  | "norm";
 
 export interface SubplotsPreset {
   /** Human label for the preset button, e.g. "2 x 2 grid". */
@@ -196,6 +203,11 @@ export interface PlotVizBlock {
   point?: { x: number; y: number };
   /** coordinates mode: the axes limits used in the transform math. */
   limits?: { xmin: number; xmax: number; ymin: number; ymax: number };
+  /**
+   * norm mode: the reference value pinned to fraction 0.5 when the
+   * two-slope ruler is selected (must satisfy lo < center < hi).
+   */
+  center?: number;
 }
 
 export type MplBlock = Block | PlotDocBlock | PlotDemoBlock | PlotVizBlock;

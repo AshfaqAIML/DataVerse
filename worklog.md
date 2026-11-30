@@ -362,3 +362,213 @@ execution proof shots. **Zero browser page errors** on every view.
    consider the final-exam authoring point.
 3. Decide the Pandas-course question explicitly (author it as its own
    round or strike its dead references from handover reports).
+
+---
+
+## Round 15 — School E: Matplotlib, Part D: Colour, Colormaps and Accessibility (shipped)
+
+**Scope.** Author and publish Part D (mp-15–mp-18) of the locked
+18-part Matplotlib syllabus, continuing Round 14's course exactly where
+it stopped.
+
+### 1. Mandatory audit — findings (verified against the repository, not reports)
+
+- **Git truth:** Round 14 IS committed — `15f4589` ("Round 14 —
+  Matplotlib Part C"), HEAD `d5d18ff`, clean worktree. (The round-14
+  brief's claim that the previous HEAD was `0d34ad0` was already
+  corrected in Round 14's recovery commit `6cdbe35`.)
+- **The brief's `DATA-AUTHORING-MASTER.md` path is wrong** — no such
+  file at repo root. The operative authoring law for this course is
+  `agent-ctx/MPL-AUTHORING-BRIEF.md` + `src/lib/mplcourse/syllabus.ts`
+  (the pinned 18-part/78-lesson table) + `scripts/verify-mpl-outputs.ts`
+  (the structural contract). School D's own `agent-ctx/DATA-AUTHORING-MASTER.md`
+  exists but governs the data-analysis course, not matplotlib.
+- **Environment pins verified before any code ran:** `.venv-mpl` intact,
+  matplotlib 3.8.4 + numpy 2.0.2 + pandas 2.2.3 (matches the browser
+  wheels). No repair was needed this round.
+- **Pre-authoring probes** (`scripts/tmp/probe-partd.py`,
+  `probe-partd2.py`) verified every API fact against the pinned build
+  before a line of content was written (signatures via inspect,
+  norm math, special-color defaults, CVD measurements, BoundaryNorm
+  arithmetic).
+- **Repository hygiene discrepancy found:** `tool-results/` (771 tracked
+  files, 43 MB of tool-output logs) was NOT ignored — contrary to the
+  round's requirement that it "remain ignored". Fixed this round: added
+  to `.gitignore` and untracked (`git rm -r --cached`); files remain on
+  disk, nothing deleted.
+
+### 2. Part D as shipped (per the locked syllabus — no redesign)
+
+Lessons mp-15..mp-18, "Colour, Colormaps and Accessibility — Choosing
+color that communicates — for every reader":
+
+| Lesson | Title | Minutes |
+|---|---|---|
+| mp-15 | Named Colors, Hex and RGB(A) | 30 |
+| mp-16 | Colormaps: Sequential, Diverging, Qualitative | 35 |
+| mp-17 | Normalization and Colorbars | 35 |
+| mp-18 | Colorblind-Safe Design | 30 |
+
+Content: `src/content/matplotlib/part-d.ts` (**3,199 lines**),
+registered in `index.ts` (`PART_D`). Contains:
+
+- **13 plotDoc reference cards** (no A–C duplication): to_rgba, to_hex,
+  is_color_like (mp-15); plt.get_cmap, ListedColormap,
+  LinearSegmentedColormap.from_list, Colormap.resampled (mp-16);
+  Normalize, LogNorm, TwoSlopeNorm, BoundaryNorm, fig.colorbar (mp-17)
+  — every signature captured from the pinned 3.8.4 build, every
+  example executed and verified. (SymLogNorm and PowerNorm are taught
+  in verified code blocks + the decision table, per the syllabus's
+  lesson shape.)
+- **8 plotDemo rendered-figure demos**: the alpha density comparison;
+  the six-map family gallery (one field through viridis/terrain/
+  coolwarm/tab10/twilight/jet); jet-vs-viridis with measured luminance
+  curves; one anomaly grid through three rulers (Normalize vs
+  TwoSlopeNorm vs BoundaryNorm); masked-and-extended visitor heatmap;
+  the failure-and-the-fix redundancy panels; the Okabe-Ito
+  four-driver chart.
+- **2 NEW interactive explorers** (extensions, not replacements):
+  - `norm` mode (mp-17) — a NEW seventh PlotViz mode: 11 sample values
+    painted through a chosen colormap and ruler (linear / log /
+    two-slope / power), with vmin/vmax sliders, a gamma slider, a
+    pinned-center note, and under/over/masked state flags — all
+    computed from the real extracted colormap stops and the same norm
+    math matplotlib uses (unit-tested to match the Python-verified
+    fractions).
+  - `grayscale` print-test mode added to the colorblind explorer
+    (mp-18) alongside the three CVD simulations (WCAG-luminance
+    conversion, unit-tested).
+  - The mp-16 colormap explorer reuses the existing mode with the full
+    19-name extracted set (all five families represented).
+- **4 tryIt labs** (one per lesson), all running the real in-browser
+  Pyodide engine.
+- 11 verified python code blocks, 3 tables, 3 ASCII visuals, callouts.
+- **12 tiered exercises** (mpd-b1..b4, mpd-i1..i4, mpd-a1..a4): hex
+  decoding; the three-spelling translation; colormap sampling and
+  reversal; the linear ruler by hand; Listed-vs-LinearSegmented
+  construction; centering an asymmetric range; LogNorm decades; the
+  BoundaryNorm extend gotcha; an honest heatmap audit (set_bad/
+  set_under/set_over + extend); the viridis-vs-jet perceptual audit;
+  the full CVD palette audit with verdicts; a self-certifying
+  accessible chart. Every exercise has a verified solution and
+  auto-checkable expectedOutput.
+- **8 assessment questions** (mpd-as-1..8) and **1 mini project**
+  ("The Anomaly Atlas: one grid, three honest color systems") with
+  runnable starter AND verified solution whose certification block
+  prints all-PASS.
+
+### 3. Real discoveries made while authoring (all taught, none guessed)
+
+- **`to_rgba` rejects bare floats**: `to_rgba('0.5')` is valid gray,
+  `to_rgba(0.25)` raises `ValueError: Invalid RGBA argument: 0.25` —
+  now a quiz question and a mistakes entry.
+- **BoundaryNorm + extend counts arms as bins**: 5 boundaries with
+  `extend='both'` needs ncolors >= 6 ("There are 6 color bins including
+  extensions...") — the exact error line is taught and exercised
+  (mpd-i4 hits it on purpose).
+- **Default Normalize does NOT clip**: out-of-range fractions come
+  back as -0.5/1.5 (clip=True clamps) — verified and taught.
+- **Masked/NaN paints fully transparent (0,0,0,0) by default** — the
+  "disappearing sensor" trap; under/over default to the map's END
+  colors. `with_extremes` returns a NEW map; `set_bad` mutates in
+  place (copy first).
+- **matplotlib's single-hue maps run LIGHT-to-DARK** (Greys: #ffffff
+  at fraction 0 to #000000 at 1) — the opposite direction from
+  viridis; taught with the '_r' escape.
+- **Measured CVD separation numbers** (Viénot model, verified in both
+  Python and the TS unit tests): Okabe-Ito min pairwise distance 88
+  (deuteranopia) / 94 (protanopia); tab10's worst pair (green #2ca02c
+  vs brown #8c564b under protanopia) collapses to 26 — honest nuance:
+  pure saturated red/green keep a lightness difference in this model,
+  but chart-realistic colors collapse; and Okabe-Ito's worst case is
+  tritanopia (44), so no palette is safe for every deficiency.
+- **One real UI defect found by vision QA and fixed**: the norm
+  explorer's in-strip fraction labels clipped at the rounded strip
+  corners — restructured into a separate labels row below the strip;
+  DOM-verified no label overflows its cell.
+
+### 4. Verification results (all real, none fabricated)
+
+- `verify-mpl-outputs.ts D`: **63/63 items, 0 failures — run TWICE**
+  ("All claimed outputs are real"), after one `--fix` pass (45
+  autofills; every block ran cleanly on the first execution).
+- Full-course `verify-mpl-outputs.ts` (A, B, C, D): **204/204,
+  0 failures.**
+- `verify-mpl-lab.ts`: **14/14 lab presets** (13 existing + the new
+  "Normalization and colorbars" experiment).
+- `bun run test`: **266/266 pass** (259 + 7 new: toGrayscale, the
+  Okabe-Ito/tab10 CVD pin, four normFraction parity tests,
+  sampleColormap stop snapping). Shipped-state assertions advanced to
+  the new truth (["A","B","C","D"], 48 exercises, 32 questions).
+- `bunx tsc --noEmit`: clean. `bunx eslint` on all Round 15 files:
+  clean.
+- `bun run build`: **succeeded — 49/49 pages**, standalone assembled
+  (compiled in ~34 s).
+
+### 5. Browser QA (production server, agent-browser + VLM review)
+
+24 screenshots in `scratch/mpl-qa-round15/`: home (light + mobile),
+Part D page (light/dark), all four lessons mp-15..mp-18 (light),
+mp-17 dark, mp-18 mobile, lab mobile, regression shots of
+mp-01/mp-09/mp-12/lab/subject, and execution proof shots.
+**Zero browser page errors.**
+
+- **Published-state honesty**: home shows "18 of 78 lessons"
+  (4+4+6+4); Part D card "4 lessons · 130 min"; Parts E–R render
+  "Not yet published" (DOM-verified).
+- **Real interactivity probed**: the colormap explorer switches to jet
+  and shows its family note; the NEW norm explorer's two-slope pin
+  note and log-mode masked flags update; the colorblind explorer's
+  grayscale mode works; a plotDemo **rendered an actual 1098x691 PNG
+  via the in-browser matplotlib** (VLM-confirmed: figure + caption
+  PASS).
+- **Exercise auto-grading proven end-to-end**: Exercises tab → Check
+  with starter → honest run (placeholder output); solution typed into
+  the editor → Check → **"solved" badge** (progress store updated).
+- **VLM reviews**: mp-17 lesson page PASS; Part D dark PASS; mp-18
+  mobile PASS; norm explorer PASS after the label-clipping fix.
+  (Two VLM verdicts were rejected as unreliable: one flagged clipping
+  caused by the QA scroll placing content under the sticky header —
+  a capture artifact; one hallucinated an entire HTML document — its
+  claims were re-checked against DOM measurements, which showed no
+  overflow.)
+
+### 6. Files touched this round
+
+- Created: `src/content/matplotlib/part-d.ts`,
+  `scripts/mpl-browser-qa-round15.sh`, `scripts/tmp/probe-partd{,2}.py`,
+  `scratch/mpl-qa-round15/` (24 QA captures).
+- Modified: `src/content/matplotlib/index.ts` (PART_D registered),
+  `src/lib/mplcourse/types.ts` (norm mode + center prop),
+  `src/components/mpl/PlotViz.tsx` (norm mode, grayscale test, label
+  fix), `src/components/mpl/lab-page.tsx` (14th preset),
+  `scripts/verify-mpl-outputs.ts` (norm structural check),
+  `tests/unit/mpl-viz.test.ts` (7 new tests, shipped-state advanced),
+  `.gitignore` + index (tool-results untracked), `worklog.md`.
+
+### 7. Honest limitations and open items
+
+- **Parts E–R (mp-19–mp-78) remain planned, not written** — they
+  render as "Not yet published" and the routes 404 truthfully.
+- The course still has no final exam (registry subject declares one);
+  the Round 13 recommendation (author at ≥4 shipped parts) now applies.
+- Pre-existing debt untouched: ~65 lint problems in earlier components
+  (graphkit, mathkit, bik, statslab...), none in Round 13–15 files.
+- The dev-server OOM cycle remains an environment property (4 GB
+  sandbox); the production preview is the stable serving path.
+- The CVD and grayscale simulations are clearly labelled approximations
+  (Viénot-style, WCAG luminance) — indicative, not clinical.
+
+### 8. Recommended next steps
+
+1. Author **Part E — Multiple Plots and Layouts (mp-19–mp-22)**:
+   subplots() and grids (mp-19 — the squeeze gotcha is already taught
+   in the explorer; the lesson deepens it), sharing axes and
+   figure-level titles (mp-20 — build on mp-09's suptitle),
+   GridSpec/mosaics/nested layouts (mp-21), layout engines
+   constrained/tight (mp-22 — mp-17's demos already call tight_layout,
+   giving a natural hook). This completes the beginner arc A–E.
+2. At Part E, evaluate the final-exam authoring point per the School E
+   convention (20-question exam declared in the registry subject).
+3. Decide the Pandas-course question explicitly (author it as its own
+   round or strike its dead references from handover reports).

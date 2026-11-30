@@ -180,6 +180,50 @@ for ax, cmap in zip(axs, ["viridis", "coolwarm", "hsv"]):
 print("field shape:", field.shape, "| peak:", round(float(field.max()), 3))`,
   },
   {
+    id: "norms-colorbars",
+    title: "Normalization and colorbars",
+    blurb: "One anomaly grid, three rulers: linear, centered on zero, and binned into classes.",
+    tryThis: "Change vcenter to 0.5 (a bogus reference) and watch the neutral center drift; edit the bounds to add a class; swap RdBu_r for coolwarm.",
+    code: `import matplotlib
+matplotlib.use("agg")
+import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
+import numpy as np
+
+# anomalies around zero, one dead sensor masked
+anom = np.array([
+    [-2.4, -1.8, -1.1, -0.6, -0.2,  0.3,  0.9],
+    [-1.7, -1.2, -0.8, -0.1,  0.4,  0.8,  1.3],
+    [-0.9, -0.5, -0.2,  0.1,  0.7,  1.2,  1.7],
+    [-0.4,  0.0,  0.3,  0.6,  1.0,  1.5,  2.0],
+    [ 0.2,  0.5,  0.8,  1.1,  1.4,  1.8,  2.1],
+])
+grid = np.ma.masked_array(anom, mask=np.zeros_like(anom, dtype=bool))
+grid[1, 5] = np.ma.masked
+
+bounds = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]
+classes = mcolors.BoundaryNorm(bounds, ncolors=7, extend="both")
+class_cmap = mcolors.ListedColormap(
+    ["#8c510a", "#d8b365", "#f5f5f4", "#9ecfd8", "#31709d",
+     "#5aa8a5", "#3f7f3f"])
+class_cmap = class_cmap.copy()
+class_cmap.set_bad(color="#9a8f98", alpha=1.0)
+
+fig, axs = plt.subplots(1, 3, figsize=(13, 4))
+im0 = axs[0].pcolormesh(grid, cmap="jet",
+                        norm=mcolors.Normalize())
+axs[0].set_title("jet: the trap")
+fig.colorbar(im0, ax=axs[0], label="anomaly (deg C)")
+im1 = axs[1].pcolormesh(grid, cmap="RdBu_r",
+                        norm=mcolors.TwoSlopeNorm(vcenter=0))
+axs[1].set_title("centered on zero")
+fig.colorbar(im1, ax=axs[1], label="anomaly (deg C)")
+im2 = axs[2].pcolormesh(grid, cmap=class_cmap, norm=classes)
+axs[2].set_title("five classes + dead sensor")
+fig.colorbar(im2, ax=axs[2], extend="both", label="class")
+print("masked cells:", int(np.ma.count_masked(grid)))`,
+  },
+  {
     id: "annotations",
     title: "Annotations and reference lines",
     blurb: "Point at the spike, mark the target — turn a chart into an argument.",

@@ -3,7 +3,7 @@
 /**
  * PlotViz — the Matplotlib course's interactive STRUCTURE visualizations.
  *
- * Six modes, each teaching one piece of matplotlib's object model with real
+ * Seven modes, each teaching one piece of matplotlib's object model with real
  * computed data (not decorative graphics):
  *
  *   anatomy      — click through the Figure/Axes/Axis/Artist hierarchy on
@@ -17,10 +17,15 @@
  *                  (colormaps.generated.ts); the lightness curve is
  *                  computed from those exact stops.
  *   colorblind   — color-vision-deficiency simulation (Viénot-style linear
- *                  RGB approximation) applied to chosen palettes.
+ *                  RGB approximation) plus a grayscale print test, applied
+ *                  to chosen palettes.
  *   coordinates  — drag a point and watch data / axes-fraction / figure-
  *                  fraction coordinates update together (the math behind
  *                  transData, transAxes and transFigure).
+ *   norm         — the normalization explorer: sample values become
+ *                  fractions (linear / log / two-slope / power) and paint
+ *                  from the extracted colormap stops, with under/over/
+ *                  masked states flagged.
  *
  * Everything here is deterministic client-side math — unit-tested in
  * tests/unit/mpl-viz.test.ts.
@@ -98,6 +103,69 @@ export function simulateCvd(hex: string, kind: keyof typeof CVD_MATRICES): strin
   const lin = hexToRgb(hex).map(srgbToLinear);
   const s = [0, 1, 2].map((i) => linearToSrgb(m[i][0] * lin[0] + m[i][1] * lin[1] + m[i][2] * lin[2]));
   return rgbToHex(s[0], s[1], s[2]);
+}
+
+/**
+ * Grayscale (print-test) conversion: keep only relative luminance, mapped
+ * back through the sRGB transfer function. Two colors that survive CVD
+ * simulation can still merge here — this is the photocopy test.
+ */
+export function toGrayscale(hex: string): string {
+  const y = relativeLuminance(hex);
+  const g = linearToSrgb(y);
+  return rgbToHex(g, g, g);
+}
+
+// ---------------------------------------------------------------------------
+// normalization math (mirrors matplotlib.colors on the pinned build; the
+// Python-side numbers are verified in part-d.ts and unit-tested here)
+// ---------------------------------------------------------------------------
+
+export type NormKind = "linear" | "log" | "twoSlope" | "power";
+
+export interface NormParams {
+  vmin: number;
+  vmax: number;
+  /** the two-slope center (maps to fraction 0.5); defaults to midpoint. */
+  center?: number;
+  /** power-norm exponent; defaults to 0.5. */
+  gamma?: number;
+}
+
+/**
+ * The fraction a value maps to under a ruler — the same math
+ * matplotlib.colors uses (Normalize / LogNorm / TwoSlopeNorm / PowerNorm).
+ * Returns NaN for values the ruler cannot express (nonpositive values
+ * under log — matplotlib masks them into the 'bad' color).
+ */
+export function normFraction(v: number, kind: NormKind, p: NormParams): number {
+  const span = p.vmax - p.vmin;
+  switch (kind) {
+    case "linear":
+      return (v - p.vmin) / span;
+    case "log": {
+      if (v <= 0 || p.vmin <= 0 || p.vmax <= 0) return NaN;
+      const lo = Math.log10(p.vmin);
+      const hi = Math.log10(p.vmax);
+      return (Math.log10(v) - lo) / (hi - lo);
+    }
+    case "twoSlope": {
+      const c = p.center ?? (p.vmin + p.vmax) / 2;
+      if (v <= c) return (0.5 * (v - p.vmin)) / (c - p.vmin);
+      return 0.5 + (0.5 * (v - c)) / (p.vmax - c);
+    }
+    case "power": {
+      const t = Math.min(1, Math.max(0, (v - p.vmin) / span));
+      return Math.pow(t, p.gamma ?? 0.5);
+    }
+  }
+}
+
+/** Nearest-stop sample of an extracted colormap at fraction f (clamped). */
+export function sampleColormap(stops: string[], f: number): string {
+  if (stops.length === 0) return "#000000";
+  const idx = Math.round(Math.min(1, Math.max(0, f)) * (stops.length - 1));
+  return stops[idx];
 }
 
 // ---------------------------------------------------------------------------
@@ -705,6 +773,7 @@ const CVD_KINDS = [
   { id: "deuteranopia", label: "Deuteranopia (no green cone)" },
   { id: "protanopia", label: "Protanopia (no red cone)" },
   { id: "tritanopia", label: "Tritanopia (no blue cone)" },
+  { id: "grayscale", label: "Grayscale (print test)" },
 ] as const;
 
 function ColorblindMode({ palettes, caption }: { palettes: ColorblindPalette[]; caption?: string }) {
@@ -713,7 +782,8 @@ function ColorblindMode({ palettes, caption }: { palettes: ColorblindPalette[]; 
   const palette = palettes[palIdx];
   if (!palette) return null;
 
-  const shown = (hex: string) => (cvd === "normal" ? hex : simulateCvd(hex, cvd));
+  const shown = (hex: string) =>
+    cvd === "normal" ? hex : cvd === "grayscale" ? toGrayscale(hex) : simulateCvd(hex, cvd);
 
   return (
     <div className="space-y-4">
@@ -772,8 +842,7 @@ function ColorblindMode({ palettes, caption }: { palettes: ColorblindPalette[]; 
           <p className="mt-3 text-sm leading-relaxed text-foreground/90">{palette.note}</p>
         )}
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          Simulation is a Viénot-style linear-RGB approximation — indicative, not a clinical model. If two swatches
-          become hard to tell apart here, many of your readers will struggle with the real chart.
+          Deficiency simulations are a Viénot-style linear-RGB approximation and the grayscale view keeps only WCAG relative luminance — indicative, not clinical. If two swatches become hard to tell apart in any mode, many of your readers will struggle with the real chart.
         </p>
       </div>
       {caption && (
@@ -908,6 +977,205 @@ function CoordinatesMode({
 }
 
 // ---------------------------------------------------------------------------
+// mode: norm — how data values become colors through a ruler
+// ---------------------------------------------------------------------------
+
+const NORM_KINDS: Array<{ id: NormKind; label: string; note: string }> = [
+  { id: "linear", label: "Linear (Normalize)", note: "equal differences take equal steps — the default" },
+  { id: "log", label: "Log (LogNorm)", note: "equal ratios take equal steps; nonpositive values are masked (bad)" },
+  { id: "twoSlope", label: "Two-slope (TwoSlopeNorm)", note: "the center value is pinned to fraction 0.5" },
+  { id: "power", label: "Power (PowerNorm)", note: "gamma bends the ruler to spend room on low values" },
+];
+
+function NormMode({
+  names,
+  dataRange,
+  center,
+  caption,
+}: {
+  names: string[];
+  dataRange: { lo: number; hi: number };
+  center?: number;
+  caption?: string;
+}) {
+  const [kind, setKind] = useState<NormKind>("linear");
+  const [cmapName, setCmapName] = useState(names[0]);
+  const [limits, setLimits] = useState({ vmin: dataRange.lo, vmax: dataRange.hi });
+  const [gamma, setGamma] = useState(0.5);
+
+  const map = COLORMAP_BY_NAME[cmapName];
+  const step = (dataRange.hi - dataRange.lo) / 10;
+  const values = Array.from({ length: 11 }, (_, i) => dataRange.lo + i * step);
+
+  if (!map) return null;
+
+  const setVmin = (v: number) =>
+    setLimits((s) => ({ vmin: Math.min(v, s.vmax - (s.vmax - dataRange.lo) * 0.08), vmax: s.vmax }));
+  const setVmax = (v: number) =>
+    setLimits((s) => ({ vmin: s.vmin, vmax: Math.max(v, s.vmin + (dataRange.hi - s.vmin) * 0.08) }));
+
+  const cells = values.map((v) => {
+    const f = normFraction(v, kind, { vmin: limits.vmin, vmax: limits.vmax, center, gamma });
+    if (Number.isNaN(f)) return { v, f, hex: null as string | null, state: "bad" as const };
+    if (f < 0) return { v, f, hex: sampleColormap(map.stops, 0), state: "under" as const };
+    if (f > 1) return { v, f, hex: sampleColormap(map.stops, 1), state: "over" as const };
+    return { v, f, hex: sampleColormap(map.stops, f), state: "in" as const };
+  });
+
+  const kindNote = NORM_KINDS.find((k) => k.id === kind)!.note;
+  const fmt = (n: number) => (Math.abs(n) >= 100 ? n.toFixed(0) : n.toFixed(1));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {NORM_KINDS.map((k) => (
+          <button
+            key={k.id}
+            type="button"
+            onClick={() => setKind(k.id)}
+            aria-pressed={kind === k.id}
+            className={cn(
+              "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+              kind === k.id
+                ? "border-teal-500 bg-teal-600 text-white"
+                : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {names.map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setCmapName(n)}
+            aria-pressed={cmapName === n}
+            className={cn(
+              "rounded-full border px-3 py-1 font-mono text-xs font-medium transition-colors",
+              cmapName === n
+                ? "border-teal-500 bg-teal-600 text-white"
+                : "bg-muted/40 text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-4 rounded-xl border bg-card p-4">
+        {/* the samples: real value -> real fraction -> real color */}
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Eleven sample values from {fmt(dataRange.lo)} to {fmt(dataRange.hi)} — colors computed from the extracted
+            {" "}{cmapName} stops
+          </p>
+          <div className="flex h-9 overflow-hidden rounded-md border border-border">
+            {cells.map((c, i) => (
+              <div
+                key={i}
+                className="flex-1"
+                style={{ backgroundColor: c.hex ?? "transparent" }}
+                title={`value ${fmt(c.v)} -> fraction ${Number.isNaN(c.f) ? "masked (bad)" : c.f.toFixed(3)}${
+                  c.state === "under" ? " [UNDER]" : c.state === "over" ? " [OVER]" : c.state === "bad" ? " [BAD]" : ""
+                }`}
+              />
+            ))}
+          </div>
+          {/* fractions row — outside the clipped strip so labels never truncate */}
+          <div className="mt-1 flex">
+            {cells.map((c, i) => (
+              <span
+                key={i}
+                className={cn(
+                  "flex-1 text-center font-mono text-[10px]",
+                  c.state === "in" ? "text-muted-foreground" : "font-semibold text-amber-700 dark:text-amber-400",
+                )}
+              >
+                {c.state === "bad" ? "bad" : c.state === "under" ? "under" : c.state === "over" ? "over" : c.f.toFixed(2)}
+              </span>
+            ))}
+          </div>
+          <div className="mt-0.5 flex font-mono text-[10px] text-muted-foreground">
+            {cells.map((c, i) => (
+              <span key={i} className="flex-1 text-center">
+                {fmt(c.v)}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* the ruler controls */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-xs">
+            <span className="font-semibold uppercase tracking-wide text-muted-foreground">vmin (fraction 0)</span>
+            <input
+              type="range"
+              className="mt-1 w-full accent-teal-600"
+              min={dataRange.lo}
+              max={dataRange.hi}
+              step={(dataRange.hi - dataRange.lo) / 100}
+              value={limits.vmin}
+              onChange={(e) => setVmin(Number(e.target.value))}
+            />
+            <span className="font-mono text-muted-foreground">{fmt(limits.vmin)}</span>
+          </label>
+          <label className="block text-xs">
+            <span className="font-semibold uppercase tracking-wide text-muted-foreground">vmax (fraction 1)</span>
+            <input
+              type="range"
+              className="mt-1 w-full accent-teal-600"
+              min={dataRange.lo}
+              max={dataRange.hi}
+              step={(dataRange.hi - dataRange.lo) / 100}
+              value={limits.vmax}
+              onChange={(e) => setVmax(Number(e.target.value))}
+            />
+            <span className="font-mono text-muted-foreground">{fmt(limits.vmax)}</span>
+          </label>
+        </div>
+
+        {kind === "power" && (
+          <label className="block text-xs">
+            <span className="font-semibold uppercase tracking-wide text-muted-foreground">gamma (exponent)</span>
+            <input
+              type="range"
+              className="mt-1 w-full accent-violet-600"
+              min={0.2}
+              max={3}
+              step={0.05}
+              value={gamma}
+              onChange={(e) => setGamma(Number(e.target.value))}
+            />
+            <span className="font-mono text-muted-foreground">{gamma.toFixed(2)}</span>
+          </label>
+        )}
+
+        {kind === "twoSlope" && center !== undefined && (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Two-slope center pinned at <span className="font-mono font-semibold text-foreground">{fmt(center)}</span>{" "}
+            (fraction 0.5) — watch the neutral middle color land exactly on it, however asymmetric the limits are.
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <span>{kindNote}</span>
+          <span aria-hidden>·</span>
+          <span>amber tags = under / over / masked (matplotlib paints these with the map&apos;s special colors)</span>
+        </div>
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // dispatcher
 // ---------------------------------------------------------------------------
 
@@ -932,6 +1200,15 @@ export function PlotViz({ block }: { block: PlotVizBlock }) {
     case "coordinates":
       return block.point && block.limits ? (
         <CoordinatesMode point={block.point} limits={block.limits} caption={block.caption} />
+      ) : null;
+    case "norm":
+      return block.dataRange && block.colormapNames && block.colormapNames.length > 0 ? (
+        <NormMode
+          names={block.colormapNames}
+          dataRange={block.dataRange}
+          center={block.center}
+          caption={block.caption}
+        />
       ) : null;
     default:
       return null;

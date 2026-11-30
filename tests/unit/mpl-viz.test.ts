@@ -14,6 +14,9 @@ import {
   linearToSrgb,
   relativeLuminance,
   simulateCvd,
+  toGrayscale,
+  normFraction,
+  sampleColormap,
   axisPosition,
   niceLinearTicks,
   logDecadeTicks,
@@ -88,6 +91,107 @@ describe("color math", () => {
     const [r, g, b] = hexToRgb(out);
     expect(Math.abs(r - g)).toBeLessThan(0.02);
     expect(Math.abs(g - b)).toBeLessThan(0.02);
+  });
+
+  test("toGrayscale keeps only luminance (the print test)", () => {
+    expect(toGrayscale("#000000")).toBe("#000000");
+    expect(toGrayscale("#ffffff")).toBe("#ffffff");
+    // a grey input stays exactly itself
+    expect(toGrayscale("#808080")).toBe("#808080");
+    // hue disappears: the teal/vermillion pair from mp-18 has a small
+    // luminance gap (0.035), so their grayscale outputs nearly collapse —
+    // exactly the print-test risk the lesson teaches
+    const g1 = toGrayscale("#009E73");
+    const g2 = toGrayscale("#D55E00");
+    expect(Math.abs(relativeLuminance(g1) - relativeLuminance(g2))).toBeLessThan(0.05);
+    // the collapse the lesson teaches: their grayscale outputs are near twins
+    const [r1, g1c, b1] = hexToRgb(g1).map((v) => Math.round(v * 255));
+    const [r2, g2c, b2] = hexToRgb(g2).map((v) => Math.round(v * 255));
+    expect(Math.abs(r1 - r2) + Math.abs(g1c - g2c) + Math.abs(b1 - b2)).toBeLessThan(30);
+  });
+
+  test("Okabe-Ito holds up under red-green CVD where tab10 does not (mp-18's pinned claim)", () => {
+    const hexDist = (a: string, b: string) =>
+      [1, 3, 5].reduce((n, i) => n + Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)), 0);
+    const minPair = (pal: string[], kind: "deuteranopia" | "protanopia" | "tritanopia") => {
+      const sims = pal.map((c) => simulateCvd(c, kind));
+      let best = Infinity;
+      for (let i = 0; i < sims.length; i++)
+        for (let j = i + 1; j < sims.length; j++) best = Math.min(best, hexDist(sims[i], sims[j]));
+      return best;
+    };
+    const OKABE_ITO = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#000000"];
+    const TAB10 = COLORMAP_BY_NAME["tab10"].stops.filter((_, i) => i % 8 === 0);
+    // Okabe-Ito: 88 (deut) and 94 (prot) — comfortably separated
+    expect(minPair(OKABE_ITO, "deuteranopia")).toBe(88);
+    expect(minPair(OKABE_ITO, "protanopia")).toBe(94);
+    // tab10's protanopia worst pair (green vs brown) collapses to 26
+    expect(minPair(TAB10, "protanopia")).toBe(26);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// normalization math (mirrors matplotlib 3.8.4 on the pinned build — the
+// Python-side numbers are verified in part-d.ts and re-pinned here)
+// ---------------------------------------------------------------------------
+
+describe("normalization math", () => {
+  test("linear fractions match Normalize (0..10: 0, 5, 10 -> 0, 0.5, 1)", () => {
+    const p = { vmin: 0, vmax: 10 };
+    expect(normFraction(0, "linear", p)).toBe(0);
+    expect(normFraction(5, "linear", p)).toBeCloseTo(0.5, 10);
+    expect(normFraction(10, "linear", p)).toBe(1);
+    // out of range is NOT clipped (matplotlib default)
+    expect(normFraction(-5, "linear", p)).toBeCloseTo(-0.5, 10);
+    expect(normFraction(15, "linear", p)).toBeCloseTo(1.5, 10);
+  });
+
+  test("log fractions match LogNorm (1..1000: decades own a third each)", () => {
+    const p = { vmin: 1, vmax: 1000 };
+    expect(normFraction(1, "log", p)).toBeCloseTo(0, 10);
+    expect(normFraction(10, "log", p)).toBeCloseTo(1 / 3, 10);
+    expect(normFraction(100, "log", p)).toBeCloseTo(2 / 3, 10);
+    expect(normFraction(1000, "log", p)).toBeCloseTo(1, 10);
+    // zero is masked (NaN) under log — matplotlib paints it 'bad'
+    expect(Number.isNaN(normFraction(0, "log", p))).toBe(true);
+  });
+
+  test("two-slope fractions match TwoSlopeNorm (-30..0..50: quarter steps)", () => {
+    const p = { vmin: -30, vmax: 50, center: 0 };
+    expect(normFraction(-30, "twoSlope", p)).toBeCloseTo(0, 10);
+    expect(normFraction(-15, "twoSlope", p)).toBeCloseTo(0.25, 10);
+    expect(normFraction(0, "twoSlope", p)).toBeCloseTo(0.5, 10);
+    expect(normFraction(25, "twoSlope", p)).toBeCloseTo(0.75, 10);
+    expect(normFraction(50, "twoSlope", p)).toBeCloseTo(1, 10);
+    // symmetric range gives exact quarter steps (mpd-i2's claim)
+    const q = { vmin: -12, vmax: 18, center: 0 };
+    expect(normFraction(0, "twoSlope", q)).toBeCloseTo(0.5, 10);
+    expect(normFraction(0, "linear", q)).toBeCloseTo(0.4, 10);
+  });
+
+  test("power fractions match PowerNorm (gamma 0.5 on 0..100: 25 -> 0.5)", () => {
+    const p = { vmin: 0, vmax: 100, gamma: 0.5 };
+    expect(normFraction(0, "power", p)).toBe(0);
+    expect(normFraction(25, "power", p)).toBeCloseTo(0.5, 10);
+    expect(normFraction(100, "power", p)).toBe(1);
+    // power clamps inside [0, 1] by construction
+    expect(normFraction(-5, "power", p)).toBe(0);
+    expect(normFraction(200, "power", p)).toBe(1);
+  });
+
+  test("sampleColormap snaps to the nearest extracted stop", () => {
+    const viridis = COLORMAP_BY_NAME["viridis"].stops;
+    expect(sampleColormap(viridis, 0)).toBe(viridis[0]);
+    expect(sampleColormap(viridis, 1)).toBe(viridis[63]);
+    // clamping outside [0, 1] mimics the under/over endpoint defaults
+    expect(sampleColormap(viridis, -0.5)).toBe(viridis[0]);
+    expect(sampleColormap(viridis, 1.5)).toBe(viridis[63]);
+    // the midpoint lands on the middle stop
+    expect(sampleColormap(viridis, 0.5)).toBe(viridis[32]);
+    // a plateau map samples to its repeated colors
+    const tab10 = COLORMAP_BY_NAME["tab10"].stops;
+    expect(sampleColormap(tab10, 0.05)).toBe(tab10[0]);
+    expect(sampleColormap(tab10, 0.15)).toBe(tab10[10]);
   });
 });
 
@@ -214,7 +318,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -227,8 +331,9 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[0].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[1].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[2].lessons.length).toBe(6);
-    expect(countMplExercises(MPL_COURSE)).toBe(36); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(24); // 8 per part
+    expect(MPL_COURSE.parts[3].lessons.length).toBe(4);
+    expect(countMplExercises(MPL_COURSE)).toBe(48); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(32); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
