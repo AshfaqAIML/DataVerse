@@ -1,0 +1,702 @@
+     1→    26→    26→  description:
+     2→    27→    27→    "Meet the machinery underneath every chart: the Figure that owns the canvas, the Axes panels it contains, the Axis number lines inside them, and the Artists that draw everything you can see. Learn what a backend is and why servers, notebooks and this course's browser engine all render with agg. Drive the same objects two ways — pyplot's convenient state machine and the explicit object-oriented interface — and learn exactly when each one wins. Build figures and subplot grids with plt.figure and plt.subplots, predict the return shape you will get (a bare Axes, a 1-D array, or a 2-D array), and check figsize and dpi arithmetic against the objects themselves. Finally, walk the full figure lifecycle — create, draw, render, close — and see the memory leak that forgetting the last beat causes, measured with the open-figure ledger.",
+     3→    28→    28→  lessons: [
+     4→    29→    29→    // ------------------------------------------------------------- mp-05
+     5→    30→    30→    {
+     6→    31→    31→      slug: "mp-05",
+     7→    32→    32→      title: "The Cast: Figure, Axes, Axis, Artist",
+     8→    33→    33→      minutes: 18,
+     9→    34→    34→      summary:
+    10→    35→    35→        "The object hierarchy formally: a Figure contains Axes, each Axes contains Axis objects, and every visible thing on the page is an Artist you can find, count and inspect.",
+    11→    36→    36→      kind: "concept",
+    12→    37→    37→      objectives: [
+    13→    38→    38→        "Name the four levels of the matplotlib hierarchy and say what each one owns",
+    14→    39→    39→        "Read a figure's structure programmatically with fig.axes and ax.lines, ax.texts, ax.patches, ax.collections",
+    15→    40→    40→        "Explain what an Artist is and list five concrete examples of one",
+    16→    41→    41→        "Walk an Axes' children with get_children() and classify each by its type",
+    17→    42→    42→      ],
+    18→    43→    43→      why: "In Part A you used fig and ax as names that worked. This lesson is where they become objects you can navigate — and that navigation is the single most transferable skill in all of matplotlib. When a chart misbehaves (a title not showing, a legend in the wrong panel, a line you cannot recolor), the fix is never guesswork: it is walking the hierarchy, finding the artist responsible, and reading or changing its state. Seaborn, pandas .plot() and every layer above matplotlib hand you back these same objects, so the map you learn here is the map of the entire Python plotting world. You will use it in every one of the seventeen parts that follow.",
+    19→    44→    44→      blocks: [
+    20→    45→    45→        {
+    21→    46→    46→          kind: "text",
+    22→    47→    47→          text: "You have built a figure, drawn a line on it, labeled and saved it. Now meet the company you were keeping. Every matplotlib picture — from a one-line sketch to a twelve-panel dashboard — is a family of Python objects with a strict parent-child structure, and every single thing you can see on the page (line, title, tick mark, legend box) is one specific object you can find, interrogate and change. This lesson draws the family tree, then walks it in code.",
+    23→    48→    48→        },
+    24→    49→    49→        {
+    25→    50→    50→          kind: "heading",
+    26→    51→    51→          text: "The hierarchy, formally",
+    27→    52→    52→        },
+    28→    53→    53→        {
+    29→    54→    54→          kind: "text",
+    30→    55→    55→          text: "Four names carry the whole structure. The **Figure** is the whole picture — the canvas, its size and dpi, and zero or more chart panels. Each panel is an **Axes**: the framed region holding your data marks, its titles and its legend. (Yes, one panel is called an *Axes* — the name confuses everyone once; it is singular in matplotlib's dialect because it means \"the axes *region*\", both number lines together.) Inside each Axes live two **Axis** objects — `ax.xaxis` and `ax.yaxis` — and each Axis owns its ticks, tick labels and axis label. Everything else that draws — lines, points, text, the legend, the frame itself — is an **Artist**: the base class of everything visible.",
+    31→    56→    56→        },
+    32→    57→    57→        {
+    33→    58→    58→          kind: "visual",
+    34→    59→    59→          title: "The parent-child tree of one simple figure",
+    35→    60→    60→          ascii: `Figure                     <- the whole picture: size, dpi, the canvas
+    36→    61→    61→|
+    37→    62→    62→+-- Axes                   <- one chart panel (fig.axes lists them)
+    38→    63→    63→|   |
+    39→    64→    64→|   +-- XAxis              <- the bottom number line (ax.xaxis)
+    40→    65→    65→|   |   +-- Tick ...       <- ticks + tick labels (one level deeper)
+    41→    66→    66→|   +-- YAxis              <- the left number line (ax.yaxis)
+    42→    67→    67→|   |   +-- Tick ...
+    43→    68→    68→|   +-- Line2D             <- what ax.plot added (ax.lines)
+    44→    69→    69→|   +-- Text               <- the title (ax.title), your ax.text notes
+    45→    70→    70→|   +-- Legend             <- what ax.legend added
+    46→    71→    71→|   +-- Spine x4           <- the panel's frame edges
+    47→    72→    72→|   +-- Rectangle          <- the panel's background patch
+    48→    73→    73→|
+    49→    74→    74→+-- (a second Axes? only if you add one)`,
+    50→    75→    75→          caption:
+    51→    76→    76→            "Containment, not inheritance: an Axes belongs to exactly one Figure, an Artist belongs to exactly one Axes, and every object knows its way back up (artist.axes, artist.figure).",
+    52→    77→    77→        },
+    53→    78→    78→        {
+    54→    79→    79→          kind: "text",
+    55→    80→    80→          text: "Two directions make this tree navigable. Downward, containers list what they hold: `fig.axes` is the list of Axes panels on a figure, and each Axes sorts its artists into ready-made lists — `ax.lines` for Line2D series, `ax.texts` for text you placed with `ax.text`, `ax.patches` for shapes like the bars a bar chart adds, `ax.collections` for scatter dots and other many-element collections. Upward, every artist carries pointers home: `line.axes` is the Axes it was drawn on, `line.figure` is that Axes' Figure. Lost inside a big program, you can always find your bearings.",
+    56→    81→    81→        },
+    57→    82→    82→        {
+    58→    83→    83→          kind: "code",
+    59→    84→    84→          title: "Walking the hierarchy: types and counts, read from the objects",
+    60→    85→    85→          code: `import matplotlib.pyplot as plt
+    61→    86→    86→
+    62→    87→    87→fig, ax = plt.subplots(figsize=(5, 3))
+    63→    88→    88→
+    64→    89→    89→line, = ax.plot([1, 2, 3], [2, 4, 1], marker="o", label="demo")
+    65→    90→    90→ax.set_title("one panel, a few artists")
+    66→    91→    91→ax.set_xlabel("x")
+    67→    92→    92→ax.set_ylabel("y")
+    68→    93→    93→ax.legend()
+    69→    94→    94→
+    70→    95→    95→print("fig type   :", type(fig).__name__)
+    71→    96→    96→print("axes in fig:", len(fig.axes))
+    72→    97→    97→print("line type  :", type(line).__name__)
+    73→    98→    98→print("ax.lines   :", len(ax.lines))
+    74→    99→    99→print("ax.texts   :", len(ax.texts))
+    75→   100→   100→print("xaxis type :", type(ax.xaxis).__name__)
+    76→   101→   101→print("legend type:", type(ax.get_legend()).__name__)
+    77→   102→   102→print("title is a :", type(ax.title).__name__, "living at ax.title")
+    78→   103→   103→`,
+    79→   104→   104→          output: `fig type   : Figure
+    80→   105→   105→axes in fig: 1
+    81→   106→   106→line type  : Line2D
+    82→   107→   107→ax.lines   : 1
+    83→   108→   108→ax.texts   : 0
+    84→   109→   109→xaxis type : XAxis
+    85→   110→   110→legend type: Legend
+    86→   111→   111→title is a : Text living at ax.title`,
+    87→   112→   112→          outputNote:
+    88→   113→   113→            "Every line is asked of the objects themselves — nothing here is transcribed from documentation.",
+    89→   114→   114→          explain: [
+    90→   115→   115→            "fig.axes is the Figure's list of panels: one, because plt.subplots() with no grid arguments makes exactly one Axes.",
+    91→   116→   116→            "ax.plot(...) appended one Line2D to ax.lines — and returned it, which is how we hold it in the variable line.",
+    92→   117→   117→            "ax.texts is 0 even though the chart shows plenty of words: that list only counts text placed with ax.text. The title is a Text artist too, but it lives at ax.title; the axis labels live at ax.xaxis.label and ax.yaxis.label.",
+    93→   118→   118→            "ax.xaxis is an XAxis object (ax.yaxis is a YAxis) — the number lines that own ticks and tick labels.",
+    94→   119→   119→            "ax.legend() created a Legend artist; ax.get_legend() reads it back (None if no legend was made).",
+    95→   120→   120→          ],
+    96→   121→   121→        },
+    97→   122→   122→        {
+    98→   123→   123→          kind: "text",
+    99→   124→   124→          text: "That `ax.texts: 0` surprises people, so pin it down: the Axes sorts its artists into lists *by how they were added*, and the labels you set with `set_title` / `set_xlabel` / `set_ylabel` are accessed through their own named attributes — `ax.title`, `ax.xaxis.label`, `ax.yaxis.label` — not through `ax.texts`. When a legend misbehaves or a title will not show, these are the addresses you check.",
+   100→   125→   125→        },
+   101→   126→   126→        {
+   102→   127→   127→          kind: "heading",
+   103→   128→   128→          text: "Every visible thing is an Artist",
+   104→   129→   129→        },
+   105→   130→   130→        {
+   106→   131→   131→          kind: "text",
+   107→   132→   132→          text: "**Artist** is matplotlib's base class for anything that can draw itself onto a canvas. The hierarchy above it splits into containers (Figure, Axes, Axis — artists that hold other artists) and leaf artists (Line2D, Text, Rectangle, Legend, Tick...) that hold data and style. This is the design decision John Hunter made in 2003 that still shapes the library: nothing is a magic pixel — everything is an object with a state you can read with `get_*` methods and change with `set_*` methods. The practical consequence: you can take a finished chart, list its parts, and modify any one of them after the fact.",
+   108→   133→   133→        },
+   109→   134→   134→        {
+   110→   135→   135→          kind: "code",
+   111→   136→   136→          title: "A full census: every child of one Axes, by type",
+   112→   137→   137→          code: `import matplotlib.pyplot as plt
+   113→   138→   138→from collections import Counter
+   114→   139→   139→
+   115→   140→   140→fig, ax = plt.subplots(figsize=(5, 3))
+   116→   141→   141→ax.plot([1, 2, 3], [2, 4, 1], marker="o", label="line")
+   117→   142→   142→ax.scatter([1, 2, 3], [2, 2.5, 1.5], label="dots")
+   118→   143→   143→ax.legend()
+   119→   144→   144→ax.text(2, 3.5, "a note")
+   120→   145→   145→
+   121→   146→   146→census = Counter(type(child).__name__ for child in ax.get_children())
+   122→   147→   147→for name, count in sorted(census.items()):
+   123→   148→   148→    print(f"{name:14s} {count}")
+   124→   149→   149→
+   125→   150→   150→print()
+   126→   151→   151→print("children of ax :", len(ax.get_children()))
+   127→   152→   152→print("children of fig:", len(fig.get_children()))
+   128→   153→   153→`,
+   129→   154→   154→          output: `Legend         1
+   130→   155→   155→Line2D         1
+   131→   156→   156→PathCollection 1
+   132→   157→   157→Rectangle      1
+   133→   158→   158→Spine          4
+   134→   159→   159→Text           4
+   135→   160→   160→XAxis          1
+   136→   161→   161→YAxis          1
+   137→   162→   162→
+   138→   163→   163→children of ax : 14
+   139→   164→   164→children of fig: 2`,
+   140→   165→   165→          outputNote:
+   141→   166→   166→            "ax.get_children() lists the Axes' direct children — a real census of one small chart panel.",
+   142→   167→   167→          explain: [
+   143→   168→   168→            "One Line2D (your plot) and one PathCollection (your scatter — scatters are collections of many points, not lines).",
+   144→   169→   169→            "The Legend, and four Text children: the title slot plus its two cousins (left and right titles, empty until used) and your ax.text note.",
+   145→   170→   170→            "Four Spine artists draw the panel's frame — top, bottom, left, right — and a Rectangle draws the panel background.",
+   146→   171→   171→            "The Figure itself has only two children: the one Axes and the figure's own background Rectangle.",
+   147→   172→   172→            "Ticks are artists too, but they live one level deeper — inside the XAxis and YAxis objects, which manage them for you. The census counts the Axis, not its ticks.",
+   148→   173→   173→          ],
+   149→   174→   174→        },
+   150→   175→   175→        {
+   151→   176→   176→          kind: "table",
+   152→   177→   177→          title: "The artist families you will meet most, and where they live",
+   153→   178→   178→          headers: ["Artist", "Draws", "Created by", "Found at"],
+   154→   179→   179→          rows: [
+   155→   180→   180→            ["Line2D", "Connected points (a line series)", "ax.plot", "ax.lines[i]"],
+   156→   181→   181→            ["PathCollection", "Many points with size/color channels", "ax.scatter", "ax.collections[i]"],
+   157→   182→   182→            ["Rectangle", "Bars, panel and figure backgrounds", "ax.bar, the containers themselves", "ax.patches[i]"],
+   158→   183→   183→            ["Text", "Titles, labels, annotations", "ax.set_title, ax.text", "ax.title, ax.texts[i]"],
+   159→   184→   184→            ["Legend", "The series-to-name key", "ax.legend", "ax.get_legend()"],
+   160→   185→   185→            ["Spine", "The frame edges of a panel", "made with every Axes", "ax.spines['top'] ..."],
+   161→   186→   186→            ["Tick", "Tick marks and their labels", "the Axis objects, automatically", "inside ax.xaxis / ax.yaxis"],
+   162→   187→   187→          ],
+   163→   188→   188→          caption:
+   164→   189→   189→            "One row, one address. When something on screen misbehaves, this table is how you find the object responsible.",
+   165→   190→   190→        },
+   166→   191→   191→        {
+   167→   192→   192→          kind: "plotViz",
+   168→   193→   193→          title: "Click through the hierarchy yourself",
+   169→   194→   194→          mode: "anatomy",
+   170→   195→   195→          caption:
+   171→   196→   196→            "The anatomy explorer from mp-04, now with names for everything: click the Figure frame, then the Axes panel inside it, then an Axis number line, then the Line2D, the title Text and the Legend — you are walking the same parent-child tree this lesson just printed, one object at a time. Each click shows the object's path, its role, and what to notice about it.",
+   172→   197→   197→        },
+   173→   198→   198→        {
+   174→   199→   199→          kind: "callout",
+   175→   200→   200→          tone: "analogy",
+   176→   201→   201→          title: "A theater production, not a photograph",
+   177→   202→   202→          text: "A rendered PNG is a photograph, but a matplotlib figure is the theater: the Figure is the stage, each Axes is a set on it, and the Artists are the cast — every one an actor with a name, a costume (style) and a position you can change before the curtain (render) goes up.",
+   178→   203→   203→        },
+   179→   204→   204→        {
+   180→   205→   205→          kind: "tryIt",
+   181→   206→   206→          title: "Watch the census change as you add artists",
+   182→   207→   207→          task: "Run the starter, read the counts, then uncomment one experiment at a time and re-run: (1) ax.text adds a Text to ax.texts; (2) a Rectangle patch lands in ax.patches; (3) a second scatter lands in ax.collections. Predict each count BEFORE pressing Run — being wrong here is the fastest way to be right later.",
+   183→   208→   208→          code: `import matplotlib.pyplot as plt
+   184→   209→   209→
+   185→   210→   210→fig, ax = plt.subplots(figsize=(5, 3))
+   186→   211→   211→ax.plot([1, 2, 3], [2, 4, 1], marker="o")
+   187→   212→   212→ax.set_title("count my artists")
+   188→   213→   213→ax.legend(["line"])
+   189→   214→   214→
+   190→   215→   215→print("lines   :", len(ax.lines))
+   191→   216→   216→print("texts   :", len(ax.texts))
+   192→   217→   217→print("patches :", len(ax.patches))
+   193→   218→   218→print("artists in ax:", len(ax.get_children()))
+   194→   219→   219→
+   195→   220→   220→# experiment 1: uncomment to add one Text artist with ax.text
+   196→   221→   221→# ax.text(2, 3, "hello")
+   197→   222→   222→
+   198→   223→   223→# experiment 2: uncomment to add one Rectangle Patch with ax.add_patch
+   199→   224→   224→# from matplotlib.patches import Rectangle
+   200→   225→   225→# ax.add_patch(Rectangle((1.2, 2.2), 0.8, 1.0))
+   201→   226→   226→
+   202→   227→   227→# experiment 3: uncomment to add a PathCollection with a second scatter
+   203→   228→   228→# ax.scatter([1.5, 2.5], [3, 3])
+   204→   229→   229→print("re-run me after each uncomment - watch the counts change")
+   205→   230→   230→`,
+   206→   231→   231→          hint: "Experiment 1 bumps texts to 1; experiment 2 bumps patches to 1; experiment 3 adds a PathCollection — and every experiment also grows the get_children() total by exactly one.",
+   207→   232→   232→        },
+   208→   233→   233→      ],
+   209→   234→   234→      terms: [
+   210→   235→   235→        {
+   211→   236→   236→          term: "Figure",
+   212→   237→   237→          definition:
+   213→   238→   238→            "The top-level object: the whole picture owning the canvas, its size and dpi, and the list of Axes panels (fig.axes). savefig exports it entire.",
+   214→   239→   239→        },
+   215→   240→   240→        {
+   216→   241→   241→          term: "Axes",
+   217→   242→   242→          definition:
+   218→   243→   243→            "One chart panel — the framed region holding data artists, two Axis objects, titles and legend. Singular in matplotlib's dialect; ax is where you draw.",
+   219→   244→   244→        },
+   220→   245→   245→        {
+   221→   246→   246→          term: "Axis",
+   222→   247→   247→          definition:
+   223→   248→   248→            "One number line inside an Axes (ax.xaxis / ax.yaxis): owns the scale, the ticks, the tick labels and the axis label.",
+   224→   249→   249→        },
+   225→   250→   250→        {
+   226→   251→   251→          term: "Artist",
+   227→   252→   252→          definition:
+   228→   253→   253→            "The base class of everything that draws: Line2D, Text, Legend, Spine, Tick, Rectangle... Containers (Figure, Axes, Axis) are Artists too. Every artist has get_*/set_* state you can read and change.",
+   229→   254→   254→        },
+   230→   255→   255→        {
+   231→   256→   256→          term: "Children",
+   232→   257→   257→          definition:
+   233→   258→   258→            "The artists a container holds, listed by get_children() — or through typed lists like ax.lines, ax.texts, ax.patches, ax.collections and fig.axes.",
+   234→   259→   259→        },
+   235→   260→   260→      ],
+   236→   261→   261→      mistakes: [
+   237→   262→   262→        {
+   238→   263→   263→          mistake: "Reading \"Axes\" as the plural of \"Axis\" and expecting ax to be several objects",
+   239→   264→   264→          why: "In matplotlib's dialect, one panel is an Axes (the region around both number lines) and each number line is an Axis. The naming is historical and universally confusing at first.",
+   240→   265→   265→          fix: "Axes = one chart panel (you draw on it); Axis = one number line (it manages ticks). fig, ax = plt.subplots() hands you ONE panel.",
+   241→   266→   266→        },
+   242→   267→   267→        {
+   243→   268→   268→          mistake: "Looking for the title or axis labels in ax.texts",
+   244→   269→   269→          why: "ax.texts only holds text placed with ax.text; the labels set through set_title / set_xlabel / set_ylabel live at dedicated attributes.",
+   245→   270→   270→          fix: "Read them where they live: ax.title, ax.xaxis.label, ax.yaxis.label — or with ax.get_title(), ax.get_xlabel(), ax.get_ylabel().",
+   246→   271→   271→        },
+   247→   272→   272→        {
+   248→   273→   273→          mistake: "Treating the hierarchy as trivia instead of using it to debug",
+   249→   274→   274→          why: "\"The line is the wrong color\" and \"the legend shows nothing\" are not mysteries — they are artists whose state you can read with len(ax.lines), line.get_color(), ax.get_legend().",
+   250→   275→   275→          fix: "When a chart misbehaves, print the census first: what does fig.axes hold, what is in ax.lines, what does the artist's get_* return? The objects always know.",
+   251→   276→   276→        },
+   252→   277→   277→      ],
+   253→   278→   278→      takeaways: [
+   254→   279→   279→        "The hierarchy is containment: a Figure holds Axes panels (fig.axes); each Axes holds two Axis number lines and every visible mark as Artists.",
+   255→   280→   280→        "Every visible thing is an Artist with readable, changeable state — Line2D, Text, Legend, Spine, Tick, Rectangle are all the same kind of object underneath.",
+   256→   281→   281→        "Containers sort their children into typed lists: ax.lines, ax.texts, ax.patches, ax.collections — but titles and axis labels live at ax.title and ax.xaxis.label instead.",
+   257→   282→   282→        "ax.get_children() is the census call: one line tells you exactly what a panel contains, which is where every debugging session should start.",
+   258→   283→   283→      ],
+   259→   284→   284→      quiz: [
+   260→   285→   285→        {
+   261→   286→   286→          id: "mp-05-q1",
+   262→   287→   287→          prompt: "In matplotlib's object hierarchy, what does a Figure directly contain?",
+   263→   288→   288→          options: [
+   264→   289→   289→            { text: "Axis objects only — Figures hold number lines", correct: false, feedback: "Number lines live inside Axes, one level down; the Figure never touches them directly." },
+   265→   290→   290→            { text: "One or more Axes panels (and its own background artist)", correct: true, feedback: "Correct — fig.axes lists the panels; the Figure's only other direct child is its background Rectangle." },
+   266→   291→   291→            { text: "Pixels, ready to display", correct: false, feedback: "A Figure holds objects, not pixels — rendering happens later, at savefig/show time." },
+   267→   292→   292→            { text: "Legends and titles, which it distributes to its panels", correct: false, feedback: "Legends and titles belong to individual Axes, not to the Figure." },
+   268→   293→   293→          ],
+   269→   294→   294→          explanation: "Figure → Axes → Axis → ticks/artists. Each level only knows the level below it.",
+   270→   295→   295→        },
+   271→   296→   296→        {
+   272→   297→   297→          id: "mp-05-q2",
+   273→   298→   298→          prompt: "You call ax.set_title(\"Sales\") and then print len(ax.texts). What prints?",
+   274→   299→   299→          options: [
+   275→   300→   300→            { text: "1 — the title is a Text, so it joined the list", correct: false, feedback: "Tempting, but ax.texts only holds text added with ax.text; the title has its own attribute." },
+   276→   301→   301→            { text: "0 — the title lives at ax.title, not in ax.texts", correct: true, feedback: "Correct. The title is a Text artist, addressed as ax.title (or read with ax.get_title()), never through ax.texts." },
+   277→   302→   302→            { text: "An error — you cannot query a list after setting a title", correct: false, feedback: "No error: ax.texts is always a valid list, it just does not hold titles." },
+   278→   303→   303→            { text: "2 — the title and the automatically-added subtitle", correct: false, feedback: "There is no automatic subtitle; and even a second title slot would not appear in ax.texts." },
+   279→   304→   304→          ],
+   280→   305→   305→          explanation: "The typed lists count artists by how they were added; the labels have dedicated addresses: ax.title, ax.xaxis.label, ax.yaxis.label.",
+   281→   306→   306→        },
+   282→   307→   307→        {
+   283→   308→   308→          id: "mp-05-q3",
+   284→   309→   309→          prompt: "Which of these is NOT found among the direct children of an Axes (ax.get_children())?",
+   285→   310→   310→          options: [
+   286→   311→   311→            { text: "The Line2D artists drawn by ax.plot", correct: false, feedback: "Lines are direct children — that is why ax.lines finds them instantly." },
+   287→   312→   312→            { text: "The Legend created by ax.legend()", correct: false, feedback: "The legend is a direct child of the Axes that made it." },
+   288→   313→   313→            { text: "The Tick objects that label the x-axis", correct: true, feedback: "Correct — ticks are managed inside the Axis objects (ax.xaxis/ax.yaxis), one level deeper than the Axes' direct children." },
+   289→   314→   314→            { text: "The Spine artists that draw the panel frame", correct: false, feedback: "Four spines are direct children of every Axes, present from creation." },
+   290→   315→   315→          ],
+   291→   316→   316→          explanation: "The census counts Axis objects, not their contents — ticks, tick labels and the axis label belong to the Axis, which is the whole point of that extra layer.",
+   292→   317→   317→        },
+   293→   318→   318→      ],
+   294→   319→   319→    },
+   295→   320→   320→
+   296→   321→   321→    // ------------------------------------------------------------- mp-06
+   297→   322→   322→    {
+   298→   323→   323→      slug: "mp-06",
+   299→   324→   324→      title: "The Canvas and the Renderer: Backends",
+   300→   325→   325→      minutes: 15,
+   301→   326→   326→      summary:
+   302→   327→   327→        "What turns Figure objects into pixels: the backend layer. Interactive backends draw windows, agg draws into memory — and servers, notebooks and this course's engine all choose agg.",
+   303→   328→   328→      kind: "concept",
+   304→   329→   329→      objectives: [
+   305→   330→   330→        "Say what a backend is and distinguish interactive backends from the agg/file backends",
+   306→   331→   331→        "Describe the rendering flow: draw the Figure into a canvas, then export the buffer to pixels or a file",
+   307→   332→   332→        "Read the active backend with matplotlib.get_backend() and set one explicitly with matplotlib.use(..., force=True)",
+   308→   333→   333→        "Explain why headless environments — servers, CI, notebooks, this course's browser engine — use agg",
+   309→   334→   334→      ],
+   310→   335→   335→      why: "Sooner or later every matplotlib user hits the same wall: the script that drew charts on a laptop silently saves nothing on a server, or a notebook shows figures twice, or plt.show() seems to do nothing. All three are backend behavior, and all three stop being mysterious the moment you know the one split that runs through the library: matplotlib builds objects, and a separate layer — the backend — turns them into output, either a window on a screen or bytes in a buffer. You met 'agg' as a printed string in mp-03; this lesson makes it a concept you can reason with, and it explains why the exact same plotting code works unchanged on a laptop, a headless server, and inside this page.",
+   311→   336→   336→      blocks: [
+   312→   337→   337→        {
+   313→   338→   338→          kind: "text",
+   314→   339→   339→          text: "Here is a question Part A quietly skipped: your `fig` is a Python object holding data and styling — where do the *pixels* come from? A Figure has no pixels in it. Between your objects and any image stands the second half of matplotlib's architecture: the **backend**, the layer that knows how to draw a Figure somewhere — onto a window on your screen, or into a buffer of bytes destined for a file.",
+   315→   340→   340→        },
+   316→   341→   341→        {
+   317→   342→   342→          kind: "heading",
+   318→   343→   343→          text: "What a backend is",
+   319→   344→   344→        },
+   320→   345→   345→        {
+   321→   346→   346→          kind: "text",
+   322→   347→   347→          text: "Matplotlib's design splits cleanly in two. The **frontend** is everything you have used: Figure, Axes, artists, pyplot — pure Python objects describing *what* to draw. The **backend** is the machinery that knows *where* to draw it. Backends come in two families. **Interactive backends** (Qt, Tk, macOS native, browser-based) attach a Figure to a live window: you call `plt.show()`, a window appears, and zooming or resizing redraws the figure in real time. **Non-interactive backends** draw into memory or straight to a file: **agg** rasterizes into a pixel buffer (PNG, JPEG), while svg, pdf and ps write vector descriptions. One frontend, many backends — that is why identical plotting code runs on a desktop and on a server that has never owned a screen.",
+   323→   348→   348→        },
+   324→   349→   349→        {
+   325→   350→   350→          kind: "visual",
+   326→   351→   351→          title: "The rendering flow, end to end",
+   327→   352→   352→          ascii: `   your code                the frontend (objects)           the backend (renderer)
+   328→   353→   353→   ---------                -----------------------           ----------------------
+   329→   354→   354→   fig, ax = plt.subplots()  Figure + Axes created            (nothing drawn yet)
+   330→   355→   355→   ax.plot(x, y)             Line2D appended to ax.lines      (nothing drawn yet)
+   331→   356→   356→   fig.savefig(buf)          canvas.draw() ----------------->  agg rasterizes every
+   332→   357→   357→                                                                  artist into a pixel
+   333→   358→   358→                                                                  buffer, then encodes
+   334→   359→   359→                                                                  PNG / JPEG bytes
+   335→   360→   360→   plt.show()                canvas.draw() ----------------->  an interactive backend
+   336→   361→   361→                                                                  paints a window and
+   337→   362→   362→                                                                  starts the event loop`,
+   338→   363→   363→          caption:
+   339→   364→   364→            "Objects accumulate silently; rendering happens on demand. savefig and show both end in the renderer — one hands you bytes, the other a window.",
+   340→   365→   365→        },
+   341→   366→   366→        {
+   342→   367→   367→          kind: "code",
+   343→   368→   368→          title: "Asking the engine what it draws with",
+   344→   369→   369→          code: `import matplotlib
+   345→   370→   370→
+   346→   371→   371→print("active backend:", matplotlib.get_backend())
+   347→   372→   372→`,
+   348→   373→   373→          output: `active backend: agg`,
+   349→   374→   374→          outputNote:
+   350→   375→   375→            "Run on the course's pinned build. Your browser playground prints the same thing — the headless renderer that draws into memory.",
+   351→   376→   376→          explain: [
+   352→   377→   377→            "matplotlib.get_backend() returns the name of the active backend as a string.",
+   353→   378→   378→            "agg is the Anti-Grain Geometry rasterizer: it draws figures into an in-memory pixel buffer with no window and no screen needed.",
+   354→   379→   379→            "Because agg needs no display hardware, it is the default whenever matplotlib cannot find (or is told not to use) an interactive backend — servers, containers, CI jobs, and this course's in-browser engine.",
+   355→   380→   380→          ],
+   356→   381→   381→        },
+   357→   382→   382→        {
+   358→   383→   383→          kind: "text",
+   359→   384→   384→          text: "You can also *choose* a backend, with `matplotlib.use()`. The honest way to learn a switch is to flip it — the demo below moves to the svg backend (vector output, still no window) and back, and you can watch `get_backend()` report each state:",
+   360→   385→   385→        },
+   361→   386→   386→        {
+   362→   387→   387→          kind: "code",
+   363→   388→   388→          title: "Switching backends on purpose",
+   364→   389→   389→          code: `import matplotlib
+   365→   390→   390→
+   366→   391→   391→print("before :", matplotlib.get_backend())
+   367→   392→   392→matplotlib.use("svg", force=True)
+   368→   393→   393→print("switch :", matplotlib.get_backend())
+   369→   394→   394→matplotlib.use("agg", force=True)
+   370→   395→   395→print("back   :", matplotlib.get_backend())
+   371→   396→   396→`,
+   372→   397→   397→          output: `before : agg
+   373→   398→   398→switch : svg
+   374→   399→   399→back   : agg`,
+   375→   400→   400→          outputNote:
+   376→   401→   401→            "Both svg and agg are non-interactive, so no window is involved anywhere in this demo.",
+   377→   402→   402→          explain: [
+   378→   403→   403→            "matplotlib.use(\"svg\", force=True) makes every future render produce vector SVG output instead of raster pixels.",
+   379→   404→   404→            "force=True is the belt AND the suspenders: it switches even if matplotlib thinks the current backend is already loaded and would normally refuse.",
+   380→   405→   405→            "Switching back to agg restores the raster buffer — the state this course's engine (and any script that saves PNGs) wants.",
+   381→   406→   406→          ],
+   382→   407→   407→        },
+   383→   408→   408→        {
+   384→   409→   409→          kind: "heading",
+   385→   410→   410→          text: "Why headless environments choose agg",
+   386→   411→   411→        },
+   387→   412→   412→        {
+   388→   413→   413→          kind: "text",
+   389→   414→   414→          text: "A web server has no screen. A continuous-integration runner has no screen. A Jupyter notebook *shows* figures inside the page, not in OS windows. And this course's browser engine executes matplotlib compiled to WebAssembly, where there is no desktop to open a window on — so it renders with agg into memory and shows you the resulting image. In every one of these environments the correct backend is **agg**: it is fast, it is deterministic, it depends on no display server, and its pixel buffer feeds `savefig` directly. The one thing agg cannot do is `plt.show()` into a live window — there, it simply does nothing (mp-09 demonstrates this in code). The professional reflex when a plotting environment misbehaves: print `matplotlib.get_backend()` first, next to `matplotlib.__version__`.",
+   390→   415→   415→        },
+   391→   416→   416→        {
+   392→   417→   417→          kind: "plotDoc",
+   393→   418→   418→          name: "matplotlib.use",
+   394→   419→   419→          purpose: "Select the backend matplotlib will render with — explicitly, and before any figure exists.",
+   395→   420→   420→          signature: "matplotlib.use(backend, *, force=True)",
+   396→   421→   421→          purposeDetail:
+   397→   422→   422→            "Left to itself, matplotlib picks a backend from your environment: an interactive one if it can import a GUI toolkit, agg otherwise. use() removes the guesswork. You call it in servers, notebooks, CI and generated reports to pin rendering to a known target — most often matplotlib.use(\"agg\", force=True), the headless rasterizer that turns every render into a pixel buffer ready for savefig. It must run before the first figure is created (and classically before pyplot is even imported); force=True additionally overrides matplotlib's reluctance to switch once a backend is loaded.",
+   398→   423→   423→          params: [
+   399→   424→   424→            { name: "backend", type: "str", required: true, description: "The backend to switch to: a non-interactive renderer ('agg', 'svg', 'pdf', 'ps', 'pgf', 'template') or an interactive one ('qt5agg', 'tkagg', 'macosx', 'webagg', 'nbagg') if its GUI toolkit is installed.", example: '"agg"' },
+   400→   425→   425→            { name: "force", type: "bool", description: "If True (the default in modern matplotlib), switch even when the current backend has already been used. Without it, switching after pyplot has drawn can raise or be silently ignored.", example: "True" },
+   401→   426→   426→          ],
+   402→   427→   427→          returns: { type: "None", description: "Sets the backend as a side effect; nothing comes back. Verify with matplotlib.get_backend()." },
+   403→   428→   428→          example: `import matplotlib
+   404→   429→   429→
+   405→   430→   430→print("before:", matplotlib.get_backend())
+   406→   431→   431→matplotlib.use("svg", force=True)
+   407→   432→   432→print("svg   :", matplotlib.get_backend())
+   408→   433→   433→matplotlib.use("agg", force=True)
+   409→   434→   434→print("agg   :", matplotlib.get_backend())
+   410→   435→   435→`,
+   411→   436→   436→          exampleOutput: `before: agg
+   412→   437→   437→svg   : svg
+   413→   438→   438→agg   : agg`,
+   414→   439→   439→          commonMistakes: [
+   415→   440→   440→            {
+   416→   441→   441→              mistake: "Calling matplotlib.use() after figures already exist, without force=True",
+   417→   442→   442→              why: "Once a backend has rendered, matplotlib resists switching (the old figures' canvases belong to it), and the call can be refused.",
+   418→   443→   443→              fix: "Set the backend at the very top of the script — before importing pyplot, before creating any figure. When you must switch late, pass force=True and create fresh figures afterwards.",
+   419→   444→   444→            },
+   420→   445→   445→            {
+   421→   446→   446→              mistake: "Typing the module path: matplotlib.use(\"matplotlib.backends.backend_agg\")",
+   422→   447→   447→              why: "use() takes a backend NAME, not a dotted module path.",
+   423→   448→   448→              fix: "Use the short name: matplotlib.use(\"agg\").",
+   424→   449→   449→            },
+   425→   450→   450→            {
+   426→   451→   451→              mistake: "Expecting use(\"agg\") to make plt.show() open a window",
+   427→   452→   452→              why: "agg is exactly the backend that cannot open windows — it draws into memory only.",
+   428→   453→   453→              fix: "For windows you need an interactive backend AND a machine with a display; on servers, save figures with savefig instead (mp-09).",
+   429→   454→   454→            },
+   430→   455→   455→          ],
+   431→   456→   456→          related: [
+   432→   457→   457→            { name: "matplotlib.get_backend", relation: "The read side of the switch: reports the backend name use() (or the environment) selected." },
+   433→   458→   458→            { name: "plt.show", relation: "Hands figures to the interactive backend — precisely the call that needs one; with agg it is a no-op." },
+   434→   459→   459→            { name: "fig.savefig", relation: "The render call that works everywhere: it draws with the active backend and encodes the buffer into a file or BytesIO." },
+   435→   460→   460→          ],
+   436→   461→   461→          applications: [
+   437→   462→   462→            "First line of any server-side or CI plotting script: matplotlib.use(\"agg\", force=True).",
+   438→   463→   463→            "Notebooks that should embed figures instead of opening windows.",
+   439→   464→   464→            "Reproducible pipelines that pin the renderer so output pixels do not depend on the machine.",
+   440→   465→   465→          ],
+   441→   466→   466→          notes: "This course's browser engine sets agg before running your code, which is why get_backend() prints 'agg' everywhere in these lessons — the same renderer savefig uses.",
+   442→   467→   467→        },
+   443→   468→   468→        {
+   444→   469→   469→          kind: "table",
+   445→   470→   470→          title: "The backend families at a glance",
+   446→   471→   471→          headers: ["Family", "Members", "Draws into", "You use it when"],
+   447→   472→   472→          rows: [
+   448→   473→   473→            ["Raster (non-interactive)", "agg, (cairo)", "An in-memory pixel buffer", "Saving PNGs, servers, CI, this course's engine"],
+   449→   474→   474→            ["Vector (non-interactive)", "svg, pdf, ps, pgf", "Vector files with drawing commands", "Publication figures, logos, anything that will be scaled"],
+   450→   475→   475→            ["Interactive", "qt5agg, tkagg, macosx, webagg", "A live window with zoom/pan", "Exploring data on your own machine"],
+   451→   476→   476→            ["Notebook", "nbagg, ipympl, the inline backend", "Cells output in a notebook", "Jupyter work — figures appear under the cell"],
+   452→   477→   477→          ],
+   453→   478→   478→          caption:
+   454→   479→   479→            "One frontend, many backends. Your plotting code does not change across these rows — only where the rendered output goes.",
+   455→   480→   480→        },
+   456→   481→   481→        {
+   457→   482→   482→          kind: "callout",
+   458→   483→   483→          tone: "warning",
+   459→   484→   484→          title: "Order matters: use() before you build",
+   460→   485→   485→          text: "matplotlib.use() configures the renderer that future figures will get. Call it at the top of the script — before importing pyplot in classic style, and always before the first figure. Switching backends mid-session with figures already open leaves those figures attached to the old renderer.",
+   461→   486→   486→        },
+   462→   487→   487→        {
+   463→   488→   488→          kind: "tryIt",
+   464→   489→   489→          title: "Interrogate your own engine",
+   465→   490→   490→          task: "Run this in the browser playground: it prints the matplotlib version and the active backend, checks that pyplot agrees with the top-level module, and proves that figures still build normally under agg. Then try predicting: what would change if the backend were 'svg'? (Nothing in this output — only the bytes a savefig would produce.)",
+   466→   491→   491→          code: `import matplotlib
+   467→   492→   492→import matplotlib.pyplot as plt
+   468→   493→   493→
+   469→   494→   494→print("your engine is matplotlib", matplotlib.__version__)
+   470→   495→   495→print("backend :", matplotlib.get_backend())
+   471→   496→   496→print("pyplot agrees:", plt.get_backend() == matplotlib.get_backend())
+   472→   497→   497→
+   473→   498→   498→fig, ax = plt.subplots()
+   474→   499→   499→ax.plot([1, 2, 3], [2, 4, 1])
+   475→   500→   500→print("figures still build:", type(fig).__name__, "with", len(ax.lines), "line")
+   476→   501→   501→`,
+   477→   502→   502→          hint: "plt.get_backend() is pyplot's copy of the same fact — the two must agree, because pyplot routes every figure it makes through the top-level backend choice.",
+   478→   503→   503→        },
+   479→   504→   504→      ],
+   480→   505→   505→      terms: [
+   481→   506→   506→        {
+   482→   507→   507→          term: "Backend",
+   483→   508→   508→          definition:
+   484→   509→   509→            "The rendering half of matplotlib: the machinery that draws Figure objects somewhere. Interactive backends draw into windows; non-interactive ones (agg, svg, pdf) draw into memory or files.",
+   485→   510→   510→        },
+   486→   511→   511→        {
+   487→   512→   512→          term: "agg",
+   488→   513→   513→          definition:
+   489→   514→   514→            "The Anti-Grain Geometry raster backend: draws figures into an in-memory pixel buffer with no screen required. The default on servers and in this course's browser engine.",
+   490→   515→   515→        },
+   491→   516→   516→        {
+   492→   517→   517→          term: "Canvas",
+   493→   518→   518→          definition:
+   494→   519→   519→            "The object (FigureCanvas) that pairs a Figure with a backend: canvas.draw() runs the renderer that turns artists into pixels or vector commands.",
+   495→   520→   520→        },
+   496→   521→   521→        {
+   497→   522→   522→          term: "Renderer",
+   498→   523→   523→          definition:
+   499→   524→   524→            "The drawing engine a backend uses: it walks the artists and paints them into the buffer, producing the bytes savefig encodes or show() displays.",
+   500→   525→   525→        },
+   501→   526→   526→      ],
+   502→   527→   527→      mistakes: [
+   503→   528→   528→        {
+   504→   529→   529→          mistake: "Expecting plt.show() to open a window in a script, on a server, or in this course's engine",
+   505→   530→   530→          why: "show() hands the figure to an interactive backend; with agg there is no window to hand it to, so the call quietly does nothing.",
+   506→   531→   531→          fix: "On headless machines, save with fig.savefig(...) and look at the file (or the captured image in this course). Keep show() for interactive desktop sessions.",
+   507→   532→   532→        },
+   508→   533→   533→        {
+   509→   534→   534→          mistake: "Calling matplotlib.use() deep in a script, after figures exist",
+   510→   535→   535→          why: "Existing figures keep their old canvas; a late switch either errors or leaves you with figures attached to two different renderers.",
+   511→   536→   536→          fix: "Put matplotlib.use(\"agg\", force=True) at the very top — the first matplotlib line of the program.",
+   512→   537→   537→        },
+   513→   538→   538→        {
+   514→   539→   539→          mistake: "Debugging \"my figure looks different on the server\" without checking the backend",
+   515→   540→   540→          why: "Different backends rasterize text and lines slightly differently, and interactive defaults (like automatic redraw) differ from headless ones.",
+   516→   541→   541→          fix: "Print matplotlib.get_backend() and matplotlib.__version__ on both machines before comparing pixels (the mp-03 reflex).",
+   517→   542→   542→        },
+   518→   543→   543→      ],
+   519→   544→   544→      takeaways: [
+   520→   545→   545→        "Matplotlib splits into frontend (Figure/Axes/Artists — what to draw) and backend (where to draw it); your plotting code is the same across all backends.",
+   521→   546→   546→        "agg rasterizes into memory with no screen needed — the renderer behind savefig on servers, CI, notebooks and this course's browser engine.",
+   522→   547→   547→        "matplotlib.use(backend, force=True) pins the renderer; call it before any figure exists, and verify with matplotlib.get_backend().",
+   523→   548→   548→        "Rendering is on-demand: objects accumulate silently, and canvas.draw() — triggered by savefig or show — is the moment they become pixels.",
+   524→   549→   549→      ],
+   525→   550→   550→      quiz: [
+   526→   551→   551→        {
+   527→   552→   552→          id: "mp-06-q1",
+   528→   553→   553→          prompt: "What is the essential difference between the agg backend and an interactive backend like qt5agg?",
+   529→   554→   554→          options: [
+   530→   555→   555→            { text: "agg produces lower-quality figures", correct: false, feedback: "Quality is comparable (and svg/pdf are vector); the difference is the destination, not fidelity." },
+   531→   556→   556→            { text: "agg draws into an in-memory pixel buffer; an interactive backend attaches figures to a live window with zoom and pan", correct: true, feedback: "Correct — that is the whole split: bytes in a buffer versus a window on a screen." },
+   532→   557→   557→            { text: "agg cannot save files", correct: false, feedback: "The opposite: agg's pixel buffer is exactly what savefig encodes into PNG." },
+   533→   558→   558→            { text: "Interactive backends understand more plotting functions", correct: false, feedback: "The frontend — every function you call — is identical; only the destination changes." },
+   534→   559→   559→          ],
+   535→   560→   560→          explanation: "Frontend once, backends many: same objects, same calls, different destination for the rendered output.",
+   536→   561→   561→        },
+   537→   562→   562→        {
+   538→   563→   563→          id: "mp-06-q2",
+   539→   564→   564→          prompt: "A plotting script runs on a web server that has no display. Figures must be saved as PNGs. What belongs at the top of the script?",
+   540→   565→   565→          options: [
+   541→   566→   566→            { text: "plt.show() before anything else", correct: false, feedback: "show() is for interactive windows — on a headless server it does nothing at all." },
+   542→   567→   567→            { text: "matplotlib.use(\"agg\", force=True) before pyplot is used", correct: true, feedback: "Correct — pin the headless rasterizer so every render lands in the pixel buffer savefig encodes." },
+   543→   568→   568→            { text: "matplotlib.use(\"qt5agg\") to force a window", correct: false, feedback: "There is no display to attach a window to; importing the GUI toolkit may not even work." },
+   544→   569→   569→            { text: "Nothing — servers cannot run matplotlib", correct: false, feedback: "Servers run matplotlib constantly; they just render with agg into files instead of windows." },
+   545→   570→   570→          ],
+   546→   571→   571→          explanation: "The headless recipe: use(\"agg\", force=True) at the top, build figures, savefig them — no screen involved anywhere.",
+   547→   572→   572→        },
+   548→   573→   573→      ],
+   549→   574→   574→    },
+   550→   575→   575→
+   551→   576→   576→    // ------------------------------------------------------------- mp-07
+   552→   577→   577→    {
+   553→   578→   578→      slug: "mp-07",
+   554→   579→   579→      title: "Two Interfaces: pyplot and the Object-Oriented Way",
+   555→   580→   580→      minutes: 17,
+   556→   581→   581→      summary:
+   557→   582→   582→        "The same machinery, two steering wheels: pyplot's state machine with its current figure and current axes, and the explicit object-oriented style — plus the classic bug that mixing them causes.",
+   558→   583→   583→      kind: "concept",
+   559→   584→   584→      objectives: [
+   560→   585→   585→        "Explain what pyplot's state machine does: track a current figure and a current axes",
+   561→   586→   586→        "Use plt.gcf() and plt.gca() to see what pyplot is currently pointing at",
+   562→   587→   587→        "Rewrite any pyplot-style script in the explicit object-oriented style",
+   563→   588→   588→        "Decide when pyplot is fine (one quick chart) and when the OO interface wins (multi-panel, functions, reuse, scripts)",
+   564→   589→   589→        "Diagnose the classic mixed-interface bug where a title or line lands on the wrong figure",
+   565→   590→   590→      ],
+   566→   591→   591→      why: "Almost every matplotlib argument you will witness online — every \"which style is better\" thread — dissolves once you see what pyplot actually is: not a second library, but a thin state machine over the same objects, holding a pointer to a current figure and a current axes so that quick one-liners need no variables. The pointer is convenient right up until it points somewhere you did not expect — which is exactly what happens the moment a second figure exists or code lives inside a function. This lesson drives the SAME chart through both interfaces, shows the pointer moving in code you can run, and teaches the one bug every matplotlib user eventually meets: the title that lands on the wrong figure. After it, you can read anyone's code, in either style, and translate between them.",
+   567→   592→   592→      blocks: [
+   568→   593→   593→        {
+   569→   594→   594→          kind: "text",
+   570→   595→   595→          text: "You have now written both `plt.plot(...)` and `ax.plot(...)` without anyone asking why one library needs two spellings. Time to settle it. matplotlib has ONE object model — the Figure/Axes/Artist hierarchy from mp-05 — and two ways to drive it. **pyplot** is a state machine: it remembers a \"current\" figure and a \"current\" axes so your quick commands have somewhere to land. The **object-oriented style** skips the memory: you hold the objects in variables and talk to them directly. Neither is deprecated, neither is wrong; knowing what each one is doing is what keeps you out of the classic trap at the end of this lesson.",
+   571→   596→   596→        },
+   572→   597→   597→        {
+   573→   598→   598→          kind: "heading",
+   574→   599→   599→          text: "pyplot: a state machine with a memory",
+   575→   600→   600→        },
+   576→   601→   601→        {
+   577→   602→   602→          kind: "text",
+   578→   603→   603→          text: "When you call `plt.plot(...)`, pyplot silently asks two questions: *what is the current figure?* and *what is the current axes on it?* — creating a figure and an axes if none exist — and only then draws. `plt.title(...)` answers the same questions and styles that same current axes. This is MATLAB's old plotting model, inherited from matplotlib's ancestry (mp-03), and it exists for the same reason: a three-line sketch should take three lines, not five. Two functions let you spy on the pointer at any moment: `plt.gcf()` (get current figure) and `plt.gca()` (get current axes).",
+   579→   604→   604→        },
+   580→   605→   605→        {
+   581→   606→   606→          kind: "code",
+   582→   607→   607→          title: "Watching the state machine work",
+   583→   608→   608→          code: `import matplotlib.pyplot as plt
+   584→   609→   609→
+   585→   610→   610→days = [1, 2, 3, 4, 5, 6, 7]
+   586→   611→   611→orders = [412, 388, 401, 395, 442, 510, 488]
+   587→   612→   612→
+   588→   613→   613→# --- the pyplot way: one current figure, one current axes ---
+   589→   614→   614→plt.figure(figsize=(6, 3))
+   590→   615→   615→plt.plot(days, orders, marker="o")
+   591→   616→   616→plt.title("pyplot style")
+   592→   617→   617→plt.xlabel("day")
+   593→   618→   618→plt.ylabel("orders")
+   594→   619→   619→
+   595→   620→   620→fig_p = plt.gcf()
+   596→   621→   621→ax_p = plt.gca()
+   597→   622→   622→print("gcf() returned:", type(fig_p).__name__, "number", fig_p.number)
+   598→   623→   623→print("gca() returned:", type(ax_p).__name__, "holding", len(ax_p.lines), "line")
+   599→   624→   624→print("title landed  :", repr(ax_p.get_title()))
+   600→   625→   625→`,
+   601→   626→   626→          output: `gcf() returned: Figure number 1
+   602→   627→   627→gca() returned: Axes holding 1 line
+   603→   628→   628→title landed  : 'pyplot style'`,
+   604→   629→   629→          outputNote:
+   605→   630→   630→            "Nothing here was addressed by hand: plt.figure became the current figure, its panel became the current axes, and every plt.* call found them.",
+   606→   631→   631→          explain: [
+   607→   632→   632→            "plt.figure(figsize=(6, 3)) created a Figure AND made it pyplot's current figure (number 1).",
+   608→   633→   633→            "plt.plot needed an axes to draw on; with none on the figure yet, pyplot created one panel — which became the current axes.",
+   609→   634→   634→            "plt.title(\"pyplot style\") styled that same current axes — no name, no variable, just \"the one I'm working on\".",
+   610→   635→   635→            "gcf() and gca() return the pointers themselves, which is how we printed them (and why pyplot code with no variables still works).",
+   611→   636→   636→          ],
+   612→   637→   637→        },
+   613→   638→   638→        {
+   614→   639→   639→          kind: "text",
+   615→   640→   640→          text: "The convenience is real, and so is the fragility. The pointer moves every time a figure is created or a panel is touched — `plt.figure()` number two instantly becomes current, and any bare `plt.title` afterwards styles figure two's panel, not the one you were looking at. The state machine has no idea which figure you *meant*.",
+   616→   641→   641→        },
+   617→   642→   642→        {
+   618→   643→   643→          kind: "heading",
+   619→   644→   644→          text: "The object way: hold what you build",
+   620→   645→   645→        },
+   621→   646→   646→        {
+   622→   647→   647→          kind: "text",
+   623→   648→   648→          text: "The object-oriented style is the same library with the memory removed: `fig, ax = plt.subplots()` captures the objects into variables at creation, and every later call names its target — `ax.plot`, `ax.set_title`, `fig.savefig`. Nothing is implicit, so nothing can drift. Below, the run-and-see demo builds the SAME chart through both interfaces, side by side, and inspects both results — the proof that they are two spellings of one machinery.",
+   624→   649→   649→        },
+   625→   650→   650→        {
+   626→   651→   651→          kind: "plotDemo",
+   627→   652→   652→          title: "The same chart, both ways",
+   628→   653→   653→          code: `import matplotlib.pyplot as plt
+   629→   654→   654→
+   630→   655→   655→days = [1, 2, 3, 4, 5, 6, 7]
+   631→   656→   656→orders = [412, 388, 401, 395, 442, 510, 488]
+   632→   657→   657→
+   633→   658→   658→# ---- the SAME chart, pyplot style ----
+   634→   659→   659→plt.figure(figsize=(6, 3))
+   635→   660→   660→plt.plot(days, orders, marker="o", color="#0d9488")
+   636→   661→   661→plt.title("pyplot style")
+   637→   662→   662→plt.xlabel("day")
+   638→   663→   663→plt.ylabel("orders")
+   639→   664→   664→fig_p, ax_p = plt.gcf(), plt.gca()
+   640→   665→   665→
+   641→   666→   666→# ---- the SAME chart, object style ----
+   642→   667→   667→fig_o, ax_o = plt.subplots(figsize=(6, 3))
+   643→   668→   668→ax_o.plot(days, orders, marker="o", color="#0d9488")
+   644→   669→   669→ax_o.set_title("object style")
+   645→   670→   670→ax_o.set_xlabel("day")
+   646→   671→   671→ax_o.set_ylabel("orders")
+   647→   672→   672→
+   648→   673→   673→print("pyplot figure", fig_p.number, "- lines:", len(ax_p.lines), "- title:", ax_p.get_title())
+   649→   674→   674→print("object figure", fig_o.number, "- lines:", len(ax_o.lines), "- title:", ax_o.get_title())
+   650→   675→   675→`,
+   651→   676→   676→          output: `pyplot figure 1 - lines: 1 - title: pyplot style
+   652→   677→   677→object figure 2 - lines: 1 - title: object style`,
+   653→   678→   678→          figureNote:
+   654→   679→   679→            "Two identical teal line charts of the same durian-stand week, stacked in the rendered output. The picture gives away nothing about which interface built it — that is the point. The prints prove each route ended with a real Figure and a real Axes holding one Line2D and the expected title.",
+   655→   680→   680→          explain: [
+   656→   681→   681→            "The pyplot half never named its objects; gcf()/gca() recovered them at the end.",
+   657→   682→   682→            "The object half held fig_o and ax_o from the first line — the printed facts come from the same attributes either way (fig.number, ax.lines, ax.get_title()).",
+   658→   683→   683→            "Both figures survive side by side: building a second figure does not destroy the first, it only moves pyplot's pointer.",
+   659→   684→   684→          ],
+   660→   685→   685→        },
+   661→   686→   686→        {
+   662→   687→   687→          kind: "text",
+   663→   688→   688→          text: "So which should you use? Use pyplot's shorthand when it genuinely is a one-off: exploring in a REPL, a three-line notebook sketch, a single chart you will never see again. Reach for the object style the moment ANY of these hold: more than one panel or figure is involved; the plotting code lives in a function (the caller deserves handles back); the chart will be reused or restyled later; or the script is long enough that \"current\" could quietly change between the top and the bottom. The object style also scales into everything this course teaches next — subplot grids (mp-08) hand you arrays of axes that only make sense to address explicitly. The table below is your translation dictionary.",
+   664→   689→   689→        },
+   665→   690→   690→        {
+   666→   691→   691→          kind: "table",
+   667→   692→   692→          title: "pyplot call → object-oriented equivalent",
+   668→   693→   693→          headers: ["pyplot (state machine)", "object-oriented (explicit)", "notes"],
+   669→   694→   694→          rows: [
+   670→   695→   695→            ["plt.plot(x, y)", "ax.plot(x, y)", "Same Line2D; pyplot targets the current axes, you target ax"],
+   671→   696→   696→            ["plt.title(t)", "ax.set_title(t)", "Every label call gains a set_ prefix in the object style"],
+   672→   697→   697→            ["plt.xlabel(t) / plt.ylabel(t)", "ax.set_xlabel(t) / ax.set_ylabel(t)", "Same Text artists, addressed through the Axes"],
+   673→   698→   698→            ["plt.xlim(lo, hi)", "ax.set_xlim(lo, hi)", "Limits belong to one panel — the object style says which"],
+   674→   699→   699→            ["plt.legend()", "ax.legend()", "The legend is created by and belongs to one Axes"],
+   675→   700→   700→            ["plt.gcf() / plt.gca()", "fig / ax (you already have them)", "The getters exist to recover what the object style never lost"],
+   676→   701→   701→            ["plt.savefig(f)", "fig.savefig(f)", "The Figure exports; naming it removes all ambiguity"],
+   677→   702→   702→            ["plt.close(fig)", "plt.close(fig)", "Closing still goes through pyplot either way (mp-09)"],
+   678→   703→   703→          ],
+   679→   704→   704→          caption:
+   680→   705→   705→            "Left column convenient, right column explicit. This course uses the right column from here on whenever a second figure or panel exists — which is most of the time.",
+   681→   706→   706→        },
+   682→   707→   707→        {
+   683→   708→   708→          kind: "heading",
+   684→   709→   709→          text: "The classic bug: mixing interfaces and losing the thread",
+   685→   710→   710→        },
+   686→   711→   711→        {
+   687→   712→   712→          kind: "text",
+   688→   713→   713→          text: "Here is the bug that sells the whole lesson, reproduced honestly. A script builds two figures and holds handles to both — good object habits — then finishes the first chart with a couple of leftover pyplot calls, the way old notebook muscle memory writes them. Watch where the work lands:",
+   689→   714→   714→        },
+   690→   715→   715→        {
+   691→   716→   716→          kind: "code",
+   692→   717→   717→          title: "The title that landed on the wrong figure",
+   693→   718→   718→          code: `import matplotlib.pyplot as plt
+   694→   719→   719→
+   695→   720→   720→fig_a, ax_a = plt.subplots()
+   696→   721→   721→fig_b, ax_b = plt.subplots()
+   697→   722→   722→
+   698→   723→   723→# intending to finish figure A, pyplot style...
+   699→   724→   724→plt.title("which figure gets this?")
+   700→   725→   725→plt.plot([1, 2], [3, 4])
+   701→
+   702→[showing lines 26-725 of 2002; use offset=726 with limit to continue reading]

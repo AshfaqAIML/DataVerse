@@ -1,0 +1,625 @@
+    40→    40→const RUNNER = process.env.MPL_PYTHON ?? "/home/z/my-project/.venv-mpl/bin/python";
+    41→    41→const TIMEOUT_MS = 60_000;
+    42→    42→const FIX = process.argv.includes("--fix");
+    43→    43→const partArgs = process.argv.filter((a) => !a.startsWith("--") && a.length > 0 && a.length <= 2 && /^[a-rA-R]+$/.test(a));
+    44→    44→
+    45→    45→interface Result {
+    46→    46→  code: number | null;
+    47→    47→  stdout: string;
+    48→    48→  stderr: string;
+    49→    49→}
+    50→    50→
+    51→    51→/** The marker line appended to plotDemo/project runs to report created and
+    52→    52→ * still-open figures (created counts every Figure constructed, so a
+    53→    53→ * well-behaved script that closes its figures still passes). */
+    54→    54→const FIG_MARKER = "__MPLFIGS__";
+    55→    55→
+    56→    56→/**
+    57→    57→ * Wrap user code for deterministic headless execution when it touches
+    58→    58→ * matplotlib: force the agg backend before pyplot can be imported, count
+    59→    59→ * every Figure constructed (by instrumenting the Figure constructor BEFORE
+    60→    60→ * the user code runs), and report created + still-open figures after.
+    61→    61→ */
+    62→    62→function wrapCode(code: string, countFigures: boolean): string {
+    63→    63→  const usesMpl = /matplotlib/.test(code) || countFigures;
+    64→    64→  if (!usesMpl) return code;
+    65→    65→  const pre =
+    66→    66→    (usesMpl ? `import matplotlib\nmatplotlib.use("agg", force=True)\n` : "") +
+    67→    67→    (countFigures
+    68→    68→      ? `import matplotlib.figure as _mf_verify\n_orig_init = _mf_verify.Figure.__init__\n_created = [0]\ndef _counting_init(self, *a, **k):\n    _created[0] += 1\n    _orig_init(self, *a, **k)\n_mf_verify.Figure.__init__ = _counting_init\n`
+    69→    69→      : "");
+    70→    70→  const post = countFigures
+    71→    71→    ? `\n\nimport matplotlib.pyplot as _plt_verify\nprint("${FIG_MARKER}", _created[0], len(_plt_verify.get_fignums()))\n`
+    72→    72→    : "";
+    73→    73→  return pre + code + post;
+    74→    74→}
+    75→    75→
+    76→    76→/** Strip the figure-marker line from stdout; returns (clean, created, open). */
+    77→    77→function splitMarker(stdout: string): { clean: string; figures: number | null; open: number | null } {
+    78→    78→  const at = stdout.lastIndexOf(FIG_MARKER);
+    79→    79→  if (at === -1) return { clean: stdout, figures: null, open: null };
+    80→    80→  const before = stdout.slice(0, at).replace(/\n$/, "");
+    81→    81→  const nums = stdout.slice(at + FIG_MARKER.length).trim().split(/\s+/);
+    82→    82→  const created = parseInt(nums[0] ?? "", 10);
+    83→    83→  const open = parseInt(nums[1] ?? "", 10);
+    84→    84→  return {
+    85→    85→    clean: before,
+    86→    86→    figures: Number.isNaN(created) ? null : created,
+    87→    87→    open: Number.isNaN(open) ? null : open,
+    88→    88→  };
+    89→    89→}
+    90→    90→
+    91→    91→function runPython(code: string, countFigures = false): Result {
+    92→    92→  const res = spawnSync(RUNNER, ["-I", "-c", wrapCode(code, countFigures)], {
+    93→    93→    encoding: "utf8",
+    94→    94→    timeout: TIMEOUT_MS,
+    95→    95→    env: { ...process.env, PYTHONIOENCODING: "utf-8" },
+    96→    96→  });
+    97→    97→  if (res.error) {
+    98→    98→    return { code: null, stdout: "", stderr: res.error.message };
+    99→    99→  }
+   100→   100→  return { code: res.status, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
+   101→   101→}
+   102→   102→
+   103→   103→function normalize(s: string): string {
+   104→   104→  return s
+   105→   105→    .replace(/\r\n/g, "\n")
+   106→   106→    .split("\n")
+   107→   107→    .map((l) => l.trimEnd())
+   108→   108→    .join("\n")
+   109→   109→    .trim();
+   110→   110→}
+   111→   111→
+   112→   112→const failures: string[] = [];
+   113→   113→const counts = { checked: 0, passed: 0, failed: 0, fixed: 0 };
+   114→   114→
+   115→   115→function fail(where: string, message: string) {
+   116→   116→  failures.push(`[${where}] ${message}`);
+   117→   117→  counts.failed++;
+   118→   118→}
+   119→   119→
+   120→   120→function ok() {
+   121→   121→  counts.passed++;
+   122→   122→}
+   123→   123→
+   124→   124→function partFile(letter: string): string {
+   125→   125→  return `/home/z/my-project/src/content/matplotlib/part-${letter.toLowerCase()}.ts`;
+   126→   126→}
+   127→   127→
+   128→   128→// ---------------------------------------------------------------------------
+   129→   129→// fixes (AUTOFILL)
+   130→   130→// ---------------------------------------------------------------------------
+   131→   131→
+   132→   132→interface FixNote {
+   133→   133→  file: string;
+   134→   134→  key: string;
+   135→   135→  needle: string;
+   136→   136→  replacement: string;
+   137→   137→  where: string;
+   138→   138→}
+   139→   139→
+   140→   140→const fixes: Array<FixNote & { occurrence: number }> = [];
+   141→   141→
+   142→   142→const AUTOFILL = "AUTOFILL";
+   143→   143→
+   144→   144→function addFix(where: string, file: string, key: string, needle: string, replacement: string) {
+   145→   145→  const existing = fixes.filter((f) => f.file === file && f.key === key && f.needle === needle).length;
+   146→   146→  fixes.push({ file, key, needle, replacement, where, occurrence: existing });
+   147→   147→}
+   148→   148→
+   149→   149→function applyFix(file: string, key: string, needle: string, replacement: string): boolean {
+   150→   150→  const src = readFileSync(file, "utf8");
+   151→   151→  const value = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+   152→   152→  const tpl = (s: string) => s.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+   153→   153→  const variants = [`"${value(needle)}"`, "`" + tpl(needle) + "`"];
+   154→   154→  const head = `${key}: `;
+   155→   155→  let idx = -1;
+   156→   156→  let used: string | null = null;
+   157→   157→  for (const v of variants) {
+   158→   158→    const at = src.indexOf(head + v);
+   159→   159→    if (at !== -1) {
+   160→   160→      idx = at;
+   161→   161→      used = v;
+   162→   162→      break;
+   163→   163→    }
+   164→   164→  }
+   165→   165→  if (idx === -1 || !used) return false;
+   166→   166→  const newStr = "`" + tpl(replacement) + "`";
+   167→   167→  const out = src.slice(0, idx) + head + newStr + src.slice(idx + head.length + used.length);
+   168→   168→  writeFileSync(file, out);
+   169→   169→  return true;
+   170→   170→}
+   171→   171→
+   172→   172→function tryFix(where: string, file: string, key: string, oldValue: string, res: Result): boolean {
+   173→   173→  if (!FIX) return false;
+   174→   174→  if (res.code !== 0) return false;
+   175→   175→  const actual = normalize(res.stdout);
+   176→   176→  if (actual === normalize(oldValue)) return false;
+   177→   177→  addFix(where, file, key, oldValue, actual);
+   178→   178→  return true;
+   179→   179→}
+   180→   180→
+   181→   181→// ---------------------------------------------------------------------------
+   182→   182→// block checks
+   183→   183→// ---------------------------------------------------------------------------
+   184→   184→
+   185→   185→function checkCodeBlock(part: MplPart, lesson: MplLesson, block: Extract<MplBlock, { kind: "code" }>, bi: number) {
+   186→   186→  const where = `${part.letter}/${lesson.slug} block#${bi}`;
+   187→   187→  const file = partFile(part.letter);
+   188→   188→  const lang = block.lang ?? "python";
+   189→   189→
+   190→   190→  if (lang === "python") {
+   191→   191→    counts.checked++;
+   192→   192→    const res = runPython(block.code);
+   193→   193→    if (block.expectError) {
+   194→   194→      if (res.code === 0) {
+   195→   195→        fail(where, `expected an error (${block.expectError}) but the code ran cleanly:\n${res.stdout}`);
+   196→   196→      } else if (!normalize(res.stderr).includes(block.expectError)) {
+   197→   197→        fail(where, `expected error line "${block.expectError}" not found in stderr:\n${res.stderr.trim()}`);
+   198→   198→      } else ok();
+   199→   199→      return;
+   200→   200→    }
+   201→   201→    if (res.code !== 0) {
+   202→   202→      fail(where, `claimed an output but the code crashes:\n${res.stderr.trim()}`);
+   203→   203→      return;
+   204→   204→    }
+   205→   205→    if (block.output !== undefined && normalize(block.output) === normalize(res.stdout)) {
+   206→   206→      ok();
+   207→   207→      return;
+   208→   208→    }
+   209→   209→    if (tryFix(where, file, "output", block.output ?? AUTOFILL, res)) {
+   210→   210→      counts.fixed++;
+   211→   211→      ok();
+   212→   212→    } else if (block.output === undefined) {
+   213→   213→      fail(where, `python block has no output field — add output: "AUTOFILL" and run with --fix (actual stdout was:\n${res.stdout})`);
+   214→   214→    } else {
+   215→   215→      fail(where, `output mismatch (could not auto-fix — value not found verbatim).\n--- claimed ---\n${normalize(block.output)}\n--- actual ---\n${normalize(res.stdout)}`);
+   216→   216→    }
+   217→   217→  }
+   218→   218→  // display-only languages (bash/text) are not executed
+   219→   219→}
+   220→   220→
+   221→   221→function checkPlotDoc(part: MplPart, lesson: MplLesson, block: PlotDocBlock, bi: number) {
+   222→   222→  const where = `${part.letter}/${lesson.slug} plotDoc:${block.name}`;
+   223→   223→  const file = partFile(part.letter);
+   224→   224→  counts.checked++;
+   225→   225→  const res = runPython(block.example);
+   226→   226→  if (block.exampleExpectError) {
+   227→   227→    if (res.code === 0) {
+   228→   228→      fail(where, `expected error (${block.exampleExpectError}) but the example ran cleanly`);
+   229→   229→    } else if (!normalize(res.stderr).includes(block.exampleExpectError)) {
+   230→   230→      fail(where, `expected error line "${block.exampleExpectError}" not found:\n${res.stderr.trim()}`);
+   231→   231→    } else ok();
+   232→   232→    return;
+   233→   233→  }
+   234→   234→  if (res.code !== 0) {
+   235→   235→    fail(where, `example crashes:\n${res.stderr.trim()}`);
+   236→   236→    return;
+   237→   237→  }
+   238→   238→  if (block.exampleOutput !== undefined && normalize(block.exampleOutput) === normalize(res.stdout)) {
+   239→   239→    ok();
+   240→   240→    return;
+   241→   241→  }
+   242→   242→  if (tryFix(where, file, "exampleOutput", block.exampleOutput ?? AUTOFILL, res)) {
+   243→   243→    counts.fixed++;
+   244→   244→    ok();
+   245→   245→  } else if (block.exampleOutput === undefined) {
+   246→   246→    fail(where, `plotDoc example has no exampleOutput — add exampleOutput: "AUTOFILL" and run with --fix (actual stdout:\n${res.stdout})`);
+   247→   247→  } else {
+   248→   248→    fail(where, `exampleOutput mismatch.\n--- claimed ---\n${normalize(block.exampleOutput)}\n--- actual ---\n${normalize(res.stdout)}`);
+   249→   249→  }
+   250→   250→}
+   251→   251→
+   252→   252→const ALLOWED_TRYIT_IMPORTS = new Set([
+   253→   253→  "matplotlib",
+   254→   254→  "numpy",
+   255→   255→  "pandas",
+   256→   256→  "math",
+   257→   257→  "io",
+   258→   258→  "datetime",
+   259→   259→  "random",
+   260→   260→  "statistics",
+   261→   261→  "itertools",
+   262→   262→  "functools",
+   263→   263→  "collections",
+   264→   264→  "string",
+   265→   265→  "time",
+   266→   266→]);
+   267→   267→
+   268→   268→function checkTryIt(part: MplPart, lesson: MplLesson, block: Extract<MplBlock, { kind: "tryIt" }>, bi: number) {
+   269→   269→  const where = `${part.letter}/${lesson.slug} block#${bi} (tryIt)`;
+   270→   270→  counts.checked++;
+   271→   271→
+   272→   272→  // browser-safe import discipline
+   273→   273→  const imports = [...block.code.matchAll(/^\s*(?:from\s+([A-Za-z_][\w.]*)|import\s+([A-Za-z_][\w.]*))/gm)];
+   274→   274→  for (const m of imports) {
+   275→   275→    const root = (m[1] ?? m[2] ?? "").split(".")[0];
+   276→   276→    if (root && !ALLOWED_TRYIT_IMPORTS.has(root)) {
+   277→   277→      fail(where, `tryIt imports "${root}" — not browser-safe (allowed: ${[...ALLOWED_TRYIT_IMPORTS].join(", ")})`);
+   278→   278→    }
+   279→   279→  }
+   280→   280→  if (/\binput\s*\(/.test(block.code)) {
+   281→   281→    fail(where, "tryIt uses input() — cannot run in the browser sandbox");
+   282→   282→  }
+   283→   283→
+   284→   284→  const res = runPython(block.code);
+   285→   285→  if (block.expectError) {
+   286→   286→    if (res.code === 0) fail(where, `tryIt expected to crash but ran cleanly:\n${res.stdout}`);
+   287→   287→    else ok();
+   288→   288→  } else if (res.code !== 0) {
+   289→   289→    fail(where, `tryIt starter must run cleanly but crashes:\n${res.stderr.trim()}`);
+   290→   290→  } else ok();
+   291→   291→}
+   292→   292→
+   293→   293→function checkPlotDemo(part: MplPart, lesson: MplLesson, block: PlotDemoBlock, bi: number) {
+   294→   294→  const where = `${part.letter}/${lesson.slug} plotDemo#${bi} (${block.title})`;
+   295→   295→  const file = partFile(part.letter);
+   296→   296→  counts.checked++;
+   297→   297→  const res = runPython(block.code, true);
+   298→   298→  if (res.code !== 0) {
+   299→   299→    fail(where, `plotDemo code must run cleanly headless (agg) but crashes:\n${res.stderr.trim()}`);
+   300→   300→    return;
+   301→   301→  }
+   302→   302→  const { clean, figures } = splitMarker(res.stdout);
+   303→   303→  if (figures === null) {
+   304→   304→    fail(where, "figure-count marker missing from the run — verifier bug or unexpected exit");
+   305→   305→    return;
+   306→   306→  }
+   307→   307→  if (figures < 1) {
+   308→   308→    fail(where, `plotDemo must create at least one figure — ${block.title} created ${figures}`);
+   309→   309→    return;
+   310→   310→  }
+   311→   311→  if (block.output !== undefined && normalize(block.output) === normalize(clean)) {
+   312→   312→    ok();
+   313→   313→    return;
+   314→   314→  }
+   315→   315→  if (tryFix(where, file, "output", block.output ?? AUTOFILL, { ...res, stdout: clean })) {
+   316→   316→    counts.fixed++;
+   317→   317→    ok();
+   318→   318→  } else if (block.output === undefined) {
+   319→   319→    if (normalize(clean) === "") {
+   320→   320→      // demos may print nothing; that is fine — but then no output field is
+   321→   321→      // needed at all and the run itself was the check.
+   322→   322→      ok();
+   323→   323→      return;
+   324→   324→    }
+   325→   325→    fail(where, `plotDemo has no output field — add output: "AUTOFILL" and run with --fix (actual stdout was:\n${clean})`);
+   326→   326→  } else {
+   327→   327→    fail(where, `plotDemo output mismatch.\n--- claimed ---\n${normalize(block.output)}\n--- actual ---\n${normalize(clean)}`);
+   328→   328→  }
+   329→   329→}
+   330→   330→
+   331→   331→function checkPlotViz(part: MplPart, lesson: MplLesson, block: PlotVizBlock, bi: number) {
+   332→   332→  const where = `${part.letter}/${lesson.slug} plotViz#${bi} (${block.mode})`;
+   333→   333→  counts.checked++;
+   334→   334→
+   335→   335→  switch (block.mode) {
+   336→   336→    case "anatomy": {
+   337→   337→      const parts = block.anatomyParts;
+   338→   338→      if (parts !== undefined && parts.length < 3) {
+   339→   339→        fail(where, "anatomy mode needs at least 3 parts to walk through");
+   340→   340→        return;
+   341→   341→      }
+   342→   342→      ok();
+   343→   343→      return;
+   344→   344→    }
+   345→   345→    case "subplots": {
+   346→   346→      for (const p of block.presets ?? []) {
+   347→   347→        if (p.rows < 1 || p.cols < 1 || p.rows * p.cols > 12) {
+   348→   348→          fail(where, `preset ${p.id} has an unreasonable grid (${p.rows}x${p.cols})`);
+   349→   349→          return;
+   350→   350→        }
+   351→   351→      }
+   352→   352→      ok();
+   353→   353→      return;
+   354→   354→    }
+   355→   355→    case "scale": {
+   356→   356→      const [lo, hi] = block.dataRange ?? [0, 10];
+   357→   357→      if (!(hi > lo)) {
+   358→   358→        fail(where, `dataRange must satisfy hi > lo (got ${lo}, ${hi})`);
+   359→   359→        return;
+   360→   360→      }
+   361→   361→      if (block.initialScale === "log" && lo <= 0) {
+   362→   362→        fail(where, "log scale demo must have a positive dataRange low end");
+   363→   363→        return;
+   364→   364→      }
+   365→   365→      ok();
+   366→   366→      return;
+   367→   367→    }
+   368→   368→    case "colormap":
+   369→   369→    case "colorblind": {
+   370→   370→      if (block.colormap !== undefined && !(block.colormap in COLORMAP_BY_NAME)) {
+   371→   371→        fail(where, `colormap "${block.colormap}" is not in the extracted (real) colormap set`);
+   372→   372→        return;
+   373→   373→      }
+   374→   374→      for (const c of block.colormapFilter ?? []) {
+   375→   375→        if (!(c in COLORMAP_BY_NAME)) {
+   376→   376→          fail(where, `colormapFilter entry "${c}" is not in the extracted (real) colormap set`);
+   377→   377→          return;
+   378→   378→        }
+   379→   379→      }
+   380→   380→      ok();
+   381→   381→      return;
+   382→   382→    }
+   383→   383→    case "coordinates": {
+   384→   384→      if ((block.annotationText ?? "").length === 0) {
+   385→   385→        fail(where, "coordinates mode needs annotationText");
+   386→   386→        return;
+   387→   387→      }
+   388→   388→      ok();
+   389→   389→      return;
+   390→   390→    }
+   391→   391→    default:
+   392→   392→      fail(where, "unknown plotViz mode");
+   393→   393→  }
+   394→   394→}
+   395→   395→
+   396→   396→function checkExercise(part: MplPart, ex: Exercise) {
+   397→   397→  const where = `${part.letter}/${ex.id} (${ex.tier})`;
+   398→   398→  const file = partFile(part.letter);
+   399→   399→
+   400→   400→  if (ex.starterExpectError) {
+   401→   401→    counts.checked++;
+   402→   402→    const res = runPython(ex.starter ?? "");
+   403→   403→    if (res.code === 0) {
+   404→   404→      fail(where, `starterExpectError declared but starter runs cleanly`);
+   405→   405→    } else if (!normalize(res.stderr).includes(ex.starterExpectError)) {
+   406→   406→      fail(where, `starter does not produce the declared error "${ex.starterExpectError}":\n${res.stderr.trim()}`);
+   407→   407→    } else ok();
+   408→   408→  }
+   409→   409→
+   410→   410→  if (ex.solution !== undefined) {
+   411→   411→    counts.checked++;
+   412→   412→    const res = runPython(ex.solution);
+   413→   413→    if (res.code !== 0) {
+   414→   414→      fail(where, `solution crashes:\n${res.stderr.trim()}`);
+   415→   415→      return;
+   416→   416→    }
+   417→   417→    if (ex.expectedOutput !== undefined && normalize(res.stdout) === normalize(ex.expectedOutput)) {
+   418→   418→      ok();
+   419→   419→      return;
+   420→   420→    }
+   421→   421→    if (ex.expectedOutput === undefined) {
+   422→   422→      // no auto-check claimed — allowed (e.g. figure-only exercises)
+   423→   423→      ok();
+   424→   424→      return;
+   425→   425→    }
+   426→   426→    if (tryFix(where, file, "expectedOutput", ex.expectedOutput, res)) {
+   427→   427→      counts.fixed++;
+   428→   428→      ok();
+   429→   429→    } else {
+   430→   430→      fail(where, `solution output mismatch.\n--- expectedOutput ---\n${normalize(ex.expectedOutput)}\n--- actual ---\n${normalize(res.stdout)}`);
+   431→   431→    }
+   432→   432→  } else if (ex.expectedOutput !== undefined) {
+   433→   433→    fail(where, "expectedOutput declared without a solution — nothing to verify against");
+   434→   434→  }
+   435→   435→}
+   436→   436→
+   437→   437→function checkProject(part: MplPart) {
+   438→   438→  const where = `${part.letter}/project (${part.project.title})`;
+   439→   439→  counts.checked++;
+   440→   440→  const res = runPython(part.project.starter, true);
+   441→   441→  if (res.code !== 0) {
+   442→   442→    fail(where, `project starter must run cleanly but crashes:\n${res.stderr.trim()}`);
+   443→   443→    return;
+   444→   444→  }
+   445→   445→  const { figures } = splitMarker(res.stdout);
+   446→   446→  if (part.letter !== "A" && figures !== null && figures < 1) {
+   447→   447→    // Part A's project is the very first (a gallery can start without figures)
+   448→   448→    fail(where, `a plotting project's starter should create a figure (created ${figures})`);
+   449→   449→    return;
+   450→   450→  }
+   451→   451→  if (part.project.solution !== undefined) {
+   452→   452→    counts.checked++;
+   453→   453→    const where2 = `${part.letter}/project-solution`;
+   454→   454→    const res2 = runPython(part.project.solution, true);
+   455→   455→    if (res2.code !== 0) {
+   456→   456→      fail(where2, `project reference solution must run cleanly but crashes:\n${res2.stderr.trim()}`);
+   457→   457→      return;
+   458→   458→    }
+   459→   459→    const sol = splitMarker(res2.stdout);
+   460→   460→    if (sol.figures !== null && sol.figures < 1) {
+   461→   461→      fail(where2, `project reference solution should create a figure (created ${sol.figures})`);
+   462→   462→      return;
+   463→   463→    }
+   464→   464→  }
+   465→   465→  ok();
+   466→   466→}
+   467→   467→
+   468→   468→// ---------------------------------------------------------------------------
+   469→   469→// syllabus + structure
+   470→   470→// ---------------------------------------------------------------------------
+   471→   471→
+   472→   472→const SYLLABUS: Record<string, string[]> = {
+   473→   473→  A: ["mp-01", "mp-02", "mp-03", "mp-04"],
+   474→   474→  B: ["mp-05", "mp-06", "mp-07", "mp-08", "mp-09"],
+   475→   475→  C: ["mp-10", "mp-11", "mp-12", "mp-13", "mp-14"],
+   476→   476→  D: ["mp-15", "mp-16", "mp-17", "mp-18", "mp-19"],
+   477→   477→  E: ["mp-20", "mp-21", "mp-22", "mp-23"],
+   478→   478→  F: ["mp-24", "mp-25", "mp-26", "mp-27", "mp-28"],
+   479→   479→  G: ["mp-29", "mp-30", "mp-31", "mp-32", "mp-33"],
+   480→   480→  H: ["mp-34", "mp-35", "mp-36", "mp-37"],
+   481→   481→  I: ["mp-38", "mp-39", "mp-40", "mp-41"],
+   482→   482→  J: ["mp-42", "mp-43", "mp-44", "mp-45"],
+   483→   483→  K: ["mp-46", "mp-47", "mp-48", "mp-49"],
+   484→   484→  L: ["mp-50", "mp-51", "mp-52", "mp-53"],
+   485→   485→  M: ["mp-54", "mp-55", "mp-56", "mp-57"],
+   486→   486→  N: ["mp-58", "mp-59", "mp-60", "mp-61"],
+   487→   487→  O: ["mp-62", "mp-63", "mp-64", "mp-65"],
+   488→   488→  P: ["mp-66", "mp-67", "mp-68", "mp-69"],
+   489→   489→  Q: ["mp-70", "mp-71", "mp-72", "mp-73"],
+   490→   490→  R: ["mp-74", "mp-75", "mp-76", "mp-77", "mp-78"],
+   491→   491→};
+   492→   492→
+   493→   493→function checkSyllabus(part: MplPart) {
+   494→   494→  const required = SYLLABUS[part.letter] ?? [];
+   495→   495→  if (required.length === 0) {
+   496→   496→    fail(`syllabus/${part.letter}`, `part letter ${part.letter} has no syllabus entry`);
+   497→   497→    return;
+   498→   498→  }
+   499→   499→  const actual = part.lessons.map((l) => l.slug);
+   500→   500→  const missing = required.filter((slug) => !actual.includes(slug));
+   501→   501→  const extra = actual.filter((slug) => !required.includes(slug));
+   502→   502→  if (missing.length > 0) {
+   503→   503→    fail(`syllabus/${part.letter}`, `missing lessons: ${missing.join(", ")} (found: ${actual.join(", ")})`);
+   504→   504→  }
+   505→   505→  if (extra.length > 0) {
+   506→   506→    fail(`syllabus/${part.letter}`, `unexpected lessons not in syllabus: ${extra.join(", ")}`);
+   507→   507→  }
+   508→   508→  if (missing.length === 0 && extra.length === 0) ok();
+   509→   509→}
+   510→   510→
+   511→   511→function checkPartStructure(part: MplPart) {
+   512→   512→  const prefix = `mp${part.letter.toLowerCase()}`;
+   513→   513→
+   514→   514→  // exercises: 12, tiers 4/4/4, ids mpx-b1..b4 / i1..i4 / a1..a4 in order
+   515→   515→  const expected: string[] = [];
+   516→   516→  for (let i = 1; i <= 4; i++) expected.push(`${prefix}-b${i}`);
+   517→   517→  for (let i = 1; i <= 4; i++) expected.push(`${prefix}-i${i}`);
+   518→   518→  for (let i = 1; i <= 4; i++) expected.push(`${prefix}-a${i}`);
+   519→   519→  const ids = part.exercises.map((e) => e.id);
+   520→   520→  for (let i = 0; i < expected.length; i++) {
+   521→   521→    if (ids[i] !== expected[i]) {
+   522→   522→      fail(`structure/${part.letter}`, `exercise #${i + 1} id "${ids[i] ?? "(missing)"}" should be "${expected[i]}" (12 exercises, tiers b/i/a x 4, in order)`);
+   523→   523→      break;
+   524→   524→    }
+   525→   525→  }
+   526→   526→  const tiers = part.exercises.map((e) => e.tier);
+   527→   527→  const wantTiers = [...Array(4).fill("beginner"), ...Array(4).fill("intermediate"), ...Array(4).fill("advanced")];
+   528→   528→  if (JSON.stringify(tiers) !== JSON.stringify(wantTiers)) {
+   529→   529→    fail(`structure/${part.letter}`, `exercise tiers must be 4 beginner / 4 intermediate / 4 advanced in order`);
+   530→   530→  }
+   531→   531→
+   532→   532→  // assessment: 8 questions, ids mpx-as-1..8
+   533→   533→  if (part.assessment.length !== 8) {
+   534→   534→    fail(`structure/${part.letter}`, `assessment must have exactly 8 questions (got ${part.assessment.length})`);
+   535→   535→  }
+   536→   536→  part.assessment.forEach((q, i) => {
+   537→   537→    if (q.id !== `${prefix}-as-${i + 1}`) {
+   538→   538→      fail(`structure/${part.letter}`, `assessment question #${i + 1} id "${q.id}" should be "${prefix}-as-${i + 1}"`);
+   539→   539→    }
+   540→   540→    if (!q.options.some((o) => o.correct) || q.options.filter((o) => o.correct).length !== 1) {
+   541→   541→      fail(`structure/${part.letter}`, `assessment question ${q.id} must have exactly one correct option`);
+   542→   542→    }
+   543→   543→  });
+   544→   544→
+   545→   545→  // lesson shape minimums (the content contract)
+   546→   546→  for (const lesson of part.lessons) {
+   547→   547→    const where = `structure/${part.letter}/${lesson.slug}`;
+   548→   548→    if (lesson.blocks.length < 5) fail(where, `lesson has only ${lesson.blocks.length} blocks (minimum 5)`);
+   549→   549→    if (lesson.objectives.length < 3) fail(where, `objectives must be >= 3`);
+   550→   550→    if (lesson.terms.length < 3) fail(where, `terms must be >= 3`);
+   551→   551→    if (lesson.mistakes.length < 2) fail(where, `mistakes must be >= 2`);
+   552→   552→    if (lesson.takeaways.length < 3) fail(where, `takeaways must be >= 3`);
+   553→   553→    if (lesson.quiz.length < 2) fail(where, `quiz must have >= 2 questions`);
+   554→   554→    if (lesson.why.length < 200) fail(where, `why must be >= 200 characters (got ${lesson.why.length})`);
+   555→   555→    for (const q of lesson.quiz) {
+   556→   556→      if (q.options.length < 3 || q.options.length > 4) fail(where, `quiz question ${q.id} needs 3-4 options`);
+   557→   557→      if (q.options.filter((o) => o.correct).length !== 1) fail(where, `quiz question ${q.id} needs exactly one correct option`);
+   558→   558→    }
+   559→   559→  }
+   560→   560→
+   561→   561→  // project shape
+   562→   562→  const proj = part.project;
+   563→   563→  if (proj.brief.length < 200) fail(`structure/${part.letter}`, `project brief must be >= 200 chars`);
+   564→   564→  if (proj.requirements.length < 5 || proj.requirements.length > 8) fail(`structure/${part.letter}`, `project needs 5-8 requirements`);
+   565→   565→  if (proj.steps.length < 5 || proj.steps.length > 8) fail(`structure/${part.letter}`, `project needs 5-8 steps`);
+   566→   566→  if (proj.concepts.length === 0) fail(`structure/${part.letter}`, `project needs a concepts list`);
+   567→   567→}
+   568→   568→
+   569→   569→// ---------------------------------------------------------------------------
+   570→   570→// run
+   571→   571→// ---------------------------------------------------------------------------
+   572→   572→
+   573→   573→function checkLesson(part: MplPart, lesson: MplLesson) {
+   574→   574→  lesson.blocks.forEach((block, i) => {
+   575→   575→    switch (block.kind) {
+   576→   576→      case "code":
+   577→   577→        checkCodeBlock(part, lesson, block, i);
+   578→   578→        break;
+   579→   579→      case "plotDoc":
+   580→   580→        checkPlotDoc(part, lesson, block, i);
+   581→   581→        break;
+   582→   582→      case "tryIt":
+   583→   583→        checkTryIt(part, lesson, block, i);
+   584→   584→        break;
+   585→   585→      case "plotViz":
+   586→   586→        checkPlotViz(part, lesson, block, i);
+   587→   587→        break;
+   588→   588→      case "plotDemo":
+   589→   589→        checkPlotDemo(part, lesson, block, i);
+   590→   590→        break;
+   591→   591→      default:
+   592→   592→        break;
+   593→   593→    }
+   594→   594→  });
+   595→   595→}
+   596→   596→
+   597→   597→function checkPart(part: MplPart) {
+   598→   598→  checkSyllabus(part);
+   599→   599→  checkPartStructure(part);
+   600→   600→  for (const lesson of part.lessons) checkLesson(part, lesson);
+   601→   601→  for (const ex of part.exercises) checkExercise(part, ex);
+   602→   602→  checkProject(part);
+   603→   603→}
+   604→   604→
+   605→   605→const requestedLetters = [...new Set(partArgs.map((a) => a.toUpperCase()))];
+   606→   606→const parts: MplPart[] = [];
+   607→   607→if (requestedLetters.length === 0) {
+   608→   608→  const mod = (await import("../src/content/matplotlib")) as { MPL_COURSE: { parts: MplPart[] } };
+   609→   609→  parts.push(...mod.MPL_COURSE.parts);
+   610→   610→} else {
+   611→   611→  for (const letter of requestedLetters) {
+   612→   612→    const file = partFile(letter);
+   613→   613→    const mod = (await import(`../src/content/matplotlib/part-${letter.toLowerCase()}.ts`)) as Record<string, unknown>;
+   614→   614→    const part = Object.values(mod).find(
+   615→   615→      (v): v is MplPart => typeof v === "object" && v !== null && "lessons" in v && "letter" in v,
+   616→   616→    );
+   617→   617→    if (!part) {
+   618→   618→      console.error(`No MplPart export found in ${file}`);
+   619→   619→      process.exit(1);
+   620→   620→    }
+   621→   621→    if (part.letter.toUpperCase() !== letter) {
+   622→   622→      console.error(`${file} exports letter "${part.letter}" but was asked for "${letter}"`);
+   623→   623→      process.exit(1);
+   624→   624→    }
+   625→   625→    parts.push(part);
+   626→   626→  }
+   627→   627→}
+   628→   628→
+   629→   629→if (parts.length === 0) {
+   630→   630→  console.error(`No parts matched: ${partArgs.join(", ") || "(course has no parts)"}`);
+   631→   631→  process.exit(1);
+   632→   632→}
+   633→   633→
+   634→   634→for (const part of parts) checkPart(part);
+   635→   635→
+   636→   636→console.log(`\n=== Matplotlib output verification (${RUNNER}) ===`);
+   637→   637→console.log(`Mode         : ${FIX ? "FIX (fills real outputs into part files)" : "verify"}`);
+   638→   638→console.log(`Parts checked: ${parts.map((p) => p.letter).join(", ")}`);
+   639→   639→console.log(`Items checked: ${counts.checked}`);
+   640→   640→console.log(`Passed       : ${counts.passed}`);
+   641→   641→if (FIX) console.log(`Fixed        : ${counts.fixed}`);
+   642→   642→console.log(`Failed       : ${counts.failed}`);
+   643→   643→
+   644→   644→if (fixes.length > 0) {
+   645→   645→  let applied = 0;
+   646→   646→  let skipped = 0;
+   647→   647→  for (const f of fixes) {
+   648→   648→    if (applyFix(f.file, f.key, f.needle, f.replacement)) applied++;
+   649→   649→    else skipped++;
+   650→   650→  }
+   651→   651→  console.log(`Fixes applied: ${applied} (skipped ${skipped} — needle not found verbatim; edit by hand)`);
+   652→   652→  console.log(`  files touched: ${[...new Set(fixes.map((f) => f.file))].join(", ")}`);
+   653→   653→}
+   654→   654→
+   655→   655→if (failures.length > 0) {
+   656→   656→  console.log(`\n--- FAILURES ---`);
+   657→   657→  for (const f of failures.slice(0, 40)) console.log(`\n* ${f}`);
+   658→   658→  if (failures.length > 40) console.log(`\n... and ${failures.length - 40} more failures`);
+   659→   659→  if (!FIX) process.exit(1);
+   660→   660→  else if (counts.failed > counts.fixed) process.exit(1);
+   661→   661→} else {
+   662→   662→  console.log(`\nAll claimed outputs are real. No fake output shipped.`);
+   663→   663→}
+   664→   664→
