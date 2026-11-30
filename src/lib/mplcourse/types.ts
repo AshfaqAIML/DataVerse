@@ -164,7 +164,8 @@ export type PlotVizMode =
   | "colormap"
   | "colorblind"
   | "coordinates"
-  | "norm";
+  | "norm"
+  | "layout";
 
 export interface SubplotsPreset {
   /** Human label for the preset button, e.g. "2 x 2 grid". */
@@ -174,6 +175,30 @@ export interface SubplotsPreset {
   sharex?: boolean;
   sharey?: boolean;
   /** One teaching line shown when this preset is selected. */
+  note?: string;
+}
+
+/**
+ * One panel of a layout pattern: the grid cells it occupies, written as
+ * Python-style half-open slice indices [rowStart, rowEnd, colStart, colEnd]
+ * — the same ranges you would pass to gs[r0:r1, c0:c1].
+ */
+export type LayoutPanel = [number, number, number, number];
+
+export interface LayoutPattern {
+  /** Human label for the pattern button, e.g. "wide top, pair below". */
+  label: string;
+  rows: number;
+  cols: number;
+  /** Panels as slice ranges; the union must tile the whole grid. */
+  panels: LayoutPanel[];
+  /** Optional column width ratios (mirrors GridSpec width_ratios). */
+  widthRatios?: number[];
+  /** Optional row height ratios (mirrors GridSpec height_ratios). */
+  heightRatios?: number[];
+  /** The canonical matplotlib spelling that builds this pattern. */
+  code: string;
+  /** One teaching line shown when this pattern is selected. */
   note?: string;
 }
 
@@ -193,6 +218,8 @@ export interface PlotVizBlock {
   mode: PlotVizMode;
   /** subplots mode: the grids to explore (required for that mode). */
   presets?: SubplotsPreset[];
+  /** layout mode: the arrangement patterns to explore (required for that mode). */
+  patterns?: LayoutPattern[];
   /** scale mode: the data range offered to the learner (lo < hi). */
   dataRange?: { lo: number; hi: number };
   /** colormap mode: which real colormaps to offer (names from the pinned set). */
@@ -317,4 +344,109 @@ export function countPlotViz(course: MplCourse): number {
     }
   }
   return n;
+}
+
+// ---------------------------------------------------------------------------
+// Layout geometry — an exact port of matplotlib 3.8.4's
+// GridSpec.get_grid_positions(), used by the "layout" PlotViz mode and
+// unit-tested against the pinned build (see tests/unit/mpl-viz.test.ts).
+// ---------------------------------------------------------------------------
+
+/** The six numbers subplots_adjust / GridSpec accept (figure fractions). */
+export interface SubplotParams {
+  left: number;
+  right: number;
+  bottom: number;
+  top: number;
+  wspace: number;
+  hspace: number;
+}
+
+/** matplotlib's rcParams defaults for these six numbers. */
+export const DEFAULT_SUBPLOT_PARAMS: SubplotParams = {
+  left: 0.125,
+  right: 0.9,
+  bottom: 0.11,
+  top: 0.88,
+  wspace: 0.2,
+  hspace: 0.2,
+};
+
+export interface GridPositions {
+  /** Cell left edges, one per column (ascending). */
+  lefts: number[];
+  /** Cell right edges, one per column (ascending). */
+  rights: number[];
+  /** Cell bottom edges, one per row (descending — row 0 is the TOP row). */
+  bottoms: number[];
+  /** Cell top edges, one per row (descending). */
+  tops: number[];
+}
+
+/**
+ * The exact geometry matplotlib's GridSpec.get_grid_positions() computes for
+ * an evenly-or-unevenly ratioed grid: given the figure fractions and the
+ * grid shape, return the cell edges. Verified against the pinned build
+ * (2x3, 2x2 non-default, and ratioed grids) to six decimal places.
+ */
+export function gridPositions(
+  rows: number,
+  cols: number,
+  params: SubplotParams,
+  widthRatios?: number[],
+  heightRatios?: number[],
+): GridPositions {
+  const wr = widthRatios && widthRatios.length === cols ? widthRatios : Array(cols).fill(1);
+  const hr = heightRatios && heightRatios.length === rows ? heightRatios : Array(rows).fill(1);
+
+  const totW = params.right - params.left;
+  const totH = params.top - params.bottom;
+
+  // widths: cell_w is the AVERAGE cell width; wspace is a fraction of it
+  const cellW = totW / (cols + params.wspace * (cols - 1));
+  const sepW = params.wspace * cellW;
+  const normW = (cellW * cols) / wr.reduce((a, b) => a + b, 0);
+  const widths = wr.map((r) => r * normW);
+
+  const cellH = totH / (rows + params.hspace * (rows - 1));
+  const sepH = params.hspace * cellH;
+  const normH = (cellH * rows) / hr.reduce((a, b) => a + b, 0);
+  const heights = hr.map((r) => r * normH);
+
+  const lefts: number[] = [];
+  const rights: number[] = [];
+  let x = params.left;
+  for (let c = 0; c < cols; c++) {
+    lefts.push(x);
+    rights.push(x + widths[c]);
+    x += widths[c] + sepW;
+  }
+
+  // row 0 is the TOP row: measure downward from params.top
+  const bottoms: number[] = [];
+  const tops: number[] = [];
+  let y = params.top;
+  for (let r = 0; r < rows; r++) {
+    tops.push(y);
+    bottoms.push(y - heights[r]);
+    y -= heights[r] + sepH;
+  }
+
+  return { lefts, rights, bottoms, tops };
+}
+
+/**
+ * The rectangle a spanning panel covers: slice ranges are half-open, exactly
+ * like gs[r0:r1, c0:c1], and the rect is the union of the covered cells.
+ */
+export function panelRect(
+  grid: GridPositions,
+  [r0, r1, c0, c1]: [number, number, number, number],
+): { x0: number; x1: number; y0: number; y1: number } {
+  return {
+    x0: grid.lefts[c0],
+    x1: grid.rights[c1 - 1],
+    y0: grid.bottoms[r1 - 1],
+    y1: grid.tops[r0],
+  };
 }

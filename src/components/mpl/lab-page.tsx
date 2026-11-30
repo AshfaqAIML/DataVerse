@@ -356,6 +356,45 @@ print("png bytes:", png.getbuffer().nbytes)
 print("svg bytes:", svg.getbuffer().nbytes)
 print("dpi stored:", fig.dpi)`,
   },
+  {
+    id: "layouts",
+    title: "Layouts: grids, mosaics, engines",
+    blurb: "Compose a multi-panel page: spanning gridspec cells, a mosaic drawing, shared rulers and the constrained layout engine.",
+    tryThis: "Redraw the mosaic so the trend spans BOTH rows of the left column; switch layout='constrained' to layout=None and watch the suptitle collide; set sharey='row' on the subplots call.",
+    code: `import matplotlib
+matplotlib.use("agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+weeks = np.arange(1, 9)
+durian = np.array([120, 145, 139, 180, 205, 232, 210, 248])
+mango = np.array([94, 110, 132, 128, 156, 149, 171, 188])
+
+# --- spelling 1: GridSpec with a spanning top row ---
+fig = plt.figure(figsize=(9, 5.5), layout="constrained")
+gs = fig.add_gridspec(2, 2, width_ratios=[3, 1])
+ax_main = fig.add_subplot(gs[0, :])
+ax_side = fig.add_subplot(gs[1, :])
+ax_main.plot(weeks, durian, marker="o", color="#0f766e")
+ax_main.set_title("the season, full width")
+ax_side.plot(weeks, mango, marker="s", color="#b45309")
+ax_side.set_title("mango below")
+fig.suptitle("GridSpec spelling: gs[0, :] spans")
+print("main width:", round(ax_main.get_position().width, 3))
+
+# --- spelling 2: the same idea drawn as letters ---
+fig2, p = plt.subplot_mosaic("TT\\nBC", figsize=(8, 4.5),
+                             layout="constrained")
+p["T"].plot(weeks, durian, color="#0f766e")
+p["B"].bar(["d", "m"], [1479, 1128],
+           color=["#0f766e", "#b45309"])
+p["C"].hist(np.array([32, 45, 38, 51, 27, 60, 42, 48]),
+            bins=5, color="#4338ca")
+p["T"].set_title("the mosaic spelling")
+fig2.suptitle("T spans; B and C share the bottom row")
+print("mosaic keys:", list(p.keys()))
+print("engine:", type(fig2.get_layout_engine()).__name__)`,
+  },
 ];
 
 export function MplLabView() {

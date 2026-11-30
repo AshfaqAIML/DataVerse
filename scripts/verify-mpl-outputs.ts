@@ -437,6 +437,43 @@ function checkPlotViz(part: MplPart, lesson: MplLesson, block: PlotVizBlock, bi:
       }
       break;
     }
+    case "layout": {
+      const patterns = block.patterns ?? [];
+      if (patterns.length === 0) {
+        fail(where, "layout visualization requires at least one pattern");
+        return;
+      }
+      for (const p of patterns) {
+        if (p.rows < 1 || p.cols < 1 || p.rows > 4 || p.cols > 4) {
+          fail(where, `pattern "${p.label}" is not a sane grid (rows=${p.rows}, cols=${p.cols})`);
+          return;
+        }
+        if (!p.code || p.code.trim().length < 10) {
+          fail(where, `pattern "${p.label}" needs the canonical matplotlib spelling in code`);
+          return;
+        }
+        // panels must stay in bounds and never double-cover a cell
+        // (uncovered cells are legitimate design — mosaic holes)
+        const covered = new Set<string>();
+        for (const [r0, r1, c0, c1] of p.panels) {
+          if (r0 < 0 || r1 <= r0 || r1 > p.rows || c0 < 0 || c1 <= c0 || c1 > p.cols) {
+            fail(where, `pattern "${p.label}" has a panel out of bounds: [${r0}, ${r1}, ${c0}, ${c1}]`);
+            return;
+          }
+          for (let r = r0; r < r1; r++) {
+            for (let c = c0; c < c1; c++) {
+              const key = `${r},${c}`;
+              if (covered.has(key)) {
+                fail(where, `pattern "${p.label}" covers cell (${r}, ${c}) more than once`);
+                return;
+              }
+              covered.add(key);
+            }
+          }
+        }
+      }
+      break;
+    }
   }
   ok();
 }

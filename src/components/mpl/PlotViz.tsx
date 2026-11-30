@@ -3,7 +3,7 @@
 /**
  * PlotViz — the Matplotlib course's interactive STRUCTURE visualizations.
  *
- * Seven modes, each teaching one piece of matplotlib's object model with real
+ * Eight modes, each teaching one piece of matplotlib's object model with real
  * computed data (not decorative graphics):
  *
  *   anatomy      — click through the Figure/Axes/Axis/Artist hierarchy on
@@ -26,13 +26,20 @@
  *                  fractions (linear / log / two-slope / power) and paint
  *                  from the extracted colormap stops, with under/over/
  *                  masked states flagged.
+ *   layout       — the layout geometry explorer: panels are positioned by
+ *                  an exact port of matplotlib 3.8.4's
+ *                  GridSpec.get_grid_positions() — move wspace/hspace and
+ *                  the figure margins, pick spanning patterns, and watch
+ *                  the real figure-fraction coordinates update; the same
+ *                  numbers get_grid_positions() returns in Python.
  *
  * Everything here is deterministic client-side math — unit-tested in
  * tests/unit/mpl-viz.test.ts.
  */
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { PlotVizBlock, SubplotsPreset, ColorblindPalette } from "@/lib/mplcourse/types";
+import type { PlotVizBlock, SubplotsPreset, ColorblindPalette, LayoutPattern, SubplotParams } from "@/lib/mplcourse/types";
+import { gridPositions, panelRect, DEFAULT_SUBPLOT_PARAMS } from "@/lib/mplcourse/types";
 import { COLORMAP_BY_NAME, type ColormapData } from "@/lib/mplcourse/colormaps.generated";
 import { InlineText } from "@/components/course/blocks";
 
@@ -1176,6 +1183,318 @@ function NormMode({
 }
 
 // ---------------------------------------------------------------------------
+// mode: layout — the GridSpec geometry explorer
+// ---------------------------------------------------------------------------
+
+/** One 12pt line of text, as a fraction of a default 4.8-inch-tall figure. */
+const TITLE_LINE_FRACTION = 12 / 72 / 4.8; // ~0.0347
+
+function labelForPanel([r0, r1, c0, c1]: [number, number, number, number]): string {
+  const rows = r1 - r0 > 1 ? `${r0}:${r1}` : `${r0}`;
+  const cols = c1 - c0 > 1 ? `${c0}:${c1}` : `${c0}`;
+  return `gs[${rows}, ${cols}]`;
+}
+
+function LayoutSlider({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+  format,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+  format?: (v: number) => string;
+}) {
+  return (
+    <label className="block text-xs">
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
+        <span className="font-mono text-foreground">{format ? format(value) : value.toFixed(2)}</span>
+      </span>
+      <input
+        type="range"
+        className="mt-1 w-full accent-teal-600"
+        min={min}
+        max={max}
+        step={0.01}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </label>
+  );
+}
+
+function LayoutMode({ patterns, caption }: { patterns: LayoutPattern[]; caption?: string }) {
+  const [pi, setPi] = useState(0);
+  const pattern = patterns[Math.min(pi, patterns.length - 1)];
+  const [params, setParams] = useState<SubplotParams>({ ...DEFAULT_SUBPLOT_PARAMS });
+  const [showZones, setShowZones] = useState(true);
+
+  const grid = useMemo(
+    () => gridPositions(pattern.rows, pattern.cols, params, pattern.widthRatios, pattern.heightRatios),
+    [pattern, params],
+  );
+
+  const rects = pattern.panels.map((p) => ({ panel: p, ...panelRect(grid, p) }));
+  const topGap = 1 - grid.tops[0];
+  const bottomGap = grid.bottoms[grid.bottoms.length - 1];
+  const leftGap = grid.lefts[0];
+  const rightGap = 1 - grid.rights[grid.rights.length - 1];
+
+  // honest arithmetic on the margin bands (assumption stated in the UI)
+  const collision =
+    showZones && topGap < 2 * TITLE_LINE_FRACTION
+      ? "The top margin is thinner than a suptitle line plus a panel title line — without a layout engine these WILL overlap."
+      : null;
+
+  const fmtArr = (a: number[]) => "[" + a.map((v) => v.toFixed(3)).join(", ") + "]";
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {patterns.map((p, i) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => setPi(i)}
+            aria-pressed={i === pi}
+            className={cn(
+              "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+              i === pi
+                ? "border-teal-500 bg-teal-600 text-white"
+                : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.2fr_1fr]">
+        {/* the figure, in real figure-fraction coordinates */}
+        <div className="rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-100 p-3 dark:border-neutral-600 dark:bg-neutral-800/60">
+          <p className="mb-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+            one Figure — coordinates are fractions of its width and height
+          </p>
+          <svg viewBox="-14 -10 128 120" className="w-full" role="img" aria-label={`Layout pattern: ${pattern.label}`}>
+            {/* the figure frame: 0..1 in both directions */}
+            <rect x="0" y="0" width="100" height="100" className="fill-white stroke-neutral-400 dark:fill-neutral-900" strokeWidth="1.4" />
+
+            {/* margin zones (the space decorations must live in) */}
+            {showZones && (
+              <g>
+                <rect x="0" y="0" width="100" height={(1 - grid.tops[0]) * 100} className="fill-amber-300/40" />
+                <rect x="0" y={(1 - grid.bottoms[grid.bottoms.length - 1]) * 100} width="100" height={grid.bottoms[grid.bottoms.length - 1] * 100} className="fill-amber-300/40" />
+                <rect x="0" y="0" width={grid.lefts[0] * 100} height="100" className="fill-amber-300/40" />
+                <rect x={grid.rights[grid.rights.length - 1] * 100} y="0" width={rightGap * 100} height="100" className="fill-amber-300/40" />
+                <text x="50" y="-4" textAnchor="middle" fontSize="4" className="fill-amber-700 dark:fill-amber-400">
+                  top margin {(topGap * 100).toFixed(1)}% — suptitle + titles
+                </text>
+                <text x="50" y="106" textAnchor="middle" fontSize="4" className="fill-amber-700 dark:fill-amber-400">
+                  bottom margin {(bottomGap * 100).toFixed(1)}% — ticks + xlabel
+                </text>
+                <text x="-3" y="50" textAnchor="middle" fontSize="4" transform="rotate(-90 -3 50)" className="fill-amber-700 dark:fill-amber-400">
+                  left {(leftGap * 100).toFixed(1)}%
+                </text>
+                <text x="104" y="50" textAnchor="middle" fontSize="4" transform="rotate(90 104 50)" className="fill-amber-700 dark:fill-amber-400">
+                  right {(rightGap * 100).toFixed(1)}%
+                </text>
+              </g>
+            )}
+
+            {/* the panels, positioned by the exact GridSpec math */}
+            {rects.map(({ panel, x0, x1, y0, y1 }, i) => (
+              <g key={i}>
+                <rect
+                  x={x0 * 100}
+                  y={(1 - y1) * 100}
+                  width={(x1 - x0) * 100}
+                  height={(y1 - y0) * 100}
+                  className="fill-white stroke-neutral-500 dark:fill-neutral-800 dark:stroke-neutral-400"
+                  strokeWidth="1.2"
+                />
+                <text
+                  x={((x0 + x1) / 2) * 100}
+                  y={((2 - y0 - y1) / 2) * 100}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize="4.6"
+                  className="fill-neutral-700 dark:fill-neutral-200"
+                >
+                  {labelForPanel(panel)}
+                </text>
+                <text
+                  x={((x0 + x1) / 2) * 100}
+                  y={((2 - y0 - y1) / 2) * 100 + 6.5}
+                  textAnchor="middle"
+                  fontSize="3.4"
+                  className="fill-neutral-400"
+                >
+                  {((x1 - x0) * 100).toFixed(0)} x {((y1 - y0) * 100).toFixed(0)}
+                </text>
+              </g>
+            ))}
+
+            {/* the wspace gap, annotated on the first vertical gap */}
+            {pattern.cols > 1 && params.wspace > 0.02 && (
+              <g>
+                <line
+                  x1={((grid.rights[0] + grid.lefts[1]) / 2) * 100}
+                  y1={(1 - grid.tops[0]) * 100}
+                  x2={((grid.rights[0] + grid.lefts[1]) / 2) * 100}
+                  y2={(1 - grid.bottoms[0]) * 100}
+                  className="stroke-teal-600"
+                  strokeWidth="1"
+                  strokeDasharray="2 1.5"
+                />
+                <text
+                  x={((grid.rights[0] + grid.lefts[1]) / 2) * 100}
+                  y={(1 - grid.tops[0]) * 100 - 2}
+                  textAnchor="middle"
+                  fontSize="3.6"
+                  className="fill-teal-700 dark:fill-teal-300"
+                >
+                  wspace
+                </text>
+              </g>
+            )}
+          </svg>
+          <label className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={showZones}
+              onChange={(e) => setShowZones(e.target.checked)}
+              className="accent-amber-600"
+            />
+            show margin zones (where titles, tick labels and axis labels must fit)
+          </label>
+        </div>
+
+        {/* the controls + the live truth */}
+        <div className="space-y-3">
+          <pre className="overflow-x-auto rounded-lg border border-editor-border bg-editor-bg px-3 py-2.5 font-mono text-[13px] text-editor-ink">
+            {pattern.code}
+          </pre>
+
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg border bg-muted/30 p-3.5">
+            <LayoutSlider
+              label="wspace"
+              value={params.wspace}
+              min={0}
+              max={0.8}
+              onChange={(v) => setParams((p) => ({ ...p, wspace: v }))}
+              format={(v) => v.toFixed(2)}
+            />
+            <LayoutSlider
+              label="hspace"
+              value={params.hspace}
+              min={0}
+              max={0.8}
+              onChange={(v) => setParams((p) => ({ ...p, hspace: v }))}
+              format={(v) => v.toFixed(2)}
+            />
+            <LayoutSlider
+              label="left"
+              value={params.left}
+              min={0}
+              max={0.45}
+              onChange={(v) => setParams((p) => ({ ...p, left: v }))}
+              format={(v) => v.toFixed(3)}
+            />
+            <LayoutSlider
+              label="right"
+              value={params.right}
+              min={0.5}
+              max={1}
+              onChange={(v) => setParams((p) => ({ ...p, right: v }))}
+              format={(v) => v.toFixed(3)}
+            />
+            <LayoutSlider
+              label="bottom"
+              value={params.bottom}
+              min={0}
+              max={0.45}
+              onChange={(v) => setParams((p) => ({ ...p, bottom: v }))}
+              format={(v) => v.toFixed(3)}
+            />
+            <LayoutSlider
+              label="top"
+              value={params.top}
+              min={0.5}
+              max={1}
+              onChange={(v) => setParams((p) => ({ ...p, top: v }))}
+              format={(v) => v.toFixed(3)}
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setParams({ ...DEFAULT_SUBPLOT_PARAMS })}
+              className="rounded-lg border bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              matplotlib defaults
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setParams((p) => ({
+                  ...p,
+                  left: Math.max(0.02, p.left - 0.05),
+                  right: Math.min(0.99, p.right + 0.04),
+                  bottom: Math.max(0.02, p.bottom - 0.04),
+                  top: Math.min(0.99, p.top + 0.05),
+                }))
+              }
+              className="rounded-lg border bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              widen panels
+            </button>
+          </div>
+
+          <div className="rounded-lg border bg-muted/30 p-3.5 text-sm leading-relaxed">
+            <p className="font-mono text-[13px] text-foreground">
+              fig.subplots_adjust(left={params.left.toFixed(3)}, right={params.right.toFixed(3)}, bottom=
+              {params.bottom.toFixed(3)}, top={params.top.toFixed(3)}, wspace={params.wspace.toFixed(2)}, hspace=
+              {params.hspace.toFixed(2)})
+            </p>
+            <p className="mt-2 text-muted-foreground">
+              Computed cell edges — exactly what{" "}
+              <code className="rounded bg-muted px-1 font-mono">gs.get_grid_positions(fig)</code> returns in Python:
+            </p>
+            <p className="mt-1 font-mono text-xs text-muted-foreground">
+              lefts&nbsp;&nbsp;= {fmtArr(grid.lefts)}
+              <br />
+              rights&nbsp;= {fmtArr(grid.rights)}
+              <br />
+              bottoms= {fmtArr(grid.bottoms)}
+              <br />
+              tops&nbsp;&nbsp;&nbsp;= {fmtArr(grid.tops)}
+            </p>
+            {collision && (
+              <p className="mt-2 rounded-md border border-red-300 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300">
+                {collision}
+              </p>
+            )}
+            {pattern.note && <p className="mt-2 text-muted-foreground">{pattern.note}</p>}
+          </div>
+        </div>
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // dispatcher
 // ---------------------------------------------------------------------------
 
@@ -1209,6 +1528,10 @@ export function PlotViz({ block }: { block: PlotVizBlock }) {
           center={block.center}
           caption={block.caption}
         />
+      ) : null;
+    case "layout":
+      return block.patterns && block.patterns.length > 0 ? (
+        <LayoutMode patterns={block.patterns} caption={block.caption} />
       ) : null;
     default:
       return null;

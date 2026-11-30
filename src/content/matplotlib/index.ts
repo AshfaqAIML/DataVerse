@@ -19,6 +19,7 @@ import { PART_A } from "./part-a";
 import { PART_B } from "./part-b";
 import { PART_C } from "./part-c";
 import { PART_D } from "./part-d";
+import { PART_E } from "./part-e";
 
 export const MPL_COURSE: MplCourse = {
   slug: "matplotlib-complete",
@@ -29,5 +30,5 @@ export const MPL_COURSE: MplCourse = {
   level: "Beginner to Advanced",
   audience:
     "Python learners who want to command the engine underneath nearly every Python chart — future analysts, scientists and engineers who refuse to copy-paste incantations",
-  parts: [PART_A, PART_B, PART_C, PART_D],
+  parts: [PART_A, PART_B, PART_C, PART_D, PART_E],
 };

@@ -572,3 +572,210 @@ mp-01/mp-09/mp-12/lab/subject, and execution proof shots.
    convention (20-question exam declared in the registry subject).
 3. Decide the Pandas-course question explicitly (author it as its own
    round or strike its dead references from handover reports).
+
+---
+
+## Round 16 — School E: Matplotlib Part E — Multiple Plots and Layouts (mp-19..mp-22)
+
+**Scope.** Author and ship Part E of the locked 18-part / 78-lesson Matplotlib
+syllabus: four lessons teaching multi-panel figures — the subplot grid (mp-19),
+sharing axes and figure-level titles (mp-20), GridSpec/mosaics/nested layouts
+(mp-21), and the layout engines (mp-22) — plus 12 exercises, 8 assessment
+questions, 1 mini project, a new interactive layout explorer, and a 15th lab
+preset, all machine-verified on the pinned build.
+
+### 0. Audit and environment recovery (before any authoring)
+
+- **Git**: HEAD was `0776bc3` (Round 15, Part D) as reported. The working tree
+  contained **108 mode-only changes** (0755 vs 0644, zero content diffs) — a
+  sandbox-recycle artifact, not uncommitted work. No untracked source files.
+- **`.venv-mpl` had been destroyed again** by the recycle: rebuilt from scratch
+  and re-pinned (matplotlib 3.8.4, numpy 2.0.2, pandas 2.2.3; verified by
+  import + a subplots smoke test).
+- **Authoritative spec sources confirmed**: `agent-ctx/MPL-AUTHORING-BRIEF.md`
+  (the root DATA-AUTHORING-MASTER.md does not exist, as the task stated) and
+  `src/lib/mplcourse/syllabus.ts`. Part E's pinned entry: *Multiple Plots and
+  Layouts* — mp-19 "subplots() and Grids" (35 min), mp-20 "Sharing Axes and
+  Figure-Level Titles" (30), mp-21 "GridSpec, Mosaics and Nested Layouts" (40),
+  mp-22 "Layout Engines: constrained and tight" (30).
+- **API probing before writing** (scripts/tmp/probe-parte{,2,3}.py,
+  probe-mosaic{,2,3}.py — all committed): signatures captured with
+  `inspect.signature`, behaviours executed and printed. Key verified facts that
+  shaped the lessons: squeeze returns for all grid shapes; the three classic
+  error messages (IndexError/AttributeError/TypeError) verbatim; sharex's six
+  accepted values and the exact 'banana' ValueError; sharing is a live group
+  link (limits propagate BOTH ways, `joined()` reports membership; NOT the same
+  Axis object); label_outer clears inner labels via set_xlabel("") (readback
+  proves it); the six default subplot numbers (0.125/0.9/0.11/0.88/0.2/0.2);
+  **tight_layout REWRITES those six numbers (0.125→0.1105 etc.) while
+  constrained leaves them untouched even after a draw** — the one-shot-vs-live
+  distinction taught from the data; GridSpec.get_grid_positions() exact outputs
+  for the parity tests; subplot_mosaic keys/spans/holes; mosaic accepts ONLY
+  bool for sharex (TypeError on 'row') while ax.sharex(other) links panels
+  surgically after creation; subplot(1000) ValueError; is_last_row/is_first_col
+  live on the SubplotSpec, not the Axes (caught by the verifier after an
+  honest failure).
+
+### 1. What shipped
+
+- **`src/content/matplotlib/part-e.ts`** (~3,280 lines), registered in
+  `index.ts` (parts A–E). Four lessons following the master brief's rhythm:
+  intuition → concept → verified code → figure demo / interactive explorer →
+  tryIt → wrap-up.
+- **9 plotDoc reference cards** (36 total across A–E): plt.subplot, ax.label_outer,
+  fig.supxlabel, fig.add_gridspec, plt.subplot_mosaic, GridSpecFromSubplotSpec,
+  fig.subplots_adjust, fig.tight_layout, fig.set_layout_engine.
+- **9 plotDemos** (all rendered live in the browser): one story / three chart
+  types (1x3); trend over mix (2x1); shared-y comparison; the full title stack
+  (suptitle + supxlabel/supylabel + label_outer); distributions on one ruler;
+  a big panel and its supporting cast (gridspec span + ratios); the mosaic
+  report; the collision (no engine); constrained: the one-word cure.
+- **2 NEW interactive layout explorers** via a NEW eighth PlotViz mode
+  `layout`: panel positions computed by an exact TypeScript port of
+  GridSpec.get_grid_positions() (types.ts exports `gridPositions`,
+  `panelRect`, `DEFAULT_SUBPLOT_PARAMS`), with span patterns, width ratios,
+  six live sliders (wspace/hspace/left/right/bottom/top), margin bands showing
+  where titles/ticks/labels must fit, an honest collision warning (one 12pt
+  line ≈ 3.5% of a 4.8-inch figure), and a readout printing the same numbers
+  Python returns. Plus the existing subplots mode reused with new Part E
+  presets (indexing, squeeze, sharing).
+- **4 tryIt labs** (one per lesson) on the real in-browser Pyodide engine.
+- **12 tiered exercises** (mpe-b1..b4, mpe-i1..i4, mpe-a1..a4): container
+  shapes; the three classic crashes + nested unpacking; a four-chart report
+  page; three-digit legacy codes; the sharing graph proved from limits;
+  label_outer survivor readbacks; span-and-ratio geometry; the mosaic audit
+  (tall A, wide B, hole); **the parity proof (mpe-a1 re-implements
+  get_grid_positions and matches Python to 1e-12)**; seaborn-style nesting;
+  the engine census (one-shot vs live, computed); the certified report page
+  (all checks computed, none hardcoded).
+- **8 assessment questions** (mpe-as-1..8) and **1 mini project**: "The Season
+  in Six Panels" — a mosaic board report (TTTT/MMDD/CKGJ) with surgical
+  city-sharing via ax.sharex(), constrained layout, the full caption stack,
+  and a certification block that prints all-PASS (verified standalone).
+
+### 2. Real discoveries made while authoring (all taught, none guessed)
+
+- **subplot_mosaic accepts only booleans for sharex/sharey** — the
+  'row'/'col' vocabulary belongs to subplots() alone; a string raises
+  TypeError. Now a plotDoc param note, a mistakes entry, and the reason the
+  mini project links its city panels with ax.sharex()/ax.sharey() after
+  creation (selective linking, verified to propagate limits and report
+  joined()=True without dragging the trend panel in).
+- **The mosaic parser dedents consistently-indented drawings** but treats
+  internal spaces as cells ('A B' → three panels, one literally named ' ');
+  blank lines inside the string are empty rows that trip the same-length
+  ValueError. An early draft note claimed the opposite — fixed to the verified
+  behaviour before shipping.
+- **tight_layout after the call leaves a PlaceHolderLayoutEngine**, while
+  layout='tight' installs a real TightLayoutEngine — both taught.
+- **LayoutEngine.get() takes no key argument on 3.8.4** — eng.get()['w_pad'],
+  not eng.get('w_pad') (a plotDoc mistakes entry).
+- **After a starter Check, the exercise panel contains an "Expected:" pre**;
+  the worked-solution pre must be selected by content, not position — a QA
+  lesson that cost several debug cycles and is now encoded in the QA script.
+
+### 3. Verification results (all real, none fabricated)
+
+- `verify-mpl-outputs.ts E`: **70/70 items, 0 failures — run TWICE** ("All
+  claimed outputs are real"), after one `--fix` campaign. The first --fix pass
+  cascaded 51 misaligned fills (the fixer's needle-matching consumed a
+  leftover AUTOFILL after an expectError block that ran cleanly); recovery was
+  to reset every output field to a fresh needle and re-run --fix once — then
+  strict twice. Two exercises were honestly wrong before fixing (mpe-a4
+  asserted top-row sharing it never built → sharey='row'; mpe-a2 asserted a
+  band inequality the geometry contradicts → per-panel check) and one
+  example printed a memory address → class name.
+- Full-course `verify-mpl-outputs.ts` (A, B, C, D, E): **274/274, 0 failures.**
+- `verify-mpl-lab.ts`: **15/15 lab presets** (14 existing + the new "Layouts:
+  grids, mosaics, engines", which builds two figures).
+- `bun run test`: **275/275 pass** (266 + 9 new: six gridPositions/panelRect
+  parity tests pinned to the Python-verified numbers — 2x3 defaults, 2x2
+  non-default, ratioed columns, spanning unions, wspace-relative gaps — and
+  three Part E content tests: layout explorer shipped twice, patterns in
+  bounds with no double coverage, the nine required plotDoc names).
+  Shipped-state assertions advanced to ["A","B","C","D","E"], 60 exercises,
+  40 assessment questions.
+- `bunx tsc --noEmit`: clean. `bunx eslint` on all Round 16 files: clean.
+- `next build`: **succeeded** (90 routes; SPA + hash navigation as before).
+  The 4 GB sandbox OOM-killed the first two attempts while the platform's
+  auto-restarting dev server (serve.sh) held ~2.7 GB; the build completed
+  cleanly once the dev tree was stopped and the build heap capped
+  (NODE_OPTIONS=--max-old-space-size=2600). The standalone output was
+  assembled and the preview dev server restored afterwards.
+
+### 4. Browser QA (production server, agent-browser + VLM review)
+
+25 screenshots in `scratch/mpl-qa-round16/`: home (light + mobile), Part E
+(light/dark), all four lessons mp-19..mp-22 (light), mp-21 dark, mp-22 mobile,
+lab (light/mobile + the new layouts preset), regression shots of
+mp-01/mp-09/mp-15/lab/subject, and execution proof shots. **Zero browser page
+errors.**
+
+- **Published-state honesty**: the home and Part E pages render the new part
+  from the registry (5 parts, 22 of 78 lessons); Parts F–R remain "Not yet
+  published".
+- **Real interactivity probed, all confirmed from the DOM**: the layout
+  explorer switches to the spanning pattern and shows the gs[0, :] spelling
+  plus the computed full-width span (0.775); the main+sidebar pattern shows
+  the ratios spelling; the 3x1 pattern prints the computed cell edges; the
+  "widen panels" control updates the live subplots_adjust line; the subplots
+  explorer's 1x3 preset teaches the squeeze gotcha.
+- **A plotDemo rendered a real figure via the in-browser matplotlib** and
+  printed its inspection ("panels: 3").
+- **Exercise auto-grading proven end-to-end**: Exercises tab → Check with
+  starter → honest "does not match" with the Expected panel; reveal worked
+  solution → type it into the editor → Run → **the figure rendered in the
+  browser** → Check → **"Output matches — solved!"** and the solved badge
+  (progress store updated). (Two earlier VLM flags on the solved screenshot —
+  badge "not visible", figure "clipped" — were viewport-capture artifacts;
+  both elements are DOM-verified present, and the VLM itself confirmed the
+  green solved banner.)
+- **VLM reviews**: the layout explorer PASS (clean layout, explorer with
+  sliders, no defects); the mp-21 dark lesson PASS on all three points; the
+  mp-22 mobile view PASS (no overflow, readable).
+
+### 5. Files touched this round
+
+- Created: `src/content/matplotlib/part-e.ts`,
+  `scripts/mpl-browser-qa-round16.sh`,
+  `scripts/tmp/probe-parte{,2,3}.py`, `scripts/tmp/probe-mosaic{,2,3}.py`,
+  `scratch/mpl-qa-round16/` (25 QA captures).
+- Modified: `src/content/matplotlib/index.ts` (PART_E registered),
+  `src/lib/mplcourse/types.ts` (layout mode, LayoutPattern/SubplotParams,
+  gridPositions/panelRect with the matplotlib-parity port),
+  `src/components/mpl/PlotViz.tsx` (eighth mode: LayoutMode with sliders,
+  span patterns, margin bands, collision arithmetic),
+  `src/components/mpl/lab-page.tsx` (15th preset),
+  `scripts/verify-mpl-outputs.ts` (layout structural checks: bounds,
+  double-coverage, canonical code; holes allowed),
+  `tests/unit/mpl-viz.test.ts` (9 new tests, shipped state advanced),
+  `worklog.md`.
+
+### 6. Honest limitations and open items
+
+- **Parts F–R (mp-23–mp-78) remain planned, not written** — they render as
+  "Not yet published" and their routes 404 truthfully.
+- The course still has no final exam (registry subject declares 20 questions);
+  with five parts shipped, the authoring decision is now due — recommend
+  authoring it after Part F or G so it can draw on statistical charts too.
+- Pre-existing debt untouched: ~65 lint problems in earlier components
+  (graphkit, mathkit, bik, statslab...), none in Round 13–16 files.
+- The dev-server OOM dance remains an environment property; this round's
+  reproducible build recipe (stop the dev tree, cap the build heap, restore
+  the preview afterwards) is recorded above for the next round.
+- The layout explorer's collision warning uses a stated assumption (a 12pt
+  line ≈ 3.5% of a 4.8-inch figure) — clearly labelled arithmetic, not a
+  measured text height; the engines' actual solves are taught with real
+  rendered figures instead.
+
+### 7. Recommended Part F scope (next round)
+
+Part F is *Statistical Visualization* (mp-23..mp-27, 5 lessons): "Histograms
+as Distributions", "Box Plots and Violin Plots", "Error Bars and Confidence
+Intervals", "Scatter with Regression Lines", "Comparing Groups Honestly".
+Natural hooks already in place: mp-20's shared-ruler histograms seed the
+distribution work; mp-08 covered histogram mechanics; Part D's colormap and
+normalization discipline carries into density comparisons. Verify whether any
+of Part F's concepts (e.g. rug plots, KDE) are also claimed by Part H's
+hexbin/density lesson and draw the boundary from the syllabus text before
+authoring. At 27 shipped lessons, evaluate the final-exam authoring point.

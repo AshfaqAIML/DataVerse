@@ -30,6 +30,9 @@ import {
   countPlotDocs,
   countPlotDemos,
   countPlotViz,
+  gridPositions,
+  panelRect,
+  DEFAULT_SUBPLOT_PARAMS,
 } from "../../src/lib/mplcourse/types";
 
 // ---------------------------------------------------------------------------
@@ -299,6 +302,142 @@ describe("extracted colormap data", () => {
 });
 
 // ---------------------------------------------------------------------------
+// layout geometry — an exact port of matplotlib 3.8.4's
+// GridSpec.get_grid_positions(), pinned against the real build
+// ---------------------------------------------------------------------------
+
+describe("grid layout geometry (matplotlib parity)", () => {
+  const r6 = (a: number[]) => a.map((v) => Math.round(v * 1e6) / 1e6);
+
+  test("defaults are matplotlib's six numbers", () => {
+    expect(DEFAULT_SUBPLOT_PARAMS).toEqual({
+      left: 0.125, right: 0.9, bottom: 0.11, top: 0.88,
+      wspace: 0.2, hspace: 0.2,
+    });
+  });
+
+  test("2x3 grid at the defaults matches Python to 6 places", () => {
+    // verified on the pinned build:
+    // gs.get_grid_positions(fig) for add_gridspec(2, 3) with defaults
+    const g = gridPositions(2, 3, DEFAULT_SUBPLOT_PARAMS);
+    expect(r6(g.lefts)).toEqual([0.125, 0.398529, 0.672059]);
+    expect(r6(g.rights)).toEqual([0.352941, 0.626471, 0.9]);
+    expect(r6(g.bottoms)).toEqual([0.53, 0.11]);
+    expect(r6(g.tops)).toEqual([0.88, 0.46]);
+  });
+
+  test("2x2 grid with non-default margins matches Python", () => {
+    // verified: left=0.2 right=0.95 bottom=0.15 top=0.8 wspace=0.4 hspace=0.5
+    const g = gridPositions(2, 2, {
+      left: 0.2, right: 0.95, bottom: 0.15, top: 0.8,
+      wspace: 0.4, hspace: 0.5,
+    });
+    expect(r6(g.lefts)).toEqual([0.2, 0.6375]);
+    expect(r6(g.rights)).toEqual([0.5125, 0.95]);
+    expect(r6(g.bottoms)).toEqual([0.54, 0.15]);
+    expect(r6(g.tops)).toEqual([0.8, 0.41]);
+  });
+
+  test("ratioed columns match Python's weighted split", () => {
+    // verified: width_ratios=[2, 1] at the defaults
+    const g = gridPositions(2, 2, DEFAULT_SUBPLOT_PARAMS, [2, 1]);
+    expect(r6(g.lefts)).toEqual([0.125, 0.665152]);
+    expect(r6(g.rights)).toEqual([0.594697, 0.9]);
+    // equal rows are unaffected by width ratios
+    expect(r6(g.bottoms)).toEqual([0.53, 0.11]);
+    // the ratio is exactly 2:1 (gaps live between cells, not inside)
+    expect((g.rights[0] - g.lefts[0]) / (g.rights[1] - g.lefts[1])).toBeCloseTo(2, 6);
+  });
+
+  test("spanning panels are the union of their cells", () => {
+    const g = gridPositions(2, 2, DEFAULT_SUBPLOT_PARAMS);
+    // gs[0, :] spans the full top row: width equals the full grid width
+    const wide = panelRect(g, [0, 1, 0, 2]);
+    expect(wide.x0).toBeCloseTo(0.125, 12);
+    expect(wide.x1).toBeCloseTo(0.9, 12);
+    expect(wide.y1).toBeCloseTo(0.88, 12);
+    // gs[:, 0] spans the full left column: height equals the full height
+    const tall = panelRect(g, [0, 2, 0, 1]);
+    expect(tall.y0).toBeCloseTo(0.11, 12);
+    expect(tall.y1).toBeCloseTo(0.88, 12);
+    expect(tall.y1 - tall.y0).toBeCloseTo(0.77, 12);
+  });
+
+  test("wspace/hspace scale with the average panel, not the figure", () => {
+    // with wspace=0.2: gap = 0.2 * cell_w; cell_w shrinks as columns grow
+    const g2 = gridPositions(1, 2, DEFAULT_SUBPLOT_PARAMS);
+    const g4 = gridPositions(1, 4, DEFAULT_SUBPLOT_PARAMS);
+    const gap2 = g2.lefts[1] - g2.rights[0];
+    const gap4 = g4.lefts[1] - g4.rights[0];
+    expect(gap4).toBeLessThan(gap2); // same wspace, smaller average panel
+    expect(gap2 / (g2.rights[0] - g2.lefts[0])).toBeCloseTo(0.2, 12);
+  });
+});
+
+describe("Part E interactive layout content", () => {
+  const partE = MPL_COURSE.parts.find((p) => p.letter === "E");
+
+  test("Part E exists and ships the layout explorer twice", () => {
+    expect(partE).toBeDefined();
+    const layoutViz = partE!.lessons.flatMap((l) =>
+      l.blocks.filter((b) => b.kind === "plotViz" && b.mode === "layout"),
+    );
+    expect(layoutViz.length).toBe(2);
+    for (const b of layoutViz) {
+      if (b.kind === "plotViz" && b.mode === "layout") {
+        expect(b.patterns?.length).toBeGreaterThanOrEqual(4);
+      }
+    }
+  });
+
+  test("every layout pattern stays in bounds and never double-covers", () => {
+    const patterns = partE!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) =>
+        b.kind === "plotViz" && b.mode === "layout" ? b.patterns ?? [] : [],
+      ),
+    );
+    expect(patterns.length).toBeGreaterThanOrEqual(8);
+    for (const p of patterns) {
+      const covered = new Set<string>();
+      for (const [r0, r1, c0, c1] of p.panels) {
+        expect(r0).toBeGreaterThanOrEqual(0);
+        expect(r1).toBeGreaterThan(r0);
+        expect(r1).toBeLessThanOrEqual(p.rows);
+        expect(c0).toBeGreaterThanOrEqual(0);
+        expect(c1).toBeGreaterThan(c0);
+        expect(c1).toBeLessThanOrEqual(p.cols);
+        for (let r = r0; r < r1; r++) {
+          for (let c = c0; c < c1; c++) {
+            const key = `${r},${c}`;
+            expect(covered.has(key), `${p.label} double-covers (${r},${c})`).toBe(false);
+            covered.add(key);
+          }
+        }
+      }
+    }
+  });
+
+  test("Part E plotDoc cards cover the layout API surface", () => {
+    const names = partE!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) => (b.kind === "plotDoc" ? [b.name] : [])),
+    );
+    for (const required of [
+      "plt.subplot",
+      "ax.label_outer",
+      "fig.supxlabel",
+      "fig.add_gridspec",
+      "plt.subplot_mosaic",
+      "GridSpecFromSubplotSpec",
+      "fig.subplots_adjust",
+      "fig.tight_layout",
+      "fig.set_layout_engine",
+    ]) {
+      expect(names).toContain(required);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
 // syllabus + course integrity (mirrors the verifier's pinned contract)
 // ---------------------------------------------------------------------------
 
@@ -318,7 +457,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -332,8 +471,9 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[1].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[2].lessons.length).toBe(6);
     expect(MPL_COURSE.parts[3].lessons.length).toBe(4);
-    expect(countMplExercises(MPL_COURSE)).toBe(48); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(32); // 8 per part
+    expect(MPL_COURSE.parts[4].lessons.length).toBe(4);
+    expect(countMplExercises(MPL_COURSE)).toBe(60); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(40); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
