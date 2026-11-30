@@ -43,20 +43,8 @@
  * assessments, tutor) lives on the server. Global chrome (header/footer/brand)
  * lives in src/components/academy/shell.tsx.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { PYTHON_COURSE } from "@/content/python";
-import { PYTHON_FINAL_EXAM } from "@/content/python/exam";
-import { SQL_COURSE } from "@/content/sql";
-import { SQL_CASE_STUDIES } from "@/content/sql/case-studies";
-import { SQL_FINAL_EXAM } from "@/content/sql/exam";
-import { MATH_COURSE } from "@/content/math";
-import { STATS_COURSE } from "@/content/stats";
-import { NUMPY_COURSE } from "@/content/numpy";
-import { GIT_COURSE } from "@/content/git";
-import { DATA_COURSE } from "@/content/data-analysis";
-import { JUPYTER_COURSE } from "@/content/jupyter";
-import { PROGFUND_COURSE } from "@/content/progfund";
-import { CLASSICAL_AI_COURSE } from "@/content/classical-ai";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import type { Route } from "@/components/routes/route-types";
 import { AcademyHome } from "@/components/academy/home";
 import { ExploreView } from "@/components/academy/explore";
 import { ProjectsView } from "@/components/academy/projects";
@@ -69,144 +57,37 @@ import { RoadmapView } from "@/components/academy/roadmap";
 import { PlacementHub, PlacementTest } from "@/components/academy/placement";
 import { SiteHeader, SiteFooter, type ShellRoute } from "@/components/academy/shell";
 import { PlatformGuide, TermsOfUse, PrivacyNotice } from "@/components/academy/institution";
-import { LabsHub } from "@/components/labs/LabsHub";
-import { LabWorkspace } from "@/components/labs/LabWorkspace";
-import { StudentDashboard } from "@/components/dashboard/StudentDashboard";
-import { AssessmentCenter } from "@/components/assessments/AssessmentCenter";
-import { AssessmentRunner } from "@/components/assessments/AssessmentRunner";
-import { CodingChallenge } from "@/components/assessments/CodingChallenge";
-import { LessonStudy } from "@/components/study/LessonStudy";
-import { HomeView } from "@/components/course/home";
-import { PartView } from "@/components/course/part";
-import { LessonView } from "@/components/course/lesson";
-import { PlaygroundView } from "@/components/course/playground-page";
-import { SqlHomeView } from "@/components/sqlcourse/home";
-import { SqlPartView } from "@/components/sqlcourse/part";
-import { SqlLessonView } from "@/components/sqlcourse/lesson";
-import { SqlCaseStudiesHub, SqlCaseView } from "@/components/sqlcourse/case";
-import { SqlLab } from "@/components/sql-lab/SqlLab";
-import { MathHomeView } from "@/components/math/home";
-import { MathPartView } from "@/components/math/part";
-import { MathLessonView } from "@/components/math/lesson";
-import { DiagnosticView } from "@/components/math/diagnostic";
-import { StatHomeView } from "@/components/stats/home";
-import { StatPartView } from "@/components/stats/part";
-import { StatLessonView } from "@/components/stats/lesson";
-import { StatDiagnosticView } from "@/components/stats/diagnostic";
-import { NumpyHomeView } from "@/components/numpy/home";
-import { NumpyPartView } from "@/components/numpy/part";
-import { NumpyLessonView } from "@/components/numpy/lesson";
-import { NumpyPlaygroundView } from "@/components/numpy/playground-page";
-import { LibraryStudio } from "@/components/libviz/studio";
-import { MLLaboratory } from "@/components/mlviz/studio";
-import { PythonExamView } from "@/components/course/exam";
-import { SqlExamView } from "@/components/sqlcourse/exam";
-import { GitHomeView } from "@/components/git/home";
-import { GitPartView } from "@/components/git/part";
-import { GitLessonView } from "@/components/git/lesson";
-import { DataHomeView } from "@/components/dataanalysis/home";
-import { DataPartView } from "@/components/dataanalysis/part";
-import { DataLessonView } from "@/components/dataanalysis/lesson";
-import { GitExamView } from "@/components/git/exam";
-import { FinalHomeView } from "@/components/finalcourse/home";
-import { FinalPartView } from "@/components/finalcourse/part";
-import { FinalLessonView } from "@/components/finalcourse/lesson";
-import { FinalExamView } from "@/components/finalcourse/exam";
-import { JUPYTER_DESIGN } from "@/components/jupyter/design";
-import { PROGFUND_DESIGN } from "@/components/progfund/design";
-import { ClassicalCourseHome } from "@/components/classicalai/home";
-import { ClassicalPartView } from "@/components/classicalai/part";
-import { ClassicalLessonView } from "@/components/classicalai/lesson";
-import { ClassicalAILab } from "@/components/classicalai/lab/host";
-import { DATA_VIZ_COURSE } from "@/content/dataviz";
-import { DataVizHome } from "@/components/dataviz/home";
-import { DataVizPartView } from "@/components/dataviz/part";
-import { DataVizLessonView } from "@/components/dataviz/lesson";
-import { VizPlayground } from "@/components/dataviz/Playground";
-import { VisualLibrary, VisualFocus } from "@/components/viz/library";
-import { GraphLab } from "@/components/graphkit/gallery";
-import { AnalyticsStudio } from "@/components/bik/studio";
-import { MathStudio } from "@/components/mathkit/studio";
-import { DapHome } from "@/components/dap/home";
-import { DapWorkspace } from "@/components/dap/workspace";
 
-type Route =
-  | { view: "academy" }
-  | { view: "dashboard" }
-  | { view: "assessments" }
-  | { view: "assessment"; id: string }
-  | { view: "challenge"; id: string }
-  | { view: "study"; lessonId: string }
-  | { view: "lab"; discipline: string; exercise?: number }
-  | { view: "explore" }
-  | { view: "projects" }
-  | { view: "career" }
-  | { view: "tutor" }
-  | { view: "course" }
-  | { view: "course-exam" }
-  | { view: "school"; slug: string }
-  | { view: "subject"; slug: string }
-  | { view: "roadmap"; roadmap?: string }
-  | { view: "labs" }
-  | { view: "placement-hub"; goal?: string }
-  | { view: "placement-test"; slug: string }
-  | { view: "part"; letter: string }
-  | { view: "lesson"; slug: string }
-  | { view: "playground" }
-  | { view: "classical-home" }
-  | { view: "classical-part"; letter: string }
-  | { view: "classical-lesson"; slug: string }
-  | { view: "classical-lab"; lab?: string }
-  | { view: "sql-home" }
-  | { view: "sql-part"; letter: string }
-  | { view: "sql-lesson"; slug: string }
-  | { view: "sql-exam" }
-  | { view: "sql-lab"; db?: string }
-  | { view: "sql-cases" }
-  | { view: "sql-case"; id: string }
-  | { view: "math-home" }
-  | { view: "math-part"; letter: string }
-  | { view: "math-lesson"; slug: string }
-  | { view: "math-diagnostic" }
-  | { view: "stats-home" }
-  | { view: "stats-part"; letter: string }
-  | { view: "stats-lesson"; slug: string }
-  | { view: "stats-diagnostic" }
-  | { view: "numpy-home" }
-  | { view: "numpy-part"; letter: string }
-  | { view: "numpy-lesson"; slug: string }
-  | { view: "numpy-playground" }
-  | { view: "libviz"; lib?: string; demo?: string }
-  | { view: "mllab"; bench?: string; demo?: string }
-  | { view: "git-home" }
-  | { view: "git-part"; letter: string }
-  | { view: "git-lesson"; slug: string }
-  | { view: "git-exam" }
-  | { view: "data-home" }
-  | { view: "data-part"; letter: string }
-  | { view: "data-lesson"; slug: string }
-  | { view: "jupyter-home" }
-  | { view: "jupyter-part"; letter: string }
-  | { view: "jupyter-lesson"; slug: string }
-  | { view: "jupyter-exam" }
-  | { view: "progfund-home" }
-  | { view: "progfund-part"; letter: string }
-  | { view: "progfund-lesson"; slug: string }
-  | { view: "progfund-exam" }
-  | { view: "viz-home" }
-  | { view: "viz-part"; letter: string }
-  | { view: "viz-lesson"; slug: string }
-  | { view: "viz-playground" }
-  | { view: "graphlab" }
-  | { view: "insights" }
-  | { view: "mathlab" }
-  | { view: "visuals" }
-  | { view: "visual"; id: string }
-  | { view: "dap-home" }
-  | { view: "dap-project"; id: string }
-  | { view: "docs" }
-  | { view: "terms" }
-  | { view: "privacy" };
+/* Course families are code-split: each lazy router pulls its own course
+   content and view components into a separate chunk that compiles (in dev)
+   and loads (in the browser) only when the learner opens that course. The
+   single-page alternative — every course in one module graph — outgrew the
+   sandbox's memory budget long ago. */
+/* Single-view tool surfaces (dashboard, assessments, labs) are lazy too:
+   their graphs pull CodeMirror, KaTeX and the charting stack, which the
+   landing compile does not need. */
+const StudentDashboard = lazy(() => import("@/components/dashboard/StudentDashboard").then((m) => ({ default: m.StudentDashboard })));
+const AssessmentCenter = lazy(() => import("@/components/assessments/AssessmentCenter").then((m) => ({ default: m.AssessmentCenter })));
+const AssessmentRunner = lazy(() => import("@/components/assessments/AssessmentRunner").then((m) => ({ default: m.AssessmentRunner })));
+const CodingChallenge = lazy(() => import("@/components/assessments/CodingChallenge").then((m) => ({ default: m.CodingChallenge })));
+const LessonStudy = lazy(() => import("@/components/study/LessonStudy").then((m) => ({ default: m.LessonStudy })));
+const LabsHub = lazy(() => import("@/components/labs/LabsHub").then((m) => ({ default: m.LabsHub })));
+const LabWorkspace = lazy(() => import("@/components/labs/LabWorkspace").then((m) => ({ default: m.LabWorkspace })));
+
+const PythonRouter = lazy(() => import("@/components/routes/python"));
+const SqlRouter = lazy(() => import("@/components/routes/sql"));
+const MathRouter = lazy(() => import("@/components/routes/math"));
+const StatsRouter = lazy(() => import("@/components/routes/stats"));
+const NumpyRouter = lazy(() => import("@/components/routes/numpy"));
+const MplRouter = lazy(() => import("@/components/routes/matplotlib"));
+const GitRouter = lazy(() => import("@/components/routes/git"));
+const DataRouter = lazy(() => import("@/components/routes/data"));
+const ClassicalRouter = lazy(() => import("@/components/routes/classical"));
+const VizRouter = lazy(() => import("@/components/routes/viz"));
+const FinalRouter = lazy(() => import("@/components/routes/final"));
+const LibvizRouter = lazy(() => import("@/components/routes/libviz"));
+const MlLabRouter = lazy(() => import("@/components/routes/mlviz"));
+const DapRouter = lazy(() => import("@/components/routes/dap"));
 
 function parseHash(hash: string): Route {
   const clean = hash.replace(/^#\/?/, "");
@@ -227,6 +108,23 @@ function parseHash(hash: string): Route {
         return subArg ? { view: "numpy-lesson", slug: subArg.toLowerCase() } : { view: "numpy-home" };
       default:
         return { view: "numpy-home" };
+    }
+  }
+  if (head === "matplotlib") {
+    const [sub, subArg] = pathPart.split("/").slice(1) as string[];
+    switch (sub) {
+      case undefined:
+      case "":
+        return { view: "mpl-home" };
+      case "lab":
+      case "playground":
+        return { view: "mpl-lab" };
+      case "part":
+        return subArg ? { view: "mpl-part", letter: subArg.toUpperCase() } : { view: "mpl-home" };
+      case "lesson":
+        return subArg ? { view: "mpl-lesson", slug: subArg.toLowerCase() } : { view: "mpl-home" };
+      default:
+        return { view: "mpl-home" };
     }
   }
   if (head === "libviz") {
@@ -271,6 +169,8 @@ function parseHash(hash: string): Route {
         return subArg ? { view: "data-part", letter: subArg.toUpperCase() } : { view: "data-home" };
       case "lesson":
         return subArg ? { view: "data-lesson", slug: subArg.toLowerCase() } : { view: "data-home" };
+      case "exam":
+        return { view: "data-home" };
       default:
         return { view: "data-home" };
     }
@@ -528,6 +428,112 @@ function useHashRoute() {
   return { route, navigate };
 }
 
+/* The textbook readers (lesson pages, the viz course, the classical labs)
+   compose their own full-bleed, three-pane layouts. */
+const READER_VIEWS = new Set<Route["view"]>([
+  "classical-lesson", "classical-lab",
+  "viz-home", "viz-part", "viz-playground", "viz-lesson",
+  "lesson", "sql-lesson", "math-lesson", "stats-lesson", "numpy-lesson",
+  "git-lesson", "data-lesson", "jupyter-lesson", "progfund-lesson", "mpl-lesson",
+]);
+
+/* Wide-tool views get the wider content column. */
+const WIDE_VIEWS = new Set<Route["view"]>([
+  "dashboard", "lab", "assessments", "assessment", "challenge", "study",
+  "visuals", "visual", "graphlab", "insights", "mathlab", "libviz", "mllab",
+]);
+
+/** While a course chunk compiles/loads, keep the layout stable. */
+function RouteChunkFallback() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
+      <p className="animate-pulse text-sm text-muted-foreground">Loading the course…</p>
+    </div>
+  );
+}
+
+/** Dispatch the route to its (code-split) course family, or null for static views. */
+function LazyRoute({ route, navigate }: { route: Route; navigate: (hash: string) => void }) {
+  switch (route.view) {
+    case "course":
+    case "course-exam":
+    case "part":
+    case "playground":
+    case "lesson":
+      return <PythonRouter route={route} navigate={navigate} />;
+    case "sql-home":
+    case "sql-part":
+    case "sql-lesson":
+    case "sql-exam":
+    case "sql-lab":
+    case "sql-cases":
+    case "sql-case":
+      return <SqlRouter route={route} navigate={navigate} />;
+    case "math-home":
+    case "math-part":
+    case "math-lesson":
+    case "math-diagnostic":
+      return <MathRouter route={route} navigate={navigate} />;
+    case "stats-home":
+    case "stats-part":
+    case "stats-lesson":
+    case "stats-diagnostic":
+      return <StatsRouter route={route} navigate={navigate} />;
+    case "numpy-home":
+    case "numpy-part":
+    case "numpy-lesson":
+    case "numpy-playground":
+      return <NumpyRouter route={route} navigate={navigate} />;
+    case "mpl-home":
+    case "mpl-part":
+    case "mpl-lesson":
+    case "mpl-lab":
+      return <MplRouter route={route} navigate={navigate} />;
+    case "git-home":
+    case "git-part":
+    case "git-lesson":
+    case "git-exam":
+      return <GitRouter route={route} navigate={navigate} />;
+    case "data-home":
+    case "data-part":
+    case "data-lesson":
+      return <DataRouter route={route} navigate={navigate} />;
+    case "classical-home":
+    case "classical-part":
+    case "classical-lesson":
+    case "classical-lab":
+      return <ClassicalRouter route={route} navigate={navigate} />;
+    case "viz-home":
+    case "viz-part":
+    case "viz-lesson":
+    case "viz-playground":
+    case "graphlab":
+    case "insights":
+    case "mathlab":
+    case "visuals":
+    case "visual":
+      return <VizRouter route={route} navigate={navigate} />;
+    case "jupyter-home":
+    case "jupyter-part":
+    case "jupyter-lesson":
+    case "jupyter-exam":
+    case "progfund-home":
+    case "progfund-part":
+    case "progfund-lesson":
+    case "progfund-exam":
+      return <FinalRouter route={route} navigate={navigate} />;
+    case "libviz":
+      return <LibvizRouter route={route} navigate={navigate} />;
+    case "mllab":
+      return <MlLabRouter route={route} navigate={navigate} />;
+    case "dap-home":
+    case "dap-project":
+      return <DapRouter route={route} navigate={navigate} />;
+    default:
+      return null;
+  }
+}
+
 export default function Page() {
   const { route, navigate } = useHashRoute();
 
@@ -547,21 +553,6 @@ export default function Page() {
     window.scrollTo(0, 0);
     root.style.scrollBehavior = saved;
   }, [viewKey]);
-  const part = route.view === "part" ? PYTHON_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
-  const sqlPart = route.view === "sql-part" ? SQL_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
-  const sqlCase = route.view === "sql-case" ? SQL_CASE_STUDIES.find((c) => c.id === route.id) : undefined;
-  const mathPart = route.view === "math-part" ? MATH_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
-  const statsPart = route.view === "stats-part" ? STATS_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
-  const numpyPart = route.view === "numpy-part" ? NUMPY_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
-  const gitPart = route.view === "git-part" ? GIT_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
-const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
-  const jupyterPart = route.view === "jupyter-part" ? JUPYTER_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
-  const progfundPart = route.view === "progfund-part" ? PROGFUND_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
-  const classicalPart =
-    route.view === "classical-part" ? CLASSICAL_AI_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
-  const vizPart =
-    route.view === "viz-part" ? DATA_VIZ_COURSE.parts.find((p) => p.letter === route.letter) : undefined;
-
   // Map the parsed route to the shell's coarse navigation state.
   const shellRoute: ShellRoute =
     route.view.startsWith("sql")
@@ -569,6 +560,7 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
       : route.view.startsWith("math") ? "math"
       : route.view.startsWith("stats") ? "stats"
       : route.view.startsWith("numpy") ? "numpy"
+      : route.view.startsWith("mpl") ? (route.view === "mpl-lab" ? "playground" : route.view === "mpl-part" ? "part" : route.view === "mpl-lesson" ? "lesson" : "course")
       : route.view === "libviz" || route.view === "mllab" ? "labs"
       : route.view.startsWith("git") ? "git"
       : route.view.startsWith("jupyter") ? "jupyter"
@@ -599,15 +591,6 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
       : route.view === "docs" || route.view === "terms" || route.view === "privacy" ? "platform"
       : route.view === "course" || route.view === "part" || route.view === "lesson" ? "course"
       : "academy";
-
-  const notFound = (title: string, back: string, hash: string, tone: string) => (
-    <div className="rounded-xl border bg-card p-8 text-center">
-      <p className="text-lg font-semibold text-foreground">{title}</p>
-      <button onClick={() => navigate(hash)} className={`mt-3 text-sm font-medium hover:underline ${tone}`}>
-        {back}
-      </button>
-    </div>
-  );
 
   return (
     /* overflow-x-clip — a one-line document guard: no descendant (decorative
@@ -649,66 +632,19 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
             <ClassicalAIView navigate={navigate} />
           </div>
         </main>
-      ) : route.view === "classical-lesson" ? (
+      ) : READER_VIEWS.has(route.view) ? (
+        /* The textbook readers compose their own full-bleed, three-pane layouts. */
         <main className="flex-1">
           <div key={viewKey} className="dv-page">
-            <ClassicalLessonView course={CLASSICAL_AI_COURSE} slug={route.slug} navigate={navigate} />
-          </div>
-        </main>
-      ) : route.view === "classical-lab" ? (
-        <main className="flex-1">
-          <div key={viewKey} className="dv-page">
-            <ClassicalAILab labId={route.lab} navigate={navigate} />
-          </div>
-        </main>
-      ) : route.view === "viz-lesson" ? (
-        /* The five textbook readers compose their own full-bleed,
-           three-pane layouts. */
-        <main className="flex-1">
-          <div key={viewKey} className="dv-page">
-            <DataVizLessonView course={DATA_VIZ_COURSE} slug={route.slug} navigate={navigate} />
-          </div>
-        </main>
-      ) : route.view.startsWith("viz") ? (
-        <main className="flex-1">
-          <div key={viewKey} className="dv-page">
-          {route.view === "viz-home" && <DataVizHome course={DATA_VIZ_COURSE} navigate={navigate} />}
-          {route.view === "viz-playground" && <VizPlayground />}
-          {route.view === "viz-part" &&
-            (vizPart ? (
-              <DataVizPartView course={DATA_VIZ_COURSE} part={vizPart} navigate={navigate} />
-            ) : (
-              <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-                <p className="text-sm text-ink-3">Part {route.letter} of the Data Visualization course is not published yet.</p>
-                <button onClick={() => navigate("#/viz")} className="mt-3 text-sm font-semibold text-viz-10">
-                  ← Back to the course
-                </button>
-              </div>
-            ))}
-          </div>
-        </main>
-      ) : route.view === "lesson" || route.view === "sql-lesson" || route.view === "math-lesson" || route.view === "stats-lesson" || route.view === "numpy-lesson" || route.view === "git-lesson" || route.view === "data-lesson" || route.view === "jupyter-lesson" || route.view === "progfund-lesson" ? (
-        <main className="flex-1">
-          <div key={viewKey} className="dv-page">
-            {route.view === "lesson" && <LessonView course={PYTHON_COURSE} slug={route.slug} navigate={navigate} />}
-            {route.view === "sql-lesson" && <SqlLessonView course={SQL_COURSE} slug={route.slug} navigate={navigate} />}
-            {route.view === "math-lesson" && <MathLessonView course={MATH_COURSE} slug={route.slug} navigate={navigate} />}
-            {route.view === "stats-lesson" && <StatLessonView course={STATS_COURSE} slug={route.slug} navigate={navigate} />}
-            {route.view === "numpy-lesson" && <NumpyLessonView course={NUMPY_COURSE} slug={route.slug} navigate={navigate} />}
-            {route.view === "git-lesson" && <GitLessonView course={GIT_COURSE} slug={route.slug} navigate={navigate} />}
-            {route.view === "data-lesson" && <DataLessonView course={DATA_COURSE} slug={route.slug} navigate={navigate} />}
-            {route.view === "jupyter-lesson" && (
-              <FinalLessonView course={JUPYTER_COURSE} slug={route.slug} design={JUPYTER_DESIGN} navigate={navigate} />
-            )}
-            {route.view === "progfund-lesson" && (
-              <FinalLessonView course={PROGFUND_COURSE} slug={route.slug} design={PROGFUND_DESIGN} navigate={navigate} />
-            )}
+            <Suspense fallback={<RouteChunkFallback />}>
+              <LazyRoute route={route} navigate={navigate} />
+            </Suspense>
           </div>
         </main>
       ) : (
         <main
           className={
-            route.view === "dashboard" || route.view === "lab" || route.view === "assessments" || route.view === "assessment" || route.view === "challenge" || route.view === "study" || route.view === "visuals" || route.view === "visual" || route.view === "graphlab" || route.view === "insights" || route.view === "mathlab" || route.view === "libviz" || route.view === "mllab"
+            WIDE_VIEWS.has(route.view)
               ? "mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
               : "mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10"
           }
@@ -725,10 +661,6 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
           {route.view === "study" && <LessonStudy lessonId={route.lessonId} navigate={navigate} />}
 
           {route.view === "lab" && <LabWorkspace disciplineId={route.discipline} initialExercise={route.exercise} navigate={navigate} />}
-
-          {route.view === "dap-home" && <DapHome navigate={navigate} />}
-
-          {route.view === "dap-project" && <DapWorkspace projectId={route.id} navigate={navigate} />}
 
           {route.view === "docs" && <PlatformGuide navigate={navigate} />}
 
@@ -752,149 +684,13 @@ const dataPart = route.view === "data-part" ? DATA_COURSE.parts.find((p) => p.le
 
           {route.view === "labs" && <LabsHub navigate={navigate} />}
 
-          {route.view === "graphlab" && <GraphLab navigate={navigate} />}
-
-          {route.view === "insights" && <AnalyticsStudio navigate={navigate} />}
-
-          {route.view === "mathlab" && <MathStudio navigate={navigate} />}
-
-          {route.view === "visuals" && <VisualLibrary navigate={navigate} />}
-
-          {route.view === "visual" && <VisualFocus id={route.id} navigate={navigate} />}
-
           {route.view === "placement-hub" && <PlacementHub navigate={navigate} initialGoal={route.goal} />}
 
           {route.view === "placement-test" && <PlacementTest slug={route.slug} navigate={navigate} />}
 
-          {route.view === "course" && <HomeView course={PYTHON_COURSE} exam={PYTHON_FINAL_EXAM} navigate={navigate} />}
-          {route.view === "course-exam" && (
-            <PythonExamView course={PYTHON_COURSE} exam={PYTHON_FINAL_EXAM} navigate={navigate} />
-          )}
-
-          {route.view === "part" &&
-            (part ? (
-              <PartView course={PYTHON_COURSE} part={part} navigate={navigate} />
-            ) : (
-              notFound(`Part ${route.letter} not found`, "Back to the course home", "#/course", "text-primary")
-            ))}
-
-          {route.view === "playground" && <PlaygroundView />}
-
-          {route.view === "classical-home" && (
-            <ClassicalCourseHome course={CLASSICAL_AI_COURSE} navigate={navigate} />
-          )}
-
-          {route.view === "classical-part" &&
-            (classicalPart ? (
-              <ClassicalPartView course={CLASSICAL_AI_COURSE} part={classicalPart} navigate={navigate} />
-            ) : (
-              notFound(
-                `Part ${route.letter} not found`,
-                "Back to the course home",
-                "#/classical",
-                "text-viz3"
-              )
-            ))}
-
-          {route.view === "math-home" && <MathHomeView course={MATH_COURSE} navigate={navigate} />}
-
-          {route.view === "math-diagnostic" && <DiagnosticView course={MATH_COURSE} navigate={navigate} />}
-
-          {route.view === "stats-home" && <StatHomeView course={STATS_COURSE} navigate={navigate} />}
-
-          {route.view === "stats-diagnostic" && <StatDiagnosticView course={STATS_COURSE} navigate={navigate} />}
-
-          {route.view === "stats-part" &&
-            (statsPart ? (
-              <StatPartView course={STATS_COURSE} part={statsPart} navigate={navigate} />
-            ) : (
-              notFound(`Part ${route.letter} not found`, "Back to the statistics course home", "#/stats", "text-hue-stats")
-            ))}
-
-          {route.view === "math-part" &&
-            (mathPart ? (
-              <MathPartView course={MATH_COURSE} part={mathPart} navigate={navigate} />
-            ) : (
-              notFound(`Part ${route.letter} not found`, "Back to the math course home", "#/math", "text-hue-math")
-            ))}
-
-          {route.view === "numpy-home" && <NumpyHomeView course={NUMPY_COURSE} navigate={navigate} />}
-
-          {route.view === "numpy-playground" && <NumpyPlaygroundView />}
-
-          {route.view === "numpy-part" &&
-            (numpyPart ? (
-              <NumpyPartView course={NUMPY_COURSE} part={numpyPart} navigate={navigate} />
-            ) : (
-              notFound(`Part ${route.letter} not found`, "Back to the NumPy course home", "#/numpy", "text-hue-numpy")
-            ))}
-
-          {route.view === "libviz" && (
-            <LibraryStudio lib={route.lib} demo={route.demo} navigate={navigate} />
-          )}
-
-          {route.view === "mllab" && (
-            <MLLaboratory bench={route.bench} demo={route.demo} navigate={navigate} />
-          )}
-
-          {route.view === "git-home" && <GitHomeView course={GIT_COURSE} navigate={navigate} />}
-
-          {route.view === "git-part" &&
-            (gitPart ? (
-              <GitPartView course={GIT_COURSE} part={gitPart} navigate={navigate} />
-            ) : (
-              notFound(`Module ${route.letter} not found`, "Back to the Git & GitHub course home", "#/git", "text-hue-git")
-            ))}
-
-          {route.view === "git-exam" && <GitExamView course={GIT_COURSE} navigate={navigate} />}
-          {route.view === "data-home" && <DataHomeView course={DATA_COURSE} navigate={navigate} />}
-
-          {route.view === "data-part" &&
-            (dataPart ? (
-              <DataPartView course={DATA_COURSE} part={dataPart} navigate={navigate} />
-            ) : (
-              notFound(`Module ${route.letter} not found`, "Back to the Data Analysis course home", "#/data", "text-hue-data")
-            ))}
-
-          {route.view === "jupyter-home" && <FinalHomeView course={JUPYTER_COURSE} design={JUPYTER_DESIGN} navigate={navigate} />}
-          {route.view === "jupyter-part" &&
-            (jupyterPart ? (
-              <FinalPartView course={JUPYTER_COURSE} part={jupyterPart} design={JUPYTER_DESIGN} navigate={navigate} />
-            ) : (
-              notFound(`Module ${route.letter} not found`, "Back to the Jupyter Notebook course home", "#/jupyter", "text-hue-jupyter")
-            ))}
-          {route.view === "jupyter-exam" && <FinalExamView course={JUPYTER_COURSE} design={JUPYTER_DESIGN} navigate={navigate} />}
-          {route.view === "progfund-home" && <FinalHomeView course={PROGFUND_COURSE} design={PROGFUND_DESIGN} navigate={navigate} />}
-          {route.view === "progfund-part" &&
-            (progfundPart ? (
-              <FinalPartView course={PROGFUND_COURSE} part={progfundPart} design={PROGFUND_DESIGN} navigate={navigate} />
-            ) : (
-              notFound(`Module ${route.letter} not found`, "Back to the Programming Fundamentals course home", "#/progfund", "text-hue-progfund")
-            ))}
-          {route.view === "progfund-exam" && <FinalExamView course={PROGFUND_COURSE} design={PROGFUND_DESIGN} navigate={navigate} />}
-
-          {route.view === "sql-home" && (
-            <SqlHomeView course={SQL_COURSE} cases={SQL_CASE_STUDIES} exam={SQL_FINAL_EXAM} navigate={navigate} />
-          )}
-          {route.view === "sql-exam" && <SqlExamView course={SQL_COURSE} exam={SQL_FINAL_EXAM} navigate={navigate} />}
-
-          {route.view === "sql-part" &&
-            (sqlPart ? (
-              <SqlPartView course={SQL_COURSE} part={sqlPart} navigate={navigate} />
-            ) : (
-              notFound(`Part ${route.letter} not found`, "Back to the SQL course home", "#/sql", "text-hue-sql")
-            ))}
-
-          {route.view === "sql-lab" && <SqlLab initialDataset={route.db as "ecommerce" | undefined} />}
-
-          {route.view === "sql-cases" && <SqlCaseStudiesHub cases={SQL_CASE_STUDIES} navigate={navigate} />}
-
-          {route.view === "sql-case" &&
-            (sqlCase ? (
-              <SqlCaseView study={sqlCase} navigate={navigate} />
-            ) : (
-              notFound(`Case study not found: ${route.id}`, "All case studies", "#/sql/cases", "text-hue-sql")
-            ))}
+          <Suspense fallback={<RouteChunkFallback />}>
+            <LazyRoute route={route} navigate={navigate} />
+          </Suspense>
           </div>
         </main>
       )}

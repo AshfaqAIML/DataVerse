@@ -58,3 +58,4 @@ db/*.db
 db/*.db-journal
 *.log
 .zscripts/dev.pid
+.venv-mpl/

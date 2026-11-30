@@ -164,6 +164,12 @@ export interface MiniProject {
   concepts: string[];
   /** Optional stretch goal. */
   extension?: string;
+  /**
+   * Optional worked solution (verified by the course's output verifier
+   * where the project's output can be checked by stdout). The Matplotlib
+   * course uses this; earlier courses omit it.
+   */
+  solution?: string;
 }
 
 export interface Part {

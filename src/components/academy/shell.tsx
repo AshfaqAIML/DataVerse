@@ -327,7 +327,7 @@ export type ShellRoute =
   | "academy" | "school" | "subject" | "roadmap" | "placement"
   | "explore" | "projects" | "career" | "tutor" | "assessments"
   | "course" | "part" | "lesson" | "playground"
-  | "sql" | "sql-lab" | "math" | "numpy" | "git" | "pandas" | "stats"
+  | "sql" | "sql-lab" | "math" | "numpy" | "git" | "stats"
   | "jupyter" | "progfund" | "dl"
   | "dashboard" | "labs" | "graphlab" | "insights" | "mathlab" | "visuals" | "dap" | "platform";
 

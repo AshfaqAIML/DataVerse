@@ -15,7 +15,7 @@
  * this is a learning playground, not a production IDE.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Loader2, Play, RotateCcw, Terminal, XCircle } from "lucide-react";
+import { CheckCircle2, Download, Loader2, Play, RotateCcw, Terminal, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { usePyodide, type RunResult } from "./usePyodide";
@@ -193,11 +193,38 @@ export function PythonPlayground({
         </pre>
       );
     }
-    if (!result?.stdout && !result?.error) {
+    if (!result?.stdout && !result?.error && !(result?.images && result.images.length > 0)) {
       parts.push(
         <p key="empty" className="text-sm text-muted-foreground">
           Program finished with no output. (Nothing was printed — check that you called print().)
         </p>
+      );
+    }
+    if (result?.images && result.images.length > 0) {
+      parts.push(
+        <div key="figures" className="space-y-3">
+          {result.images.map((b64, i) => (
+            <figure key={i} className="overflow-hidden rounded-xl border border-border bg-white">
+              <img
+                src={`data:image/png;base64,${b64}`}
+                alt={`Figure ${i + 1} rendered by your code`}
+                className="mx-auto block h-auto max-w-full"
+              />
+              <figcaption className="flex items-center justify-between gap-2 border-t border-border bg-muted/40 px-3 py-1.5">
+                <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                  Figure {i + 1} — rendered by matplotlib in your browser
+                </span>
+                <a
+                  href={`data:image/png;base64,${b64}`}
+                  download={`dataverse-figure-${i + 1}.png`}
+                  className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-teal-700 hover:underline dark:text-teal-400"
+                >
+                  <Download className="h-3 w-3" /> PNG
+                </a>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
       );
     }
     return parts;

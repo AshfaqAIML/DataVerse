@@ -33,6 +33,8 @@ import { STATS_COURSE } from "@/content/stats";
 import { allStatLessons } from "@/lib/statscourse/types";
 import { DATA_COURSE } from "@/content/data-analysis";
 import { allLessons as dataAllLessons } from "@/lib/course/types";
+import { MPL_COURSE } from "@/content/matplotlib";
+import { allMplLessons } from "@/lib/mplcourse/types";
 import { curriculum } from "@/lib/curriculum/data";
 import type { StudentState } from "@/lib/curriculum/types";
 import { useCourseProgress } from "@/lib/course/progress";
@@ -106,6 +108,7 @@ export const AUTHORED_COURSES: Record<string, { href: string; label: string; les
   ...mathSubjectBridge(),
   ...statsSubjectBridge(),
   ...dataSubjectBridge(),
+  ...mplSubjectBridge(),
 };
 
 /** Per-subject bridging data for the Statistics course (School C's eleven
@@ -212,6 +215,23 @@ function dataSubjectBridge(): Record<string, { href: string; label: string; less
 
 const PYTHON_COURSE_LESSONS = countLessons(PYTHON_COURSE);
 const NUMPY_COURSE_LESSONS = countNumpyLessons(NUMPY_COURSE);
+
+/** School E's matplotlib subject bridges to its standalone course. Only
+ *  shipped parts count toward the live lesson numbers, so the subject
+ *  page never promises content that does not exist. */
+function mplSubjectBridge(): Record<string, { href: string; label: string; lessons: number; minutes: number }> {
+  const out: Record<string, { href: string; label: string; lessons: number; minutes: number }> = {};
+  const subject = curriculum.getSubject("matplotlib");
+  if (!subject) return out;
+  const lessons = allMplLessons(MPL_COURSE);
+  out["matplotlib"] = {
+    href: "#/matplotlib",
+    label: MPL_COURSE.title,
+    lessons: lessons.length,
+    minutes: lessons.reduce((n, l) => n + l.lesson.minutes, 0),
+  };
+  return out;
+}
 
 /**
  * The deduplicated course list for navigation surfaces (footer, mobile

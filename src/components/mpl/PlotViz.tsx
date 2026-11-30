@@ -1,0 +1,939 @@
+"use client";
+
+/**
+ * PlotViz — the Matplotlib course's interactive STRUCTURE visualizations.
+ *
+ * Six modes, each teaching one piece of matplotlib's object model with real
+ * computed data (not decorative graphics):
+ *
+ *   anatomy      — click through the Figure/Axes/Axis/Artist hierarchy on
+ *                  a real chart layout; every part shows the code that
+ *                  created it.
+ *   subplots     — build subplot grids and learn how axs is indexed (and
+ *                  the 1-D squeeze gotcha when rows or cols is 1).
+ *   scale        — move axis limits and switch linear/log; ticks and data
+ *                  points are recomputed and repositioned for real.
+ *   colormap     — real colormap data extracted from the pinned build
+ *                  (colormaps.generated.ts); the lightness curve is
+ *                  computed from those exact stops.
+ *   colorblind   — color-vision-deficiency simulation (Viénot-style linear
+ *                  RGB approximation) applied to chosen palettes.
+ *   coordinates  — drag a point and watch data / axes-fraction / figure-
+ *                  fraction coordinates update together (the math behind
+ *                  transData, transAxes and transFigure).
+ *
+ * Everything here is deterministic client-side math — unit-tested in
+ * tests/unit/mpl-viz.test.ts.
+ */
+import { useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
+import type { PlotVizBlock, SubplotsPreset, ColorblindPalette } from "@/lib/mplcourse/types";
+import { COLORMAP_BY_NAME, type ColormapData } from "@/lib/mplcourse/colormaps.generated";
+import { InlineText } from "@/components/course/blocks";
+
+// ---------------------------------------------------------------------------
+// shared color math (unit-tested)
+// ---------------------------------------------------------------------------
+
+/** sRGB hex -> [r, g, b] each 0..1. */
+export function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace("#", "");
+  return [
+    parseInt(h.slice(0, 2), 16) / 255,
+    parseInt(h.slice(2, 4), 16) / 255,
+    parseInt(h.slice(4, 6), 16) / 255,
+  ];
+}
+
+/** [r, g, b] each 0..1 -> sRGB hex. */
+export function rgbToHex(r: number, g: number, b: number): string {
+  const c = (v: number) =>
+    Math.round(Math.min(1, Math.max(0, v)) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+
+/** sRGB channel -> linear light (IEC 61966-2-1). */
+export function srgbToLinear(c: number): number {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+/** linear light -> sRGB channel. */
+export function linearToSrgb(c: number): number {
+  return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+}
+
+/** Relative luminance of an sRGB hex color (WCAG definition). */
+export function relativeLuminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map(srgbToLinear);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * Viénot-style color-vision-deficiency simulation (linear-RGB separation
+ * approximation). Widely used, deterministic, and clearly labelled as an
+ * approximation in the UI — not a clinical model.
+ */
+const CVD_MATRICES: Record<string, number[][]> = {
+  deuteranopia: [
+    [0.625, 0.375, 0.0],
+    [0.7, 0.3, 0.0],
+    [0.0, 0.3, 0.7],
+  ],
+  protanopia: [
+    [0.567, 0.433, 0.0],
+    [0.558, 0.442, 0.0],
+    [0.0, 0.242, 0.758],
+  ],
+  tritanopia: [
+    [0.95, 0.05, 0.0],
+    [0.0, 0.433, 0.567],
+    [0.0, 0.475, 0.525],
+  ],
+};
+
+export function simulateCvd(hex: string, kind: keyof typeof CVD_MATRICES): string {
+  const m = CVD_MATRICES[kind];
+  const lin = hexToRgb(hex).map(srgbToLinear);
+  const s = [0, 1, 2].map((i) => linearToSrgb(m[i][0] * lin[0] + m[i][1] * lin[1] + m[i][2] * lin[2]));
+  return rgbToHex(s[0], s[1], s[2]);
+}
+
+// ---------------------------------------------------------------------------
+// shared axis math (unit-tested)
+// ---------------------------------------------------------------------------
+
+/** Position of value v on a 0..1 axis given limits and scale. */
+export function axisPosition(v: number, min: number, max: number, scale: "linear" | "log"): number {
+  if (scale === "log") {
+    const lo = Math.log10(Math.max(min, 1e-12));
+    const hi = Math.log10(Math.max(max, min * 10, 1e-11));
+    return (Math.log10(Math.max(v, 1e-12)) - lo) / (hi - lo);
+  }
+  return (v - min) / (max - min);
+}
+
+/** Nice linear tick values covering [min, max] (the MaxNTicks idea). */
+export function niceLinearTicks(min: number, max: number, target = 6): number[] {
+  if (!(max > min)) return [min];
+  const span = max - min;
+  const rawStep = span / Math.max(1, target - 1);
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const norm = rawStep / mag;
+  const step = (norm >= 5 ? 10 : norm >= 2 ? 5 : norm >= 1 ? 2 : 1) * mag;
+  const out: number[] = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + step * 1e-9; v += step) {
+    out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+  }
+  return out;
+}
+
+/** Decade tick values covering [min, max] on a log axis. */
+export function logDecadeTicks(min: number, max: number): number[] {
+  const out: number[] = [];
+  const lo = Math.ceil(Math.log10(Math.max(min, 1e-12)) - 1e-9);
+  const hi = Math.floor(Math.log10(Math.max(max, 1e-12)) + 1e-9);
+  for (let e = lo; e <= hi; e++) out.push(Math.pow(10, e));
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// mode: anatomy
+// ---------------------------------------------------------------------------
+
+interface AnatomyPart {
+  id: string;
+  label: string;
+  /** The matplotlib object this region represents. */
+  object: string;
+  explanation: string;
+  code: string;
+}
+
+const ANATOMY_PARTS: AnatomyPart[] = [
+  {
+    id: "figure",
+    label: "Figure",
+    object: "matplotlib.figure.Figure",
+    explanation:
+      "The whole canvas — the window, the page, the file you will save. One Figure holds any number of Axes. Creating it with plt.subplots() hands you both the canvas and its first panel at once.",
+    code: "fig, ax = plt.subplots()   # fig is the Figure — the whole canvas",
+  },
+  {
+    id: "axes",
+    label: "Axes",
+    object: "matplotlib.axes.Axes",
+    explanation:
+      "One panel of a figure: the plot box plus its two Axis objects, its title, its legend — everything you see inside one chart. Nearly every customization call you will learn is an Axes method (ax.plot, ax.set_title, ax.legend …). The name is plural because it owns an x AND a y axis.",
+    code: "ax.plot(x, y)             # ax is the Axes — one panel",
+  },
+  {
+    id: "xaxis",
+    label: "x Axis",
+    object: "matplotlib.axis.XAxis",
+    explanation:
+      "The Axis object for x: it owns the tick marks, the tick labels, the axis label and the scale. You rarely touch it directly at first — ax.set_xlabel() and ax.set_xticks() reach it for you.",
+    code: "ax.set_xlabel('Week')      # reaches into the x Axis",
+  },
+  {
+    id: "yaxis",
+    label: "y Axis",
+    object: "matplotlib.axis.YAxis",
+    explanation:
+      "The Axis object for y: ticks, tick labels, the y label and the y scale. Change its limits with ax.set_ylim() or its ticks with ax.set_yticks().",
+    code: "ax.set_ylabel('Orders')    # reaches into the y Axis",
+  },
+  {
+    id: "title",
+    label: "Title",
+    object: "Text artist on the Axes",
+    explanation:
+      "The title is a Text artist owned by the Axes, placed above the panel. Artists are everything that draws: lines, markers, text, the legend. You customize the artist through Axes methods.",
+    code: "ax.set_title('Weekly orders')",
+  },
+  {
+    id: "line",
+    label: "Line2D artist",
+    object: "matplotlib.lines.Line2D",
+    explanation:
+      "The line itself — an Artist. ax.plot() adds one Line2D artist to the Axes and returns it, which is why h = ax.plot(...) lets you restyle a single line later (h.set_color, h.set_linewidth).",
+    code: "line, = ax.plot(x, y, label='durian')   # one Line2D artist",
+  },
+  {
+    id: "legend",
+    label: "Legend",
+    object: "matplotlib.legend.Legend",
+    explanation:
+      "The legend maps labels to artists. It is built from the label= strings you passed when plotting — no labels, no legend. ax.legend() places it with a loc= argument.",
+    code: "ax.legend(loc='upper left')",
+  },
+  {
+    id: "ticks",
+    label: "Ticks",
+    object: "Tick artists on each Axis",
+    explanation:
+      "Tick marks and their labels are tiny artists owned by each Axis. Matplotlib chooses them automatically; ax.set_xticks() replaces them with your own.",
+    code: "ax.set_xticks([0, 2, 4, 6])",
+  },
+];
+
+function AnatomyMode({ caption }: { caption?: string }) {
+  const [selected, setSelected] = useState("axes");
+  const part = ANATOMY_PARTS.find((p) => p.id === selected) ?? ANATOMY_PARTS[1];
+
+  const btn = (id: string, children: React.ReactNode, extra?: string) => (
+    <button
+      type="button"
+      onClick={() => setSelected(id)}
+      aria-pressed={selected === id}
+      className={cn(
+        "rounded px-1.5 py-0.5 text-xs transition-colors",
+        selected === id
+          ? "bg-teal-600 text-white"
+          : "bg-teal-50 text-teal-800 hover:bg-teal-100 dark:bg-teal-950 dark:text-teal-300 dark:hover:bg-teal-900",
+        extra,
+      )}
+    >
+      {children}
+    </button>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr]">
+        {/* the figure diagram — nested boxes mirror the real hierarchy */}
+        <div>
+          <div className="rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-100 p-4 dark:border-neutral-600 dark:bg-neutral-800/60">
+            <div className="mb-2 flex items-center justify-between">
+              {btn("figure", <span className="font-semibold">Figure</span>)}
+              <span className="text-[10px] uppercase tracking-widest text-muted-foreground">the whole canvas</span>
+            </div>
+
+            <div className="flex items-stretch gap-2">
+              {/* ylabel */}
+              <div className="flex items-center">
+                {btn("yaxis", <span style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}>Orders</span>, "h-full")}
+              </div>
+
+              <div className="flex-1">
+                {/* title */}
+                <div className="mb-1 text-center">{btn("title", <span className="font-semibold">Weekly orders</span>)}</div>
+
+                {/* the Axes panel */}
+                <div className="relative rounded-md border-2 border-neutral-400 bg-white p-4 dark:border-neutral-500 dark:bg-neutral-100">
+                  <div className="mb-1 flex justify-end">{btn("legend", <span className="border border-neutral-300 bg-white px-1.5 py-0.5 shadow-sm">— durian</span>)}</div>
+
+                  {/* the plot area with the Line2D artist */}
+                  {btn(
+                    "axes",
+                    <svg viewBox="0 0 260 130" className="w-full rounded-sm bg-white" role="img" aria-label="A line chart panel">
+                      {/* grid + axes lines */}
+                      <line x1="20" y1="115" x2="250" y2="115" stroke="#555" strokeWidth="1.2" />
+                      <line x1="20" y1="10" x2="20" y2="115" stroke="#555" strokeWidth="1.2" />
+                      {[35, 60, 85].map((y) => (
+                        <line key={y} x1="20" y1={y} x2="250" y2={y} stroke="#00000012" strokeWidth="1" />
+                      ))}
+                      {/* the Line2D artist */}
+                      <polyline
+                        points="30,100 70,72 110,80 150,45 190,55 235,22"
+                        fill="none"
+                        stroke="#0f766e"
+                        strokeWidth="2.5"
+                      />
+                      {[
+                        [30, 100],
+                        [70, 72],
+                        [110, 80],
+                        [150, 45],
+                        [190, 55],
+                        [235, 22],
+                      ].map(([x, y], i) => (
+                        <circle key={i} cx={x} cy={y} r="3.2" fill="#0f766e" />
+                      ))}
+                    </svg>,
+                    "block w-full",
+                  )}
+
+                  <div className="mt-1 flex items-end justify-between gap-1">
+                    <div className="flex gap-2 pl-3">{btn("ticks", <span className="font-mono">0 1 2 3 4 5</span>)}</div>
+                  </div>
+                </div>
+
+                {/* xlabel */}
+                <div className="mt-1 text-center">{btn("xaxis", <span className="font-semibold">Week</span>)}</div>
+              </div>
+            </div>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            Click any part of the diagram — the nesting you see (Figure contains Axes, Axes contains Axis and
+            artists) is the real object hierarchy your code walks.
+          </p>
+        </div>
+
+        {/* the explanation panel */}
+        <div className="rounded-xl border bg-muted/30 p-4">
+          <p className="font-mono text-xs font-semibold text-teal-700 dark:text-teal-400">{part.object}</p>
+          <h5 className="mt-1 text-lg font-bold text-foreground">{part.label}</h5>
+          <p className="mt-2 text-sm leading-relaxed text-foreground/90">{part.explanation}</p>
+          <pre className="mt-3 overflow-x-auto rounded-lg border border-editor-border bg-editor-bg px-3 py-2 font-mono text-xs text-editor-ink">
+            {part.code}
+          </pre>
+        </div>
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// mode: subplots
+// ---------------------------------------------------------------------------
+
+function SubplotsMode({ presets, caption }: { presets: SubplotsPreset[]; caption?: string }) {
+  const [idx, setIdx] = useState(Math.min(1, presets.length - 1));
+  const preset = presets[idx] ?? presets[0];
+  if (!preset) return null;
+
+  const squeezed = preset.rows === 1 || preset.cols === 1;
+  const oneByOne = preset.rows === 1 && preset.cols === 1;
+  const varName = oneByOne ? "ax" : "axs";
+  const call = `fig, ${varName} = plt.subplots(${preset.rows}, ${preset.cols}${preset.sharex ? ", sharex=True" : ""}${preset.sharey ? ", sharey=True" : ""})`;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {presets.map((p, i) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => setIdx(i)}
+            aria-pressed={i === idx}
+            className={cn(
+              "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+              i === idx
+                ? "border-teal-500 bg-teal-600 text-white"
+                : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1fr]">
+        {/* the grid diagram */}
+        <div className="rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-100 p-4 dark:border-neutral-600 dark:bg-neutral-800/60">
+          <p className="mb-2 text-[10px] uppercase tracking-widest text-muted-foreground">one Figure</p>
+          <div
+            className="grid gap-2"
+            style={{ gridTemplateColumns: `repeat(${preset.cols}, minmax(0, 1fr))` }}
+          >
+            {Array.from({ length: preset.rows * preset.cols }, (_, i) => {
+              const r = Math.floor(i / preset.cols);
+              const c = i % preset.cols;
+              const ref = oneByOne ? "ax" : squeezed ? `axs[${i}]` : `axs[${r}, ${c}]`;
+              const sharedX = !!preset.sharex && r === preset.rows - 1;
+              return (
+                <div
+                  key={i}
+                  className="flex min-h-20 flex-col items-center justify-center rounded-md border-2 border-neutral-400 bg-white p-2 text-center dark:border-neutral-500 dark:bg-neutral-100"
+                >
+                  <span className="font-mono text-sm font-bold text-neutral-700 dark:text-neutral-800">{ref}</span>
+                  <svg viewBox="0 0 60 24" className="mt-1 w-full max-w-24" aria-hidden="true">
+                    <line x1="6" y1="18" x2="54" y2="18" stroke="#999" strokeWidth="1" />
+                    <line x1="6" y1="3" x2="6" y2="18" stroke="#999" strokeWidth="1" />
+                    <polyline points="8,15 20,10 32,13 44,6 54,8" fill="none" stroke="#0f766e" strokeWidth="1.6" />
+                    {preset.sharey && c === 0 && (
+                      <line x1="6" y1="3" x2="6" y2="18" stroke="#b91c1c" strokeWidth="2.4" />
+                    )}
+                    {sharedX && <line x1="6" y1="18" x2="54" y2="18" stroke="#b91c1c" strokeWidth="2.4" />}
+                  </svg>
+                </div>
+              );
+            })}
+          </div>
+          {(preset.sharex || preset.sharey) && (
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="inline-block h-1 w-4 rounded bg-red-700" />
+              highlighted axis = shared (one tick set drives every linked panel)
+            </p>
+          )}
+        </div>
+
+        {/* the code + indexing truth */}
+        <div className="space-y-3">
+          <pre className="overflow-x-auto rounded-lg border border-editor-border bg-editor-bg px-3 py-2.5 font-mono text-[13px] text-editor-ink">
+            {call}
+          </pre>
+          <div className="rounded-lg border bg-muted/30 p-3.5">
+            <p className="text-sm leading-relaxed text-foreground/90">
+              {oneByOne ? (
+                <>
+                  <span className="font-semibold">Gotcha:</span> with a single panel, <code className="rounded bg-muted px-1 font-mono">plt.subplots()</code>{" "}
+                  returns the Axes itself, not an array — you write <code className="rounded bg-muted px-1 font-mono">ax.plot(...)</code>.
+                </>
+              ) : squeezed ? (
+                <>
+                  <span className="font-semibold">Gotcha:</span> when rows <em>or</em> cols is 1, the array is
+                  squeezed to one dimension — index it as{" "}
+                  <code className="rounded bg-muted px-1 font-mono">axs[0]</code>,{" "}
+                  <code className="rounded bg-muted px-1 font-mono">axs[1]</code>, not{" "}
+                  <code className="rounded bg-muted px-1 font-mono">axs[0, 0]</code>.
+                </>
+              ) : (
+                <>
+                  Index the grid as <code className="rounded bg-muted px-1 font-mono">axs[row, col]</code> — row
+                  first, then column, exactly like a NumPy 2-D array.
+                </>
+              )}
+            </p>
+            {preset.note && (
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{preset.note}</p>
+            )}
+          </div>
+        </div>
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// mode: scale
+// ---------------------------------------------------------------------------
+
+function ScaleMode({ dataRange, caption }: { dataRange: { lo: number; hi: number }; caption?: string }) {
+  const [scale, setScale] = useState<"linear" | "log">("linear");
+  const [span, setSpan] = useState({ min: dataRange.lo, max: dataRange.hi });
+  // sample data values that sit on the axis in both scales
+  const sampleValues = useMemo(() => {
+    const { lo, hi } = dataRange;
+    if (hi <= lo) return [lo];
+    // values that demonstrate compression: evenly spaced in VALUE
+    const n = 5;
+    return Array.from({ length: n }, (_, i) => {
+      const v = lo + ((hi - lo) * i) / (n - 1);
+      return scale === "log" ? Math.max(v, 1) : v;
+    });
+  }, [dataRange, scale]);
+
+  const ticks = useMemo(
+    () => (scale === "log" ? logDecadeTicks(Math.max(span.min, 1e-12), Math.max(span.max, 1e-11)) : niceLinearTicks(span.min, span.max)),
+    [scale, span],
+  );
+
+  const pos = (v: number) => axisPosition(v, span.min, span.max, scale);
+  const fmt = (v: number) => (Math.abs(v) >= 1000 ? v.toExponential(0).replace("e+0", "") : String(Math.round(v * 100) / 100));
+  const logBlocked = scale === "log" && span.min <= 0;
+
+  const setMin = (v: number) => setSpan((s) => ({ min: Math.min(v, s.max - (s.max - s.min) * 0.05), max: s.max }));
+  const setMax = (v: number) => setSpan((s) => ({ min: s.min, max: Math.max(v, s.min + (s.max - s.min) * 0.05) }));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
+          {(["linear", "log"] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setScale(s)}
+              aria-pressed={scale === s}
+              className={cn(
+                "rounded-md px-3 py-1 text-sm font-medium transition-colors",
+                scale === s ? "bg-background text-foreground shadow-e1" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              ax.set_xscale(&quot;{s}&quot;)
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          xlim min
+          <input
+            type="range"
+            min={dataRange.lo}
+            max={dataRange.hi}
+            step={(dataRange.hi - dataRange.lo) / 100}
+            value={span.min}
+            onChange={(e) => setMin(Number(e.target.value))}
+            className="h-1.5 w-32 accent-teal-600"
+          />
+          <span className="w-14 font-mono text-foreground">{fmt(span.min)}</span>
+        </label>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          xlim max
+          <input
+            type="range"
+            min={dataRange.lo}
+            max={dataRange.hi}
+            step={(dataRange.hi - dataRange.lo) / 100}
+            value={span.max}
+            onChange={(e) => setMax(Number(e.target.value))}
+            className="h-1.5 w-32 accent-teal-600"
+          />
+          <span className="w-14 font-mono text-foreground">{fmt(span.max)}</span>
+        </label>
+      </div>
+
+      {/* the axis */}
+      <div className="overflow-x-auto rounded-xl border bg-card p-4">
+        <svg viewBox="0 0 520 110" className="w-full min-w-[420px]" role="img" aria-label={`A ${scale}-scaled axis from ${fmt(span.min)} to ${fmt(span.max)}`}>
+          <line x1="30" y1="55" x2="490" y2="55" stroke="currentColor" strokeWidth="1.6" className="text-neutral-500" />
+          {/* ticks */}
+          {ticks.map((t, i) => {
+            const x = 30 + pos(t) * 460;
+            if (x < 28 || x > 492) return null;
+            return (
+              <g key={i}>
+                <line x1={x} y1="49" x2={x} y2="61" stroke="currentColor" strokeWidth="1.6" className="text-neutral-500" />
+                <text x={x} y="78" textAnchor="middle" className="fill-current font-mono text-[10px] text-muted-foreground">
+                  {fmt(t)}
+                </text>
+              </g>
+            );
+          })}
+          {/* sample data values: evenly spaced in VALUE */}
+          {sampleValues.map((v, i) => {
+            const x = 30 + pos(v) * 460;
+            return (
+              <g key={i}>
+                <circle cx={x} cy="55" r="5" fill="#0f766e" />
+                <text x={x} y="40" textAnchor="middle" className="fill-current font-mono text-[10px] font-bold text-teal-700 dark:text-teal-400">
+                  {fmt(v)}
+                </text>
+              </g>
+            );
+          })}
+          <text x="30" y="102" className="fill-current text-[10px] text-muted-foreground">
+            teal dots: data values spaced evenly in value — watch their spacing change when you switch scale
+          </text>
+        </svg>
+      </div>
+
+      <div className="rounded-lg border bg-muted/30 p-3.5 text-sm leading-relaxed text-foreground/90">
+        {scale === "linear" ? (
+          <>
+            <span className="font-semibold">Linear:</span> equal value steps occupy equal width — one unit is the
+            same width everywhere. Best when values differ by comparable amounts.
+          </>
+        ) : logBlocked ? (
+          <>
+            <span className="font-semibold">Careful:</span> a log axis cannot show zero or negative values — the
+            logarithm of 0 is undefined. Matplotlib silently hides nonpositive points on log axes, which is why a
+            chart can &quot;lose&quot; data after <code className="rounded bg-muted px-1 font-mono">set_xscale(&quot;log&quot;)</code>.
+            Drag the min slider above 0 to see the decade ticks.
+          </>
+        ) : (
+          <>
+            <span className="font-semibold">Logarithmic:</span> equal <em>ratios</em> occupy equal width — 1→10
+            takes exactly as much room as 10→100. Each tick is a power of ten. Best when values span orders of
+            magnitude.
+          </>
+        )}
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// mode: colormap
+// ---------------------------------------------------------------------------
+
+const COLORMAP_NOTES: Record<string, string> = {
+  viridis:
+    "The matplotlib default since 2.0: perceptually uniform (lightness rises steadily) and colorblind-safe. When in doubt, use it.",
+  cividis:
+    "Optimized specifically for red-green color-vision deficiency — like viridis but with even less hue variation.",
+  plasma: "Perceptually uniform like viridis but warmer — lightness still rises steadily from dark indigo to yellow.",
+  inferno: "Perceptually uniform, dark-to-bright; striking on dark backgrounds.",
+  magma: "A softer sibling of inferno — still perceptually uniform.",
+  jet: "Famous, and a bad choice: lightness rises, falls and rises again (see the curve), which distorts perceived order, and red/green hues fail for colorblind readers. Avoid it.",
+  hsv: "A rainbow of hues at constant lightness — hue is cyclic, so it implies no ordering at all. Only for cyclic data (like angles), and even then twilight is kinder.",
+  coolwarm: "A diverging map: two sequential halves meeting at a light neutral middle. Use when data has a meaningful midpoint (zero, an average, a baseline).",
+  RdBu: "Classic diverging red-blue pair through a near-white middle — the standard for correlations (positive/negative).",
+  seismic: "A high-contrast diverging map with a very saturated middle — dramatic, but large regions of pure red/blue dominate.",
+  tab10: "The default categorical palette for lines: ten distinct, unordered colors. Named colors for categories — never for magnitudes.",
+  terrain: "Designed for elevation (blue water, green land, brown peaks). Its lightness is not monotonic — not for ordering data.",
+};
+
+function ColormapMode({ names, caption }: { names: string[]; caption?: string }) {
+  const [active, setActive] = useState(names[0]);
+  const map: ColormapData | undefined = COLORMAP_BY_NAME[active];
+
+  const lumPoints = useMemo(() => {
+    if (!map) return [];
+    return map.stops.map((hex) => relativeLuminance(hex));
+  }, [map]);
+
+  if (!map) return null;
+
+  const lumPath = lumPoints
+    .map((l, i) => `${(i / (map.stops.length - 1)) * 460 + 30},${100 - l * 84}`)
+    .join(" ");
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {names.map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setActive(n)}
+            aria-pressed={active === n}
+            className={cn(
+              "rounded-lg border px-3 py-1.5 font-mono text-sm font-medium transition-colors",
+              active === n
+                ? "border-teal-500 bg-teal-600 text-white"
+                : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-3 rounded-xl border bg-card p-4">
+        {/* the gradient strip: real stops from the pinned build */}
+        <div>
+          <div className="flex h-10 overflow-hidden rounded-md border border-border">
+            {map.stops.map((hex, i) => (
+              <div key={i} className="flex-1" style={{ backgroundColor: hex }} title={`${hex} (stop ${i + 1}/64)`} />
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground">
+            <span>0.0</span>
+            <span>0.5</span>
+            <span>1.0</span>
+          </div>
+        </div>
+
+        {/* the lightness curve, computed from those exact stops */}
+        <div>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Relative luminance across the map (computed from the stops above)
+          </p>
+          <svg viewBox="0 0 520 120" className="w-full" role="img" aria-label={`Luminance curve of the ${active} colormap`}>
+            <rect x="30" y="16" width="460" height="84" fill="none" stroke="currentColor" strokeWidth="1" className="text-neutral-300 dark:text-neutral-700" />
+            <line x1="30" y1="58" x2="490" y2="58" stroke="currentColor" strokeWidth="0.75" strokeDasharray="3 3" className="text-neutral-300 dark:text-neutral-700" />
+            <polyline points={lumPath} fill="none" stroke="#0f766e" strokeWidth="2" />
+            <text x="30" y="112" className="fill-current text-[10px] text-muted-foreground">
+              flat curve = constant lightness · steady climb = perceptually uniform ordering · dips = order distortion
+            </text>
+          </svg>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">{map.family}</span>
+          <span className="font-mono text-xs text-muted-foreground">64 stops extracted from matplotlib 3.8.4</span>
+        </div>
+
+        <p className="text-sm leading-relaxed text-foreground/90">
+          <span className="font-bold font-mono text-teal-700 dark:text-teal-400">{map.name}: </span>
+          {COLORMAP_NOTES[map.name] ?? "A colormap from the pinned build — read its luminance curve to judge whether it encodes order honestly."}
+        </p>
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// mode: colorblind
+// ---------------------------------------------------------------------------
+
+const CVD_KINDS = [
+  { id: "normal", label: "Normal vision" },
+  { id: "deuteranopia", label: "Deuteranopia (no green cone)" },
+  { id: "protanopia", label: "Protanopia (no red cone)" },
+  { id: "tritanopia", label: "Tritanopia (no blue cone)" },
+] as const;
+
+function ColorblindMode({ palettes, caption }: { palettes: ColorblindPalette[]; caption?: string }) {
+  const [palIdx, setPalIdx] = useState(0);
+  const [cvd, setCvd] = useState<(typeof CVD_KINDS)[number]["id"]>("deuteranopia");
+  const palette = palettes[palIdx];
+  if (!palette) return null;
+
+  const shown = (hex: string) => (cvd === "normal" ? hex : simulateCvd(hex, cvd));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {palettes.map((p, i) => (
+          <button
+            key={p.name}
+            type="button"
+            onClick={() => setPalIdx(i)}
+            aria-pressed={i === palIdx}
+            className={cn(
+              "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+              i === palIdx
+                ? "border-teal-500 bg-teal-600 text-white"
+                : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {CVD_KINDS.map((k) => (
+          <button
+            key={k.id}
+            type="button"
+            onClick={() => setCvd(k.id)}
+            aria-pressed={cvd === k.id}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+              cvd === k.id ? "border-violet-400 bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-300" : "bg-muted/40 text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap gap-3">
+          {palette.colors.map((hex, i) => (
+            <div key={i} className="text-center">
+              <div
+                className="h-16 w-20 rounded-lg border border-border"
+                style={{ backgroundColor: shown(hex) }}
+                role="img"
+                aria-label={`Color ${i + 1} as seen with ${CVD_KINDS.find((k) => k.id === cvd)?.label}`}
+              />
+              <p className="mt-1 font-mono text-[10px] text-muted-foreground">{shown(hex)}</p>
+              {cvd !== "normal" && <p className="font-mono text-[10px] text-muted-foreground/60">was {hex}</p>}
+            </div>
+          ))}
+        </div>
+        {palette.note && (
+          <p className="mt-3 text-sm leading-relaxed text-foreground/90">{palette.note}</p>
+        )}
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          Simulation is a Viénot-style linear-RGB approximation — indicative, not a clinical model. If two swatches
+          become hard to tell apart here, many of your readers will struggle with the real chart.
+        </p>
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// mode: coordinates
+// ---------------------------------------------------------------------------
+
+/** matplotlib's default subplot position (rcParams figure.subplot.*). */
+const DEFAULT_AXES_POS = { left: 0.125, bottom: 0.11, width: 0.775, height: 0.77 };
+
+function CoordinatesMode({
+  point,
+  limits,
+  caption,
+}: {
+  point: { x: number; y: number };
+  limits: { xmin: number; xmax: number; ymin: number; ymax: number };
+  caption?: string;
+}) {
+  const [p, setP] = useState(point);
+  const lim = limits;
+
+  const axesFrac = {
+    x: (p.x - lim.xmin) / (lim.xmax - lim.xmin),
+    y: (p.y - lim.ymin) / (lim.ymax - lim.ymin),
+  };
+  const figFrac = {
+    x: DEFAULT_AXES_POS.left + axesFrac.x * DEFAULT_AXES_POS.width,
+    y: DEFAULT_AXES_POS.bottom + axesFrac.y * DEFAULT_AXES_POS.height,
+  };
+
+  // diagram geometry (SVG coords, y down)
+  const W = 520;
+  const H = 320;
+  const figBox = { x: 8, y: 8, w: W - 16, h: H - 16 };
+  const axBox = {
+    x: figBox.x + DEFAULT_AXES_POS.left * figBox.w,
+    y: figBox.y + (1 - DEFAULT_AXES_POS.bottom - DEFAULT_AXES_POS.height) * figBox.h,
+    w: DEFAULT_AXES_POS.width * figBox.w,
+    h: DEFAULT_AXES_POS.height * figBox.h,
+  };
+  const px = axBox.x + axesFrac.x * axBox.w;
+  const py = axBox.y + (1 - axesFrac.y) * axBox.h;
+
+  const fmt3 = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(3).replace(/0+$/, "").replace(/\.$/, ""));
+
+  const row = (label: string, system: string, x: string, y: string, code: string) => (
+    <div className="rounded-lg border bg-muted/30 p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-sm font-bold text-foreground">{label}</p>
+        <code className="font-mono text-[11px] text-teal-700 dark:text-teal-400">{system}</code>
+      </div>
+      <p className="mt-1 font-mono text-sm text-foreground/90">({x}, {y})</p>
+      <p className="mt-1 font-mono text-[11px] text-muted-foreground">{code}</p>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.2fr_1fr]">
+        <div>
+          <div className="overflow-hidden rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-800/60">
+            <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="A figure containing one axes panel with a movable point">
+              <rect x={figBox.x} y={figBox.y} width={figBox.w} height={figBox.h} fill="var(--color-canvas, #fff)" className="fill-white dark:fill-neutral-200" />
+              <rect x={axBox.x} y={axBox.y} width={axBox.w} height={axBox.h} fill="#fff" stroke="#666" strokeWidth="1.4" />
+              <text x={figBox.x + 8} y={figBox.y + 18} className="fill-current text-[11px] font-semibold text-muted-foreground">
+                Figure (0..1, 0..1, origin bottom-left)
+              </text>
+              <text x={axBox.x + 8} y={axBox.y + 18} className="fill-current text-[11px] font-semibold text-neutral-500">
+                Axes (data coordinates)
+              </text>
+              {/* guides from the point to both frames */}
+              <line x1={px} y1={py} x2={px} y2={figBox.y + figBox.h} stroke="#7c3aed" strokeWidth="1" strokeDasharray="4 3" />
+              <line x1={px} y1={py} x2={figBox.x} y2={py} stroke="#7c3aed" strokeWidth="1" strokeDasharray="4 3" />
+              <circle cx={px} cy={py} r="7" fill="#7c3aed" stroke="#fff" strokeWidth="2" />
+            </svg>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              x = <span className="w-12 font-mono text-foreground">{fmt3(p.x)}</span>
+              <input
+                type="range"
+                min={lim.xmin}
+                max={lim.xmax}
+                step={(lim.xmax - lim.xmin) / 100}
+                value={p.x}
+                onChange={(e) => setP((q) => ({ ...q, x: Number(e.target.value) }))}
+                className="h-1.5 flex-1 accent-teal-600"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              y = <span className="w-12 font-mono text-foreground">{fmt3(p.y)}</span>
+              <input
+                type="range"
+                min={lim.ymin}
+                max={lim.ymax}
+                step={(lim.ymax - lim.ymin) / 100}
+                value={p.y}
+                onChange={(e) => setP((q) => ({ ...q, y: Number(e.target.value) }))}
+                className="h-1.5 flex-1 accent-teal-600"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          {row("Data coordinates", "ax.transData", fmt3(p.x), fmt3(p.y), "ax.plot(x, y) · ax.annotate(..., xy=(x, y))")}
+          {row("Axes fraction", "ax.transAxes", fmt3(axesFrac.x), fmt3(axesFrac.y), "(0,0) = lower-left of the panel · (1,1) = upper-right")}
+          {row("Figure fraction", "fig.transFigure", fmt3(figFrac.x), fmt3(figFrac.y), "fig.text(..., x, y) · (0,0) = lower-left of the canvas")}
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            The axes panel sits at matplotlib&apos;s default subplot position
+            (left 0.125, bottom 0.11, width 0.775, height 0.77 of the figure) — the same numbers
+            <code className="mx-1 rounded bg-muted px-1 font-mono">fig.subplots()</code> uses.
+          </p>
+        </div>
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// dispatcher
+// ---------------------------------------------------------------------------
+
+export function PlotViz({ block }: { block: PlotVizBlock }) {
+  switch (block.mode) {
+    case "anatomy":
+      return <AnatomyMode caption={block.caption} />;
+    case "subplots":
+      return block.presets && block.presets.length > 0 ? (
+        <SubplotsMode presets={block.presets} caption={block.caption} />
+      ) : null;
+    case "scale":
+      return block.dataRange ? <ScaleMode dataRange={block.dataRange} caption={block.caption} /> : null;
+    case "colormap":
+      return block.colormapNames && block.colormapNames.length > 0 ? (
+        <ColormapMode names={block.colormapNames} caption={block.caption} />
+      ) : null;
+    case "colorblind":
+      return block.palettes && block.palettes.length > 0 ? (
+        <ColorblindMode palettes={block.palettes} caption={block.caption} />
+      ) : null;
+    case "coordinates":
+      return block.point && block.limits ? (
+        <CoordinatesMode point={block.point} limits={block.limits} caption={block.caption} />
+      ) : null;
+    default:
+      return null;
+  }
+}
