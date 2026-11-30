@@ -188,3 +188,177 @@ now resolves: `#/matplotlib`, `#/matplotlib/part/<A..R>`, `#/matplotlib/lesson/<
 3. Decide the Pandas course question explicitly (author it or strike its dead references
    from reports).
 4. Budget a separate debt round for the 65 pre-existing lint problems.
+
+---
+
+## Round 14 — School E: Matplotlib, Part C: Customizing Figures and Axes (shipped)
+
+**Scope.** Author and publish Part C (mp-09–mp-14) of the locked 18-part
+Matplotlib syllabus, continuing Round 13's course exactly where it stopped.
+
+### 1. Mandatory audit — findings (verified against the repository, not reports)
+
+- **The claimed Round 13 commit `0d34ad0` does not exist** (`git cat-file`
+  fails on it; HEAD was `5e27df5`). However, Round 13's WORK was real — it
+  sat **uncommitted** in the working tree: `src/content/matplotlib/`,
+  `src/lib/mplcourse/`, `src/components/mpl/`, both verifier scripts,
+  `tests/unit/mpl-viz.test.ts`, the route restoration in `page.tsx`, the
+  mpl subject bridge, the PythonPlayground PNG download, and `worklog.md`
+  were all untracked/modified but functional.
+- **`.venv-mpl` was broken again by a sandbox recycle** (interpreter
+  symlink, `pyvenv.cfg`, `numpy/_globals.py` and other files missing).
+  Repaired with `uv pip install --reinstall numpy==2.0.2 matplotlib==3.8.4
+  pandas==2.2.3 packaging pillow`, then verified the pins:
+  **matplotlib 3.8.4 + numpy 2.0.2 + pandas 2.2.3** (the browser wheels).
+- Round 13 verified green BEFORE committing: `verify-mpl-outputs A B`
+  80/80, `verify-mpl-lab` 13/13, `tsc --noEmit` clean. Committed as
+  "Round 13 — ... (uncommitted state recovered)" so history now matches
+  reality.
+- No Pandas course exists (confirmed again); Part C never assumes it.
+
+### 2. Part C as shipped (per the locked syllabus — no redesign)
+
+Lessons mp-09..mp-14, "Customizing Figures and Axes — Turning default
+charts into charts people can actually read":
+
+| Lesson | Title | Minutes |
+|---|---|---|
+| mp-09 | Titles, Labels and Legends | 30 |
+| mp-10 | Axis Limits, Scales and Ticks | 35 |
+| mp-11 | Grids, Spines and Reference Lines | 30 |
+| mp-12 | Colors, Markers and Line Styles | 35 |
+| mp-13 | Figure Size, DPI and Aspect | 30 |
+| mp-14 | Typography and Text | 30 |
+
+Content: `src/content/matplotlib/part-c.ts` (**3,727 lines**), registered
+in `index.ts` (`PART_C`). Contains:
+
+- **14 plotDoc reference cards** (all new, no Part A/B duplication):
+  ax.set_title, ax.legend, fig.suptitle, ax.set_xlim, ax.set_xscale,
+  ax.set_xticks, ax.tick_params, ax.grid, ax.axhline, ax.axvline,
+  ax.set_prop_cycle, fig.set_size_inches, ax.set_aspect, ax.text — every
+  signature captured from the pinned 3.8.4 build via inspect, every
+  example executed and verified.
+- **8 plotDemo rendered-figure demos** (title stack; outside legend via
+  bbox_to_anchor; currency ticks; minimal-vs-default furniture before/
+  after; the argument chart with mean+event reference lines; the style
+  gallery; the honest circle auto-vs-equal stacked panels; the composed
+  type hierarchy on a histogram).
+- **2 plotViz interactive explorers**: the linear/log scale explorer
+  (mp-10) and the three-coordinate-systems explorer (mp-14, first use of
+  `coordinates` mode in the course).
+- **6 tryIt labs** (one per lesson), all running the real in-browser
+  Pyodide engine.
+- 9 verified python code blocks, 2 tables, ASCII visuals, callouts.
+- **12 tiered exercises** (mpc-b1..b4, mpc-i1..i4, mpc-a1..a4): labeling
+  workout; window+ticks; furniture+reference line; fmt-vs-keywords; title
+  stack with outside legend; log decade ticks; the argument chart; the
+  pixel budget (PNG-header proof); four-series identity system with
+  audit; debug-five-defects; honest circle with transform measurement;
+  self-certifying readability audit.
+- **8 assessment questions** (mpc-as-1..8) and **1 mini project**
+  ("The Readability Makeover") with runnable starter AND verified
+  solution whose certification block prints all-PASS.
+
+### 3. A real API discovery (found by the verifier, taught in the lesson)
+
+Autofill exposed a genuine matplotlib gotcha: `ax.set_title(text,
+loc="left")` writes the LEFT title slot, but `ax.get_title()` reads the
+CENTER slot — returning `''` after a left-aligned title. Several examples
+and exercises initially printed empty titles / false audits. All read-backs
+fixed (`get_title(loc="left")` or capturing the returned artist), the trap
+is now taught explicitly in the set_title card, its mistakes, the read-back
+prose, and the mp-09 takeaway. The fixer also caught a layout truth: a
+2x1 grid of wide panels is where auto-aspect distorts a circle visibly
+(634x159 px ellipse vs 159x159 true circle); the demo was restructured so
+the lie is actually visible, with `fig.canvas.draw()` before transform
+reads in the exercise.
+
+### 4. Verification results (all real, none fabricated)
+
+- `verify-mpl-outputs.ts C`: **61/61 items, 0 failures — run TWICE**
+  ("All claimed outputs are real"), after three `--fix` iterations
+  (35 + 7 + 2 autofills; every failure was a real content bug fixed, not
+  a weakened check).
+- Full-course `verify-mpl-outputs.ts` (A, B, C): **141/141, 0 failures.**
+- `verify-mpl-lab.ts`: **13/13 lab presets** still green (no lab changes
+  needed — Part C required no new lab capabilities).
+- `bun run test`: **259/259 pass.** The two Round-13 integrity tests that
+  pinned the shipped state (["A","B"], 24 exercises, 16 questions) were
+  updated to the new truth (["A","B","C"], 36, 24) — tests mirror the
+  shipped contract rather than freezing it.
+- `bunx tsc --noEmit`: clean. `bunx eslint` on all mpl files: clean.
+- `bun src/lib/content/cli.ts validate`: PASS, 0 findings.
+- `bun run build`: **succeeded** (49 pages) after killing a stale 2.4 GB
+  next-server that was OOM-killing the first attempt (exit 137). Standalone
+  assembled and serving.
+
+### 5. Browser QA (production server, agent-browser + VLM review)
+
+23 screenshots in `scratch/mpl-qa-round14/`: home (light + parts list +
+mobile), Part C page (light/dark), all six lessons mp-09..mp-14 (light),
+mp-14 mobile, regression shots of mp-01/mp-05/mp-08/lab/subject, and
+execution proof shots. **Zero browser page errors** on every view.
+
+- **Published-state honesty**: Parts A, B, C shown as published — "14 of
+  78 lessons" (4+4+6), Part C card "6 lessons · 190 min"; Parts D–R all
+  render "NOT YET PUBLISHED · N lessons planned" (VLM-confirmed).
+- **Real interactivity probed**: the scale explorer switches to log and
+  its note updates (decade text appears); the coordinates explorer is
+  present in mp-14; a plotDemo **rendered an actual PNG** via the
+  in-browser matplotlib; the mp-11 tryIt **executed and printed its
+  starter audit** (`top/right hidden: [False, False]` — correct pre-TODO
+  state).
+- **Exercise auto-grading proven end-to-end**: Check with starter code →
+  honest fail with line-by-line diff; solution injected → Check → output
+  matched the machine-verified expectedOutput → **"solved" badge
+  appeared** (progress store updated).
+- **Dark theme + mobile**: VLM review clean (minor nit: muted metadata
+  near the contrast threshold — pre-existing design); mobile wraps with
+  no overflow, sidebars collapse to toggles. A VLM "MatplotIib"
+  breadcrumb misspelling was an OCR artifact — DOM contains only the
+  correct "Matplotlib".
+
+### 6. Environment notes
+
+- The platform's `serve.sh` dev supervisor had OOM-cycled 52+ times this
+  session (cold Turbopack compile). As in Round 13, QA ran against the
+  production standalone build (port 3111 during QA). After QA the preview
+  on port 3000 was switched to the production standalone (serve.sh
+  stopped; ~150 MB, boots in ~130 ms).
+- First build attempt OOM-killed by a stale next-server from a previous
+  session holding 2.4 GB; killed and rebuilt successfully.
+
+### 7. Files touched this round
+
+- Created: `src/content/matplotlib/part-c.ts`, `scripts/mpl-browser-qa-round14.sh`.
+- Modified: `src/content/matplotlib/index.ts` (PART_C registered),
+  `tests/unit/mpl-viz.test.ts` (shipped-state assertions advanced),
+  `worklog.md` (this section).
+- Repaired (environment): `.venv-mpl` re-pinned to matplotlib 3.8.4 +
+  numpy 2.0.2 + pandas 2.2.3.
+- Screenshots: `scratch/mpl-qa-round14/` (23 QA captures).
+
+### 8. Honest limitations and open items
+
+- **Parts D–R (mp-15–mp-78) remain planned, not written** — they render
+  as "Not yet published" and the routes 404 truthfully.
+- The course still has no final exam (registry subject declares one); it
+  should be authored when full-part coverage approaches, per School E
+  conventions (Round 13's recommendation stands).
+- Pre-existing debt untouched: ~65 lint problems in earlier components
+  (graphkit, mathkit, bik, statslab...), none in Round 13/14 files.
+- The dev-server OOM cycle is an environment property (4 GB sandbox);
+  the production preview is the stable serving path.
+
+### 9. Recommended next steps
+
+1. Author **Part D — Colour, Colormaps and Accessibility (mp-15–mp-18)**:
+   named colors/hex/RGB(A) (mp-15 dovetails with mp-12's Part D pointer),
+   colormap families (mp-16 — the extracted colormap data and luminance
+   explorer already exist), normalization + colorbars (mp-17), CVD-safe
+   design (mp-18 — the colorblind simulator is already in PlotViz).
+2. Then Part E (layouts) completes the beginner arc; after Part E,
+   consider the final-exam authoring point.
+3. Decide the Pandas-course question explicitly (author it as its own
+   round or strike its dead references from handover reports).
