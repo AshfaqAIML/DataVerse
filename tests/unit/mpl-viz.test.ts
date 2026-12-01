@@ -46,6 +46,12 @@ import {
   polarToCartesian,
   vectorField,
   rk2Streamline,
+  defaultImageExtent,
+  imageCellDataCoords,
+  displayCellCenter,
+  bilinearSample,
+  imageNormValue,
+  rgbCompositeOver,
   type BoxplotDataset,
 } from "../../src/lib/mplcourse/types";
 
@@ -609,7 +615,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -627,8 +633,9 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[5].lessons.length).toBe(5);
     expect(MPL_COURSE.parts[6].lessons.length).toBe(5);
     expect(MPL_COURSE.parts[7].lessons.length).toBe(5);
-    expect(countMplExercises(MPL_COURSE)).toBe(96); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(64); // 8 per part
+    expect(MPL_COURSE.parts[8].lessons.length).toBe(4);
+    expect(countMplExercises(MPL_COURSE)).toBe(108); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(72); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
@@ -1022,5 +1029,276 @@ describe("Part H advanced-types content", () => {
     expect(
       codeBlobs.some((c) => c.includes('compass = ["N", "NNE", "NE"')),
     ).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// image-mode math — the exact ports verified against the pinned build
+// (scripts/tmp/probe-parti*.py: rendered-pixel ground truth for origin,
+// Agg's half-pixel bilinear convention, Normalize's unclipped linear
+// map, and the stacked-layer composite arithmetic).
+// ---------------------------------------------------------------------------
+
+describe("image math parity (matplotlib 3.8.4 anchors)", () => {
+  const D12 = [
+    [0, 1, 2, 3],
+    [4, 5, 6, 7],
+    [8, 9, 10, 11],
+  ];
+
+  test("default extent: reversed box for upper, normal for lower", () => {
+    // get_extent() readbacks from the build for a 3x4 array
+    expect(defaultImageExtent(3, 4, "upper")).toEqual({
+      left: -0.5, right: 3.5, bottom: 2.5, top: -0.5,
+    });
+    expect(defaultImageExtent(3, 4, "lower")).toEqual({
+      left: -0.5, right: 3.5, bottom: -0.5, top: 2.5,
+    });
+  });
+
+  test("cell data coordinates match the build's formula (probe anchors)", () => {
+    // 4 rows x 5 cols, verified against im.get_extent() + the
+    // rendered-pixel experiments in probe-parti3/probe-parti6
+    const ex45 = { left: -0.5, right: 4.5, bottom: 3.5, top: -0.5 };
+    expect(imageCellDataCoords(ex45, "upper", 4, 5, 0, 0)).toEqual({ x: 0.0, y: 0.0 });
+    expect(imageCellDataCoords(ex45, "upper", 4, 5, 3, 4)).toEqual({ x: 4.0, y: 3.0 });
+    expect(imageCellDataCoords(ex45, "upper", 4, 5, 1, 2)).toEqual({ x: 2.0, y: 1.0 });
+    const ex45l = { left: -0.5, right: 4.5, bottom: -0.5, top: 3.5 };
+    expect(imageCellDataCoords(ex45l, "lower", 4, 5, 2, 3)).toEqual({ x: 3.0, y: 2.0 });
+    // explicit metre box, both origins (probe-parti6 anchors)
+    const km = { left: 100, right: 200, bottom: 300, top: 400 };
+    expect(imageCellDataCoords(km, "upper", 4, 5, 1, 2)).toEqual({ x: 150.0, y: 362.5 });
+    expect(imageCellDataCoords(km, "lower", 4, 5, 2, 3)).toEqual({ x: 170.0, y: 362.5 });
+    const rev = { left: 0, right: 5, bottom: 4, top: 0 };
+    expect(imageCellDataCoords(rev, "upper", 4, 5, 0, 0)).toEqual({ x: 0.5, y: 0.5 });
+  });
+
+  test("Agg's display-pixel convention: center in cell units minus half", () => {
+    // display pixel (37, 30) of a 100x75 render of a 4x3-cell array:
+    // the exact position whose bilinear value the build rendered
+    expect(displayCellCenter(37, 30, 100, 75, 4, 3)).toEqual({ u: 1.0, v: 0.72 });
+    // and the exercise's anchor for D12 (3 rows, 4 cols)
+    expect(displayCellCenter(62, 55, 100, 75, 4, 3).u).toBeCloseTo(2.0, 12);
+    expect(displayCellCenter(62, 55, 100, 75, 4, 3).v).toBeCloseTo(1.72, 12);
+  });
+
+  test("bilinearSample matches the build's rendered values", () => {
+    // full-precision anchors computed in numpy and confirmed against
+    // rendered pixels (probe-parti4/6)
+    expect(bilinearSample(D12, 1.0, 0.72)).toBeCloseTo(3.88, 12);
+    expect(bilinearSample(D12, 2.1, 1.35)).toBeCloseTo(7.500000000000001, 12);
+    expect(bilinearSample(D12, 0.6, 0.4)).toBeCloseTo(2.2, 12);
+    expect(bilinearSample(D12, 2.75, 1.05)).toBeCloseTo(6.95, 12);
+    expect(bilinearSample(D12, 1.4, 1.9)).toBeCloseTo(9.0, 12);
+    // at cell centers the sample IS the cell (no blend)
+    expect(bilinearSample(D12, 2.0, 1.0)).toBe(6);
+    // edge replication: sampling outside clamps to the edge cells
+    expect(bilinearSample(D12, -5.0, 0.5)).toBe(bilinearSample(D12, 0.0, 0.5));
+    expect(bilinearSample(D12, 99.0, 0.5)).toBe(bilinearSample(D12, 3.0, 0.5));
+  });
+
+  test("imageNormValue is the linear map, UNCLIPPED (Normalize parity)", () => {
+    // Normalize(vmin=2, vmax=10)(vals) on the build:
+    // [-0.125, 0.0, 0.1875, 0.5, 0.90625, 1.0, 1.125, 0.5]
+    const vals = [1.0, 2.0, 3.5, 6.0, 9.25, 10.0, 11.0, 6.0];
+    const want = [-0.125, 0.0, 0.1875, 0.5, 0.90625, 1.0, 1.125, 0.5];
+    for (let i = 0; i < vals.length; i++) {
+      expect(imageNormValue(vals[i], 2, 10)).toBeCloseTo(want[i], 12);
+    }
+    // degenerate range maps to 0 (no division by zero)
+    expect(imageNormValue(5, 3, 3)).toBe(0);
+  });
+
+  test("rgbCompositeOver: a*top + (1-a)*base, channel-wise", () => {
+    // anchors pixel-verified against stacked imshow layers
+    expect(rgbCompositeOver([0.6, 0.2, 0.9], 0.5, [1, 1, 1])).toEqual([0.8, 0.6, 0.95]);
+    expect(rgbCompositeOver([0.0, 0.5, 1.0], 0.75, [1, 1, 1])).toEqual([0.25, 0.625, 1.0]);
+    expect(rgbCompositeOver([1.0, 1.0, 0.0], 0.3, [1, 1, 1])).toEqual([1.0, 1.0, 0.7]);
+    // opaque top and fully transparent top
+    expect(rgbCompositeOver([0.2, 0.4, 0.6], 1, [0, 0, 0])).toEqual([0.2, 0.4, 0.6]);
+    expect(rgbCompositeOver([0.2, 0.4, 0.6], 0, [0.9, 0.1, 0.5])).toEqual([0.9, 0.1, 0.5]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Part I content — the images-and-colormapped-data part
+// ---------------------------------------------------------------------------
+
+describe("Part I image content", () => {
+  const partI = MPL_COURSE.parts.find((p) => p.letter === "I");
+
+  test("Part I exists and ships the image and rgb explorers", () => {
+    expect(partI).toBeDefined();
+    expect(partI!.lessons.map((l) => l.slug)).toEqual([
+      "mp-38", "mp-39", "mp-40", "mp-41",
+    ]);
+    const modes = partI!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) => (b.kind === "plotViz" ? [b.mode] : [])),
+    );
+    // the pixel/display-control explorer teaches two lessons, the rgb
+    // channel/compositing explorer one, and the norm explorer returns
+    // on the scan's own range
+    expect(modes.filter((m) => m === "image").length).toBe(2);
+    expect(modes.filter((m) => m === "rgb").length).toBe(1);
+    expect(modes.filter((m) => m === "norm").length).toBe(1);
+
+    // the image explorer's datasets are real arrays with consistent
+    // min/max (the clim the caption promises)
+    const imageBlocks = partI!.lessons.flatMap((l) =>
+      l.blocks.filter((b) => b.kind === "plotViz" && b.mode === "image"),
+    ) as Array<Extract<import("../../src/lib/mplcourse/types").MplBlock, { mode: "image" }>>;
+    for (const b of imageBlocks) {
+      expect(b.images!.length).toBeGreaterThanOrEqual(1);
+      for (const ds of b.images!) {
+        const flat = ds.data.flat();
+        expect(Math.min(...flat)).toBeLessThan(Math.max(...flat));
+        expect(ds.label.length).toBeGreaterThan(3);
+      }
+    }
+    // the rgb explorer's channel triples are all in 0..1
+    const rgbBlocks = partI!.lessons.flatMap((l) =>
+      l.blocks.filter((b) => b.kind === "plotViz" && b.mode === "rgb"),
+    ) as Array<Extract<import("../../src/lib/mplcourse/types").MplBlock, { mode: "rgb" }>>;
+    for (const b of rgbBlocks) {
+      for (const ds of b.rgbImages!) {
+        for (const row of ds.data) {
+          for (const px of row) {
+            for (const ch of px) {
+              expect(ch).toBeGreaterThanOrEqual(0);
+              expect(ch).toBeLessThanOrEqual(1);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test("Part I plotDoc cards cover the image API surface", () => {
+    const names = partI!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) => (b.kind === "plotDoc" ? [b.name] : [])),
+    );
+    for (const required of [
+      "ax.imshow",
+      "plt.matshow",
+      "matplotlib.image.imread",
+      "matplotlib.image.imsave",
+      "AxesImage",
+      "fig.colorbar",
+      "Colormap.set_bad",
+      "matplotlib.cm.ScalarMappable",
+      "np.ma.masked_where",
+    ]) {
+      expect(names).toContain(required);
+    }
+    // the imshow card teaches the display parameters it owns
+    const imshowCard = partI!.lessons
+      .flatMap((l) => l.blocks.filter((b) => b.kind === "plotDoc" && b.name === "ax.imshow"))
+      .pop() as Extract<import("../../src/lib/mplcourse/types").MplBlock, { kind: "plotDoc" }>;
+    const paramNames = imshowCard.params.map((p) => p.name);
+    for (const p of ["origin", "extent", "interpolation", "alpha", "vmin, vmax"]) {
+      expect(paramNames).toContain(p);
+    }
+  });
+
+  test("every lesson carries the full teaching rhythm", () => {
+    for (const lesson of partI!.lessons) {
+      expect(lesson.blocks.length).toBeGreaterThanOrEqual(5);
+      expect(lesson.objectives.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.terms.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.mistakes.length).toBeGreaterThanOrEqual(2);
+      expect(lesson.takeaways.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.quiz.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.why.length).toBeGreaterThanOrEqual(200);
+      // one tryIt per lesson
+      const tryIts = lesson.blocks.filter((b) => b.kind === "tryIt");
+      expect(tryIts.length).toBe(1);
+      // every quiz question has exactly one correct option
+      for (const q of lesson.quiz) {
+        expect(q.options.filter((o) => o.correct).length).toBe(1);
+        expect(q.options.length).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  test("the orchard spine is consistent across the part", () => {
+    // the 12x16 thermal formula ships wherever the survey is taught
+    const codeBlobs = partI!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) =>
+        b.kind === "code" || b.kind === "plotDemo" || b.kind === "tryIt"
+          ? [b.kind === "code" ? b.code : b.kind === "plotDemo" ? b.code : (b as { code: string }).code]
+          : [],
+      ),
+    );
+    const withScan = codeBlobs.filter((c) =>
+      c.includes("np.exp(-((Xg - 4.5) ** 2 + (Yg - 3.5) ** 2) / 22.0)"),
+    );
+    expect(withScan.length).toBeGreaterThanOrEqual(3);
+    // the courtyard 6x8 array ships intact wherever mp-38/mp-39 teach it
+    expect(
+      partI!.lessons.some((l) =>
+        JSON.stringify(l).includes("25.0, 26.9, 27.8, 27.1, 25.4, 23.5, 22.1, 21.4"),
+      ),
+    ).toBe(true);
+    // the estate's 21x21 terrain grid returns for the overlay lesson
+    const mp41 = partI!.lessons.find((l) => l.slug === "mp-41")!;
+    const mp41Code = mp41.blocks.flatMap((b) =>
+      b.kind === "code" || b.kind === "plotDemo" ? [b.code] : [],
+    );
+    expect(mp41Code.some((c) => c.includes("TERRAIN = np.array"))).toBe(true);
+    expect(mp41Code.some((c) => c.includes("masked_where"))).toBe(true);
+  });
+
+  test("the alignment lesson teaches the verified origin rule", () => {
+    const mp39 = partI!.lessons.find((l) => l.slug === "mp-39")!;
+    const all = JSON.stringify(mp39);
+    // the two verified surprises of this build are taught by name
+    expect(all).toContain("'auto' is not a valid value");
+    expect(all).toContain("interpolations_names");
+    // the Agg convention is stated with its formula
+    expect(all).toContain("(px + 0.5)");
+  });
+
+  test("Part I exercises and assessment are complete", () => {
+    const ids = partI!.exercises.map((e) => e.id);
+    expect(ids).toEqual([
+      "mpi-b1", "mpi-b2", "mpi-b3", "mpi-b4",
+      "mpi-i1", "mpi-i2", "mpi-i3", "mpi-i4",
+      "mpi-a1", "mpi-a2", "mpi-a3", "mpi-a4",
+    ]);
+    for (const ex of partI!.exercises) {
+      expect(ex.prompt.length).toBeGreaterThanOrEqual(120);
+      expect(ex.concepts.length).toBeGreaterThanOrEqual(2);
+      expect(ex.solution).toBeDefined();
+      expect(ex.expectedOutput).toBeDefined();
+    }
+    const asIds = partI!.assessment.map((q) => q.id);
+    expect(asIds).toEqual([
+      "mpi-as-1", "mpi-as-2", "mpi-as-3", "mpi-as-4",
+      "mpi-as-5", "mpi-as-6", "mpi-as-7", "mpi-as-8",
+    ]);
+    for (const q of partI!.assessment) {
+      expect(q.options.filter((o) => o.correct).length).toBe(1);
+      for (const o of q.options) {
+        expect(o.feedback.length).toBeGreaterThan(20);
+      }
+      expect(q.explanation.length).toBeGreaterThan(40);
+    }
+  });
+
+  test("the mini-project certification block checks the atlas geometry", () => {
+    const sol = partI!.project.solution ?? "";
+    expect(partI!.project.requirements.length).toBeGreaterThanOrEqual(5);
+    expect(partI!.project.steps.length).toBeGreaterThanOrEqual(5);
+    expect(partI!.project.brief.length).toBeGreaterThanOrEqual(200);
+    // the certification block: extent, ticks, spacing, gaps, alpha
+    expect(sol).toContain("certified:");
+    expect(sol).toContain("c_extent");
+    expect(sol).toContain("c_ticks");
+    expect(sol).toContain("c_gaps");
+    expect(sol).toContain("c_alpha");
+    // the starter runs: terrain grid + TODO trail
+    const starter = partI!.project.starter;
+    expect(starter).toContain("TERRAIN = np.array");
+    expect(starter).toContain("TODO 7");
   });
 });

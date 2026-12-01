@@ -608,6 +608,58 @@ coords = pc.get_coordinates()
 print("corner grid :", coords.shape)
 print("rose total  :", int(counts.sum()))`,
   },
+  {
+    id: "images",
+    title: "Images: the thermal survey atlas",
+    blurb: "The Part I toolkit on one page: the orchard's thermal scan placed in the estate's kilometre world with a banded colorbar, the cloud gap masked and counted, and the terrain contours showing through the heat — every display parameter read back.",
+    tryThis: "Flip the scan's origin to 'lower' and watch the hotspot move south (the alignment certificate prints False); move vmax to 30 and see the 28+ band swallow the west field; change the alpha to 0.85 and watch the contour skeleton fade.",
+    code: `import matplotlib
+matplotlib.use("agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import BoundaryNorm
+
+tx = np.linspace(0, 15, 16)
+ty = np.linspace(0, 11, 12)
+TX, TY = np.meshgrid(tx, ty)
+THERMAL = (24.0 + 6.5 * np.exp(-((TX - 4.5) ** 2 + (TY - 3.5) ** 2) / 22.0)
+           + 4.0 * np.exp(-((TX - 11.5) ** 2 + (TY - 8.5) ** 2) / 14.0)
+           + 0.9 * np.sin(TX / 2.1) + 0.5 * np.cos(TY / 1.7))
+
+CLOUD = np.zeros(THERMAL.shape, dtype=bool)
+CLOUD[0:3, 0:4] = True
+survey = np.ma.masked_where(CLOUD, THERMAL)
+
+gy = np.linspace(-1, 1, 21)
+base = np.add.outer(gy, np.zeros(21))
+
+BOUNDS = [24, 26, 28, 32]
+cmap = plt.get_cmap("YlOrRd").resampled(len(BOUNDS) - 1).copy()
+cmap.set_bad(color=(0.2, 0.2, 0.2, 0.0))
+norm = BoundaryNorm(BOUNDS, cmap.N)
+
+fig, ax = plt.subplots(figsize=(7, 5.5))
+cs = ax.contour(base, levels=[650, 750, 850, 950],
+                colors="#5a5a5a", linewidths=0.8)
+im = ax.imshow(survey, origin="upper", extent=(-1, 1, -1, 1),
+               cmap=cmap, norm=norm, alpha=0.55,
+               interpolation="nearest")
+cb = fig.colorbar(im, ax=ax, spacing="proportional",
+                  extend="max", ticks=BOUNDS,
+                  label="canopy temperature (deg C)")
+ax.clabel(cs, fmt="%d", fontsize=7)
+ax.set_xlabel("x (km)")
+ax.set_ylabel("y (km)")
+ax.set_title("heat over land: dawn survey")
+
+back = im.get_array()
+print("extent readback :", im.get_extent())
+print("origin          :", im.origin)
+print("masked cells    :", int(np.ma.getmaskarray(back).sum()))
+print("valid cells     :", np.ma.count(back))
+print("ticks (min,max) :", (min(cb.get_ticks()),
+                            max(cb.get_ticks())))`,
+  },
 ];
 
 export function MplLabView() {

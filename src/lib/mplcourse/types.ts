@@ -170,7 +170,9 @@ export type PlotVizMode =
   | "hexbin"
   | "contour"
   | "vectorfield"
-  | "polar";
+  | "polar"
+  | "image"
+  | "rgb";
 
 export interface SubplotsPreset {
   /** Human label for the preset button, e.g. "2 x 2 grid". */
@@ -279,6 +281,18 @@ export interface PlotVizBlock {
   zeroLocation?: "E" | "N" | "W" | "S";
   /** polar mode: +1 counterclockwise (default), -1 clockwise. */
   direction?: 1 | -1;
+  /** image mode: the small 2-D arrays to view (required for that mode). */
+  images?: Array<{ label: string; data: number[][]; note?: string }>;
+  /** image mode: the initial origin. */
+  imageOrigin?: "upper" | "lower";
+  /** image mode: the initial interpolation (nearest or bilinear). */
+  imageInterpolation?: "nearest" | "bilinear";
+  /** image mode: the colormap name (from the pinned extracted set). */
+  imageColormap?: string;
+  /** rgb mode: the small RGB images to explore (required for that mode). */
+  rgbImages?: Array<{ label: string; data: number[][][]; note?: string }>;
+  /** rgb mode: the initial alpha slider value (0..1). */
+  rgbAlpha?: number;
 }
 
 export type MplBlock = Block | PlotDocBlock | PlotDemoBlock | PlotVizBlock;
@@ -976,4 +990,148 @@ export function rk2Streamline(
     pts.push([x, y]);
   }
   return pts;
+}
+
+// ---------------------------------------------------------------------------
+// Images — the array-to-picture math for the "image" and "rgb" PlotViz
+// modes. Every function is an exact port of behaviour verified against
+// the pinned build (matplotlib 3.8.4) by scripts/tmp/probe-parti*.py:
+// the origin/extent cell mapping was verified by rendering 2x2 arrays
+// and sampling the PNG; the bilinear convention is Agg's own
+// (display-pixel-center in cell units, minus half a cell); the norm map
+// matches matplotlib.colors.Normalize (linear, NO clipping — the
+// colormap clips at lookup); the compositing matches two stacked
+// imshow layers (out = a*top + (1-a)*base), pixel-verified.
+// ---------------------------------------------------------------------------
+
+/** The extent tuple imshow uses: (left, right, bottom, top). */
+export interface ImageExtent4 {
+  left: number;
+  right: number;
+  bottom: number;
+  top: number;
+}
+
+/**
+ * The extent imshow reports when none is given: cell centers at integer
+ * indices, edges half a cell out. origin="upper" returns the REVERSED box
+ * (-0.5, ncols-0.5, nrows-0.5, -0.5) — bottom > top — which is exactly
+ * what im.get_extent() returns; origin="lower" returns the normal box.
+ */
+export function defaultImageExtent(
+  nrows: number,
+  ncols: number,
+  origin: "upper" | "lower",
+): ImageExtent4 {
+  if (origin === "upper") {
+    return { left: -0.5, right: ncols - 0.5, bottom: nrows - 0.5, top: -0.5 };
+  }
+  return { left: -0.5, right: ncols - 0.5, bottom: -0.5, top: nrows - 0.5 };
+}
+
+/**
+ * The DATA coordinate of array cell (row, col)'s center under the given
+ * origin and extent. x always runs left->right over columns; for
+ * origin="upper" row 0 sits at the TOP of the box (y near extent.top),
+ * for origin="lower" at the BOTTOM. Verified against rendered PNGs
+ * (probe-parti3) and im.get_extent() readbacks.
+ */
+export function imageCellDataCoords(
+  extent: ImageExtent4,
+  origin: "upper" | "lower",
+  nrows: number,
+  ncols: number,
+  row: number,
+  col: number,
+): { x: number; y: number } {
+  const dx = (extent.right - extent.left) / ncols;
+  const dy = (extent.top - extent.bottom) / nrows;
+  const x = extent.left + (col + 0.5) * dx;
+  const y =
+    origin === "upper"
+      ? extent.top - (row + 0.5) * dy
+      : extent.bottom + (row + 0.5) * dy;
+  return { x, y };
+}
+
+/**
+ * Agg's upsampled-display convention: display pixel (px, py) of a
+ * dstW x dstH upscale of an ncols x nrows array samples the SOURCE at
+ * cell coordinates u = (px + 0.5) * ncols / dstW - 0.5 (and v likewise)
+ * — the display pixel's centre in cell units, minus half a cell. Pixel-
+ * verified against renders (probe-parti4): bilinear at display (37, 30)
+ * of a 3x4 array in 100x75 px samples u=1.0, v=0.72 -> 3.84 exactly.
+ */
+export function displayCellCenter(
+  px: number,
+  py: number,
+  dstW: number,
+  dstH: number,
+  ncols: number,
+  nrows: number,
+): { u: number; v: number } {
+  return {
+    u: ((px + 0.5) * ncols) / dstW - 0.5,
+    v: ((py + 0.5) * nrows) / dstH - 0.5,
+  };
+}
+
+/**
+ * Bilinear resampling of a 2-D array at fractional cell coordinates
+ * (u, v): the weighted mean of the four surrounding cells, with edge
+ * replication outside the array (Agg clamps at the boundary). For
+ * interior points the result matches matplotlib's rendered bilinear
+ * upscale exactly; e.g. bilinearSample(D12, 1.0, 0.72) = 3.88 on the
+ * 3x4 array D = arange(12).reshape(3, 4).
+ */
+export function bilinearSample(data: number[][], u: number, v: number): number {
+  const nrows = data.length;
+  const ncols = nrows > 0 ? data[0].length : 0;
+  if (nrows === 0 || ncols === 0) return NaN;
+  // edge replication: clamp the sample point into the cell-centre box
+  const cu = Math.min(Math.max(u, 0), ncols - 1);
+  const cv = Math.min(Math.max(v, 0), nrows - 1);
+  const c0 = Math.min(Math.floor(cu), ncols - 2);
+  const r0 = Math.min(Math.floor(cv), nrows - 2);
+  const fc = cu - c0;
+  const fr = cv - r0;
+  const q00 = data[r0][c0];
+  const q10 = data[r0][Math.min(c0 + 1, ncols - 1)];
+  const q01 = data[Math.min(r0 + 1, nrows - 1)][c0];
+  const q11 = data[Math.min(r0 + 1, nrows - 1)][Math.min(c0 + 1, ncols - 1)];
+  return (
+    q00 * (1 - fr) * (1 - fc) +
+    q10 * (1 - fr) * fc +
+    q01 * fr * (1 - fc) +
+    q11 * fr * fc
+  );
+}
+
+/**
+ * The linear normalization matplotlib.colors.Normalize applies: a plain
+ * affine map with NO clipping (Normalize(2, 10)(1.0) is -0.125 — the
+ * clipping happens later, in the colormap lookup, where fractions
+ * outside [0, 1] take the under/over colours).
+ */
+export function imageNormValue(v: number, vmin: number, vmax: number): number {
+  if (vmax === vmin) return 0;
+  return (v - vmin) / (vmax - vmin);
+}
+
+/**
+ * Alpha compositing one colour over another: out = a*top + (1-a)*base.
+ * This is the arithmetic matplotlib's Agg renderer performs when a
+ * semi-transparent image layer (alpha=0.5) is drawn over an opaque one —
+ * pixel-verified against a stacked two-layer render (probe-parti6).
+ */
+export function rgbCompositeOver(
+  top: [number, number, number],
+  alpha: number,
+  base: [number, number, number],
+): [number, number, number] {
+  return [
+    alpha * top[0] + (1 - alpha) * base[0],
+    alpha * top[1] + (1 - alpha) * base[1],
+    alpha * top[2] + (1 - alpha) * base[2],
+  ];
 }

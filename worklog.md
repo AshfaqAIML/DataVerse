@@ -1601,3 +1601,193 @@ Image Overlays and Composites) — four lessons, one of which finally
 gives fig.colorbar and ax.imshow their full-depth cards after their
 cameos in Parts D and H. No milestone decision is due at 41 published
 lessons; the final exam trigger remains Part R (78/78).
+
+---
+
+## Round 21 — Matplotlib Part I: Images and Colormapped Data (mp-38..mp-41)
+
+**Scope.** Four lessons on how NumPy arrays become pictures: imshow and
+array display (mp-38), interpolation, origin and extent (mp-39),
+colorbars done right (mp-40), and image overlays and composites (mp-41)
+— plus two new interactive explorers (the pixel-inspecting image
+explorer and the channel/alpha rgb explorer), the nineteenth lab
+preset, 12 exercises, 8 assessment questions and the "Orchard Stress
+Atlas" mini-project with a seven-check certification block.
+
+### 1. Mandatory audit — findings (all verified, not assumed)
+
+- **Part I syllabus confirmed from syllabus.ts**: "imshow and Array
+  Display" (mp-38, 35 min), "Interpolation, Origin and Extent" (mp-39,
+  35 min), "Colorbars Done Right" (mp-40, 30 min), "Image Overlays and
+  Composites" (mp-41, 35 min). Verifier contract: 12 exercises
+  (mpi-b1..b4 / i1..i4 / a1..a4), 8 assessment questions (mpi-as-1..8),
+  1 mini-project.
+- **Baseline intact**: HEAD was exactly `3388b46` (the Round 19/20
+  push) with a clean worktree; the pinned venv survived the session
+  (mpl 3.8.4 / np 2.0.2 / pd 2.2.3 verified before any probe ran).
+- **API signatures captured from the pinned build** (six probe
+  scripts, scripts/tmp/probe-parti1..6.py): imshow, matshow, imread,
+  imsave, pil_to_array, fig.colorbar, to_rgba — plus readbacks
+  (AxesImage methods, get_extent, get_clim, MaskedArray round trips).
+- **No existing card collisions**: ax.imshow, matshow, imread, imsave,
+  the AxesImage artist, Colormap.set_bad, cm.ScalarMappable and
+  np.ma.masked_where had never been carded; fig.colorbar is re-carded
+  at image depth (the ax.hist Part B/Part F precedent).
+- **Final-examination policy preserved**: deferred until Part R
+  completion (registry: 20 questions, 45 minutes, 80% pass). No exam
+  authored this round.
+
+### 2. Real discoveries made while authoring (probed on 3.8.4, all taught)
+
+- **interpolation='auto' is NOT a valid value in 3.8.4** — not for the
+  setter and not even at construction; the 19 real names are in
+  matplotlib.image.interpolations_names, and the error's value list is
+  printed in SET order (it changes run to run), so the course teaches
+  it via the error's stable head. The actual default is
+  'antialiased' (new in 3.8), which behaves like nearest when
+  magnifying and smooths only when shrinking; 'none' is an alias for
+  nearest; matshow locks nearest.
+- **The dtype autoscale trap does not exist**: clim is ALWAYS the
+  data's own min and max — uint8, int8, int64 and float all scale to
+  their data range (the initial hypothesis that uint8 scales to
+  0..255 was probed twice and REFUTED; the first probe's arrays simply
+  spanned their dtype range). The honest trap is cross-figure: every
+  imshow rescales to its own data.
+- **Agg's bilinear convention, decoded**: an upsampled display pixel
+  (px, py) samples the source at (px + 0.5) * ncols/dstW - 0.5 (and v
+  likewise) — the display pixel's centre in cell units, minus half a
+  cell. Verified by rendering a 3x4 array at 100x75 and matching the
+  formula to the rendered pixel (3.84 after 8-bit quantization vs
+  3.88 exact); this is now the TS port's parity anchor.
+- **The origin invariant, proven by rendered pixels**: origin='upper'
+  puts row 0 at the extent's TOP end, 'lower' at its BOTTOM end —
+  unchanged by whether the extent is the default reversed box
+  (bottom > top, axis inverted) or an explicit normal box. Two early
+  sampling bugs in the probe itself (centre-column and figure-margin
+  pixels) produced contradictory "facts" before clean sampling settled
+  it: render, sample the RIGHT pixel, then trust nothing else.
+- **An alpha ARRAY is silently ignored for RGB data** — honored for
+  scalar/cmap images, ignored when X is (M, N, 3), in this build
+  (verified three ways: scalar honors it, RGB ignores it, RGBA's own
+  fourth channel works). The honest path for per-pixel transparency
+  on direct-color data is the RGBA channel; this is taught, rendered
+  and quizzed.
+- **Explicit colorbar ticks are honored EXACTLY**; the DEFAULT locator
+  picks round values that can run one tick PAST the clim ends (clim
+  (0, 11) auto-ticks to 12). An early draft of this round claimed
+  tick "duplication" from memory — the verifier's real outputs
+  refuted it, and every affected prose passage, card, quiz and
+  assessment question was rewritten to the probed truth.
+- **imsave writes 1:1 pixels** (a 3x4 array round-trips to (3, 4, 4)
+  RGBA float32), and get_extent() returns a LIST — comparing
+  `im.get_extent() == (-1, 1, -1, 1)` is False; wrap it in tuple()
+  (the atlas certification block's alignment check was fixed to do
+  exactly that, and the shipped solution prints aligned=True for
+  real).
+- **'Greys' runs WHITE to BLACK as values rise** (ink density: dark =
+  high), the opposite reading of lowercase 'gray' — a prose
+  direction claim in mp-38 was caught and corrected against the
+  rendered stops.
+
+### 3. Implementation
+
+- **`src/content/matplotlib/part-i.ts`** (2,641 lines) — four complete
+  lessons in the course's teaching rhythm: 9 reference cards
+  (ax.imshow, plt.matshow, matplotlib.image.imread,
+  matplotlib.image.imsave, AxesImage, fig.colorbar re-carded at image
+  depth, Colormap.set_bad, matplotlib.cm.ScalarMappable,
+  np.ma.masked_where), 7 live plotDemos (the courtyard scan, the
+  origin flip, the metre-box scan, the honest colorbar, the cloud-gap
+  survey, bands + a standalone scale, and the operations atlas page
+  overlaying the scan on Part H's terrain contours), 4 interactive
+  explorers (image twice, rgb, norm reused), 12 exercises with
+  starters/solutions/verified expectedOutput, 8 assessment questions,
+  and the "Orchard Stress Atlas" mini-project whose certification
+  block re-verifies seven properties at runtime (extent tuple
+  equality, band-edge ticks, proportional spacing, 15 cloud cells
+  masked, alpha 0.55, limits embracing both layers, origin aligned).
+- **`src/lib/mplcourse/types.ts`** — the two new explorer modes
+  (image / rgb) and their exact-port math: defaultImageExtent (the
+  reversed box for origin upper), imageCellDataCoords (the cell-center
+  formula, anchored to probe values), displayCellCenter (Agg's
+  half-pixel convention), bilinearSample (interior points exact,
+  edge replication clamped), imageNormValue (the linear map with NO
+  clipping — matching Normalize's behaviour), rgbCompositeOver
+  (a*top + (1-a)*base, pixel-verified against stacked layers).
+- **`src/components/mpl/PlotViz.tsx`** — the two explorers: the image
+  explorer renders the array cell by cell from extracted colormap
+  stops, click-inspects any pixel (array index, raw value, data
+  coordinate under the current origin, the produced RGB, the
+  fraction), switches origin (row 0 top/bottom with the readback
+  updating), and upsamples 2x2 display pixels per cell under
+  bilinear — the weighted-mean arithmetic matplotlib itself renders;
+  the rgb explorer toggles channels and composites over the paper
+  with an alpha slider, reading back the per-pixel (r, g, b) triple.
+- **`src/components/mpl/lab-page.tsx`** — the nineteenth preset,
+  "Images: the thermal survey atlas" (verified by the lab verifier).
+- **`tests/unit/mpl-viz.test.ts`** — 13 new tests: 6 parity tests
+  pinning the ported math to full-precision probe anchors (the
+  Greys/extent defaults, the cell-coordinate formula, Agg's
+  convention, the five bilinear values, the unclipped Normalize map,
+  the composite arithmetic) and 7 Part I content tests (explorers
+  present with real datasets, plotDoc API surface coverage, teaching
+  rhythm, orchard-spine consistency, the 'auto' lesson, exercise and
+  assessment completeness, the project's certification block).
+  Course-integrity updated: Parts A..I, 108 exercises, 72 assessment
+  questions.
+
+### 4. Verification (all real, none fabricated)
+
+- `bun scripts/verify-mpl-outputs.ts --fix I`: 54/54 items (the fix
+  pass corrected 28 hand-written outputs and exposed one crashing
+  card example — every correction was traced back into the prose so
+  the lesson text and the real outputs agree). Second run: **54/54,
+  0 fixed, 0 failed — "All claimed outputs are real."** run twice,
+  both green.
+- Full regression: `verify-mpl-outputs.ts` across A..I: **519/519**.
+- `bun scripts/verify-mpl-lab.ts`: **19/19 presets**, including the
+  new images script (exit 0, 1 figure).
+- `bun run test`: **334/334** (321 + 13 new) across 13 files.
+  `bunx tsc --noEmit`: clean. `bunx eslint` on every changed file:
+  clean. Production build: **51/51 pages**, standalone output.
+- **Browser QA on the standalone production server**
+  (`scripts/mpl-browser-qa-round21.sh`, 25 captures in
+  `scratch/mpl-qa-round21/`, all non-blank pixel-verified): home shows
+  the honest "41 of 78" state; Part I page and all four lessons render
+  light + dark + mobile; Parts A-H regression lessons live; the image
+  explorer's pixel journey verified IN THE DOM (clicking data[5, 6]
+  read back 21.60 -> data (6.50, 0.50) -> rgb(71, 18, 101) ->
+  fraction 0.046, exactly the arithmetic); the origin flip updates
+  the readback ("row renders near the bottom") with bilinear
+  upsampling live; the rgb explorer's alpha 0.25 + G-off composite
+  readback verified; the mp-40 colorbar demo RAN in the browser on
+  the real engine (figure rendered after ~10 s, clim + label in the
+  live stdout); the mpi-b1 exercise auto-graded END-TO-END (solution
+  revealed -> typed -> run -> figure rendered -> Check -> SOLVED
+  badge after ~4 s); the images lab preset loads; zero page errors.
+- **Auth regression**: google-init 307 -> accounts.google.com with
+  client_id, state, access_type=online, prompt=select_account;
+  forged state -> `?authError=google_state`; session route 200.
+- **Honest gap, unchanged**: the genuine Google consent click remains
+  the account owner's to perform on the live site; everything
+  server-side is covered.
+
+### 5. Files touched this round
+
+- Created: `src/content/matplotlib/part-i.ts`,
+  `scripts/mpl-browser-qa-round21.sh`, `scratch/mpl-qa-round21/`
+  (25 captures), `scripts/tmp/probe-parti1..6.py`.
+- Modified: `src/lib/mplcourse/types.ts` (2 modes + 6 math functions),
+  `src/components/mpl/PlotViz.tsx` (2 explorers; 15 modes total),
+  `src/components/mpl/lab-page.tsx` (19th preset),
+  `src/content/matplotlib/index.ts` (PART_I registered),
+  `tests/unit/mpl-viz.test.ts` (+13 tests), `worklog.md`.
+
+### 6. Recommended next round
+
+Part J — *Matplotlib with NumPy and Pandas* (mp-42..mp-45: the
+integration part: array-like data end to end, dates and pandas
+Series/DataFrames as plotting sources) — four lessons that finally
+card the pandas-facing plotting surface after NumPy's cameo roles in
+Parts B-I. No milestone decision is due at 45 published lessons; the
+final exam trigger remains Part R (78/78).

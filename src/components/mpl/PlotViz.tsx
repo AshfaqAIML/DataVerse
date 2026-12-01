@@ -3,7 +3,7 @@
 /**
  * PlotViz — the Matplotlib course's interactive STRUCTURE visualizations.
  *
- * Thirteen modes, each teaching one piece of matplotlib's object model with real
+ * Fifteen modes, each teaching one piece of matplotlib's object model with real
  * computed data (not decorative graphics):
  *
  *   anatomy      — click through the Figure/Axes/Axis/Artist hierarchy on
@@ -58,6 +58,15 @@
  *                  angle follows the verified formula
  *                  zero + direction * theta while the Cartesian readout
  *                  stays the raw (r cos theta, r sin theta).
+ *   image        — the array-to-picture explorer: a real 2-D array
+ *                  rendered cell by cell from extracted colormap stops,
+ *                  with pixel inspection (row, col, value, data coords),
+ *                  origin switching and the nearest/bilinear comparison
+ *                  computed with Agg's own upsampling convention.
+ *   rgb          — the channel explorer: a small RGB image with each
+ *                  channel toggleable, an alpha slider that composites
+ *                  over the paper exactly the way stacked imshow layers
+ *                  blend, and per-pixel (r, g, b) readback.
  *
  * Everything here is deterministic client-side math — unit-tested in
  * tests/unit/mpl-viz.test.ts.
@@ -81,6 +90,11 @@ import {
   polarToCartesian,
   vectorField,
   rk2Streamline,
+  imageCellDataCoords,
+  displayCellCenter,
+  bilinearSample,
+  imageNormValue,
+  rgbCompositeOver,
 } from "@/lib/mplcourse/types";
 import { COLORMAP_BY_NAME, type ColormapData } from "@/lib/mplcourse/colormaps.generated";
 import { InlineText } from "@/components/course/blocks";
@@ -2536,7 +2550,577 @@ function PolarMode({
 // dispatcher
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// image mode — the array-to-picture explorer: a real 2-D array rendered
+// cell by cell from extracted colormap stops, with honest pixel
+// inspection (row, col, value, data coordinates under the current
+// origin and extent), origin switching (row 0 top vs bottom) and the
+// nearest/bilinear comparison computed with Agg's own upsampling
+// convention (displayCellCenter + bilinearSample — the same numbers
+// matplotlib renders).
+// ---------------------------------------------------------------------------
+
+const IMAGE_CMAPS = ["viridis", "magma", "Greys", "coolwarm"] as const;
+
+function stopsToRgb(stops: string[], frac: number): [number, number, number] {
+  const f = Math.min(Math.max(frac, 0), 1); // the lookup clips; the norm does not
+  const idx = f * (stops.length - 1);
+  const i0 = Math.min(Math.floor(idx), stops.length - 2);
+  const t = idx - i0;
+  const hex = (s: string) => [
+    parseInt(s.slice(1, 3), 16),
+    parseInt(s.slice(3, 5), 16),
+    parseInt(s.slice(5, 7), 16),
+  ];
+  const a = hex(stops[i0]);
+  const b = hex(stops[i0 + 1]);
+  return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
+}
+
+function ImageMode({
+  images,
+  initialOrigin,
+  initialInterpolation,
+  colormapName,
+  caption,
+  showControls = true,
+}: {
+  images: Array<{ label: string; data: number[][]; note?: string }>;
+  initialOrigin: "upper" | "lower";
+  initialInterpolation: "nearest" | "bilinear";
+  colormapName: string;
+  caption?: string;
+  showControls?: boolean;
+}) {
+  const [which, setWhich] = useState(0);
+  const [origin, setOrigin] = useState<"upper" | "lower">(initialOrigin);
+  const [interp, setInterp] = useState<"nearest" | "bilinear">(initialInterpolation);
+  const [cmapName, setCmapName] = useState<string>(colormapName);
+  const [sel, setSel] = useState<{ r: number; c: number } | null>(null);
+
+  const ds = images[which] ?? images[0];
+  const data = ds?.data ?? [];
+  const nrows = data.length;
+  const ncols = nrows > 0 ? data[0].length : 0;
+  const vmin = Math.min(...data.flat());
+  const vmax = Math.max(...data.flat());
+  const stops = COLORMAP_BY_NAME[cmapName]?.stops ?? COLORMAP_BY_NAME["viridis"].stops;
+
+  // the scan is a physical rectangle: extent in metres, matching the
+  // lesson's drone survey (6 rows over 6 m, 8 cols over 8 m)
+  const extent = { left: 0, right: ncols, bottom: 0, top: nrows };
+
+  // SVG geometry
+  const W = 460;
+  const H = 340;
+  const pad = 12;
+  const plotW = W - 2 * pad;
+  const plotH = H - 2 * pad;
+  const cw = plotW / ncols;
+  const ch = plotH / nrows;
+  // screen row for array row r: origin upper -> r top-down, lower -> flipped
+  const screenRow = (r: number) => (origin === "upper" ? r : nrows - 1 - r);
+
+  const sub = 2; // bilinear upsampling: 2x2 display cells per data cell
+  const px = (c: number) => pad + c * cw;
+  const py = (r: number) => pad + r * ch;
+
+  const cells: Array<{ r: number; c: number; fill: string }> = [];
+  for (let r = 0; r < nrows; r++) {
+    for (let c = 0; c < ncols; c++) {
+      const sr = screenRow(r);
+      if (interp === "nearest") {
+        const rgb = stopsToRgb(stops, imageNormValue(data[r][c], vmin, vmax));
+        cells.push({ r: sr, c, fill: `rgb(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])})` });
+      } else {
+        // bilinear: each data cell becomes sub x sub DISPLAY pixels; each
+        // display pixel samples the source at Agg's convention position
+        const dstW = ncols * sub;
+        const dstH = nrows * sub;
+        for (let i = 0; i < sub; i++) {
+          for (let j = 0; j < sub; j++) {
+            const dpx = c * sub + j;
+            const dpyScreen = sr * sub + i;
+            const { u, v } = displayCellCenter(
+              dpx,
+              origin === "upper" ? dpyScreen : nrows * sub - 1 - dpyScreen,
+              dstW,
+              dstH,
+              ncols,
+              nrows,
+            );
+            const val = bilinearSample(data, u, v);
+            const rgb = stopsToRgb(stops, imageNormValue(val, vmin, vmax));
+            cells.push({
+              r: sr + i / sub,
+              c: c + j / sub,
+              fill: `rgb(${Math.round(rgb[0])}, ${Math.round(rgb[1])}, ${Math.round(rgb[2])})`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  const selInfo = sel
+    ? {
+        ...sel,
+        value: data[sel.r][sel.c],
+        coords: imageCellDataCoords(extent, origin, nrows, ncols, sel.r, sel.c),
+        rgb: stopsToRgb(stops, imageNormValue(data[sel.r][sel.c], vmin, vmax)),
+      }
+    : null;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_1fr]">
+        <div>
+          <div className="overflow-hidden rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-800/60">
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              className="w-full"
+              role="img"
+              aria-label={`${nrows} by ${ncols} array displayed with origin ${origin} and ${interp} interpolation`}
+            >
+              <rect x={pad} y={pad} width={plotW} height={plotH} fill="#fff" stroke="#666" strokeWidth="1.4" />
+              {cells.map((cell, i) => (
+                <rect
+                  key={i}
+                  x={px(cell.c)}
+                  y={py(cell.r)}
+                  width={cw / (interp === "nearest" ? 1 : sub) + 0.5}
+                  height={ch / (interp === "nearest" ? 1 : sub) + 0.5}
+                  fill={cell.fill}
+                />
+              ))}
+              {sel && (
+                <rect
+                  x={px(sel.c) - 1}
+                  y={py(screenRow(sel.r)) - 1}
+                  width={cw + 2}
+                  height={ch + 2}
+                  fill="none"
+                  stroke="#0f172a"
+                  strokeWidth="2.5"
+                />
+              )}
+              {/* clicking a cell inspects it */}
+              {Array.from({ length: nrows * ncols }, (_, i) => {
+                const r = Math.floor(i / ncols);
+                const c = i % ncols;
+                return (
+                  <rect
+                    key={`h${i}`}
+                    x={px(c)}
+                    y={py(screenRow(r))}
+                    width={cw}
+                    height={ch}
+                    fill="transparent"
+                    className="cursor-crosshair"
+                    onClick={() => setSel({ r, c })}
+                  />
+                );
+              })}
+            </svg>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Click any cell to inspect it. The colour is the colormap lookup of
+            its value at clim ({vmin.toFixed(1)}, {vmax.toFixed(1)}) — the data
+            range, exactly what imshow picks when you pass no vmin/vmax.
+          </p>
+        </div>
+        <div className="space-y-3">
+          <div className="rounded-xl border bg-card p-3">
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Pixel inspector
+            </div>
+            {selInfo ? (
+              <dl className="space-y-1.5 font-mono text-xs">
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted-foreground">array</dt>
+                  <dd>
+                    data[{selInfo.r}, {selInfo.c}]
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted-foreground">value</dt>
+                  <dd>{selInfo.value.toFixed(2)}</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted-foreground">data (x, y)</dt>
+                  <dd>
+                    ({selInfo.coords.x.toFixed(2)}, {selInfo.coords.y.toFixed(2)})
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted-foreground">screen</dt>
+                  <dd>
+                    row {selInfo.r} renders {origin === "upper" ? "near the top" : "near the bottom"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">color</dt>
+                  <dd className="flex items-center gap-2">
+                    <span
+                      className="inline-block h-3.5 w-6 rounded-sm border"
+                      style={{ backgroundColor: `rgb(${Math.round(selInfo.rgb[0])}, ${Math.round(selInfo.rgb[1])}, ${Math.round(selInfo.rgb[2])})` }}
+                    />
+                    rgb({Math.round(selInfo.rgb[0])}, {Math.round(selInfo.rgb[1])}, {Math.round(selInfo.rgb[2])})
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted-foreground">fraction</dt>
+                  <dd>{imageNormValue(selInfo.value, vmin, vmax).toFixed(3)}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                No cell selected — click one in the image. The readout is the
+                row, the column, the raw number in the array, and the data
+                coordinate its center maps to under the current origin.
+              </p>
+            )}
+          </div>
+          {showControls && (
+            <div className="space-y-3 rounded-xl border bg-card p-3">
+              <div className="flex flex-wrap gap-1.5">
+                {(["upper", "lower"] as const).map((o) => (
+                  <button
+                    key={o}
+                    type="button"
+                    onClick={() => setOrigin(o)}
+                    className={cn(
+                      "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                      origin === o
+                        ? "bg-teal-600 text-white"
+                        : "bg-neutral-200 text-neutral-700 hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-600",
+                    )}
+                  >
+                    origin=&quot;{o}&quot;
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {(["nearest", "bilinear"] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setInterp(k)}
+                    className={cn(
+                      "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                      interp === k
+                        ? "bg-teal-600 text-white"
+                        : "bg-neutral-200 text-neutral-700 hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-600",
+                    )}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {IMAGE_CMAPS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setCmapName(n)}
+                    className={cn(
+                      "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                      cmapName === n
+                        ? "bg-neutral-800 text-white dark:bg-neutral-200 dark:text-neutral-900"
+                        : "bg-neutral-200 text-neutral-700 hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-600",
+                    )}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+              {interp === "bilinear" && (
+                <p className="text-xs text-muted-foreground">
+                  bilinear upsamples 2x2 display pixels per cell: every display
+                  pixel takes the weighted mean of its four neighbouring
+                  values (Agg&apos;s own convention — the same arithmetic
+                  matplotlib renders).
+                </p>
+              )}
+            </div>
+          )}
+          {images.length > 1 && (
+            <div className="flex flex-wrap gap-1.5">
+              {images.map((d, i) => (
+                <button
+                  key={d.label}
+                  type="button"
+                  onClick={() => {
+                    setWhich(i);
+                    setSel(null);
+                  }}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                    which === i
+                      ? "bg-teal-600 text-white"
+                      : "bg-neutral-200 text-neutral-700 hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-600",
+                  )}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {ds?.note && <p className="text-xs text-muted-foreground">{ds.note}</p>}
+        </div>
+      </div>
+      {caption && <p className="text-sm text-muted-foreground">{caption}</p>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// rgb mode — the channel explorer: a small RGB image rendered from its
+// three channels, each channel toggleable, with an alpha slider that
+// composites the image over the page exactly the way a stacked imshow
+// layer blends (out = a*top + (1-a)*base). Clicking a pixel reads back
+// its (r, g, b) triple and the displayed composite.
+// ---------------------------------------------------------------------------
+
+function RgbMode({
+  rgbImages,
+  initialAlpha,
+  caption,
+}: {
+  rgbImages: Array<{ label: string; data: number[][][]; note?: string }>;
+  initialAlpha: number;
+  caption?: string;
+}) {
+  const [which, setWhich] = useState(0);
+  const [alpha, setAlpha] = useState(initialAlpha);
+  const [onR, setOnR] = useState(true);
+  const [onG, setOnG] = useState(true);
+  const [onB, setOnB] = useState(true);
+  const [sel, setSel] = useState<{ r: number; c: number } | null>(null);
+
+  const ds = rgbImages[which] ?? rgbImages[0];
+  const data = ds?.data ?? [];
+  const nrows = data.length;
+  const ncols = nrows > 0 ? data[0].length : 0;
+
+  const W = 460;
+  const H = 300;
+  const pad = 12;
+  const plotW = W - 2 * pad;
+  const plotH = H - 2 * pad;
+  const cw = plotW / Math.max(ncols, 1);
+  const ch = plotH / Math.max(nrows, 1);
+
+  const white: [number, number, number] = [255, 255, 255];
+  const channelOn = (r: boolean, g: boolean, b: boolean) => (c: number[]) =>
+    [r ? c[0] : 0, g ? c[1] : 0, b ? c[2] : 0] as [number, number, number];
+  const applyChannels = channelOn(onR, onG, onB);
+
+  const cellColor = (c: number[]) => {
+    const rgb01 = applyChannels(c);
+    const top: [number, number, number] = [
+      rgb01[0] * 255,
+      rgb01[1] * 255,
+      rgb01[2] * 255,
+    ];
+    const disp = rgbCompositeOver(top, alpha, white);
+    return `rgb(${Math.round(disp[0])}, ${Math.round(disp[1])}, ${Math.round(disp[2])})`;
+  };
+
+  const selInfo = sel
+    ? {
+        ...sel,
+        rgb: applyChannels(data[sel.r][sel.c]),
+        raw: data[sel.r][sel.c],
+      }
+    : null;
+
+  const channelTiles = (k: 0 | 1 | 2) => (
+    <div className="overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-600">
+      <svg viewBox={`0 0 ${plotW} ${plotH}`} className="w-full" role="img" aria-label={`channel ${["R", "G", "B"][k]} of the image`}>
+        {Array.from({ length: nrows * ncols }, (_, i) => {
+          const r = Math.floor(i / ncols);
+          const c = i % ncols;
+          const v = Math.round(data[r][c][k] * 255);
+          return (
+            <rect key={i} x={c * cw} y={r * ch} width={cw + 0.5} height={ch + 0.5} fill={`rgb(${v}, ${v}, ${v})`} />
+          );
+        })}
+      </svg>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_1fr]">
+        <div>
+          <div className="overflow-hidden rounded-xl border-2 border-dashed border-neutral-300 bg-white bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-800/60">
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              className="w-full"
+              role="img"
+              aria-label={`${ncols} by ${nrows} RGB image with alpha ${alpha}`}
+            >
+              <rect x={pad} y={pad} width={plotW} height={plotH} fill="#fff" stroke="#666" strokeWidth="1.4" />
+              {Array.from({ length: nrows * ncols }, (_, i) => {
+                const r = Math.floor(i / ncols);
+                const c = i % ncols;
+                return (
+                  <rect
+                    key={i}
+                    x={pad + c * cw}
+                    y={pad + r * ch}
+                    width={cw + 0.5}
+                    height={ch + 0.5}
+                    fill={cellColor(data[r][c])}
+                    className="cursor-crosshair"
+                    onClick={() => setSel({ r, c })}
+                  />
+                );
+              })}
+              {sel && (
+                <rect
+                  x={pad + sel.c * cw - 1}
+                  y={pad + sel.r * ch - 1}
+                  width={cw + 2}
+                  height={ch + 2}
+                  fill="none"
+                  stroke="#0f172a"
+                  strokeWidth="2.5"
+                />
+              )}
+            </svg>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            The paper behind the image is white — exactly what savefig gives
+            you. Lowering alpha composites each pixel with that white:
+            displayed = a x pixel + (1 - a) x paper.
+          </p>
+        </div>
+        <div className="space-y-3">
+          <div className="rounded-xl border bg-card p-3">
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Pixel inspector
+            </div>
+            {selInfo ? (
+              <dl className="space-y-1.5 font-mono text-xs">
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted-foreground">array</dt>
+                  <dd>
+                    img[{selInfo.r}, {selInfo.c}]
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted-foreground">raw (r, g, b)</dt>
+                  <dd>({selInfo.raw.map((v) => v.toFixed(2)).join(", ")})</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-muted-foreground">channels on</dt>
+                  <dd>
+                    R{onR ? "+" : "-"} G{onG ? "+" : "-"} B{onB ? "+" : "-"} ={" "}
+                    ({selInfo.rgb.map((v) => v.toFixed(2)).join(", ")})
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">displayed</dt>
+                  <dd className="flex items-center gap-2">
+                    <span
+                      className="inline-block h-3.5 w-6 rounded-sm border"
+                      style={{ backgroundColor: cellColor(selInfo.raw) }}
+                    />
+                    alpha {alpha.toFixed(2)}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Click a pixel. RGB data bypasses the colormap and clim entirely
+                — what you see is the channel triple itself (zeros where a
+                channel is switched off).
+              </p>
+            )}
+          </div>
+          <div className="space-y-3 rounded-xl border bg-card p-3">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              alpha = <span className="w-10 font-mono text-foreground">{alpha.toFixed(2)}</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={alpha}
+                onChange={(e) => setAlpha(Number(e.target.value))}
+                className="h-1.5 flex-1 accent-teal-600"
+              />
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                ["R", onR, setOnR],
+                ["G", onG, setOnG],
+                ["B", onB, setOnB],
+              ] as Array<[string, boolean, (v: boolean) => void]>).map(([l, v, set]) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => set(!v)}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                    v
+                      ? "bg-teal-600 text-white"
+                      : "bg-neutral-200 text-neutral-500 hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-600",
+                  )}
+                >
+                  {l} channel {v ? "on" : "off"}
+                </button>
+              ))}
+            </div>
+          </div>
+          {rgbImages.length > 1 && (
+            <div className="flex flex-wrap gap-1.5">
+              {rgbImages.map((d, i) => (
+                <button
+                  key={d.label}
+                  type="button"
+                  onClick={() => {
+                    setWhich(i);
+                    setSel(null);
+                  }}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                    which === i
+                      ? "bg-teal-600 text-white"
+                      : "bg-neutral-200 text-neutral-700 hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-600",
+                  )}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {ds?.note && <p className="text-xs text-muted-foreground">{ds.note}</p>}
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        <div>
+          <p className="mb-1 text-xs font-semibold text-muted-foreground">R channel</p>
+          {channelTiles(0)}
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-semibold text-muted-foreground">G channel</p>
+          {channelTiles(1)}
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-semibold text-muted-foreground">B channel</p>
+          {channelTiles(2)}
+        </div>
+      </div>
+      {caption && <p className="text-sm text-muted-foreground">{caption}</p>}
+    </div>
+  );
+}
+
 export function PlotViz({ block }: { block: PlotVizBlock }) {
+
   switch (block.mode) {
     case "anatomy":
       return <AnatomyMode caption={block.caption} />;
@@ -2607,6 +3191,24 @@ export function PlotViz({ block }: { block: PlotVizBlock }) {
           polar={block.polar}
           zeroLocation={block.zeroLocation ?? "E"}
           direction={block.direction ?? 1}
+          caption={block.caption}
+        />
+      ) : null;
+    case "image":
+      return block.images && block.images.length > 0 ? (
+        <ImageMode
+          images={block.images}
+          initialOrigin={block.imageOrigin ?? "upper"}
+          initialInterpolation={block.imageInterpolation ?? "nearest"}
+          colormapName={block.imageColormap ?? "viridis"}
+          caption={block.caption}
+        />
+      ) : null;
+    case "rgb":
+      return block.rgbImages && block.rgbImages.length > 0 ? (
+        <RgbMode
+          rgbImages={block.rgbImages}
+          initialAlpha={block.rgbAlpha ?? 1}
           caption={block.caption}
         />
       ) : null;
