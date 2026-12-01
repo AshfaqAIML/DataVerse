@@ -1395,3 +1395,18 @@ Part H — *Advanced Plot Types* (mp-33..mp-37), per the Round 18
 recommendation (hexbin/density, contours, heatmaps, quiver/stream, polar).
 No new milestone decision is due at 37 published lessons; the final exam
 trigger remains Part R (78/78).
+
+### 7. Post-commit addendum: live deployment verified
+
+The Vercel project (data-verse-azure.vercel.app, redirect domain
+registered in Google Cloud) auto-deploys from GitHub. Probes before and
+after the Round 19 push: `/api/auth/google/callback` went from **404**
+(old code) to **307 → /?authError=google_state** within about a minute of
+`git push` — the new callback is live and correctly rejecting a stateless
+request. The live initiation now carries `state`, `access_type=online`
+and `prompt=select_account` (the old deployment still showed
+`access_type=offline&prompt=consent` with no state). What remains for a
+fully closed loop is one real consent click by the account owner on the
+live site — everything server-side is in place. (The Vercel plugin in
+the chat lacks `ai-ml-eng` team-scope authorization; live state was
+verified over plain HTTPS instead.)
