@@ -497,6 +497,37 @@ function checkPlotViz(part: MplPart, lesson: MplLesson, block: PlotVizBlock, bi:
       }
       break;
     }
+    case "dataplot": {
+      const tables = block.dataTables ?? [];
+      if (tables.length === 0) {
+        fail(where, "dataplot visualization requires at least one data table");
+        return;
+      }
+      for (const t of tables) {
+        if (!Array.isArray(t.values) || t.values.length === 0 || t.values.some((r) => r.length === 0)) {
+          fail(where, `table "${t.label}" needs at least one values row with entries`);
+          return;
+        }
+        const n = t.values[0].length;
+        if (t.values.some((r) => r.length !== n)) {
+          fail(where, `table "${t.label}" has ragged values rows (need equal length ${n})`);
+          return;
+        }
+        if (t.kind === "frame" && (!t.columns || t.columns.length !== t.values.length)) {
+          fail(where, `frame "${t.label}" needs one column name per values row`);
+          return;
+        }
+        if (t.index && t.index.length !== n) {
+          fail(where, `table "${t.label}" index length ${t.index.length} != values length ${n}`);
+          return;
+        }
+        if (t.values.flat().some((v) => v !== null && typeof v !== "number")) {
+          fail(where, `table "${t.label}" contains a non-number, non-null value`);
+          return;
+        }
+      }
+      break;
+    }
   }
   ok();
 }

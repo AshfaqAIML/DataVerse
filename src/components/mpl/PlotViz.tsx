@@ -73,7 +73,7 @@
  */
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { PlotVizBlock, SubplotsPreset, ColorblindPalette, LayoutPattern, SubplotParams, BoxplotDataset, VectorFieldKind } from "@/lib/mplcourse/types";
+import type { PlotVizBlock, SubplotsPreset, ColorblindPalette, LayoutPattern, SubplotParams, BoxplotDataset, VectorFieldKind, DataTable } from "@/lib/mplcourse/types";
 import {
   gridPositions,
   panelRect,
@@ -95,6 +95,10 @@ import {
   bilinearSample,
   imageNormValue,
   rgbCompositeOver,
+  dataPlotX,
+  groupedBarWidth,
+  groupedBarLeft,
+  nanSegments,
 } from "@/lib/mplcourse/types";
 import { COLORMAP_BY_NAME, type ColormapData } from "@/lib/mplcourse/colormaps.generated";
 import { InlineText } from "@/components/course/blocks";
@@ -3119,6 +3123,315 @@ function RgbMode({
   );
 }
 
+// ---------------------------------------------------------------------------
+// dataplot — the data-to-plot explorer: the same numbers as an array, a
+// Series and a frame, with the exact x-coordinates, series counts, legend
+// labels and grouped-bar geometry pandas would draw (all computed from the
+// ported, probe-anchored math — never mocked).
+// ---------------------------------------------------------------------------
+
+const TAB10_3 = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728"];
+
+function DataplotMode({
+  tables,
+  initialKind,
+  caption,
+}: {
+  tables: DataTable[];
+  initialKind: "line" | "bar";
+  caption?: string;
+}) {
+  const [which, setWhich] = useState(0);
+  const [kind, setKind] = useState<"line" | "bar">(initialKind);
+
+  const t = tables[which] ?? tables[0];
+  const n = t.values[0]?.length ?? 0;
+  const k = t.values.length; // series count (1 for array/series, columns for frames)
+  const numericIndex =
+    !!t.index && t.index.length === n && t.index.every((v) => typeof v === "number");
+  const lineX = dataPlotX(t.index, n); // line: numeric index -> real coords
+  const seriesLabels =
+    t.kind === "frame" ? (t.columns ?? []) : t.kind === "series" ? [t.label] : [];
+
+  const flatVals = t.values.flat().filter((v): v is number => v !== null);
+  const vmin = flatVals.length ? Math.min(...flatVals) : 0;
+  const vmax = flatVals.length ? Math.max(...flatVals) : 1;
+  const span = vmax > vmin ? vmax - vmin : 1;
+  // bars always start at 0 (the bar baseline); lines use padded data margins
+  const yLo = kind === "bar" ? Math.min(0, vmin) - 0.08 * span : vmin - 0.08 * span;
+  const yHi = vmax + 0.08 * span;
+
+  const W = 470;
+  const H = 300;
+  const mL = 46;
+  const mR = 14;
+  const mT = 16;
+  const mB = 38;
+  const pw = W - mL - mR;
+  const ph = H - mT - mB;
+
+  // LINE geometry: x over the numeric-index coords (or positions)
+  const lxAbs = lineX.length ? lineX : [0];
+  const lxMin = Math.min(...lxAbs);
+  const lxMax = Math.max(...lxAbs);
+  const xLo = lxMin - 0.05 * (lxMax - lxMin || 1);
+  const xHi = lxMax + 0.05 * (lxMax - lxMin || 1);
+  const linePx = (x: number) => mL + ((x - xLo) / (xHi - xLo || 1)) * pw;
+  const py = (v: number) => mT + ph - ((v - yLo) / (yHi - yLo || 1)) * ph;
+
+  // BAR geometry: positions 0..n-1 (pandas bars are ALWAYS positional, with
+  // the index written as tick labels); unit = px per data unit
+  const unit = pw / (n + 0.8);
+  const groupPx = (i: number) => mL + (i + 0.4) * unit;
+  const barLeftPx = (i: number, j: number) => mL + (groupedBarLeft(i, j, k) + 0.4) * unit;
+  const barWpx = groupedBarWidth(k) * unit;
+
+  const hasNull = t.values.some((row) => row.some((v) => v === null));
+  const nullPositions = Array.from({ length: n }, (_, i) => i).filter((i) =>
+    t.values.some((row) => row[i] === null),
+  );
+
+  const tickLabels = (t.index ?? []).map((v) => String(v));
+  const yTicks = 5;
+
+  const slug = t.label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const callSpelling =
+    t.kind === "array"
+      ? kind === "bar"
+        ? `pd.Series(${slug}).plot(kind="bar")  # wrap the array first`
+        : `pd.Series(${slug}).plot()  # wrap the array first`
+      : t.kind === "series"
+        ? kind === "bar"
+          ? `${slug}.plot(kind="bar")`
+          : `${slug}.plot()`
+        : kind === "bar"
+          ? `${slug}.plot.bar()`
+          : `${slug}.plot()`;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_1fr]">
+        <div>
+          <div className="overflow-hidden rounded-xl border-2 border-dashed border-neutral-300 bg-white dark:border-neutral-600 dark:bg-neutral-900">
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              className="w-full"
+              role="img"
+              aria-label={`${kind} chart of the ${t.label} table`}
+            >
+              <rect x={mL} y={mT} width={pw} height={ph} fill="none" stroke="#666" strokeWidth="1.2" />
+              {Array.from({ length: yTicks }, (_, i) => {
+                const v = yLo + ((yHi - yLo) * i) / (yTicks - 1);
+                const y = py(v);
+                return (
+                  <g key={i}>
+                    <line x1={mL} x2={mL + pw} y1={y} y2={y} stroke="#d4d4d4" strokeWidth={0.8} />
+                    <text x={mL - 6} y={y + 3.5} textAnchor="end" fontSize={10} fill="#666">
+                      {Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {kind === "line"
+                ? t.values.map((row, j) => {
+                    const color = TAB10_3[j % TAB10_3.length];
+                    // split at nulls — matplotlib breaks the path there
+                    const segs: string[] = [];
+                    let cur: string[] = [];
+                    row.forEach((v, i) => {
+                      if (v === null) {
+                        if (cur.length) segs.push(cur.join(" "));
+                        cur = [];
+                      } else {
+                        cur.push(`${linePx(lineX[i]).toFixed(1)},${py(v).toFixed(1)}`);
+                      }
+                    });
+                    if (cur.length) segs.push(cur.join(" "));
+                    return (
+                      <g key={j}>
+                        {segs.map((s, si) => (
+                          <polyline key={si} points={s} fill="none" stroke={color} strokeWidth={1.8} />
+                        ))}
+                        {row.map((v, i) =>
+                          v === null ? null : (
+                            <circle key={i} cx={linePx(lineX[i])} cy={py(v)} r={3} fill={color} />
+                          ),
+                        )}
+                      </g>
+                    );
+                  })
+                : t.values.map((row, j) => {
+                    const color = TAB10_3[j % TAB10_3.length];
+                    return (
+                      <g key={j}>
+                        {row.map((v, i) => {
+                          const x = barLeftPx(i, j);
+                          if (v === null) {
+                            // the trap, made visible: pandas draws height 0.0
+                            return (
+                              <g key={i}>
+                                <rect x={x} y={py(0)} width={barWpx} height={2.5} fill="#dc2626" opacity={0.85} />
+                                <text
+                                  x={x + barWpx / 2}
+                                  y={py(0) - 4}
+                                  textAnchor="middle"
+                                  fontSize={9}
+                                  fill="#dc2626"
+                                  fontWeight={700}
+                                >
+                                  NaN→0
+                                </text>
+                              </g>
+                            );
+                          }
+                          return (
+                            <rect
+                              key={i}
+                              x={x}
+                              y={py(v)}
+                              width={barWpx}
+                              height={Math.max(0, py(yLo) - py(v))}
+                              fill={color}
+                            />
+                          );
+                        })}
+                      </g>
+                    );
+                  })}
+
+              {kind === "line"
+                ? tickLabels.length === n
+                  ? tickLabels.map((lab, i) => (
+                      <text
+                        key={i}
+                        x={linePx(lineX[i])}
+                        y={mT + ph + 14}
+                        textAnchor="middle"
+                        fontSize={10}
+                        fill="#666"
+                      >
+                        {lab.length > 8 ? lab.slice(0, 7) + "." : lab}
+                      </text>
+                    ))
+                  : null
+                : tickLabels.map((lab, i) => (
+                    <text
+                      key={i}
+                      x={groupPx(i)}
+                      y={mT + ph + 14}
+                      textAnchor="middle"
+                      fontSize={10}
+                      fill="#666"
+                    >
+                      {lab.length > 8 ? lab.slice(0, 7) + "." : lab}
+                    </text>
+                  ))}
+            </svg>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {kind === "line"
+              ? numericIndex
+                ? "Lines use the numeric index as real x-coordinates — the axis starts at the first index value."
+                : "A string (or absent) index falls back to positions 0..n-1, with the labels on the ticks."
+              : "Bars are always positional: one group per row at 0..n-1, index values written as tick labels — even when the index is numeric."}
+            {hasNull && kind === "line" ? " Missing entries break the line (the honest gap)." : ""}
+            {hasNull && kind === "bar" ? " Red marks: the missing entries pandas draws as height 0.0 — the bar-zero trap." : ""}
+          </p>
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            {tables.map((tb, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setWhich(i)}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  i === which
+                    ? "border-teal-500 bg-teal-50 text-teal-800 dark:border-teal-700 dark:bg-teal-950/50 dark:text-teal-300"
+                    : "border-border bg-card hover:border-teal-300",
+                )}
+              >
+                {tb.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-1.5">
+            {(["line", "bar"] as const).map((kd) => (
+              <button
+                key={kd}
+                type="button"
+                onClick={() => setKind(kd)}
+                className={cn(
+                  "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
+                  kind === kd
+                    ? "border-violet-500 bg-violet-50 text-violet-800 dark:border-violet-700 dark:bg-violet-950/50 dark:text-violet-300"
+                    : "border-border bg-card hover:border-violet-300",
+                )}
+              >
+                {kd === "line" ? "kind='line'" : "kind='bar'"}
+              </button>
+            ))}
+          </div>
+
+          <div className="rounded-lg border bg-muted/30 p-3 font-mono text-[11.5px] leading-relaxed">
+            <p className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              the call you are simulating
+            </p>
+            <p className="text-teal-700 dark:text-teal-400">{callSpelling}</p>
+          </div>
+
+          <div className="space-y-1.5 rounded-lg border bg-muted/30 p-3 font-mono text-[11.5px] leading-relaxed">
+            <p className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              what matplotlib receives
+            </p>
+            <p>x (line) : [{lineX.slice(0, 8).join(", ")}{n > 8 ? ", …" : ""}]</p>
+            <p>
+              x (bar) : positions 0..{Math.max(0, n - 1)} (ticks: {tickLabels.slice(0, 4).join(", ") || "—"}
+              {n > 4 ? ", …" : ""})
+            </p>
+            <p>
+              series : {k}
+              {seriesLabels.length ? ` (${seriesLabels.join(", ")})` : " (unnamed)"}
+            </p>
+            <p>legend : {k > 1 ? "automatic — column names" : "none by default"}</p>
+            {kind === "bar" && (
+              <p>
+                geometry: k={k}, width={(0.5 / k).toFixed(4)}, left edges @ group 0:{" "}
+                {Array.from({ length: k }, (_, j) => groupedBarLeft(0, j, k).toFixed(4)).join(", ")}
+              </p>
+            )}
+            {hasNull && (
+              <p className="text-red-600 dark:text-red-400">
+                missing at rows {nullPositions.map((i) => (t.index ? tickLabels[i] : i)).join(", ")} —{" "}
+                {kind === "line"
+                  ? `${nanSegments(t.values[0])} segment(s) drawn (line breaks honestly)`
+                  : "bars read as height 0.0 (indistinguishable from zero)"}
+              </p>
+            )}
+          </div>
+
+          {t.note && (
+            <div className="rounded-lg border border-blue-200 bg-blue-50/60 px-3 py-2.5 dark:border-blue-900/60 dark:bg-blue-950/30">
+              <p className="text-xs leading-relaxed text-foreground/85">
+                <InlineText text={t.note} />
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {caption && (
+        <p className="text-[13.5px] leading-relaxed text-foreground/85">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function PlotViz({ block }: { block: PlotVizBlock }) {
 
   switch (block.mode) {
@@ -3209,6 +3522,14 @@ export function PlotViz({ block }: { block: PlotVizBlock }) {
         <RgbMode
           rgbImages={block.rgbImages}
           initialAlpha={block.rgbAlpha ?? 1}
+          caption={block.caption}
+        />
+      ) : null;
+    case "dataplot":
+      return block.dataTables && block.dataTables.length > 0 ? (
+        <DataplotMode
+          tables={block.dataTables}
+          initialKind={block.dataPlotKind ?? "line"}
           caption={block.caption}
         />
       ) : null;

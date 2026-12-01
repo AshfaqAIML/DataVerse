@@ -47,7 +47,7 @@ export const MPL_PLAYGROUND_PROPS = {
   packages: ["matplotlib"] as string[],
   engineLabel: "Matplotlib playground",
   firstLoadNote:
-    "First run downloads the Python + matplotlib engine once (~12 MB, cached afterwards by your browser).",
+    "First run downloads the Python + matplotlib engine once (~12 MB, cached afterwards by your browser); lessons that import pandas load its wheel the same way.",
 };
 
 // ---------------------------------------------------------------------------

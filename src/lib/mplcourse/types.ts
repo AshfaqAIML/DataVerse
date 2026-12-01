@@ -172,7 +172,8 @@ export type PlotVizMode =
   | "vectorfield"
   | "polar"
   | "image"
-  | "rgb";
+  | "rgb"
+  | "dataplot";
 
 export interface SubplotsPreset {
   /** Human label for the preset button, e.g. "2 x 2 grid". */
@@ -293,6 +294,10 @@ export interface PlotVizBlock {
   rgbImages?: Array<{ label: string; data: number[][][]; note?: string }>;
   /** rgb mode: the initial alpha slider value (0..1). */
   rgbAlpha?: number;
+  /** dataplot mode: the small tables to explore (required for that mode). */
+  dataTables?: DataTable[];
+  /** dataplot mode: the initial chart kind (line or bar). */
+  dataPlotKind?: "line" | "bar";
 }
 
 export type MplBlock = Block | PlotDocBlock | PlotDemoBlock | PlotVizBlock;
@@ -1134,4 +1139,92 @@ export function rgbCompositeOver(
     alpha * top[1] + (1 - alpha) * base[1],
     alpha * top[2] + (1 - alpha) * base[2],
   ];
+}
+
+// ---------------------------------------------------------------------------
+// Data-to-plot — the table-to-chart math for the "dataplot" PlotViz mode.
+// Every function is an exact port of behaviour verified against the
+// pinned build (pandas 2.2.3 + matplotlib 3.8.4) by
+// scripts/tmp/probe-partj*.py: the x-coordinates come from get_xydata()
+// readbacks of real Series/plot calls; the grouped-bar geometry is the
+// measured pandas layout (k series at width 0.5/k, series j's left edge
+// at i + (j - k/2) * (0.5/k), verified for k = 1, 2, 3); the NaN
+// segmentation matches matplotlib's line-break behaviour (the path keeps
+// the NaN row and the renderer skips it, so segments = maximal runs of
+// non-NaN values).
+// ---------------------------------------------------------------------------
+
+/**
+ * One small table the dataplot explorer shows: a NumPy-like array, a
+ * Series (values plus an index), or a frame (columns sharing an index).
+ * `null` in values marks a missing reading (NaN) — the honest-gap story.
+ */
+export interface DataTable {
+  /** Human label for the dataset button. */
+  label: string;
+  /** The data-shape story this table tells. */
+  kind: "array" | "series" | "frame";
+  /** Column names (frames only). */
+  columns?: string[];
+  /** The index labels (series/frames); numbers or strings. */
+  index?: Array<number | string>;
+  /** One row of values per column (arrays/series: exactly one row). */
+  values: Array<Array<number | null>>;
+  /** One teaching line shown when this table is selected. */
+  note?: string;
+}
+
+/**
+ * The x-coordinates matplotlib receives for a table: a NUMERIC index
+ * supplies its own values verbatim (mp-42's contract); a RangeIndex, a
+ * string index or no index at all falls back to positions 0..n-1.
+ * Verified from get_xydata() readbacks: index [5, 6, 7, 8] plotted at
+ * x = 5..8; string city names plotted at x = 0..3 with name ticks.
+ */
+export function dataPlotX(index: Array<number | string> | undefined, n: number): number[] {
+  if (index && index.length === n && index.every((v) => typeof v === "number")) {
+    return index as number[];
+  }
+  return Array.from({ length: n }, (_, i) => i);
+}
+
+/**
+ * The width pandas gives each of k bar series drawn side by side:
+ * 0.5/k. Measured on the build: k=1 -> 0.5 (mp-42's single-series bar),
+ * k=2 -> 0.25, k=3 -> 0.1667 (probe-partj4/5).
+ */
+export function groupedBarWidth(k: number): number {
+  return 0.5 / Math.max(1, k);
+}
+
+/**
+ * The LEFT edge pandas gives bar series j at group position i when k
+ * series share the position: i + (j - k/2) * (0.5/k). Measured for
+ * k=2 (lefts -0.25 and 0.0 at i=0), k=3 (lefts -0.25, -0.0833, +0.0833)
+ * and k=1 (left -0.25 = a single centered 0.5-wide bar).
+ */
+export function groupedBarLeft(i: number, j: number, k: number): number {
+  const w = groupedBarWidth(k);
+  return i + (j - k / 2) * w;
+}
+
+/**
+ * How many line segments a values row with missing entries draws: the
+ * maximal runs of consecutive non-null values (matplotlib keeps the NaN
+ * row in xydata and breaks the path there, so [120, null, 139, 180]
+ * draws 2 segments). Bars have no such skip: the same null collapses
+ * to height 0.0 (the bar-zero trap the explorer warns about).
+ */
+export function nanSegments(values: Array<number | null>): number {
+  let segs = 0;
+  let inSeg = false;
+  for (const v of values) {
+    if (v === null || Number.isNaN(v)) {
+      inSeg = false;
+    } else if (!inSeg) {
+      inSeg = true;
+      segs++;
+    }
+  }
+  return segs;
 }

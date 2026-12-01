@@ -52,6 +52,10 @@ import {
   bilinearSample,
   imageNormValue,
   rgbCompositeOver,
+  dataPlotX,
+  groupedBarWidth,
+  groupedBarLeft,
+  nanSegments,
   type BoxplotDataset,
 } from "../../src/lib/mplcourse/types";
 
@@ -615,7 +619,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -634,8 +638,9 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[6].lessons.length).toBe(5);
     expect(MPL_COURSE.parts[7].lessons.length).toBe(5);
     expect(MPL_COURSE.parts[8].lessons.length).toBe(4);
-    expect(countMplExercises(MPL_COURSE)).toBe(108); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(72); // 8 per part
+    expect(MPL_COURSE.parts[9].lessons.length).toBe(5);
+    expect(countMplExercises(MPL_COURSE)).toBe(120); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(80); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
@@ -1300,5 +1305,199 @@ describe("Part I image content", () => {
     const starter = partI!.project.starter;
     expect(starter).toContain("TERRAIN = np.array");
     expect(starter).toContain("TODO 7");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// data-to-plot math parity (pandas 2.2.3 + matplotlib 3.8.4 anchors)
+// ---------------------------------------------------------------------------
+
+describe("data-to-plot port parity (probe-partj anchors)", () => {
+  test("the index-becomes-x contract: numeric index verbatim, else positions", () => {
+    // probe-partj2: index [5, 6, 7, 8] -> xydata x = 5..8; RangeIndex -> 0..3
+    expect(dataPlotX([5, 6, 7, 8], 4)).toEqual([5, 6, 7, 8]);
+    expect(dataPlotX([1, 2, 3, 4], 4)).toEqual([1, 2, 3, 4]);
+    expect(dataPlotX(undefined, 4)).toEqual([0, 1, 2, 3]);
+    expect(dataPlotX(["Colombo", "Kandy", "Galle", "Jaffna"], 4)).toEqual([0, 1, 2, 3]);
+  });
+
+  test("grouped-bar geometry: width 0.5/k and the left-edge formula", () => {
+    // probe-partj4 (k=2): width 0.25, lefts -0.25 and 0.0 at i=0
+    expect(groupedBarWidth(1)).toBeCloseTo(0.5, 12);
+    expect(groupedBarWidth(2)).toBeCloseTo(0.25, 12);
+    expect(groupedBarWidth(3)).toBeCloseTo(0.16666666666666666, 12);
+    expect(groupedBarLeft(0, 0, 2)).toBeCloseTo(-0.25, 12);
+    expect(groupedBarLeft(0, 1, 2)).toBeCloseTo(0.0, 12);
+    expect(groupedBarLeft(1, 0, 2)).toBeCloseTo(0.75, 12);
+    // probe-partj5 (k=3): lefts -0.25, -0.0833, +0.0833 at i=0
+    expect(groupedBarLeft(0, 0, 3)).toBeCloseTo(-0.25, 12);
+    expect(groupedBarLeft(0, 1, 3)).toBeCloseTo(-0.08333333333333333, 12);
+    expect(groupedBarLeft(0, 2, 3)).toBeCloseTo(0.08333333333333333, 12);
+    // k=1: a single centered 0.5-wide bar (mp-42's readback)
+    expect(groupedBarLeft(0, 0, 1)).toBeCloseTo(-0.25, 12);
+  });
+
+  test("NaN segmentation: maximal runs of non-null values", () => {
+    expect(nanSegments([120, 145, 139, 180])).toBe(1);
+    expect(nanSegments([120, null, 139, 180])).toBe(2);
+    expect(nanSegments([null, null])).toBe(0);
+    expect(nanSegments([1, null, null, 2, 3, null, 4])).toBe(3);
+    expect(nanSegments([])).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Part J content
+// ---------------------------------------------------------------------------
+
+describe("Part J pandas-integration content", () => {
+  const partJ = MPL_COURSE.parts.find((p) => p.letter === "J");
+
+  test("Part J exists with all five pinned lessons and the dataplot explorer", () => {
+    expect(partJ).toBeDefined();
+    expect(partJ!.lessons.map((l) => l.slug)).toEqual([
+      "mp-42", "mp-43", "mp-44", "mp-45", "mp-46",
+    ]);
+    const modes = partJ!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) => (b.kind === "plotViz" ? [b.mode] : [])),
+    );
+    expect(modes.filter((m) => m === "dataplot").length).toBe(1);
+
+    // the explorer's tables are real, rectangular, and honest about nulls
+    const viz = partJ!.lessons
+      .flatMap((l) => l.blocks.filter((b) => b.kind === "plotViz" && b.mode === "dataplot"))
+      .pop() as Extract<import("../../src/lib/mplcourse/types").MplBlock, { mode: "dataplot" }>;
+    expect(viz.dataTables!.length).toBe(4);
+    for (const t of viz.dataTables!) {
+      const n = t.values[0].length;
+      expect(n).toBeGreaterThanOrEqual(4);
+      expect(t.values.every((r) => r.length === n)).toBe(true);
+      if (t.kind === "frame") {
+        expect(t.columns!.length).toBe(t.values.length);
+        expect(t.values.length).toBe(3);
+      }
+    }
+    // the four data-shape stories are all present
+    const kinds = viz.dataTables!.map((t) => t.kind).sort();
+    expect(kinds).toEqual(["array", "frame", "series", "series"]);
+  });
+
+  test("Part J plotDoc cards cover the pandas-facing plotting surface", () => {
+    const names = partJ!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) => (b.kind === "plotDoc" ? [b.name] : [])),
+    );
+    for (const required of [
+      "Series.plot",
+      "DataFrame.plot",
+      "DataFrame.groupby",
+      "DataFrame.plot.bar",
+      "Series.value_counts",
+      "pd.to_datetime",
+      "Series.resample",
+      "Series.sort_index",
+      "DataFrame.plot.line",
+      "DataFrame.plot.scatter",
+      "pd.to_numeric",
+    ]) {
+      expect(names).toContain(required);
+    }
+    // no duplicate cards within the part
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  test("every lesson carries the full teaching rhythm and a tryIt", () => {
+    for (const lesson of partJ!.lessons) {
+      expect(lesson.blocks.length).toBeGreaterThanOrEqual(5);
+      expect(lesson.objectives.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.terms.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.mistakes.length).toBeGreaterThanOrEqual(2);
+      expect(lesson.takeaways.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.quiz.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.why.length).toBeGreaterThanOrEqual(200);
+      const tryIts = lesson.blocks.filter((b) => b.kind === "tryIt");
+      expect(tryIts.length).toBe(1);
+      for (const q of lesson.quiz) {
+        expect(q.options.filter((o) => o.correct).length).toBe(1);
+        expect(q.options.length).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  test("the probed traps are all taught with their exact errors", () => {
+    const allCode = partJ!.lessons
+      .flatMap((l) => l.blocks.flatMap((b) =>
+        b.kind === "code" || b.kind === "plotDemo" || b.kind === "tryIt"
+          ? [(b as { code: string }).code]
+          : []),
+      )
+      .join("\n");
+    // the silent drop is disclosed, not just mentioned
+    expect(allCode).toContain('select_dtypes("number")');
+    // declared errors live in expectError / starterExpectError fields
+    const partJson = JSON.stringify(partJ);
+    expect(partJson).toContain("no numeric data to plot");
+    // the zigzag is prevented and audited
+    expect(allCode).toContain("sort_index()");
+    expect(allCode).toContain("is_monotonic_increasing");
+    // the NaN line-gap vs bar-zero trap is measured both ways
+    expect(allCode).toContain("np.nan");
+    expect(allCode).toContain("isna().sum()");
+    // the pandas date axis machinery is named (prose + readbacks;
+    // the class name itself arrives dynamically via type(...).__name__)
+    expect(partJson).toContain("PandasAutoDateLocator");
+    expect(allCode).toContain("get_major_formatter");
+    // the ax= handshake is verified by identity
+    expect(allCode).toContain("returned is ax");
+    // the styling collision is reproduced, then worked around
+    expect(partJson).toContain("Cannot pass 'style' string with a color symbol");
+    expect(allCode).toContain("line.set_color(hexcolor)");
+    // pandas is actually imported everywhere it is used
+    expect(allCode).toContain("import pandas as pd");
+  });
+
+  test("12 exercises in tier order, 8 assessment questions, ids pinned", () => {
+    const ids = partJ!.exercises.map((e) => e.id);
+    expect(ids).toEqual([
+      "mpj-b1", "mpj-b2", "mpj-b3", "mpj-b4",
+      "mpj-i1", "mpj-i2", "mpj-i3", "mpj-i4",
+      "mpj-a1", "mpj-a2", "mpj-a3", "mpj-a4",
+    ]);
+    expect(partJ!.assessment.map((q) => q.id)).toEqual([
+      "mpj-as-1", "mpj-as-2", "mpj-as-3", "mpj-as-4",
+      "mpj-as-5", "mpj-as-6", "mpj-as-7", "mpj-as-8",
+    ]);
+    for (const q of partJ!.assessment) {
+      expect(q.options.filter((o) => o.correct).length).toBe(1);
+      expect(q.options.length).toBe(4);
+      expect(q.options.every((o) => o.feedback.length >= 10)).toBe(true);
+    }
+    // the styling-collision exercise declares its real error
+    const a3 = partJ!.exercises.find((e) => e.id === "mpj-a3")!;
+    expect(a3.starterExpectError).toContain("Cannot pass 'style' string with a color symbol");
+  });
+
+  test("the mini-project certifies its report at runtime", () => {
+    const proj = partJ!.project;
+    expect(proj.requirements.length).toBe(7);
+    expect(proj.steps.length).toBe(7);
+    const sol = proj.solution ?? "";
+    // the honest fold (min_count=1 keeps the missing day missing)
+    expect(sol).toContain("min_count=1");
+    // the gap is annotated at a real date coordinate, not a raw small number
+    expect(sol).toContain("mdates.date2num(gap_date)");
+    // the certification block states every boolean
+    expect(sol).toContain("certified:");
+    expect(sol).toContain("c_sorted");
+    expect(sol).toContain("c_missing");
+    expect(sol).toContain("c_bins");
+    // the honesty block prints bin counts and group sizes
+    expect(sol).toContain("days per weekly bin");
+    expect(sol).toContain("group sizes");
+    // the function returns both figures and the caller closes them
+    expect(sol).toContain("return fig1, fig2");
+    expect(sol).toContain('plt.close("all")');
+    // the starter runs with real TODO trail
+    expect(proj.starter).toContain("TODO 7");
+    expect(proj.starter).toContain("LEDGER = pd.DataFrame");
   });
 });

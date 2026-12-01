@@ -102,6 +102,23 @@ async function ensurePackages(py, packages) {
   }
 }
 
+/**
+ * Packages the submitted code itself imports. The Matplotlib course's Part J
+ * (and any learner experimenting past it) submits pandas code whose runner
+ * may only have listed "matplotlib" — scanning the code closes that gap, and
+ * a pandas .plot() call implies matplotlib for the figure capture too.
+ */
+function detectPackages(code) {
+  const pkgs = [];
+  if (/^\s*(?:from|import)\s+matplotlib\b/m.test(code) || /\bplt\./.test(code)) pkgs.push("matplotlib");
+  if (/^\s*(?:from|import)\s+pandas\b/m.test(code) || /\bpd\./.test(code)) pkgs.push("pandas");
+  if (/^\s*(?:from|import)\s+numpy\b/m.test(code) || /\bnp\./.test(code)) pkgs.push("numpy");
+  if (pkgs.includes("pandas") && /\.plot\s*\(/.test(code) && !pkgs.includes("matplotlib")) {
+    pkgs.push("matplotlib");
+  }
+  return pkgs;
+}
+
 self.onmessage = async (event) => {
   const { id, code, packages } = event.data || {};
 
@@ -111,10 +128,13 @@ self.onmessage = async (event) => {
 
   try {
     const py = await ensurePyodide();
-    await ensurePackages(py, packages);
+    // explicit requests PLUS anything the code itself imports
+    const all = [...new Set([...(packages || []), ...detectPackages(code)])]
+      .filter((n) => SUPPORTED_PACKAGES.has(n));
+    await ensurePackages(py, all);
 
     // matplotlib must render headless in the worker (no canvas here)
-    if ((packages || []).includes("matplotlib") && !matplotlibAgg) {
+    if (all.includes("matplotlib") && !matplotlibAgg) {
       await py.runPythonAsync(
         'import matplotlib\nmatplotlib.use("agg")'
       );

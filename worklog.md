@@ -1791,3 +1791,237 @@ Series/DataFrames as plotting sources) — four lessons that finally
 card the pandas-facing plotting surface after NumPy's cameo roles in
 Parts B-I. No milestone decision is due at 45 published lessons; the
 final exam trigger remains Part R (78/78).
+
+---
+
+## Round 22 — Matplotlib Part J: NumPy and Pandas Integration (mp-42..mp-46)
+
+**Scope.** Five lessons on how NumPy arrays, Pandas Series and Pandas
+DataFrames become matplotlib inputs: the index-becomes-x and
+columns-become-series contracts (mp-42), the groupby/unstack folds that
+feed grouped and stacked bars (mp-43), datetime indexes with the date
+machinery pandas installs and the two NaN failure modes (mp-44), the ax=
+handshake where pandas draws onto matplotlib axes you built (mp-45), and
+the decision framework between the two doors (mp-46) — plus a new
+interactive Data-to-Plot explorer (the sixteenth PlotViz mode), the
+twentieth lab preset, 12 exercises, 8 assessment questions, the "Weekly
+Revenue Report" mini-project, and engine-level pandas support in the
+browser playground.
+
+**Correction of record.** The Round 21 handover and the Round 22 task
+prompt both said "Part J, mp-42..mp-45, four lessons." The pinned
+syllabus (`src/lib/mplcourse/syllabus.ts`) carries FIVE Part J lessons
+(mp-42..mp-46; the 78-lesson total depends on it) and
+`verify-mpl-outputs.ts`'s checkSyllabus() fails a part with missing
+pinned lessons. Part J therefore shipped all five lessons with their
+exact pinned titles. No lesson was renamed, added beyond the syllabus,
+or renumbered.
+
+### 1. Mandatory audit — findings (all verified, not assumed)
+
+- **The sandbox had destroyed the Round 21 working tree**: HEAD was the
+  auto-commit `65a3414` (2 behind origin), `part-h.ts`/`part-i.ts` and
+  the round-20/21 QA captures were truncated to 0 bytes in the working
+  tree, `.env` was reset to DATABASE_URL only, and `.venv-mpl` was
+  deleted. All content was safe in the pushed commits.
+- **Repairs, verified before any authoring**: `git fetch origin`
+  (origin/main = `54f9b0a`, the Round 21 push — the task's checkpoint
+  commit, present locally and remotely); working tree restored with
+  `git reset --hard 54f9b0a` (the only worktree-vs-commit differences
+  were the truncated files, re-captured PNGs and the untracked cookies
+  file, which the Round 21 commit had already untracked); `.env`
+  restored from `upload/.env` (keys only ever printed as names);
+  `.venv-mpl` rebuilt to the pins (**Python 3.12.16, matplotlib 3.8.4,
+  numpy 2.0.2, pandas 2.2.3** — matching the vendored Pyodide wheels).
+- **Baseline re-verified green before any edit**: outputs A..I
+  519/519, lab 19/19, tests 334/334, `tsc --noEmit` clean.
+- **Part J syllabus confirmed from syllabus.ts**: "Plotting Series and
+  DataFrames" (mp-42, 35), "Visualizing Grouped and Aggregated Data"
+  (mp-43, 35), "Datetime Indexes and Time Series" (mp-44, 35), "Mixing
+  Pandas Plots with Matplotlib Axes" (mp-45, 35), "Choosing the Plotting
+  Approach" (mp-46, 30). Brief: `agent-ctx/MPL-AUTHORING-BRIEF.md`
+  (confirmed the real path). Verifier contract: 12 exercises
+  (mpj-b1..b4/i1..i4/a1..a4), 8 assessment questions (mpj-as-1..8),
+  1 mini-project.
+- **Card registry surveyed**: no collisions — `pandas.DataFrame.isna`
+  and `pivot` (Part H) were the only pandas-facing cards; all eleven
+  Part J cards are new.
+- **Browser engine**: `public/workers/pyodide-runner.js` allowlists
+  pandas and the wheel is vendored
+  (`pandas-2.2.3-cp312-pyodide_2024_0_wasm32.whl`), but the matplotlib
+  playgrounds requested only `["matplotlib"]` — a gap this round closed
+  at the engine level.
+
+### 2. Real discoveries made while probing (all taught, all on the pins)
+
+- **Non-numeric columns are dropped SILENTLY by df.plot()** — two lines
+  drawn, zero warnings, `TypeError: no numeric data to plot` only when
+  NOTHING is plottable. The lesson teaches the
+  `select_dtypes("number")` audit as the disclosure tool.
+- **A NaN bar reads as height 0.0, pixel-identical to a true zero**
+  (measured: heights [180.0, 195.0, 0.0, 210.0, 188.0] with no real
+  zero in the data), while the LINE keeps the NaN and breaks visibly.
+  "Line charts tell the truth about missing data by accident of
+  geometry; bar charts lie about it by accident of geometry" is now a
+  quiz, an assessment question and an exercise.
+- **The styling-dict collision is a column-NAME check gone wrong**:
+  pandas 2.2.3's `_validate_color_args` iterates the style dict's KEYS
+  as if they were style strings, so any column containing a
+  single-letter color code ('r' in durian, 'm' in mango) raises
+  "Cannot pass 'style' string with a color symbol..." when color= is
+  also present — while 'tee'/'sane' columns combine cleanly. Verified
+  with `_color_in_style('durian') == True`; taught with the
+  restyle-after workaround (`for line, hexcolor in zip(ax.lines,
+  colors): line.set_color(hexcolor)`).
+- **groupby().sum() folds a lone-NaN day to 0.0** (min_count=0), which
+  fabricates a zero-revenue day; `min_count=1` keeps it NaN. The
+  mini-project's certification block depends on it, and the workaround
+  is taught inline.
+- **The date axis classes depend on the index's freq**: a
+  `date_range(..., freq="D")` index installs
+  `TimeSeries_DateLocator/TimeSeries_DateFormatter`, while a
+  `to_datetime([...])` list installs
+  `PandasAutoDateLocator/PandasAutoDateFormatter` — both verified on
+  this build. The first draft of mp-44 claimed only the second pair;
+  the verifier's real outputs caught it and the prose, terms and
+  takeaways now state both.
+- **The grouped-bar geometry is a formula**: k series share each
+  position at width 0.5/k, series j's left edge at
+  i + (j − k/2)·(0.5/k) — measured for k = 1 (0.5-wide bar),
+  k = 2 (lefts −0.25/0.0) and k = 3 (lefts −0.25/−0.0833/+0.0833,
+  width 0.1667), and now the exact-port math of the new explorer.
+- **Bars are ALWAYS positional** (positions 0..n-1 with index labels as
+  ticks, even for numeric indexes) while lines use numeric index values
+  as real coordinates — probed and taught as the same table's two
+  faces.
+- **`df.plot(ax=ax)` returns the very object you passed** (identity,
+  verified `ret is ax`), `subplots=True` returns a numpy array of Axes,
+  and scatter points land in `ax.collections` (not `ax.lines`).
+- **Datetime annotations need date NUMBERS**: matplotlib stores every
+  timestamp as a float of days since 1970-01-01, so annotate on a date
+  axis must convert (`mdates.date2num`) or point at 1970 — two early
+  Part J drafts had exactly that bug and were caught before shipping.
+
+### 3. Implementation
+
+- **`src/content/matplotlib/part-j.ts`** (3,180 lines) — five complete
+  lessons in the course's teaching rhythm: 11 reference cards
+  (Series.plot, DataFrame.plot, pd.to_numeric, DataFrame.groupby,
+  DataFrame.plot.bar, Series.value_counts, pd.to_datetime,
+  Series.resample, Series.sort_index, DataFrame.plot.line,
+  DataFrame.plot.scatter), 10 live plotDemos (the first Series plot
+  with the xydata readback, the whole-ledger line chart, city totals
+  after the fold, the unstacked grouped bars, the three frequency
+  orderings, the date axis pandas installs, the zigzag and its fix, the
+  honest gap with a date-converted annotation, the board slide
+  (create-draw-customize), the two-panel report, two doors one figure),
+  the Data-to-Plot explorer, 12 exercises with
+  starters/solutions/verified expectedOutput (mpj-a3's starter declares
+  the real styling-collision ValueError), 8 assessment questions, and
+  the "Weekly Revenue Report" mini-project whose solution certifies six
+  properties at runtime (sorted index, missing == 1 via min_count=1,
+  weekly bins == 2, the annotation at a real date coordinate, two lines
+  on one axes, bar series == 2) and closes its figures cleanly.
+- **`src/lib/mplcourse/types.ts`** — the sixteenth PlotViz mode
+  ("dataplot") with its `DataTable` block shape and four exact-port
+  functions: dataPlotX (the index-becomes-x contract), groupedBarWidth
+  and groupedBarLeft (the measured pandas geometry), nanSegments (the
+  maximal-runs line-break arithmetic).
+- **`src/components/mpl/PlotViz.tsx`** — the Data-to-Plot explorer:
+  four data shapes (NumPy array, week-indexed Series, city-index
+  Series, three-column frame) with a line/bar toggle; the SVG chart
+  re-derives from the same math (lines split at nulls, bars at the real
+  0.5/k geometry, NaN→0 marked in red on the bar form), and the
+  readback panel prints the x-coordinates matplotlib would receive, the
+  series count and legend labels, the geometry numbers, and the
+  missing-data story for each chart kind.
+- **`public/workers/pyodide-runner.js`** — engine-level package
+  auto-detection: the worker scans submitted code for
+  matplotlib/pandas/numpy imports (a `.plot(` call with pandas implies
+  matplotlib for figure capture) and merges them with the caller's
+  requested packages before every run. This is what makes Part J
+  tryIts, demos, exercises and the lab preset run pandas in the browser
+  without changing any caller's props — and it keeps every earlier
+  part's behavior identical.
+- **`src/components/mpl/blocks.tsx`** — the firstLoadNote now states
+  that pandas lessons load their wheel the same cached way.
+- **`src/components/mpl/lab-page.tsx`** — the twentieth preset,
+  "Pandas to plots: the table workbench" (verified by the lab verifier:
+  exit 0, 2 figures).
+- **`scripts/verify-mpl-outputs.ts`** — the structural contract for the
+  new mode: dataplot blocks need non-empty rectangular values, one
+  column name per frame row, matching index lengths, and
+  number-or-null cells.
+- **`src/content/matplotlib/index.ts`** — PART_J registered (Parts A..J
+  now shipped).
+- **`tests/unit/mpl-viz.test.ts`** — 9 new tests: 3 parity tests
+  pinning the ported math to the probe anchors (the index contract, the
+  grouped-bar formula for k=1/2/3, the NaN segmentation) and 6 Part J
+  content tests (five pinned lessons + explorer tables, the card API
+  surface, the teaching rhythm, the probed traps with their exact
+  errors, the 12+8 identifiers and the real declared ValueError, the
+  project's certification block). Course-integrity updated: Parts A..J,
+  46 published lessons, 120 exercises, 80 assessment questions.
+
+### 4. Verification (all real, none fabricated)
+
+- `bun scripts/verify-mpl-outputs.ts --fix J`: first pass 68/69 with 43
+  autofills and two real failures (a stray invalid line in the
+  value_counts card example; a project starter that built no figure) —
+  both fixed; a fix-cascade from the crashed example shifted five
+  exampleOutputs by one slot and was corrected by the next pass (every
+  shifted value was a unique needle, so the fixer self-corrected). A
+  pd.to_datetime card and an executable restyle-after block were added
+  on review. Final counts: **71/71 items, 0 fixed, 0 failed**, run
+  clean TWICE — "All claimed outputs are real."
+- Full regression: `verify-mpl-outputs.ts` across A..J: **590/590**.
+- `bun scripts/verify-mpl-lab.ts`: **20/20 presets**, including the new
+  pandas-tables script (exit 0, 2 figures).
+- `bun run test`: **343/343** (334 + 9 new) across 13 files.
+  `bunx tsc --noEmit`: clean. `bunx eslint` on every changed file:
+  clean (the worker file is outside the lint scope by project config,
+  as in every earlier round). Production build: **51/51 pages**,
+  standalone output, built twice.
+- **Browser QA on the standalone production server**
+  (`scripts/mpl-browser-qa-round22.sh`, 26 captures in
+  `scratch/mpl-qa-round22/`, all non-blank pixel-verified): home shows
+  the honest "46 of 78" state; Part J page and all five lessons render
+  light + dark + mobile (lesson h1s DOM-verified against the pinned
+  titles); Parts A-I regression lessons live; the Data-to-Plot explorer
+  verified IN THE DOM (frame + bar -> "width 0.1667" k=3 geometry
+  readback with the column names in the legend; city index + line ->
+  "positions 0..3"); the mp-43 grouped-bars PANDAS demo RAN in the
+  browser on the real engine (figure rendered after ~12 s with the
+  containers/container-labels stdout live — the worker's package
+  auto-detect loading the vendored pandas wheel); the mpj-b1 exercise
+  auto-graded END-TO-END (solution revealed -> typed -> run -> figure
+  rendered -> Check -> SOLVED badge after ~4 s); the pandas-tables lab
+  preset loads; zero page errors.
+- **Auth regression**: google-init 307 -> accounts.google.com with
+  client_id, state, access_type=online, prompt=select_account; forged
+  state -> `?authError=google_state`; session route 200.
+- **Honest gap, unchanged**: the genuine Google consent click remains
+  the account owner's to perform on the live site.
+
+### 5. Files touched this round
+
+- Created: `src/content/matplotlib/part-j.ts`,
+  `scripts/mpl-browser-qa-round22.sh`, `scratch/mpl-qa-round22/`
+  (26 captures), `scripts/tmp/probe-partj1..8.py`.
+- Modified: `public/workers/pyodide-runner.js` (package auto-detect),
+  `src/lib/mplcourse/types.ts` (1 mode + 1 interface + 4 functions),
+  `src/components/mpl/PlotViz.tsx` (the dataplot explorer; 16 modes
+  total), `src/components/mpl/blocks.tsx` (accurate firstLoadNote),
+  `src/components/mpl/lab-page.tsx` (20th preset),
+  `src/content/matplotlib/index.ts` (PART_J registered),
+  `scripts/verify-mpl-outputs.ts` (dataplot structural case),
+  `tests/unit/mpl-viz.test.ts` (+9 tests), `worklog.md`.
+
+### 6. Recommended next round
+
+Part K — *Time-Series Visualization* (mp-47..mp-51: "Date Axes:
+Locators and Formatters", "Multiple Series and Range Selection",
+"Rolling Statistics and Trends", "Irregular Timestamps and Gaps",
+"Time-Based Annotations") — five lessons that take mp-44's datetime
+contracts to professional depth, with the exam trigger still at Part R
+(78/78). No milestone decision is due at 46 published lessons.

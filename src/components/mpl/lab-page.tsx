@@ -660,6 +660,46 @@ print("valid cells     :", np.ma.count(back))
 print("ticks (min,max) :", (min(cb.get_ticks()),
                             max(cb.get_ticks())))`,
   },
+  {
+    id: "pandas-tables",
+    title: "Pandas to plots: the table workbench",
+    blurb:
+      "The Part J pipeline on one page: a long-form ledger folded by groupby, reshaped with unstack, drawn as grouped bars through the ax= handshake — with the index contract, bar geometry and group sizes all read back.",
+    tryThis:
+      "Add a pineapple row per city (orders 30-70) and watch the bar width drop to 0.5/3 = 0.1667; switch .sum() to .mean() and compare the printed group sizes; set one orders value to np.nan and see the line chart's gap next to the bar chart's zero.",
+    code: `import matplotlib
+matplotlib.use("agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+raw = pd.DataFrame({
+    "city":   ["Colombo", "Kandy", "Galle", "Jaffna",
+               "Colombo", "Kandy", "Galle", "Jaffna"],
+    "fruit":  ["durian", "durian", "durian", "durian",
+               "mango", "mango", "mango", "mango"],
+    "orders": [100, 60, 40, 45, 80, 110, 55, 60],
+})
+
+wide = raw.groupby(["city", "fruit"])["orders"].sum().unstack()
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4))
+wide.plot.bar(ax=ax1, title="grouped bars (one series per fruit)")
+ax1.set_ylabel("orders")
+
+daily = pd.Series(
+    [180, 195, 240, np.nan, 188, 132, 98],
+    index=pd.date_range("2026-03-02", periods=7, freq="D"),
+)
+daily.plot(ax=ax2, style="o-", title="a missing day, drawn as a gap")
+ax2.set_ylabel("orders")
+
+print("index order :", wide.index.tolist())
+print("series      :", [c.get_label() for c in ax1.containers])
+print("k=2 width   :", round(float(ax1.containers[0][0].get_width()), 4))
+print("group sizes :", raw.groupby(["city", "fruit"])["orders"].size().tolist())
+print("gap days    :", int(daily.isna().sum()))`,
+  },
 ];
 
 export function MplLabView() {
