@@ -598,7 +598,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -614,10 +614,88 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[3].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[4].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[5].lessons.length).toBe(5);
-    expect(countMplExercises(MPL_COURSE)).toBe(72); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(48); // 8 per part
+    expect(MPL_COURSE.parts[6].lessons.length).toBe(5);
+    expect(countMplExercises(MPL_COURSE)).toBe(84); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(56); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("Part G annotation content", () => {
+  const partG = MPL_COURSE.parts.find((p) => p.letter === "G");
+
+  test("Part G exists and ships the coordinates explorer twice", () => {
+    expect(partG).toBeDefined();
+    const viz = partG!.lessons.flatMap((l) =>
+      l.blocks.filter((b) => b.kind === "plotViz" && b.mode === "coordinates"),
+    );
+    expect(viz.length).toBe(2);
+    for (const b of viz) {
+      if (b.kind === "plotViz" && b.mode === "coordinates") {
+        // each explorer's point must sit inside its declared limits
+        expect(b.point!.x).toBeGreaterThanOrEqual(b.limits!.xmin);
+        expect(b.point!.x).toBeLessThanOrEqual(b.limits!.xmax);
+        expect(b.point!.y).toBeGreaterThanOrEqual(b.limits!.ymin);
+        expect(b.point!.y).toBeLessThanOrEqual(b.limits!.ymax);
+      }
+    }
+  });
+
+  test("Part G plotDoc cards cover the annotation API surface", () => {
+    const names = partG!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) => (b.kind === "plotDoc" ? [b.name] : [])),
+    );
+    for (const required of [
+      "fig.text",
+      "ax.annotate",
+      "ax.axvspan",
+      "ax.axhspan",
+      "ax.fill_between",
+      "matplotlib.lines.Line2D",
+      "matplotlib.patches.Patch",
+      "ax.legend",
+      "ax.bar_label",
+    ]) {
+      expect(names).toContain(required);
+    }
+    // nine cards, none duplicated within the part
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.length).toBe(9);
+  });
+
+  test("every lesson carries the full teaching rhythm", () => {
+    for (const lesson of partG!.lessons) {
+      expect(lesson.blocks.length).toBeGreaterThanOrEqual(5);
+      expect(lesson.objectives.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.terms.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.mistakes.length).toBeGreaterThanOrEqual(2);
+      expect(lesson.takeaways.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.quiz.length).toBeGreaterThanOrEqual(2);
+      expect(lesson.why.length).toBeGreaterThanOrEqual(200);
+    }
+    // one tryIt per lesson
+    const tryIts = partG!.lessons.flatMap((l) =>
+      l.blocks.filter((b) => b.kind === "tryIt"),
+    );
+    expect(tryIts.length).toBe(5);
+  });
+
+  test("the launch story numbers are consistent across the part", () => {
+    // the 12-week spine series appears identically wherever it ships
+    const durian = "132, 141, 138, 149, 152, 155, 232, 218";
+    const codeBlobs = partG!.lessons
+      .flatMap((l) => l.blocks)
+      .flatMap((b) =>
+        b.kind === "code" || b.kind === "plotDemo" || b.kind === "tryIt"
+          ? [b.kind === "code" ? b.code : b.kind === "plotDemo" ? b.code : (b as { code: string }).code]
+          : [],
+      );
+    const withSpine = codeBlobs.filter((c) => c.includes(durian));
+    expect(withSpine.length).toBeGreaterThanOrEqual(3);
+    // the verified era means appear in prose or code wherever quoted
+    expect(partG!.lessons.some((l) => JSON.stringify(l).includes("144.5"))).toBe(true);
+    expect(partG!.lessons.some((l) => JSON.stringify(l).includes("222.3"))).toBe(true);
   });
 });

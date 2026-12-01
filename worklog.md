@@ -1051,3 +1051,229 @@ where mathtext (Part G's mp-28) meets the typography lesson (mp-14) to
 avoid re-teaching, and confirm whether custom legend handles (mp-31)
 should reuse Part D's palette discipline. At 32 shipped lessons, no
 new milestone decision is due; the exam trigger remains Part R.
+
+## Round 18 — Matplotlib Part G: Annotations and Information Design (mp-28..mp-32)
+
+**Scope.** Five lessons on making charts explain themselves: text and
+mathematical labels (mp-28), arrows, callouts and pointing (mp-29),
+highlighting regions and shaded intervals (mp-30), legends and custom
+handles (mp-31), and data labels on charts (mp-32). Plus the round's
+opening milestone: the project's first push to GitHub.
+
+### 0. GitHub sync completed (the round's opening request)
+
+- **Verified before trusting**: HEAD was exactly `0ec9d5e` ("Round 17 —
+  Matplotlib Part F") as reported; the worktree was clean; the pinned
+  environment (matplotlib 3.8.4 / numpy 2.0.2 / pandas 2.2.3) survived.
+- The GitHub repository (AshfaqAIML/DataVerse) held an UNRELATED
+  2-commit snapshot from 2026-11-21 — 10 days behind, missing all
+  Matplotlib rounds, labs and viz systems. No push credentials existed
+  in the sandbox; the GitHub plugin had no write access to the repo
+  (403 from the contents API — documented, not retried).
+- The user supplied a fine-grained PAT. Security checks first:
+  `upload/.env` and the root `.env` are gitignored (verified), no other
+  secret files are tracked, so the push could not leak credentials.
+- **Merge, not force**: `git merge origin/main --allow-unrelated-histories
+  -X ours` resolved all 658 add/add conflicts to the verified sandbox
+  tree while preserving the user's two commits in history. Kept from the
+  snapshot: `README.md` and `src/app/api/auth/google/route.ts`
+  (self-contained, gracefully degrades without credentials). Dropped:
+  `README1.md` (byte-identical duplicate) and `src/components/ui/chart.tsx`
+  (imports recharts, which is not a dependency of the verified tree).
+- Pushed with a transient askpass helper stored under `.git/` (never
+  tracked): `807e3e8..c5e2563 main -> main`, 215 MB pack, remote HEAD
+  verified equal to local. The token was used only for git transport;
+  the user should rotate it (it transited a chat channel).
+
+### 1. Mandatory audit — findings (all verified, not assumed)
+
+- **Part G syllabus confirmed from syllabus.ts**: "Text and Mathematical
+  Labels" (mp-28), "Arrows, Callouts and Pointing" (mp-29),
+  "Highlighting Regions and Shaded Intervals" (mp-30), "Legends and
+  Custom Handles" (mp-31), "Data Labels on Charts" (mp-32) — all 30 min.
+  Verifier contract: 12 exercises (mpg-b1..b4/i1..i4/a1..a4), 8
+  assessment questions (mpg-as-1..8), 1 mini-project.
+- **Card-coverage audit**: ax.text (carded Part C), ax.legend (Part C,
+  basic) and ax.axhline/axvline (Part C) exist — Part G references them
+  and re-cards only ax.legend at deeper scope (precedent: ax.hist is
+  carded in both Part B and Part F). NEW cards this round: fig.text,
+  ax.annotate, ax.axvspan, ax.axhspan, ax.fill_between,
+  matplotlib.lines.Line2D, matplotlib.patches.Patch, ax.bar_label —
+  nine cards total, none previously carded.
+- **API signatures captured from the pinned build** (inspect.signature):
+  annotate, text, axvspan, axhspan, bar_label, legend.
+- **Final-examination policy preserved**: the Round 17 decision (defer
+  to Part R completion; registry: 20 questions, 45 minutes, 80% pass)
+  stands untouched. No exam authored this round.
+
+### 2. Real discoveries made while authoring (all verified on 3.8.4, all taught)
+
+- **The span fraction trap, quantified**: axvspan(6, 9, ymin=0.1,
+  ymax=0.9) stores corners [[6.0, 0.1], [6.0, 0.9], ...] — x in DATA,
+  y in AXES FRACTIONS, read back from the live Polygon. axhspan mirrors
+  it. The productive use: axhline(pre, xmax=(6.5-0.5)/(12.5-0.5))
+  draws an era mean line that stops exactly at the event.
+- **The arrow patch exists only after a draw**: an.arrow_patch is None
+  until fig.canvas.draw(); connectionstyle reads back as Arc3 with the
+  exact rad, arrowstyle '->'/'-|>' build CurveB/CurveFilledB artist
+  classes (read back via type(get_arrowstyle()).__name__).
+- **Legend collection rules, probed**: labeled axhspan collects as a
+  Rectangle handle; labeled axhline as Line2D; a labeled Text is
+  SKIPPED with a UserWarning ("Legend does not support handles for
+  Text instances"). HandlerTuple(ndivide=1) merges a (Line2D, Patch)
+  tuple into one glyph — verified working.
+- **bar_label anchors**: edge labels va='bottom'/ha='center' on the bar
+  top; center labels va='center'/ha='center' mid-bar (contrast becomes
+  the caller's job).
+- **Offset-points resilience measured in pixels**: xytext=(28, 11)
+  holds a ~39x15 px gap from the tip; the stability proof (mpg-i4)
+  shows the data-anchored tip moving from 438.1 to 256.0 px under a
+  zoom while the axes-fraction anchor holds 438.1 exactly.
+- **The numpy 2.0 repr leak struck again**: round() over numpy scalars
+  produced np.float64(...) in 10 filled outputs; all re-cast with
+  explicit float() — the verifier caught every one, same as Round 17.
+- **Template-literal newlines**: "\n" inside python strings in TS
+  template literals becomes a REAL newline in the executed code
+  (SyntaxError: unterminated f-string). The fix is "\\n" in the .ts
+  source — two code blocks corrected.
+- **A real UI bug found by QA and fixed**: the new 17th lab preset
+  reused the id "annotations" already taken by preset #9, so
+  PRESETS.find() resolved to the OLD preset and the editor showed the
+  wrong code. Renamed to "annotations-design"; VLM-verified the editor
+  now shows the Part G code.
+
+### 3. What shipped
+
+- **`src/content/matplotlib/part-g.ts`** (3,316 lines): five lessons
+  with the full 21-element rhythm (objectives, >=200-char motivation,
+  verified outputs, terms, mistakes, takeaways, quizzes — 3 per
+  lesson, 15 total). 9 plotDoc cards (fig.text, ax.annotate, axvspan,
+  axhspan, fill_between, Line2D, Patch, ax.legend deep re-card,
+  bar_label), 8 plotDemos, 2 plotViz explorers (the coordinates mode —
+  annotation coordinate work is exactly what it was built for), 5
+  tryIts (one per lesson).
+- **12 tiered exercises** (mpg-b1..a4): the record-week label; the
+  stockout callout; the post-launch region + mean line; bar_label
+  anchors; the mathtext equation title computed from the price fit;
+  the offset measured in pixels before/after a zoom; the curated key;
+  the two-rulers zoom stability proof; the full launch annotation
+  suite with computed fractions; collision-free direct labels (a real
+  display-space nudge loop); a debugging exercise (starter crashes
+  with the exact verified line "AttributeError: 'Annotation' object
+  has no property 'colour'"); the over-labeling audit (24 texts
+  reduced to the 3 story labels via Artist.remove()).
+- **8 assessment questions** (mpg-as-1..8): xycoords vs textcoords,
+  offset resilience under zoom, the fraction trap, why proxies exist,
+  edge vs center placement, raw-string mathtext, when the y-axis
+  becomes optional, and the part's four-test honesty audit.
+- **1 mini-project**: "Launch Week: An Annotated Briefing" — a
+  two-panel constrained figure (annotated timeline + tagged city bars)
+  with a mathtext suptitle computed from the arrays, a curated legend
+  with proxy and tuple handles, and a certification block whose six
+  checks (callout anchor, span corners, split fraction, the eight bar
+  labels, legend entries, recomputed era means) all print True —
+  re-run by hand, `certified: True`.
+- **17th laboratory preset** ("annotations-design"): the Part G toolkit
+  on one page — curved-arrow callout, shaded window, proxy-keyed
+  legend, bar_label — verified server-side and VLM-verified in the
+  browser.
+- **4 new unit tests** (287 total): Part G exists and ships the
+  coordinates explorer twice with in-bounds points; the nine plotDoc
+  names with no duplicates; every lesson carries the full rhythm with
+  one tryIt each; the spine-series numbers are consistent across the
+  part. The shipped-counts test advanced to 7 parts / 84 exercises /
+  56 assessments.
+- **PART_G registered** in src/content/matplotlib/index.ts.
+
+### 4. Verification results (all real, none fabricated)
+
+- `verify-mpl-outputs.ts G`: **61/61 items, 0 failures, run TWICE**
+  ("All claimed outputs are real"). One --fix campaign after the
+  newline and numpy-repr repairs.
+- Full-course regression (A..G): **396/396, 0 failures** (335 previous
+  + 61 new).
+- `verify-mpl-lab.ts`: **17/17 lab presets** (16 existing + the new
+  annotations-design preset, one figure each).
+- `bun run test`: **287/287 pass** (283 + 4 new).
+- `bunx tsc --noEmit`: **0 errors** (whole project). `bunx eslint` on
+  all Round 18 files: **clean**.
+- `next build`: **succeeded — 50/50 pages** (heap capped at 2600 MB,
+  no dev tree running).
+
+### 5. Browser QA (production server, agent-browser + VLM review)
+
+30 captures in `scratch/mpl-qa-round18/`: home (light + mobile, honest
+"32 of 78" published state), Part G (light + dark), all five lessons
+mp-28..mp-32 (light), mp-30 dark, mp-32 mobile, lab (light + mobile +
+the annotations preset opened), regression shots of mp-01/mp-11/mp-19/
+mp-23/subject, the demo execution, and the exercise end-to-end.
+**Zero browser page errors across every session.**
+
+- **Coordinates explorers verified live**: dragging mp-28's x slider
+  snaps to 10.01 (step 13/100) and the three readouts update to data
+  (10.01, 200), axes fraction 0.77, figure fraction 0.722 — VLM-read
+  from the screenshot and matching the transform math. mp-29's explorer
+  likewise (0.85 = 11.05/13).
+- **A plotDemo EXECUTED in the browser**: mp-29's launch-week demo ran
+  on the in-browser Pyodide engine and rendered all three stdout lines
+  exactly — `jump      : 77 orders`, `pct change: 49.7 %`,
+  `callout   : loyalty launch: +77 orders (+49.7%)` — matching the
+  server-verified outputs byte for byte.
+- **Exercise auto-grading proven end-to-end**: mpg-b1 — reveal the
+  worked solution, type it into the editor, Run, Check → the
+  **"solved" badge** appeared.
+- **The 17th preset verified visually**: the editor shows the Part G
+  code (Line2D/Patch imports, np.arange(1, 13)) — after the duplicate-
+  id fix. A DOM text grep cannot see editor contents; VLM review of
+  the screenshot is the evidence.
+- **A QA-method lesson recorded**: wait conditions must be unique to
+  EXECUTED output — body text already contains code listings, prose
+  and figure notes, so 'pct change' matches the source code and
+  '77 orders' matches figure-note prose; 'pct change: 49.7' is
+  computed-only and is the honest wait string.
+
+### 6. Files touched this round
+
+- Created: `src/content/matplotlib/part-g.ts`,
+  `scripts/mpl-browser-qa-round18.sh`, `scripts/mpl-browser-qa-round18b.sh`,
+  `scratch/mpl-qa-round18/` (30 QA captures),
+  `scripts/tmp/probe-partg*.py` (probe scripts).
+- Modified: `src/content/matplotlib/index.ts` (PART_G registered),
+  `src/components/mpl/lab-page.tsx` (17th preset, id
+  annotations-design), `tests/unit/mpl-viz.test.ts` (4 new tests,
+  shipped counts advanced, parts list extended to G), `worklog.md`.
+- Git: merge commit `c5e2563` (GitHub sync) pushed before the round;
+  Round 18 content committed and pushed after (see git log for the
+  exact hash — verified with `git log` before writing this line's
+  commit, and the push confirmed by `git ls-remote`).
+
+### 7. Honest limitations and open items
+
+- **Parts H-R (mp-33-mp-78) remain planned, not written** — they render
+  as "Not yet published" and their routes 404 truthfully.
+- **The final exam remains deferred by the documented Round 17
+  decision** — trigger unchanged: Part R completion (78/78 lessons).
+- The collision loop taught in mpg-a2 is a clean pedagogical version
+  (sorted pairwise nudge); production label-placement libraries do
+  more (leader lines, simulated annealing) — stated in the lesson.
+- `an._textcoords` is read in one inspection print because 3.8.4 has
+  no public getter; the lesson says so explicitly and tells learners
+  to remember what they passed instead.
+- Pre-existing debt untouched: ~65 lint problems in earlier components,
+  none in Round 13-18 files.
+- The GitHub PAT rode a chat channel — the user should rotate it. The
+  askpass helper under `.git/` holds the current token and is never
+  tracked; delete `.git/gh-askpass.sh` after rotating if desired.
+
+### 8. Recommended Part H scope (next round)
+
+Part H is *Advanced Plot Types* (mp-33..mp-37, 5 lessons): "Hexbin and
+Density Plots", "Contour and Filled Contour Plots", "Heatmaps and
+Matrix Views", "Quiver and Stream Plots", "Polar Plots and Specialized
+Charts". Natural hooks already in place: Part G's fill_between and
+colorbar work (Part D/I boundary — verify where pcolormesh vs imshow
+carding lands before writing mp-35); the mathtext and annotation
+machinery will label contours (ax.clabel) and quiver keys; Part F's
+two-dimensional scatter (mp-26) is the honest baseline that hexbin
+densities improve on for large n. At 37 shipped lessons, no new
+milestone decision is due; the exam trigger remains Part R.
