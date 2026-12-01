@@ -66,3 +66,4 @@ tool-results/
 # local secrets — never commit
 .env
 .env.local
+scratch/**/cookies.txt

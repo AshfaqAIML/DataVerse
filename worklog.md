@@ -1410,3 +1410,194 @@ fully closed loop is one real consent click by the account owner on the
 live site — everything server-side is in place. (The Vercel plugin in
 the chat lacks `ai-ml-eng` team-scope authorization; live state was
 verified over plain HTTPS instead.)
+
+---
+
+## Round 19/20 — Matplotlib Part H: Advanced Plot Types (mp-33..mp-37)
+
+**Scope.** Five lessons on the chart types that carry fields and
+directions: hexbin and density plots (mp-33), contour and filled contour
+plots (mp-34), heatmaps and matrix views (mp-35), quiver and stream plots
+(mp-36), and polar plots (mp-37) — plus four new interactive explorers,
+the eighteenth lab preset, 12 exercises, 8 assessment questions and the
+mini-project "The Estate Operations Atlas".
+
+*Numbering note: the Part H task brief called this round "Round 19",
+but the Google sign-in interlude had already taken that label in this
+worklog; Part H is recorded here as Round 19/20 — same delivery cadence,
+two entries.*
+
+### 0. Sandbox recovery and hygiene (done before anything was trusted)
+
+- The sandbox had been recycled since the OAuth round: `.venv-mpl` was
+  gone (rebuilt and re-verified at the pinned matplotlib 3.8.4 /
+  numpy 2.0.2 / pandas 2.2.3), `db/` was gone (`bun run test` recreates
+  it via prisma db push — 4 OAuth test failures traced to exactly this,
+  not to code), and the root `.env` had been regenerated with only
+  DATABASE_URL. The Google credentials were restored from the user's
+  own `upload/.env` (both files untracked and gitignored — verified with
+  `git check-ignore`; values never printed, never committed).
+- An auto-commit (`65a3414`) had tracked `scratch/oauth-qa-round19/cookies.txt`
+  — local QA session tokens. Untracked again (`git rm --cached`) and
+  `scratch/**/cookies.txt` added to `.gitignore`.
+- 88 tracked files (README, probes, scratch shots) carried mode-only
+  flips from the sandbox filesystem; silenced with
+  `git config core.fileMode false` so the diff shows only real content.
+- Authoring scaffolding under `scripts/tmp/` (broken TS chunk fragments,
+  patch scripts, the standalone parity scratch test — all superseded by
+  the final files) was deleted; the seven `probe-parth*.py` scripts are
+  kept and committed, per the repo's convention of committing probes.
+
+### 1. Mandatory audit — findings (all verified, not assumed)
+
+- **Part H syllabus confirmed from syllabus.ts**: "Hexbin and Density
+  Plots" (mp-33, 35 min), "Contour and Filled Contour Plots" (mp-34,
+  40 min), "Heatmaps and Matrix Views" (mp-35, 35 min), "Quiver and
+  Stream Plots" (mp-36, 35 min), "Polar Plots and Specialized Charts"
+  (mp-37, 35 min). Verifier contract: 12 exercises (mph-b1..b4 / i1..i4 /
+  a1..a4), 8 assessment questions (mph-as-1..8), 1 mini-project.
+- **API signatures captured from the pinned build** (inspect.signature
+  across the seven probe scripts): hexbin, contour, contourf, clabel,
+  pcolormesh, spy, quiver, quiverkey, streamplot, set_thetagrids,
+  set_rgrids — plus readbacks (QuadContourSet.levels/.allsegs,
+  PolyCollection vertex lists, QuadMesh.get_array/.get_coordinates,
+  StreamplotSet, hexbin masked arrays).
+- **Story spine confirmed as a continuation**: Chaya (surveyor, since
+  Part D) reads the estate's 21x21 elevation grid; the delivery scooters
+  return for the hexbin; the 7x12 demand matrix and the sixteen-sector
+  wind counts are new estate facts, and the mini-project assembles all
+  of them into one operations atlas.
+- **Final-examination policy preserved**: deferred until Part R
+  completion (registry: 20 questions, 45 minutes, 80% pass). No exam
+  authored this round.
+
+### 2. Real discoveries made while authoring (probed on 3.8.4, all taught)
+
+- **The hexbin lattice is not square**: gridsize=12 gives nx=12 columns
+  but ny = int(12/sqrt(3)) = 6 rows of hexagons — the vertical count is
+  the horizontal divided by sqrt(3). get_array() returns a MASKED array
+  (empty cells masked, not zero), so honest readbacks need
+  np.isfinite/np.nanmax/np.nansum — "total placed" printing every point
+  is the habit this part teaches.
+- **The flat-shading +1**: pcolormesh(x_corners, y_corners, C) with
+  shading="flat" needs (n+1) corner coordinates for (n) values — the
+  corner grid reads back from get_coordinates() with shape (8, 13, 2)
+  for a 7x12 demand matrix. This is the classic dimension error, taught
+  on purpose in mp-35's "The classic dimension error, on purpose".
+- **allsegs is the contour's receipt**: cs.allsegs[k] lists one array
+  per closed curve at level k, so len(segs) answers "how many separate
+  areas sit above this level?" for free (the 600 m boundary on the
+  estate terrain fragments into five curves; the 1000 m ring is one).
+  .collections is deprecated in 3.8 — the cards teach allsegs.
+- **Streamplot arrows live at the END of each streamline**, and
+  broken_streamlines (3.6+) splits long lines so arrows are visible
+  mid-field; streamlines stop at the domain boundary and the arrow
+  positions are read back from the StreamplotSet.
+- **Polar screen angle = zero + direction x theta**: with
+  set_theta_zero_location("N") and set_theta_direction(-1), a compass
+  label "E" (data 90°) lands on the LEFT of the screen — correct, and
+  the polar explorer's transform probe proves the mapping in pixels
+  (transData readback, verified in the browser QA to 0.5°).
+- **quiverkey length is in data units**: the key glyph's arrow scales
+  with the field, so an honest key needs a round number of field units
+  (the irrigation field uses 1.0 m/s).
+
+### 3. Implementation
+
+- **`src/content/matplotlib/part-h.ts`** (3,547 lines) — five complete
+  lessons in the course's teaching rhythm (why → objectives → terms →
+  worked blocks with demos → mistakes → quiz → takeaways; one tryIt per
+  lesson): 12 reference cards (np.histogram2d, ax.hexbin, ax.contour,
+  ax.contourf, ax.clabel, ax.pcolormesh, ax.spy, ax.quiver,
+  ax.quiverkey, ax.streamplot, ax.set_thetagrids, ax.set_rgrids), 9
+  live plotDemos, 5 interactive explorers, 12 exercises with
+  starters/solutions/expectedOutput, 8 assessment questions, and the
+  "Estate Operations Atlas" mini-project whose certification block
+  re-verifies eight properties at runtime (levels exact, colorbar
+  ticks == levels, corner grid shape, ticks on centers, 84 cells +
+  1 callout, 500 wind hours, NE bar at screen 45°, certified: True).
+- **`src/lib/mplcourse/types.ts`** (+431) — the four new explorer modes
+  (hexbin / contour / vectorfield / polar) and their exact-port math:
+  hexbinNy + hexbinBin + hexagonVertices (the lattice, ported to the
+  build's 13-cells-and-counts behaviour on a pinned 24-point set),
+  surfaceZ/surfaceGrid ("peaks"/"waves"), marchingSquares (the contour
+  segment extractor, ported to the build's exact segment and vertex
+  counts), areaFractionAbove, polarScreenAngle + polarToCartesian,
+  vectorField (rotation / source / shear) and rk2Streamline.
+- **`src/components/mpl/PlotViz.tsx`** (+836) — the four explorers:
+  the hexbin lattice explorer (gridsize slider re-derives ny and the
+  cell counts), the level-set explorer (a level slider re-slices the
+  teaching surface and reports segments/area fraction), the vector-field
+  explorer (a probe the learner drags through rotation/source/shear
+  fields, with an RK2 streamline), and the polar explorer (theta, zero
+  location and direction, with the screen angle readback).
+- **`src/components/mpl/lab-page.tsx`** — the eighteenth preset,
+  "Advanced types: contours, heatmap, wind rose" (its script is
+  verified by the lab verifier; its blurb renders from preset data).
+- **`tests/unit/mpl-viz.test.ts`** (+331) — 20 new tests: 15 parity
+  tests pinning the ported math to full-precision anchors captured from
+  the pinned build (the hexbin 24-point set, waves crossings to 1e-6,
+  peaks segment counts, RK2 invariants on all three fields), and 5
+  Part H content tests (all four explorers present, plotDoc API
+  surface coverage, teaching rhythm, estate-spine consistency, compass
+  convention). Course-integrity updated: Parts A..H, 96 exercises,
+  64 assessment questions, 12 plotDocs.
+
+### 4. Verification (all real, none fabricated)
+
+- `bun scripts/verify-mpl-outputs.ts --fix H`: **69/69 items** (0 fixed
+  — every claimed output already matched the real run). Full
+  regression: `verify-mpl-outputs.ts` across A..H: **465/465**.
+- `bun scripts/verify-mpl-lab.ts`: **18/18 presets**, including the new
+  advanced-types script (exit 0, 1 figure).
+- `bun run test`: **321/321** (301 + 20 new) across 13 files.
+  `bunx tsc --noEmit`: clean. `bunx eslint` on every changed file:
+  clean (the repo's old files keep their pre-existing lint findings;
+  the round's files carry none).
+- Production build: **51/51 pages**, standalone output.
+- **Browser QA on the standalone production server**
+  (`scripts/mpl-browser-qa-round20.sh`, 29 captures in
+  `scratch/mpl-qa-round20/`): home shows the honest "37 of 78" state;
+  Part H page and all five lessons render light + dark + mobile;
+  Parts A-G regression lessons live; all four explorer probes verified
+  BY MATH in the DOM (gridsize 9 → ny = int(9/sqrt(3)) = 5; level 0.25
+  readout; probe (1.5, -1.2) → (u, v) = (1.20, 1.50); theta 200 with
+  N+clockwise → screen angle 250); the mp-34 relief-map demo RAN in
+  the browser on the real engine and its live stdout
+  ("levels used : [600.0, 700.0, 800.0, 900.0, 1000.0], 600 m : 5
+  curve(s), 53 vertices...") matches the stored, verified output; the
+  mph-b1 exercise auto-graded END-TO-END (solution revealed → typed →
+  run → figure rendered → Check → SOLVED badge); the advanced-types
+  lab preset loads; zero page errors.
+- **Auth regression (the OAuth round's promise kept)**: google-init
+  307 → accounts.google.com with client_id, state, access_type=online,
+  prompt=select_account; forged state → `?authError=google_state`;
+  session route 200. (First pass surfaced `google_not_configured` —
+  the recycled sandbox's `.env`, not a regression; restored from the
+  user's upload and re-verified as above.)
+- **Honest gap, unchanged**: the genuine Google consent click remains
+  the account owner's to perform on the live site; every server-side
+  path is covered.
+
+### 5. Files touched this round
+
+- Created: `src/content/matplotlib/part-h.ts`,
+  `scripts/mpl-browser-qa-round20.sh`, `scratch/mpl-qa-round20/`
+  (29 captures), `scripts/tmp/probe-parth1..7.py`.
+- Modified: `src/lib/mplcourse/types.ts` (4 modes + math),
+  `src/components/mpl/PlotViz.tsx` (4 explorers),
+  `src/components/mpl/lab-page.tsx` (18th preset),
+  `src/content/matplotlib/index.ts` (PART_H registered),
+  `tests/unit/mpl-viz.test.ts` (+20 tests), `.gitignore`
+  (`scratch/**/cookies.txt`), `worklog.md`.
+- Untracked for hygiene: `scratch/oauth-qa-round19/cookies.txt` removed
+  from the index (auto-commit `65a3414`).
+
+### 6. Recommended next round
+
+Part I — *Images and Colormapped Data* (mp-38..mp-41: imshow and
+Array Display; Interpolation, Origin and Extent; Colorbars Done Right;
+Image Overlays and Composites) — four lessons, one of which finally
+gives fig.colorbar and ax.imshow their full-depth cards after their
+cameos in Parts D and H. No milestone decision is due at 41 published
+lessons; the final exam trigger remains Part R (78/78).

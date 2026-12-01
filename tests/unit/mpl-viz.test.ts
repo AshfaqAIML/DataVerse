@@ -35,6 +35,17 @@ import {
   DEFAULT_SUBPLOT_PARAMS,
   linearPercentile,
   boxStats,
+  hexbinBin,
+  hexbinNy,
+  hexagonVertices,
+  marchingSquares,
+  surfaceGrid,
+  surfaceZ,
+  areaFractionAbove,
+  polarScreenAngle,
+  polarToCartesian,
+  vectorField,
+  rk2Streamline,
   type BoxplotDataset,
 } from "../../src/lib/mplcourse/types";
 
@@ -598,7 +609,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -615,8 +626,9 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[4].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[5].lessons.length).toBe(5);
     expect(MPL_COURSE.parts[6].lessons.length).toBe(5);
-    expect(countMplExercises(MPL_COURSE)).toBe(84); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(56); // 8 per part
+    expect(MPL_COURSE.parts[7].lessons.length).toBe(5);
+    expect(countMplExercises(MPL_COURSE)).toBe(96); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(64); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
@@ -697,5 +709,318 @@ describe("Part G annotation content", () => {
     // the verified era means appear in prose or code wherever quoted
     expect(partG!.lessons.some((l) => JSON.stringify(l).includes("144.5"))).toBe(true);
     expect(partG!.lessons.some((l) => JSON.stringify(l).includes("222.3"))).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Part H — hexbin / contour / heatmap / vector field / polar parity and content
+// ---------------------------------------------------------------------------
+
+/** The 24 pinned points (rng default_rng(42).uniform(-3, 3, 24) each),
+ * extracted at full precision from the pinned build. */
+const HEXBIN_POINTS: Array<[number, number]> = [
+  [1.64373629133578, 1.670300982442571], [-0.3667293614876863, -1.8321677528881946],
+  [2.151587519468295, -0.19967397763779493], [1.1842081743561836, -2.7371774052766273],
+  [-2.434935912674103, -2.0742630475947132], [2.853734109820536, 1.0982937194547278],
+  [1.5668382119421178, 1.468572935446903], [1.7163858316617233, 2.8050583946052603],
+  [-2.2313182039467248, -1.0450478511710883], [-0.2976843726265974, -0.7772417637907867],
+  [-0.7752118546045126, -0.1826651323451527], [2.5605899330916113, -1.8631718454942858],
+  [0.8631907204839875, -2.22047096798717], [1.9365696796249798, -0.1457704426443973],
+  [-0.33951480703601344, -1.6385439056946953], [-1.6365676692913387, 1.0188839680950625],
+  [0.3275087220950086, -0.3770884867660156], [-2.6170964633749483, 1.9960691763470244],
+  [1.9657870319554922, 1.2015906120134945], [0.7899863947323889, -1.1258001517077536],
+  [1.5485264405122425, 1.9935588083712066], [-0.87284419122079, 1.828586144980811],
+  [2.824188146369419, -0.6751297258189535], [2.3587267279331865, -1.2700313764185354],
+];
+
+/** The pinned build's answer: 13 cells (center, count), row-sorted. */
+const EXPECTED_HEXBIN_CELLS: Array<[number, number, number]> = [
+  [1.5, -3.0, 1],
+  [-2.25, -1.5, 2],
+  [-0.75, -1.5, 2],
+  [0.75, -1.5, 2],
+  [2.25, -1.5, 2],
+  [-1.5, 0.0, 1],
+  [0.0, 0.0, 2],
+  [1.5, 0.0, 2],
+  [3.0, 0.0, 1],
+  [-2.25, 1.5, 2],
+  [-0.75, 1.5, 1],
+  [2.25, 1.5, 5],
+  [1.5, 3.0, 1],
+];
+
+describe("hexbin port parity", () => {
+  test("ny = int(nx / sqrt(3))", () => {
+    expect(hexbinNy(4)).toBe(2);
+    expect(hexbinNy(10)).toBe(5);
+    expect(hexbinNy(100)).toBe(57);
+  });
+
+  test("the 24 pinned points reproduce the build's 13 cells and counts", () => {
+    const cells = hexbinBin(HEXBIN_POINTS, 4, { xmin: -3, xmax: 3, ymin: -3, ymax: 3 });
+    expect(cells.length).toBe(13);
+    const got = cells
+      .map((c) => [c.cx, c.cy, c.count] as [number, number, number])
+      .sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    for (let i = 0; i < 13; i++) {
+      expect(Math.abs(got[i][0] - EXPECTED_HEXBIN_CELLS[i][0])).toBeLessThan(1e-6);
+      expect(Math.abs(got[i][1] - EXPECTED_HEXBIN_CELLS[i][1])).toBeLessThan(1e-6);
+      expect(got[i][2]).toBe(EXPECTED_HEXBIN_CELLS[i][2]);
+    }
+    // every point is counted exactly once
+    expect(cells.reduce((sum, c) => sum + c.count, 0)).toBe(24);
+  });
+
+  test("hexagon shape matches the build's PolyCollection vertex list", () => {
+    const v = hexagonVertices(0, 0, 1.5, 3);
+    // pointy-top: width 1.5 (side edges at x = +-0.75), height 2 (tips at y = +-1)
+    expect(v.map((p) => p[0])).toEqual([0.75, 0.75, 0, -0.75, -0.75, 0]);
+    expect(v.map((p) => p[1])).toEqual([-0.5, 0.5, 1, 0.5, -0.5, -1]);
+  });
+});
+
+describe("marching squares parity", () => {
+  test("waves at level 0: 3 segments, 131 points (the build's counts)", () => {
+    const grid = surfaceGrid("waves", -2, 2, 41);
+    const lines = marchingSquares(grid.xs, grid.ys, grid.Z, 0);
+    expect(lines.length).toBe(3);
+    expect(lines.reduce((sum, l) => sum + l.length, 0)).toBe(131);
+  });
+
+  test("waves crossings match the build's anchors to 1e-6 (mid-column anchors)", () => {
+    const grid = surfaceGrid("waves", -2, 2, 41);
+    const lines = marchingSquares(grid.xs, grid.ys, grid.Z, 0);
+    const crossAt = (target: number) => {
+      const hits: number[] = [];
+      for (const l of lines) {
+        for (let k = 0; k < l.length - 1; k++) {
+          const [x0, y0] = l[k];
+          const [x1, y1] = l[k + 1];
+          if ((x0 - target) * (x1 - target) < 0) {
+            const t = (target - x0) / (x1 - x0);
+            hits.push(y0 + t * (y1 - y0));
+          }
+        }
+      }
+      return hits.sort((a, b) => a - b);
+    };
+    expect(crossAt(-1.45).map((v) => +v.toFixed(6))).toEqual([-1.661067, 1.661067]);
+    expect(crossAt(-0.55).map((v) => +v.toFixed(6))).toEqual([-1.510973, 1.510973]);
+    expect(crossAt(-0.35).map((v) => +v.toFixed(6))).toEqual([-1.467446, 1.467446]);
+    expect(crossAt(0.65).map((v) => +v.toFixed(6))).toEqual([-1.649787, 1.649787]);
+    expect(crossAt(1.35).map((v) => +v.toFixed(6))).toEqual([-1.730652, 1.730652]);
+  });
+
+  test("peaks at levels 0.4/0.8/1.2: 1/2/2 segments, 139/114/50 points", () => {
+    const g = surfaceGrid("peaks", -2, 2, 41);
+    for (const [level, nSeg, nPts] of [
+      [0.4, 1, 139],
+      [0.8, 2, 114],
+      [1.2, 2, 50],
+    ] as const) {
+      const lines = marchingSquares(g.xs, g.ys, g.Z, level);
+      expect(lines.length).toBe(nSeg);
+      expect(lines.reduce((sum, l) => sum + l.length, 0)).toBe(nPts);
+      // vertices sit on the surface within the build's own interpolation error
+      const bounds: Record<number, number> = { 0.4: 0.0022, 0.8: 0.002, 1.2: 0.0043 };
+      for (const l of lines) {
+        for (const [x, y] of l) {
+          expect(Math.abs(surfaceZ("peaks", x, y) - level)).toBeLessThan(bounds[level]);
+        }
+      }
+    }
+  });
+
+  test("no grid corner hits the anchor levels exactly (algorithm precondition)", () => {
+    for (const kind of ["peaks", "waves"] as const) {
+      const g = surfaceGrid(kind, -2, 2, 41);
+      for (const level of [0, 0.4, 0.8, 1.2]) {
+        for (const row of g.Z) for (const z of row) expect(z === level).toBe(false);
+      }
+    }
+  });
+
+  test("area fraction above is a proper fraction, monotone in the level", () => {
+    const g = surfaceGrid("peaks", -2, 2, 41);
+    const f1 = areaFractionAbove(g.Z, 0.4);
+    const f2 = areaFractionAbove(g.Z, 0.8);
+    const f3 = areaFractionAbove(g.Z, 1.2);
+    expect(f1).toBeGreaterThan(f2);
+    expect(f2).toBeGreaterThan(f3);
+    expect(f3).toBeGreaterThan(0);
+    expect(f1).toBeLessThan(1);
+  });
+});
+
+describe("polar screen mapping parity", () => {
+  test("screen angle = zero + direction * theta (verified against transData)", () => {
+    expect(polarScreenAngle(30, "E", 0, 1)).toBe(30);
+    expect(polarScreenAngle(30, "N", 0, 1)).toBe(120);
+    expect(polarScreenAngle(30, "W", 0, 1)).toBe(210);
+    expect(polarScreenAngle(30, "S", 0, 1)).toBe(300);
+    expect(polarScreenAngle(30, "N", 0, -1)).toBe(60);
+    expect(polarScreenAngle(30, "E", 0, -1)).toBe(330);
+    expect(polarScreenAngle(30, "N", 45, 1)).toBe(165);
+    expect(polarScreenAngle(120, "E", 0, -1)).toBe(240);
+  });
+
+  test("Cartesian mapping is the raw formula (never rotated by zero/direction)", () => {
+    const { x, y } = polarToCartesian(30, 1);
+    expect(x).toBeCloseTo(0.866025, 6);
+    expect(y).toBeCloseTo(0.5, 6);
+    const r2 = polarToCartesian(30, 2);
+    expect(r2.x).toBeCloseTo(1.732051, 6);
+    expect(r2.y).toBeCloseTo(1.0, 6);
+  });
+});
+
+describe("vector field + streamline invariants", () => {
+  test("field formulas at sample points", () => {
+    expect(vectorField("rotation", 0, 1)).toEqual({ u: -1, v: 0 });
+    expect(vectorField("source", 2, 0)).toEqual({ u: 2, v: 0 });
+    expect(vectorField("saddle", 1, 1)).toEqual({ u: 1, v: -1 });
+    expect(vectorField("shear", 2, 3)).toEqual({ u: 3, v: 0 });
+  });
+
+  test("rotation streamlines stay on their circle (radius preserved to RK2 accuracy)", () => {
+    const pts = rk2Streamline("rotation", { x: 1.2, y: 0 }, { xmin: -2, xmax: 2, ymin: -2, ymax: 2 });
+    expect(pts.length).toBeGreaterThan(50);
+    for (const [x, y] of pts) {
+      expect(Math.abs(Math.hypot(x, y) - 1.2)).toBeLessThan(5e-5);
+    }
+    const [lx, ly] = pts[pts.length - 1];
+    expect(Math.hypot(lx - 1.2, ly)).toBeLessThan(0.05);
+  });
+
+  test("source streamlines stay radial (angle preserved)", () => {
+    const pts = rk2Streamline("source", { x: 1, y: 1 }, { xmin: -2, xmax: 2, ymin: -2, ymax: 2 });
+    expect(pts.length).toBeGreaterThan(10);
+    for (const [x, y] of pts) {
+      expect(Math.abs(Math.atan2(y, x) - Math.PI / 4)).toBeLessThan(1e-9);
+    }
+  });
+
+  test("shear streamlines keep y exactly constant and drift at speed y", () => {
+    const pts = rk2Streamline("shear", { x: -1.5, y: 1.5 }, { xmin: -2, xmax: 2, ymin: -2, ymax: 2 });
+    expect(pts.length).toBeGreaterThan(10);
+    for (const [, y] of pts) {
+      expect(y).toBe(1.5);
+    }
+    const [fx] = pts[pts.length - 1];
+    expect(fx).toBeGreaterThan(-1.5);
+  });
+
+  test("streamlines stop at the domain boundary", () => {
+    const pts = rk2Streamline("saddle", { x: 0.01, y: 1.5 }, { xmin: -2, xmax: 2, ymin: -2, ymax: 2 });
+    for (const [x, y] of pts) {
+      expect(x).toBeGreaterThanOrEqual(-2);
+      expect(x).toBeLessThanOrEqual(2);
+      expect(y).toBeGreaterThanOrEqual(-2);
+      expect(y).toBeLessThanOrEqual(2);
+    }
+  });
+});
+
+describe("Part H advanced-types content", () => {
+  const partH = MPL_COURSE.parts.find((p) => p.letter === "H");
+
+  test("Part H exists and ships all four new explorers", () => {
+    expect(partH).toBeDefined();
+    const modes = partH!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) => (b.kind === "plotViz" ? [b.mode] : [])),
+    );
+    for (const required of ["hexbin", "contour", "vectorfield", "polar", "colormap"]) {
+      expect(modes).toContain(required);
+    }
+    // the hexbin explorer's points sit inside its declared extent
+    const hex = partH!.lessons
+      .flatMap((l) => l.blocks)
+      .find((b) => b.kind === "plotViz" && b.mode === "hexbin") as
+      Extract<(typeof partH)["lessons"][number]["blocks"][number], { mode: "hexbin" }>;
+    expect(hex.points!.length).toBe(24);
+    for (const [px, py] of hex.points!) {
+      expect(px).toBeGreaterThanOrEqual(hex.extent!.xmin);
+      expect(px).toBeLessThanOrEqual(hex.extent!.xmax);
+      expect(py).toBeGreaterThanOrEqual(hex.extent!.ymin);
+      expect(py).toBeLessThanOrEqual(hex.extent!.ymax);
+    }
+    // and the polar explorer's start point is a valid (theta, r)
+    const pol = partH!.lessons
+      .flatMap((l) => l.blocks)
+      .find((b) => b.kind === "plotViz" && b.mode === "polar") as
+      Extract<(typeof partH)["lessons"][number]["blocks"][number], { mode: "polar" }>;
+    expect(pol.polar!.theta).toBeGreaterThanOrEqual(0);
+    expect(pol.polar!.theta).toBeLessThanOrEqual(360);
+    expect(pol.polar!.r).toBeGreaterThan(0);
+  });
+
+  test("Part H plotDoc cards cover the advanced-type API surface", () => {
+    const names = partH!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) => (b.kind === "plotDoc" ? [b.name] : [])),
+    );
+    for (const required of [
+      "np.histogram2d",
+      "ax.hexbin",
+      "ax.contour",
+      "ax.contourf",
+      "ax.clabel",
+      "ax.pcolormesh",
+      "ax.spy",
+      "ax.quiver",
+      "ax.quiverkey",
+      "ax.streamplot",
+      "ax.set_thetagrids",
+      "ax.set_rgrids",
+    ]) {
+      expect(names).toContain(required);
+    }
+    // twelve cards, none duplicated within the part
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.length).toBe(12);
+  });
+
+  test("every lesson carries the full teaching rhythm", () => {
+    for (const lesson of partH!.lessons) {
+      expect(lesson.blocks.length).toBeGreaterThanOrEqual(5);
+      expect(lesson.objectives.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.terms.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.mistakes.length).toBeGreaterThanOrEqual(2);
+      expect(lesson.takeaways.length).toBeGreaterThanOrEqual(3);
+      expect(lesson.quiz.length).toBeGreaterThanOrEqual(2);
+      expect(lesson.why.length).toBeGreaterThanOrEqual(200);
+    }
+    // one tryIt per lesson
+    const tryIts = partH!.lessons.flatMap((l) =>
+      l.blocks.filter((b) => b.kind === "tryIt"),
+    );
+    expect(tryIts.length).toBe(5);
+  });
+
+  test("the estate spine is consistent across the part", () => {
+    // the 21x21 terrain appears wherever contouring ships
+    const codeBlobs = partH!.lessons
+      .flatMap((l) => l.blocks)
+      .flatMap((b) =>
+        b.kind === "code" || b.kind === "plotDemo" || b.kind === "tryIt"
+          ? [b.kind === "code" ? b.code : b.kind === "plotDemo" ? b.code : (b as { code: string }).code]
+          : [],
+      );
+    const withTerrain = codeBlobs.filter((c) => c.includes("TERRAIN = np.array"));
+    expect(withTerrain.length).toBeGreaterThanOrEqual(3);
+    // the 7x12 demand matrix ships intact wherever heatmaps are taught
+    expect(partH!.lessons.some((l) => JSON.stringify(l).includes("31,  39,  39,  45,  53,  57,  60"))).toBe(true);
+    // the sixteen-sector wind counts ship intact in the polar lesson
+    expect(partH!.lessons.some((l) => JSON.stringify(l).includes("31, 44, 58, 56, 32, 9, 13"))).toBe(true);
+  });
+
+  test("the compass labels follow the north-zero convention they teach", () => {
+    const mp37 = partH!.lessons.find((l) => l.slug === "mp-37")!;
+    const codeBlobs = mp37.blocks.flatMap((b) =>
+      b.kind === "code" || b.kind === "plotDemo" ? [b.code] : [],
+    );
+    expect(
+      codeBlobs.some((c) => c.includes('compass = ["N", "NNE", "NE"')),
+    ).toBe(true);
   });
 });

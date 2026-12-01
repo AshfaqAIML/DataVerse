@@ -166,7 +166,11 @@ export type PlotVizMode =
   | "coordinates"
   | "norm"
   | "layout"
-  | "boxplot";
+  | "boxplot"
+  | "hexbin"
+  | "contour"
+  | "vectorfield"
+  | "polar";
 
 export interface SubplotsPreset {
   /** Human label for the preset button, e.g. "2 x 2 grid". */
@@ -253,6 +257,28 @@ export interface PlotVizBlock {
   datasets?: BoxplotDataset[];
   /** boxplot mode: the whisker rule multiplier (default 1.5, Tukey). */
   whiskerK?: number;
+  /** hexbin mode: the raw points to bin (required for that mode). */
+  points?: Array<[number, number]>;
+  /** hexbin mode: the binned window (xmin, xmax, ymin, ymax). */
+  extent?: { xmin: number; xmax: number; ymin: number; ymax: number };
+  /** hexbin mode: the initial gridsize slider value. */
+  gridsize?: number;
+  /** contour mode: which fixed teaching surface to slice. */
+  surface?: "peaks" | "waves";
+  /** contour mode: the initial level value. */
+  level?: number;
+  /** contour mode: the slider range for the level (lo < hi). */
+  levelRange?: { lo: number; hi: number };
+  /** vectorfield mode: which analytic field to draw. */
+  field?: "rotation" | "source" | "saddle" | "shear";
+  /** vectorfield mode: the streamline probe's start position. */
+  probe?: { x: number; y: number };
+  /** polar mode: the point's angle in degrees and radius. */
+  polar?: { theta: number; r: number };
+  /** polar mode: where theta = 0 points at the start. */
+  zeroLocation?: "E" | "N" | "W" | "S";
+  /** polar mode: +1 counterclockwise (default), -1 clockwise. */
+  direction?: 1 | -1;
 }
 
 export type MplBlock = Block | PlotDocBlock | PlotDemoBlock | PlotVizBlock;
@@ -547,4 +573,407 @@ export function boxStats(values: number[], k = 1.5): BoxStats {
     mean,
     count,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Hexagonal binning — an exact port of matplotlib 3.8.4's Axes.hexbin
+// lattice assignment (the dual-lattice trick with the anisotropic hex
+// metric), used by the "hexbin" PlotViz mode and unit-tested against the
+// pinned build's offsets and counts (see tests/unit/mpl-viz.test.ts).
+// ---------------------------------------------------------------------------
+
+export interface HexbinExtent {
+  xmin: number;
+  xmax: number;
+  ymin: number;
+  ymax: number;
+}
+
+export interface HexbinCell {
+  /** Cell center in data coordinates. */
+  cx: number;
+  cy: number;
+  /** Which sub-lattice: 1 = integer hex-index lattice, 2 = half-offset. */
+  lattice: 1 | 2;
+  /** Points that fell in this cell (>= 1). */
+  count: number;
+}
+
+/**
+ * The number of rows matplotlib derives from a scalar gridsize:
+ * ny = int(nx / sqrt(3)) — "approximately regular" hexagons.
+ */
+export function hexbinNy(gridsize: number): number {
+  return Math.floor(gridsize / Math.sqrt(3));
+}
+
+/**
+ * The exact dual-lattice binning the pinned build performs:
+ *
+ *   sx = (xmax - xmin) / nx ;  sy = (ymax - ymin) / ny      (after the
+ *   1e-9 padding matplotlib adds to dodge roundoff at the edges)
+ *   ix = (x - xmin) / sx ;  iy = (y - ymin) / sy            (fractional
+ *   hex-index coordinates)
+ *   lattice 1: round(ix), round(iy) — cells centered at integers
+ *   lattice 2: floor(ix)+0.5, floor(iy)+0.5 — the shifted twin
+ *   winner: whichever lattice is nearer under d = dix^2 + 3*diy^2
+ *
+ * Verified against ax.hexbin readbacks: gridsize=4 on extent (-3,3,-3,3)
+ * with the 24 pinned test points reproduces the build's 13 cells, their
+ * centers and their counts exactly.
+ */
+export function hexbinBin(
+  points: Array<[number, number]>,
+  gridsize: number,
+  extent: HexbinExtent,
+): HexbinCell[] {
+  const nx = Math.max(1, Math.floor(gridsize));
+  const ny = hexbinNy(nx);
+  const { xmin, xmax, ymin, ymax } = extent;
+
+  // matplotlib pads the window by 1e-9 of its width/height to keep
+  // edge-of-window points out of roundoff trouble.
+  const padx = 1e-9 * (xmax - xmin);
+  const pady = 1e-9 * (ymax - ymin);
+  const x0 = xmin - padx;
+  const x1 = xmax + padx;
+  const y0 = ymin - pady;
+  const y1 = ymax + pady;
+
+  const sx = (x1 - x0) / nx;
+  const sy = (y1 - y0) / ny;
+
+  const counts = new Map<string, HexbinCell>();
+  for (const [px, py] of points) {
+    const ix = (px - x0) / sx;
+    const iy = (py - y0) / sy;
+    const ix1 = Math.round(ix);
+    const iy1 = Math.round(iy);
+    const ix2 = Math.floor(ix);
+    const iy2 = Math.floor(iy);
+
+    const in1 = 0 <= ix1 && ix1 <= nx && 0 <= iy1 && iy1 <= ny;
+    const in2 = 0 <= ix2 && ix2 < nx && 0 <= iy2 && iy2 < ny;
+
+    const d1 = (ix - ix1) ** 2 + 3 * (iy - iy1) ** 2;
+    const d2 = (ix - ix2 - 0.5) ** 2 + 3 * (iy - iy2 - 0.5) ** 2;
+
+    let cell: HexbinCell | null = null;
+    if (in1 && (!in2 || d1 < d2)) {
+      cell = { cx: x0 + ix1 * sx, cy: y0 + iy1 * sy, lattice: 1, count: 0 };
+    } else if (in2) {
+      cell = { cx: x0 + (ix2 + 0.5) * sx, cy: y0 + (iy2 + 0.5) * sy, lattice: 2, count: 0 };
+    }
+    if (cell) {
+      const key = `${cell.cx.toFixed(9)},${cell.cy.toFixed(9)}`;
+      const hit = counts.get(key);
+      if (hit) hit.count += 1;
+      else counts.set(key, { ...cell, count: 1 });
+    }
+  }
+  return [...counts.values()];
+}
+
+/**
+ * The hexagon a cell draws: pointy-top (vertices at top and bottom,
+ * vertical left and right edges), width sx, height 2*sy/3 — exactly the
+ * shape the pinned build's PolyCollection carries (gridsize=4 on a
+ * (-3,3) extent: vertices (+-0.75, +-0.5) and (0, +-1) around the
+ * center).
+ */
+export function hexagonVertices(cx: number, cy: number, sx: number, sy: number): Array<[number, number]> {
+  const hx = sx / 2;
+  const hySide = sy / 6; // quarter of the hexagon's height (2*sy/3 / 4)
+  const hyTip = sy / 3; // half of the hexagon's height
+  return [
+    [cx + hx, cy - hySide],
+    [cx + hx, cy + hySide],
+    [cx, cy + hyTip],
+    [cx - hx, cy + hySide],
+    [cx - hx, cy - hySide],
+    [cx, cy - hyTip],
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Level sets — marching squares with linear edge interpolation and the
+// mean-of-corners saddle rule, matching the pinned build's contour
+// crossings on the same grid (contourpy computes its vertices with the
+// same linear interpolation, so edge crossings agree to machine
+// precision). Used by the "contour" PlotViz mode.
+// ---------------------------------------------------------------------------
+
+/** The two fixed teaching surfaces (evaluated identically in Python). */
+export function surfaceZ(kind: "peaks" | "waves", x: number, y: number): number {
+  if (kind === "peaks") {
+    // two Gaussian hills: z in [0, ~1.60] on [-2, 2]^2
+    return (
+      1.6 * Math.exp(-((x + 0.9) ** 2 + (y + 0.7) ** 2) / 1.1) +
+      1.2 * Math.exp(-((x - 1.1) ** 2 + (y - 0.6) ** 2) / 0.7)
+    );
+  }
+  // waves: z in [~-1.20, ~1.30] on [-2, 2]^2
+  return Math.sin(1.3 * x) * Math.cos(1.1 * y) + 0.2 * x + 0.05;
+}
+
+export interface SurfaceGrid {
+  /** Ascending x coordinates (columns). */
+  xs: number[];
+  /** Ascending y coordinates (rows). */
+  ys: number[];
+  /** Z[row][col] = f(xs[col], ys[row]) — meshgrid's convention. */
+  Z: number[][];
+}
+
+/** Sample a teaching surface on an n x n grid over [lo, hi]^2. */
+export function surfaceGrid(kind: "peaks" | "waves", lo: number, hi: number, n: number): SurfaceGrid {
+  const xs = Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
+  const ys = Array.from({ length: n }, (_, i) => lo + ((hi - lo) * i) / (n - 1));
+  const Z = ys.map((y) => xs.map((x) => surfaceZ(kind, x, y)));
+  return { xs, ys, Z };
+}
+
+/**
+ * Marching squares over a rectangular grid: the set of polylines where
+ * the bilinearly-interpolated surface crosses `level`.
+ *
+ * - Every vertex lies on a grid edge at the exact linear-interpolation
+ *   crossing (t = (L - za) / (zb - za)) — the same arithmetic contourpy
+ *   performs, verified against the pinned build's allsegs output.
+ * - Saddle cells (all four corners straddle the level) are resolved by
+ *   the mean-of-corners rule.
+ * - Closed loops repeat their first point at the end, the way
+ *   matplotlib's allsegs reports them.
+ *
+ * Grid corners exactly equal to the level are not handled (the teaching
+ * surfaces never hit a level exactly on this grid — asserted in tests).
+ */
+export function marchingSquares(
+  xs: number[],
+  ys: number[],
+  Z: number[][],
+  level: number,
+): Array<Array<[number, number]>> {
+  const rows = ys.length;
+  const cols = xs.length;
+  // per-cell mini-segments: [ [x0,y0], [x1,y1] ]
+  const minis: Array<[number, number][]> = [];
+
+  const edgeCross = (xa: number, ya: number, za: number, xb: number, yb: number, zb: number) => {
+    const t = (level - za) / (zb - za);
+    return [xa + t * (xb - xa), ya + t * (yb - ya)] as [number, number];
+  };
+
+  for (let i = 0; i < rows - 1; i++) {
+    for (let j = 0; j < cols - 1; j++) {
+      // corners: bl, br, tr, tl
+      const bl = Z[i][j];
+      const br = Z[i][j + 1];
+      const tr = Z[i + 1][j + 1];
+      const tl = Z[i + 1][j];
+      const above = [bl > level, br > level, tr > level, tl > level];
+      const nAbove = above.filter(Boolean).length;
+      if (nAbove === 0 || nAbove === 4) continue;
+
+      // crossings on the four edges (bl->br, br->tr, tr->tl, tl->bl)
+      const bottom = above[0] !== above[1] ? edgeCross(xs[j], ys[i], bl, xs[j + 1], ys[i], br) : null;
+      const right = above[1] !== above[2] ? edgeCross(xs[j + 1], ys[i], br, xs[j + 1], ys[i + 1], tr) : null;
+      const top = above[2] !== above[3] ? edgeCross(xs[j + 1], ys[i + 1], tr, xs[j], ys[i + 1], tl) : null;
+      const left = above[3] !== above[0] ? edgeCross(xs[j], ys[i + 1], tl, xs[j], ys[i], bl) : null;
+
+      const mean = (bl + br + tr + tl) / 4;
+      let pairs: Array<[[number, number] | null, [number, number] | null]>;
+
+      if (bottom && right && top && left) {
+        // saddle: mean-of-corners decides the pairing
+        if (mean > level) {
+          pairs = [
+            [bottom, right],
+            [top, left],
+          ];
+        } else {
+          pairs = [
+            [bottom, left],
+            [top, right],
+          ];
+        }
+      } else if (bottom && right) {
+        pairs = [[bottom, right]];
+      } else if (bottom && top) {
+        pairs = [[bottom, top]];
+      } else if (bottom && left) {
+        pairs = [[bottom, left]];
+      } else if (right && top) {
+        pairs = [[right, top]];
+      } else if (right && left) {
+        pairs = [[right, left]];
+      } else if (top && left) {
+        pairs = [[top, left]];
+      } else {
+        continue; // single-corner cases: corner exactly at the level
+      }
+
+      for (const [a, b] of pairs) {
+        if (a && b) minis.push([a, b]);
+      }
+    }
+  }
+
+  // stitch mini-segments into polylines. A mini-segment can be oriented
+  // either way, so index BOTH endpoints; when a chain reaches a segment
+  // through its far end, traverse it reversed.
+  const key = (p: [number, number]) => `${p[0].toFixed(9)},${p[1].toFixed(9)}`;
+  const at = new Map<string, Array<{ idx: number; which: 0 | 1 }>>();
+  minis.forEach((seg, idx) => {
+    for (const which of [0, 1] as const) {
+      const k = key(seg[which]);
+      const list = at.get(k);
+      if (list) list.push({ idx, which });
+      else at.set(k, [{ idx, which }]);
+    }
+  });
+  const used = new Array(minis.length).fill(false);
+  const lines: Array<Array<[number, number]>> = [];
+
+  const extend = (line: Array<[number, number]>, fromHead: boolean) => {
+    for (;;) {
+      const anchor = fromHead ? line[0] : line[line.length - 1];
+      const entries = (at.get(key(anchor)) ?? []).filter((e) => !used[e.idx]);
+      const e = entries[0];
+      if (e === undefined) return;
+      used[e.idx] = true;
+      const seg = minis[e.idx];
+      // step from the matching endpoint to the OTHER end of the mini
+      const next = e.which === 0 ? seg[1] : seg[0];
+      if (fromHead) line.unshift(next);
+      else line.push(next);
+    }
+  };
+
+  for (let idx = 0; idx < minis.length; idx++) {
+    if (used[idx]) continue;
+    used[idx] = true;
+    const line: Array<[number, number]> = [minis[idx][0], minis[idx][1]];
+    extend(line, false); // forward from the tail
+    if (key(line[0]) !== key(line[line.length - 1])) {
+      extend(line, true); // open so far: extend backward from the head
+      lines.push(line);
+    } else {
+      lines.push(line); // closed loop: first point already repeated at the end
+    }
+  }
+  return lines;
+}
+
+/** Fraction of grid cells whose interpolated center sits above `level`. */
+export function areaFractionAbove(Z: number[][], level: number): number {
+  let above = 0;
+  let total = 0;
+  for (const row of Z) {
+    for (const z of row) {
+      if (z > level) above += 1;
+      total += 1;
+    }
+  }
+  return above / total;
+}
+
+// ---------------------------------------------------------------------------
+// Polar geometry — the screen mapping the pinned build draws, verified
+// against ax.transData on a square polar axes (angle measured from the
+// axes-box center): screen_angle = zero_angle + direction * theta.
+// ---------------------------------------------------------------------------
+
+/** Where each zero location points on screen (degrees, math convention). */
+export const POLAR_ZERO_ANGLES: Record<"E" | "N" | "W" | "S", number> = {
+  E: 0,
+  N: 90,
+  W: 180,
+  S: 270,
+};
+
+/**
+ * The screen angle a polar point (theta, r) lands at, in degrees on the
+ * math convention (counterclockwise from due East). Verified to four
+ * decimals against the pinned build for E/N/W/S, both directions, and an
+ * offset (N + 45 degrees, theta=30 -> 165).
+ */
+export function polarScreenAngle(
+  thetaDeg: number,
+  zeroLocation: "E" | "N" | "W" | "S",
+  offsetDeg: number,
+  direction: 1 | -1,
+): number {
+  return (POLAR_ZERO_ANGLES[zeroLocation] + offsetDeg + direction * thetaDeg + 360) % 360;
+}
+
+/** The mathematical Cartesian position of a polar point (never rotated). */
+export function polarToCartesian(thetaDeg: number, r: number): { x: number; y: number } {
+  const t = (thetaDeg * Math.PI) / 180;
+  return { x: r * Math.cos(t), y: r * Math.sin(t) };
+}
+
+// ---------------------------------------------------------------------------
+// Vector fields — the four analytic teaching fields and midpoint-method
+// (RK2) streamline integration for the "vectorfield" PlotViz mode.
+// ---------------------------------------------------------------------------
+
+export type VectorFieldKind = "rotation" | "source" | "saddle" | "shear";
+
+/** The field formulas (u, v) at a point — pure functions, no state. */
+export function vectorField(kind: VectorFieldKind, x: number, y: number): { u: number; v: number } {
+  switch (kind) {
+    case "rotation":
+      return { u: -y, v: x }; // counterclockwise swirl, |v| = r
+    case "source":
+      return { u: x, v: y }; // radial outflow, |v| = r
+    case "saddle":
+      return { u: x, v: -y }; // hyperbolic flow toward y=0 away from x=0
+    case "shear":
+      return { u: y, v: 0 }; // textbook simple shear: speed grows with height, zero line at y=0
+  }
+}
+
+/**
+ * One streamline through `start`, integrated with the midpoint method
+ * (RK2): step to the midpoint, evaluate the field there, advance by that
+ * direction. Stops at the domain boundary, on stagnation, after
+ * maxSteps, or when the path returns near its start (closed orbit).
+ *
+ * Mathematically checkable invariants (unit-tested): in the rotation
+ * field every streamline stays on its circle (radius preserved to the
+ * midpoint method's accuracy); in the source field every streamline
+ * stays radial (angle preserved); in the shear field y is constant
+ * along every streamline.
+ */
+export function rk2Streamline(
+  kind: VectorFieldKind,
+  start: { x: number; y: number },
+  box: { xmin: number; xmax: number; ymin: number; ymax: number },
+  step = 0.025,
+  maxSteps = 900,
+): Array<[number, number]> {
+  const pts: Array<[number, number]> = [[start.x, start.y]];
+  let x = start.x;
+  let y = start.y;
+  for (let s = 0; s < maxSteps; s++) {
+    const a = vectorField(kind, x, y);
+    const mx = x + (step / 2) * a.u;
+    const my = y + (step / 2) * a.v;
+    const b = vectorField(kind, mx, my);
+    const nx = x + step * b.u;
+    const ny = y + step * b.v;
+    if (nx < box.xmin || nx > box.xmax || ny < box.ymin || ny > box.ymax) break;
+    const speed = Math.hypot(b.u, b.v);
+    if (speed < 1e-6) break; // stagnation point
+    // closed orbit: returned to the start
+    if (s > 4 && Math.hypot(nx - start.x, ny - start.y) < step / 2) {
+      pts.push([start.x, start.y]);
+      break;
+    }
+    x = nx;
+    y = ny;
+    pts.push([x, y]);
+  }
+  return pts;
 }

@@ -1,0 +1,1 @@
+"\"lored bands with their boundary lines layered on top, and a colorbar whose ticks sit exactly at the band edges — each tick is where the color changes, so the map reads without a legend key. The northwest hill reads clearly taller (the 950+ band is wider and darker around it); the saddle between the hills shows as the narrow waist of the 750 m band.\""

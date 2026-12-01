@@ -3,7 +3,7 @@
 /**
  * PlotViz — the Matplotlib course's interactive STRUCTURE visualizations.
  *
- * Nine modes, each teaching one piece of matplotlib's object model with real
+ * Thirteen modes, each teaching one piece of matplotlib's object model with real
  * computed data (not decorative graphics):
  *
  *   anatomy      — click through the Figure/Axes/Axis/Artist hierarchy on
@@ -38,14 +38,50 @@
  *                  and the mean/median skewness read — all recomputed from
  *                  the raw values as the whisker rule k changes; the same
  *                  numbers ax.boxplot draws.
+ *   hexbin       — the hexagonal binning explorer: an exact port of
+ *                  matplotlib's dual-lattice assignment (round-vs-floor
+ *                  hex index coordinates under the d = dx^2 + 3*dy^2
+ *                  metric), so the cells, centers and counts are the ones
+ *                  ax.hexbin itself would draw; compare against square
+ *                  bins at the same resolution.
+ *   contour      — the level-set explorer: a fixed surface sampled on the
+ *                  same 41x41 grid the lessons use, sliced live by a
+ *                  draggable level; the curve is marching squares with the
+ *                  same linear edge interpolation the build's contour
+ *                  performs (crossings match its allsegs output to 1e-6).
+ *   vectorfield  — the field explorer: four analytic fields drawn as a
+ *                  quiver, with a streamline through a movable probe
+ *                  integrated by the midpoint method — the arrow grid is
+ *                  ax.quiver, the path is what ax.streamplot approximates.
+ *   polar        — the polar mapping explorer: drag theta and r, rotate
+ *                  the zero location, flip the direction — the screen
+ *                  angle follows the verified formula
+ *                  zero + direction * theta while the Cartesian readout
+ *                  stays the raw (r cos theta, r sin theta).
  *
  * Everything here is deterministic client-side math — unit-tested in
  * tests/unit/mpl-viz.test.ts.
  */
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { PlotVizBlock, SubplotsPreset, ColorblindPalette, LayoutPattern, SubplotParams, BoxplotDataset } from "@/lib/mplcourse/types";
-import { gridPositions, panelRect, DEFAULT_SUBPLOT_PARAMS, boxStats } from "@/lib/mplcourse/types";
+import type { PlotVizBlock, SubplotsPreset, ColorblindPalette, LayoutPattern, SubplotParams, BoxplotDataset, VectorFieldKind } from "@/lib/mplcourse/types";
+import {
+  gridPositions,
+  panelRect,
+  DEFAULT_SUBPLOT_PARAMS,
+  boxStats,
+  hexbinBin,
+  hexbinNy,
+  hexagonVertices,
+  surfaceGrid,
+  surfaceZ,
+  marchingSquares,
+  areaFractionAbove,
+  polarScreenAngle,
+  polarToCartesian,
+  vectorField,
+  rk2Streamline,
+} from "@/lib/mplcourse/types";
 import { COLORMAP_BY_NAME, type ColormapData } from "@/lib/mplcourse/colormaps.generated";
 import { InlineText } from "@/components/course/blocks";
 
@@ -1738,6 +1774,765 @@ function BoxplotMode({
 }
 
 // ---------------------------------------------------------------------------
+// hexbin mode — the dual-lattice binning explorer
+// ---------------------------------------------------------------------------
+
+function HexbinMode({
+  points,
+  extent,
+  initialGridsize,
+  caption,
+}: {
+  points: Array<[number, number]>;
+  extent: { xmin: number; xmax: number; ymin: number; ymax: number };
+  initialGridsize: number;
+  caption?: string;
+}) {
+  const [gridsize, setGridsize] = useState(initialGridsize);
+  const [shape, setShape] = useState<"hex" | "square">("hex");
+
+  const nx = gridsize;
+  const ny = hexbinNy(nx);
+  const sx = (extent.xmax - extent.xmin) / nx;
+  const sy = (extent.ymax - extent.ymin) / ny;
+
+  const cells = useMemo(
+    () => hexbinBin(points, gridsize, extent),
+    [points, gridsize, extent],
+  );
+  const squares = useMemo(() => {
+    // the square-bin twin: nx x ny equal cells, counted the obvious way
+    const out = new Map<string, number>();
+    for (const [px, py] of points) {
+      const j = Math.floor((px - extent.xmin) / sx);
+      const i = Math.floor((py - extent.ymin) / sy);
+      if (0 <= i && i < ny && 0 <= j && j < nx) {
+        const k = `${i},${j}`;
+        out.set(k, (out.get(k) ?? 0) + 1);
+      }
+    }
+    return [...out.entries()].map(([k, count]) => {
+      const [i, j] = k.split(",").map(Number);
+      return { cx: extent.xmin + (j + 0.5) * sx, cy: extent.ymin + (i + 0.5) * sy, count };
+    });
+  }, [points, gridsize, extent, sx, sy, nx, ny]);
+
+  const active = shape === "hex" ? cells : squares;
+  const maxCount = Math.max(...active.map((c) => c.count));
+  const total = active.reduce((s, c) => s + c.count, 0);
+
+  // SVG geometry
+  const W = 520;
+  const H = 400;
+  const pad = 14;
+  const plotW = W - 2 * pad;
+  const plotH = H - 2 * pad;
+  const tx = (x: number) => pad + ((x - extent.xmin) / (extent.xmax - extent.xmin)) * plotW;
+  const ty = (y: number) => pad + (1 - (y - extent.ymin) / (extent.ymax - extent.ymin)) * plotH;
+  const unit = plotW / (extent.xmax - extent.xmin);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr]">
+        <div>
+          <div className="overflow-hidden rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-800/60">
+            <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Hexagonal binning of ${points.length} points at gridsize ${gridsize}`}>
+              <rect x={pad} y={pad} width={plotW} height={plotH} fill="#fff" stroke="#666" strokeWidth="1.4" />
+              {shape === "hex"
+                ? cells.map((c, i) => {
+                    const v = c.count / maxCount;
+                    return (
+                      <polygon
+                        key={i}
+                        points={hexagonVertices(c.cx, c.cy, sx, sy)
+                          .map(([vx, vy]) => `${tx(vx)},${ty(vy)}`)
+                          .join(" ")}
+                        fill={`rgba(13, 148, 136, ${0.15 + 0.7 * v})`}
+                        stroke="#0f766e"
+                        strokeWidth="1"
+                      />
+                    );
+                  })
+                : squares.map((c, i) => {
+                    const v = c.count / maxCount;
+                    return (
+                      <rect
+                        key={i}
+                        x={tx(c.cx - sx / 2)}
+                        y={ty(c.cy + sy / 2)}
+                        width={sx * unit}
+                        height={sy * unit}
+                        fill={`rgba(13, 148, 136, ${0.15 + 0.7 * v})`}
+                        stroke="#0f766e"
+                        strokeWidth="1"
+                      />
+                    );
+                  })}
+              {active.map((c, i) =>
+                c.count > 0 ? (
+                  <text
+                    key={`t${i}`}
+                    x={tx(c.cx)}
+                    y={ty(c.cy) + 4}
+                    textAnchor="middle"
+                    className="fill-current font-mono text-[11px] font-bold"
+                    fill={c.count / maxCount > 0.45 ? "#fff" : "#0f766e"}
+                  >
+                    {c.count}
+                  </text>
+                ) : null,
+              )}
+              {points.map(([px, py], i) => (
+                <circle key={`p${i}`} cx={tx(px)} cy={ty(py)} r="2" fill="#0f172a" opacity="0.35" />
+              ))}
+            </svg>
+          </div>
+          <div className="mt-3 space-y-3">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              gridsize = <span className="w-8 font-mono text-foreground">{gridsize}</span>
+              <input
+                type="range"
+                min={3}
+                max={12}
+                step={1}
+                value={gridsize}
+                onChange={(e) => setGridsize(Number(e.target.value))}
+                className="h-1.5 flex-1 accent-teal-600"
+              />
+            </label>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="cell shape">
+              {(["hex", "square"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={shape === s}
+                  onClick={() => setShape(s)}
+                  className={cn(
+                    "rounded-lg border px-3 py-1 text-xs font-medium transition-colors",
+                    shape === s
+                      ? "border-teal-600 bg-teal-500/20 text-teal-800 dark:text-teal-300"
+                      : "bg-muted/40 text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  {s === "hex" ? "hexagons (ax.hexbin)" : `squares (${nx}\u00d7${ny})`}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          <div className="rounded-lg border bg-muted/30 p-3">
+            <p className="text-sm font-bold text-foreground">The lattice matplotlib builds</p>
+            <p className="mt-1 font-mono text-[12px] leading-relaxed text-foreground/90">
+              nx = {nx} (gridsize)<br />
+              ny = int(nx / √3) = {ny}<br />
+              sx = {sx.toFixed(3)} &nbsp; sy = {sy.toFixed(3)}
+            </p>
+          </div>
+          <div className="rounded-lg border bg-muted/30 p-3">
+            <p className="text-sm font-bold text-foreground">This binning, live</p>
+            <p className="mt-1 font-mono text-[12px] leading-relaxed text-foreground/90">
+              nonempty cells: {active.length}<br />
+              busiest cell&nbsp;&nbsp;: {maxCount} points<br />
+              points placed&nbsp;&nbsp;: {total} of {points.length}
+            </p>
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Hexagons tile the plane with every neighbour the <em>same</em> distance away, and the
+            dual lattice (integer centers interleaved with half-offset centers) is how matplotlib
+            covers the window without gaps. Switch to squares to feel the difference: the same
+            points, the same resolution, but corner neighbours sit farther than side neighbours
+            and the density texture changes shape.
+          </p>
+        </div>
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// contour mode — the level-set explorer
+// ---------------------------------------------------------------------------
+
+function surfaceColor(z: number, zmin: number, zmax: number, stops: string[]): string {
+  const t = Math.min(1, Math.max(0, (z - zmin) / (zmax - zmin || 1)));
+  return stops[Math.round(t * (stops.length - 1))];
+}
+
+function ContourMode({
+  initialSurface,
+  initialLevel,
+  levelRange,
+  caption,
+}: {
+  initialSurface: "peaks" | "waves";
+  initialLevel: number;
+  levelRange: { lo: number; hi: number };
+  caption?: string;
+}) {
+  const [surface, setSurface] = useState<"peaks" | "waves">(initialSurface);
+  const [level, setLevel] = useState(initialLevel);
+
+  const grid = useMemo(() => surfaceGrid(surface, -2, 2, 41), [surface]);
+  const { zmin, zmax } = useMemo(() => {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const row of grid.Z) {
+      for (const z of row) {
+        if (z < lo) lo = z;
+        if (z > hi) hi = z;
+      }
+    }
+    return { zmin: lo, zmax: hi };
+  }, [grid]);
+  const lines = useMemo(() => marchingSquares(grid.xs, grid.ys, grid.Z, level), [grid, level]);
+  const frac = useMemo(() => areaFractionAbove(grid.Z, level), [grid, level]);
+
+  const viridis = COLORMAP_BY_NAME["viridis"].stops;
+
+  const W = 520;
+  const H = 420;
+  const pad = 14;
+  const plotW = W - 2 * pad;
+  const plotH = H - 2 * pad;
+  const tx = (x: number) => pad + ((x + 2) / 4) * plotW;
+  const ty = (y: number) => pad + (1 - (y + 2) / 4) * plotH;
+  const cellW = plotW / 40;
+  const cellH = plotH / 40;
+
+  const path = (pts: Array<[number, number]>) =>
+    pts.map(([x, y], i) => `${i === 0 ? "M" : "L"}${tx(x).toFixed(1)},${ty(y).toFixed(1)}`).join(" ");
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr]">
+        <div>
+          <div className="overflow-hidden rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-800/60">
+            <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Level set of the ${surface} surface at z = ${level.toFixed(2)}`}>
+              {/* the surface, painted cell by cell */}
+              {grid.Z.map((row, i) =>
+                row.map((z, j) => (
+                  <rect
+                    key={`${i}-${j}`}
+                    x={tx(grid.xs[j]) - cellW / 2}
+                    y={ty(grid.ys[i]) - cellH / 2}
+                    width={cellW + 0.5}
+                    height={cellH + 0.5}
+                    fill={surfaceColor(z, zmin, zmax, viridis)}
+                  />
+                )),
+              )}
+              <rect x={pad} y={pad} width={plotW} height={plotH} fill="none" stroke="#666" strokeWidth="1.4" />
+              {/* the level curve */}
+              {lines.map((l, i) => (
+                <path key={i} d={path(l)} fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
+              ))}
+              {lines.map((l, i) => (
+                <path key={`c${i}`} d={path(l)} fill="none" stroke="#0f172a" strokeWidth="1.6" strokeLinecap="round" />
+              ))}
+              <text x={pad + 6} y={pad + 16} className="fill-current text-[11px] font-semibold text-white" style={{ paintOrder: "stroke", stroke: "#00000060", strokeWidth: 3 }}>
+                z range [{zmin.toFixed(2)}, {zmax.toFixed(2)}]
+              </text>
+            </svg>
+          </div>
+          <div className="mt-3 space-y-3">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              level z = <span className="w-14 font-mono text-foreground">{level.toFixed(2)}</span>
+              <input
+                type="range"
+                min={levelRange.lo}
+                max={levelRange.hi}
+                step={0.01}
+                value={level}
+                onChange={(e) => setLevel(Number(e.target.value))}
+                className="h-1.5 flex-1 accent-teal-600"
+              />
+            </label>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="surface">
+              {(["peaks", "waves"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={surface === s}
+                  onClick={() => {
+                    setSurface(s);
+                    setLevel(s === "peaks" ? 0.8 : 0);
+                  }}
+                  className={cn(
+                    "rounded-lg border px-3 py-1 text-xs font-medium transition-colors",
+                    surface === s
+                      ? "border-teal-600 bg-teal-500/20 text-teal-800 dark:text-teal-300"
+                      : "bg-muted/40 text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  {s === "peaks" ? "two hills" : "waves"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          <div className="rounded-lg border bg-muted/30 p-3">
+            <p className="text-sm font-bold text-foreground">The slice, live</p>
+            <p className="mt-1 font-mono text-[12px] leading-relaxed text-foreground/90">
+              level&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: {level.toFixed(2)}<br />
+              segments&nbsp;: {lines.length}<br />
+              vertices&nbsp;&nbsp;: {lines.reduce((s, l) => s + l.length, 0)}<br />
+              area above: {(frac * 100).toFixed(1)}%
+            </p>
+          </div>
+          <div className="rounded-lg border bg-muted/30 p-3">
+            <p className="text-sm font-bold text-foreground">What ax.contour draws</p>
+            <p className="mt-1 font-mono text-[11px] leading-relaxed text-muted-foreground">
+              cs = ax.contour(X, Y, Z, levels=[{level.toFixed(2)}])<br />
+              len(cs.allsegs[0]) &nbsp;# = {lines.length} segment(s)
+            </p>
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            A contour line is the set of points where the surface equals the level — the shoreline
+            you would see if you flooded the terrain to height z. Every vertex of the black curve
+            sits on a grid edge where linear interpolation crosses the level exactly, the same
+            arithmetic the build&apos;s contour performs. Raise the level on the two hills and watch
+            each loop shrink around its summit; drop it and the loops merge before vanishing at the
+            foot.
+          </p>
+        </div>
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// vectorfield mode — the quiver + streamline explorer
+// ---------------------------------------------------------------------------
+
+const FIELD_LABELS: Record<VectorFieldKind, { label: string; formula: string; note: string }> = {
+  rotation: { label: "rotation", formula: "u = \u2212y,  v = x", note: "A counterclockwise swirl: speed grows with distance from the center, and every streamline is a circle." },
+  source: { label: "source", formula: "u = x,  v = y", note: "Radial outflow: arrows point straight away from the origin and streamlines are rays." },
+  saddle: { label: "saddle", formula: "u = x,  v = \u2212y", note: "Out along x, in along y: streamlines hug the axes and sweep past a stagnation point at the center." },
+  shear: { label: "shear", formula: "u = y,  v = 0", note: "Textbook simple shear: drift speed grows with height, and y = 0 is a zero-speed line." },
+};
+
+function VectorFieldMode({
+  initialField,
+  probe,
+  caption,
+}: {
+  initialField: VectorFieldKind;
+  probe: { x: number; y: number };
+  caption?: string;
+}) {
+  const [field, setField] = useState<VectorFieldKind>(initialField);
+  const [p, setP] = useState(probe);
+  const [arrowScale, setArrowScale] = useState(0.6);
+
+  const box = { xmin: -2, xmax: 2, ymin: -2, ymax: 2 };
+  const n = 9; // 9 x 9 quiver grid
+  const arrows = useMemo(() => {
+    const out: Array<{ x: number; y: number; u: number; v: number; speed: number }> = [];
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        const x = -2 + (4 * j) / (n - 1);
+        const y = -2 + (4 * i) / (n - 1);
+        const { u, v } = vectorField(field, x, y);
+        out.push({ x, y, u, v, speed: Math.hypot(u, v) });
+      }
+    }
+    return out;
+  }, [field]);
+  const maxSpeed = Math.max(...arrows.map((a) => a.speed));
+  const streamline = useMemo(
+    () => rk2Streamline(field, p, box),
+    [field, p],
+  );
+  const at = vectorField(field, p.x, p.y);
+  const viridis = COLORMAP_BY_NAME["viridis"].stops;
+
+  const W = 520;
+  const H = 420;
+  const pad = 14;
+  const plotW = W - 2 * pad;
+  const plotH = H - 2 * pad;
+  const tx = (x: number) => pad + ((x + 2) / 4) * plotW;
+  const ty = (y: number) => pad + (1 - (y + 2) / 4) * plotH;
+  const unit = plotW / 4;
+
+  const arrowHead = (x0: number, y0: number, x1: number, y1: number) => {
+    const ang = Math.atan2(y1 - y0, x1 - x0);
+    const hl = 5;
+    return `${x1},${y1} ${x1 - hl * Math.cos(ang - 0.4)},${y1 - hl * Math.sin(ang - 0.4)} ${x1 - hl * Math.cos(ang + 0.4)},${y1 - hl * Math.sin(ang + 0.4)}`;
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr]">
+        <div>
+          <div className="overflow-hidden rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-800/60">
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              className="w-full"
+              role="img"
+              aria-label={`Quiver arrows and one streamline of the ${field} field`}
+              onClick={(e) => {
+                const r = (e.target as SVGElement).closest("svg")!.getBoundingClientRect();
+                const px = ((e.clientX - r.left) / r.width) * W;
+                const py = ((e.clientY - r.top) / r.height) * H;
+                setP({
+                  x: Math.max(-1.95, Math.min(1.95, (px - pad) / unit - 2)),
+                  y: Math.max(-1.95, Math.min(1.95, 2 - (py - pad) / unit)),
+                });
+              }}
+            >
+              <rect x={pad} y={pad} width={plotW} height={plotH} fill="#fff" stroke="#666" strokeWidth="1.4" />
+              {/* quiver arrows, colored by speed */}
+              {arrows.map((a, i) => {
+                if (a.speed < 1e-9) return null;
+                const len = arrowScale * (a.speed / maxSpeed) * 0.8;
+                const x1 = a.x + len * (a.u / a.speed);
+                const y1 = a.y + len * (a.v / a.speed);
+                const col = viridis[Math.round((a.speed / maxSpeed) * (viridis.length - 1))];
+                return (
+                  <g key={i}>
+                    <line x1={tx(a.x)} y1={ty(a.y)} x2={tx(x1)} y2={ty(y1)} stroke={col} strokeWidth="1.8" strokeLinecap="round" />
+                    <polygon points={arrowHead(tx(a.x), ty(a.y), tx(x1), ty(y1))} fill={col} />
+                  </g>
+                );
+              })}
+              {/* the streamline through the probe */}
+              <polyline
+                points={streamline.map(([x, y]) => `${tx(x).toFixed(1)},${ty(y).toFixed(1)}`).join(" ")}
+                fill="none"
+                stroke="#fff"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+                opacity="0.85"
+              />
+              <polyline
+                points={streamline.map(([x, y]) => `${tx(x).toFixed(1)},${ty(y).toFixed(1)}`).join(" ")}
+                fill="none"
+                stroke="#b45309"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              {/* the probe */}
+              <line x1={tx(0)} y1={ty(0)} x2={tx(p.x)} y2={ty(p.y)} stroke="#b45309" strokeWidth="1" strokeDasharray="4 3" />
+              <circle cx={tx(p.x)} cy={ty(p.y)} r="6.5" fill="#b45309" stroke="#fff" strokeWidth="2" />
+              <circle cx={tx(p.x)} cy={ty(p.y)} r="11" fill="none" stroke="#b45309" strokeWidth="1" opacity="0.5" />
+            </svg>
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              probe x = <span className="w-12 font-mono text-foreground">{p.x.toFixed(2)}</span>
+              <input
+                type="range"
+                min={-1.9}
+                max={1.9}
+                step={0.05}
+                value={p.x}
+                onChange={(e) => setP((q) => ({ ...q, x: Number(e.target.value) }))}
+                className="h-1.5 flex-1 accent-teal-600"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              probe y = <span className="w-12 font-mono text-foreground">{p.y.toFixed(2)}</span>
+              <input
+                type="range"
+                min={-1.9}
+                max={1.9}
+                step={0.05}
+                value={p.y}
+                onChange={(e) => setP((q) => ({ ...q, y: Number(e.target.value) }))}
+                className="h-1.5 flex-1 accent-teal-600"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground sm:col-span-2">
+              arrow length = <span className="w-10 font-mono text-foreground">{arrowScale.toFixed(2)}</span>
+              <input
+                type="range"
+                min={0.2}
+                max={1}
+                step={0.05}
+                value={arrowScale}
+                onChange={(e) => setArrowScale(Number(e.target.value))}
+                className="h-1.5 flex-1 accent-teal-600"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="field">
+            {(Object.keys(FIELD_LABELS) as VectorFieldKind[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={field === k}
+                onClick={() => setField(k)}
+                className={cn(
+                  "rounded-lg border px-3 py-1 text-xs font-medium transition-colors",
+                  field === k
+                    ? "border-teal-600 bg-teal-500/20 text-teal-800 dark:text-teal-300"
+                    : "bg-muted/40 text-muted-foreground hover:bg-muted",
+                )}
+              >
+                {FIELD_LABELS[k].label}
+              </button>
+            ))}
+          </div>
+          <div className="rounded-lg border bg-muted/30 p-3">
+            <p className="text-sm font-bold text-foreground">{FIELD_LABELS[field].label} field</p>
+            <p className="mt-1 font-mono text-[12px] text-foreground/90">{FIELD_LABELS[field].formula}</p>
+          </div>
+          <div className="rounded-lg border bg-muted/30 p-3">
+            <p className="text-sm font-bold text-foreground">At the probe</p>
+            <p className="mt-1 font-mono text-[12px] leading-relaxed text-foreground/90">
+              (u, v) = ({at.u.toFixed(2)}, {at.v.toFixed(2)})<br />
+              speed = {Math.hypot(at.u, at.v).toFixed(2)}<br />
+              streamline: {streamline.length} points
+            </p>
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {FIELD_LABELS[field].note} Click anywhere on the plot to move the amber probe; the
+            streamline is integrated by the midpoint method — the same idea ax.streamplot uses,
+            following the arrows wherever they point.
+          </p>
+        </div>
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// polar mode — the (theta, r) mapping explorer
+// ---------------------------------------------------------------------------
+
+function PolarMode({
+  polar,
+  zeroLocation: initialZero,
+  direction: initialDirection,
+  caption,
+}: {
+  polar: { theta: number; r: number };
+  zeroLocation: "E" | "N" | "W" | "S";
+  direction: 1 | -1;
+  caption?: string;
+}) {
+  const [theta, setTheta] = useState(polar.theta);
+  const [r, setR] = useState(polar.r);
+  const [zero, setZero] = useState<"E" | "N" | "W" | "S">(initialZero);
+  const [offset, setOffset] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(initialDirection);
+
+  const rMax = 1.5;
+  const screenAngle = polarScreenAngle(theta, zero, offset, direction);
+  const cart = polarToCartesian(theta, r);
+
+  const W = 440;
+  const H = 440;
+  const cx = W / 2;
+  const cy = H / 2;
+  const R = W / 2 - 46; // radius of r = rMax
+  const toPx = (angDeg: number, radius: number) => ({
+    x: cx + (radius / rMax) * R * Math.cos((angDeg * Math.PI) / 180),
+    y: cy - (radius / rMax) * R * Math.sin((angDeg * Math.PI) / 180),
+  });
+  const p = toPx(screenAngle, r);
+  const dirPt = toPx(screenAngle, rMax);
+
+  const card = (title: string, body: string, code: string) => (
+    <div className="rounded-lg border bg-muted/30 p-3">
+      <p className="text-sm font-bold text-foreground">{title}</p>
+      <p className="mt-1 font-mono text-[13px] text-foreground/90">{body}</p>
+      <p className="mt-1 font-mono text-[11px] text-muted-foreground">{code}</p>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1fr]">
+        <div>
+          <div className="overflow-hidden rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-800/60">
+            <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Polar point at theta ${theta} degrees and radius ${r.toFixed(2)}`}>
+              {/* r rings */}
+              {[0.5, 1.0, 1.5].map((rr) => (
+                <circle key={rr} cx={cx} cy={cy} r={(rr / rMax) * R} fill="none" stroke="#94a3b8" strokeWidth="1" />
+              ))}
+              {/* angular spokes every 30 degrees of DATA theta, after the transform */}
+              {Array.from({ length: 12 }, (_, i) => {
+                const t = i * 30;
+                const a = polarScreenAngle(t, zero, offset, direction);
+                const q = toPx(a, rMax);
+                return <line key={i} x1={cx} y1={cy} x2={q.x} y2={q.y} stroke="#cbd5e1" strokeWidth="1" />;
+              })}
+              {/* theta tick labels every 90 data-degrees */}
+              {Array.from({ length: 8 }, (_, i) => {
+                const t = i * 45;
+                const a = polarScreenAngle(t, zero, offset, direction);
+                const q = toPx(a, rMax + 0.22);
+                return (
+                  <text key={i} x={q.x} y={q.y + 4} textAnchor="middle" className="fill-current font-mono text-[11px] text-muted-foreground">
+                    {t}°
+                  </text>
+                );
+              })}
+              {/* r labels along the current label angle */}
+              {[0.5, 1.0].map((rr) => (
+                <text key={rr} x={toPx(0, rr).x + 6} y={toPx(0, rr).y - 4} className="fill-current font-mono text-[10px] text-muted-foreground">
+                  {rr}
+                </text>
+              ))}
+              {/* the sweep arc from theta=0 to theta */}
+              <path
+                d={(() => {
+                  const rPix = (r / rMax) * R;
+                  const a0 = polarScreenAngle(0, zero, offset, direction);
+                  const large = 0;
+                  const sweep = direction === 1 ? 0 : 1;
+                  return `M ${cx + rPix * Math.cos((a0 * Math.PI) / 180)} ${cy - rPix * Math.sin((a0 * Math.PI) / 180)} A ${rPix} ${rPix} 0 ${large} ${sweep} ${p.x} ${p.y}`;
+                })()}
+                fill="none"
+                stroke="#7c3aed"
+                strokeWidth="2"
+                strokeDasharray="4 3"
+              />
+              {/* radius line and point */}
+              <line x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="#0f766e" strokeWidth="2" />
+              <circle cx={p.x} cy={p.y} r="7" fill="#0f766e" stroke="#fff" strokeWidth="2" />
+              <circle cx={cx} cy={cy} r="3" fill="#404040" />
+              {/* zero marker */}
+              <text x={toPx(polarScreenAngle(0, zero, offset, direction), rMax + 0.42).x} y={toPx(polarScreenAngle(0, zero, offset, direction), rMax + 0.42).y + 4} textAnchor="middle" className="fill-current font-mono text-[11px] font-bold text-teal-700 dark:text-teal-400">
+                0
+              </text>
+              <text x={dirPt.x + (dirPt.x > cx ? 6 : -6)} y={dirPt.y} textAnchor={dirPt.x > cx ? "start" : "end"} className="fill-current text-[10px] text-muted-foreground">
+                r max = {rMax}
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              θ = <span className="w-12 font-mono text-foreground">{theta.toFixed(0)}°</span>
+              <input
+                type="range"
+                min={0}
+                max={360}
+                step={5}
+                value={theta}
+                onChange={(e) => setTheta(Number(e.target.value))}
+                className="h-1.5 flex-1 accent-teal-600"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              r = <span className="w-12 font-mono text-foreground">{r.toFixed(2)}</span>
+              <input
+                type="range"
+                min={0}
+                max={rMax}
+                step={0.05}
+                value={r}
+                onChange={(e) => setR(Number(e.target.value))}
+                className="h-1.5 flex-1 accent-teal-600"
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex gap-1" role="group" aria-label="zero location">
+              {(["E", "N", "W", "S"] as const).map((z) => (
+                <button
+                  key={z}
+                  type="button"
+                  aria-pressed={zero === z}
+                  onClick={() => setZero(z)}
+                  className={cn(
+                    "rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
+                    zero === z
+                      ? "border-teal-600 bg-teal-500/20 text-teal-800 dark:text-teal-300"
+                      : "bg-muted/40 text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  zero {z}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-pressed={direction === -1}
+              onClick={() => setDirection((d) => (d === 1 ? -1 : 1))}
+              className={cn(
+                "rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
+                direction === -1
+                  ? "border-teal-600 bg-teal-500/20 text-teal-800 dark:text-teal-300"
+                  : "bg-muted/40 text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {direction === 1 ? "counterclockwise" : "clockwise"}
+            </button>
+            <label className="flex flex-1 items-center gap-2 text-xs text-muted-foreground">
+              offset
+              <input
+                type="range"
+                min={-90}
+                max={90}
+                step={5}
+                value={offset}
+                onChange={(e) => setOffset(Number(e.target.value))}
+                className="h-1.5 flex-1 accent-teal-600"
+              />
+              <span className="w-10 font-mono text-foreground">{offset}°</span>
+            </label>
+          </div>
+
+          {card(
+            "The data address",
+            `(\u03b8, r) = (${theta.toFixed(0)}\u00b0, ${r.toFixed(2)})`,
+            "what you pass to ax.plot on polar axes",
+          )}
+          {card(
+            "The math never rotates",
+            `x = r\u00b7cos(\u03b8) = ${cart.x.toFixed(3)}\ny = r\u00b7sin(\u03b8) = ${cart.y.toFixed(3)}`,
+            "polarToCartesian \u2014 independent of zero/direction",
+          )}
+          {card(
+            "Where it lands on screen",
+            `angle = ${screenAngle.toFixed(1)}\u00b0`,
+            "zero + offset + direction \u00b7 \u03b8 \u2014 the rule set_theta_zero_location and set_theta_direction install",
+          )}
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Rotate the zero location or flip the direction: the grid, the tick labels and the point
+            all swing around together \u2014 but the Cartesian readout does not move. Zero location and
+            direction change how polar data is <em>displayed</em>, never what it <em>means</em>.
+          </p>
+        </div>
+      </div>
+      {caption && (
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // dispatcher
 // ---------------------------------------------------------------------------
 
@@ -1779,6 +2574,41 @@ export function PlotViz({ block }: { block: PlotVizBlock }) {
     case "boxplot":
       return block.datasets && block.datasets.length > 0 ? (
         <BoxplotMode datasets={block.datasets} whiskerK={block.whiskerK} caption={block.caption} />
+      ) : null;
+    case "hexbin":
+      return block.points && block.extent ? (
+        <HexbinMode
+          points={block.points}
+          extent={block.extent}
+          initialGridsize={block.gridsize ?? 5}
+          caption={block.caption}
+        />
+      ) : null;
+    case "contour":
+      return (
+        <ContourMode
+          initialSurface={block.surface ?? "peaks"}
+          initialLevel={block.level ?? 0.8}
+          levelRange={block.levelRange ?? { lo: 0, hi: 1.6 }}
+          caption={block.caption}
+        />
+      );
+    case "vectorfield":
+      return (
+        <VectorFieldMode
+          initialField={block.field ?? "rotation"}
+          probe={block.probe ?? { x: 1.0, y: 0.4 }}
+          caption={block.caption}
+        />
+      );
+    case "polar":
+      return block.polar ? (
+        <PolarMode
+          polar={block.polar}
+          zeroLocation={block.zeroLocation ?? "E"}
+          direction={block.direction ?? 1}
+          caption={block.caption}
+        />
       ) : null;
     default:
       return null;

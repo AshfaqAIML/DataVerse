@@ -510,6 +510,104 @@ print("pre mean :", round(float(pre), 1),
 print("jump     :", jump, f"({pct:.1f}%)")
 print("bar labels on the right:", len(ax2.texts))`,
   },
+  {
+    id: "advanced-types",
+    title: "Advanced types: contours, heatmap, wind rose",
+    blurb: "The Part H toolkit on one page: the estate in filled contour with labeled boundary lines, the demand heatmap with ticks on cell centers, and the compass wind rose — every number read back from the live objects.",
+    tryThis: "Add a level to the contour list (try 600) and watch the certificate's curve counts change; move the heatmap's ring labels by changing angle=75; flip the rose to the math convention (zero 'E', direction +1) and check the readback's screen angle moves with it.",
+    code: `import matplotlib
+matplotlib.use("agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+TERRAIN = np.array([
+    [ 632,  637,  636,  635,  643,  642,  651,  660,  640,  633,  634,  627,  620,  607,  612,  616,  598,  605,  593,  599,  595],
+    [ 619,  614,  633,  641,  649,  641,  663,  667,  663,  641,  640,  627,  623,  634,  618,  623,  631,  619,  623,  624,  624],
+    [ 601,  618,  641,  636,  677,  692,  700,  724,  706,  675,  667,  657,  641,  644,  636,  643,  650,  633,  640,  634,  637],
+    [ 594,  610,  635,  676,  717,  734,  763,  779,  744,  729,  701,  687,  666,  650,  647,  649,  665,  650,  651,  655,  648],
+    [ 597,  608,  650,  697,  770,  822,  854,  867,  836,  804,  747,  712,  670,  670,  650,  648,  663,  660,  668,  683,  654],
+    [ 590,  622,  670,  733,  815,  899,  948,  945,  920,  861,  785,  740,  694,  689,  677,  676,  673,  679,  663,  667,  674],
+    [ 575,  628,  664,  766,  852,  957, 1013, 1010,  993,  922,  829,  760,  716,  686,  695,  682,  688,  684,  685,  676,  690],
+    [ 585,  626,  677,  760,  867,  964, 1034, 1043, 1003,  917,  837,  786,  720,  694,  697,  707,  686,  698,  694,  681,  694],
+    [ 579,  608,  657,  749,  840,  937,  992, 1004,  988,  904,  833,  767,  723,  704,  709,  703,  707,  709,  716,  707,  697],
+    [ 566,  581,  645,  713,  787,  872,  928,  942,  916,  852,  809,  740,  731,  720,  725,  737,  735,  711,  701,  714,  689],
+    [ 562,  583,  595,  641,  721,  780,  820,  837,  815,  777,  753,  724,  713,  738,  746,  756,  741,  733,  717,  705,  702],
+    [ 550,  565,  584,  630,  644,  704,  727,  742,  727,  722,  722,  719,  740,  767,  804,  802,  772,  759,  724,  692,  697],
+    [ 565,  555,  555,  575,  616,  635,  656,  669,  676,  685,  694,  719,  755,  820,  851,  873,  830,  797,  756,  713,  715],
+    [ 567,  549,  562,  568,  559,  598,  611,  625,  627,  647,  673,  729,  788,  858,  922,  914,  880,  810,  780,  733,  707],
+    [ 567,  558,  558,  559,  567,  579,  602,  606,  614,  629,  660,  730,  795,  871,  924,  926,  894,  836,  763,  719,  691],
+    [ 570,  552,  562,  558,  576,  570,  589,  607,  604,  620,  657,  704,  764,  847,  910,  899,  863,  797,  751,  697,  674],
+    [ 590,  568,  583,  587,  579,  586,  604,  594,  601,  610,  645,  694,  741,  780,  818,  827,  806,  759,  720,  690,  667],
+    [ 591,  590,  586,  591,  604,  597,  597,  588,  612,  603,  623,  665,  696,  723,  734,  749,  731,  715,  702,  667,  648],
+    [ 594,  602,  600,  592,  603,  595,  615,  618,  622,  615,  631,  638,  653,  670,  675,  676,  686,  665,  656,  653,  625],
+    [ 611,  618,  620,  613,  625,  619,  608,  611,  625,  624,  608,  638,  638,  650,  640,  642,  632,  655,  629,  639,  619],
+    [ 631,  618,  628,  639,  621,  639,  631,  619,  621,  619,  621,  615,  612,  616,  610,  607,  614,  619,  598,  610,  605],
+])
+DEMAND = np.array([
+    [ 21,  28,  30,  29,  34,  38,  41,  34,  29,  16,  21,  15],
+    [ 22,  24,  25,  30,  36,  38,  38,  35,  24,  16,  17,  13],
+    [ 16,  23,  26,  27,  31,  40,  42,  34,  25,  22,  19,  14],
+    [ 24,  29,  28,  29,  38,  42,  44,  33,  27,  20,  13,  16],
+    [ 30,  32,  40,  42,  49,  54,  55,  43,  38,  29,  18,  21],
+    [ 31,  39,  39,  45,  53,  57,  60,  51,  42,  30,  28,  24],
+    [ 24,  30,  34,  39,  36,  48,  46,  39,  29,  27,  16,  19],
+])
+counts = np.array([31, 44, 58, 56, 32, 9, 13, 22,
+                   24, 56, 38, 40, 26, 21, 16, 14])
+compass = ["N", "NNE", "NE", "ENE", "E", "ESE",
+           "SE", "SSE", "S", "SSW", "SW", "WSW",
+           "W", "WNW", "NW", "NNW"]
+
+fig = plt.figure(figsize=(12, 8.5),
+                 layout="constrained")
+gs = fig.add_gridspec(2, 2)
+ax_t = fig.add_subplot(gs[:, 0])
+ax_d = fig.add_subplot(gs[0, 1])
+ax_w = fig.add_subplot(gs[1, 1],
+                       projection="polar")
+
+levels = [550, 650, 750, 850, 950, 1050]
+gx = np.linspace(-1, 1, 21)
+gy = np.linspace(-1, 1, 21)
+cf = ax_t.contourf(gx, gy, TERRAIN, levels=levels,
+                   cmap="terrain", extend="both")
+cs = ax_t.contour(gx, gy, TERRAIN, levels=levels,
+                  colors="#404040", linewidths=0.6)
+cb = fig.colorbar(cf, ax=ax_t, label="elevation (m)")
+cb.set_ticks(levels)
+ax_t.set_title("the estate in shaded relief")
+
+hours = np.arange(7, 19)
+xc = np.arange(6.5, 19.5, 1)
+yc = np.arange(-0.5, 7.5, 1)
+pc = ax_d.pcolormesh(xc, yc, DEMAND,
+                     shading="flat", cmap="viridis")
+ax_d.set_xticks(hours)
+ax_d.set_yticks(np.arange(7),
+                labels=["Mon", "Tue", "Wed", "Thu",
+                        "Fri", "Sat", "Sun"])
+ax_d.set_title("orders by day and hour")
+
+theta = np.arange(16) * 22.5 * np.pi / 180
+ax_w.set_theta_zero_location("N")
+ax_w.set_theta_direction(-1)
+ax_w.bar(theta, counts,
+         width=0.92 * 22.5 * np.pi / 180,
+         color="#0f766e", edgecolor="white",
+         alpha=0.9)
+ax_w.set_thetagrids(np.arange(16) * 22.5,
+                    labels=compass, fontsize=7)
+ax_w.set_title("500 hours of estate wind")
+
+fig.suptitle("The Part H toolkit on one page")
+
+for k, segs in enumerate(cs.allsegs):
+    print(f"{int(cs.levels[k]):4d} m :",
+          len(segs), "curve(s)")
+coords = pc.get_coordinates()
+print("corner grid :", coords.shape)
+print("rose total  :", int(counts.sum()))`,
+  },
 ];
 
 export function MplLabView() {
