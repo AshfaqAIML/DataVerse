@@ -3,7 +3,7 @@
 /**
  * PlotViz — the Matplotlib course's interactive STRUCTURE visualizations.
  *
- * Eight modes, each teaching one piece of matplotlib's object model with real
+ * Nine modes, each teaching one piece of matplotlib's object model with real
  * computed data (not decorative graphics):
  *
  *   anatomy      — click through the Figure/Axes/Axis/Artist hierarchy on
@@ -32,14 +32,20 @@
  *                  the figure margins, pick spanning patterns, and watch
  *                  the real figure-fraction coordinates update; the same
  *                  numbers get_grid_positions() returns in Python.
+ *   boxplot      — the five-number explorer: quartiles (numpy's linear
+ *                  interpolation), the 1.5-IQR fences, whisker ends that
+ *                  snap to the extreme values INSIDE the fences, fliers,
+ *                  and the mean/median skewness read — all recomputed from
+ *                  the raw values as the whisker rule k changes; the same
+ *                  numbers ax.boxplot draws.
  *
  * Everything here is deterministic client-side math — unit-tested in
  * tests/unit/mpl-viz.test.ts.
  */
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { PlotVizBlock, SubplotsPreset, ColorblindPalette, LayoutPattern, SubplotParams } from "@/lib/mplcourse/types";
-import { gridPositions, panelRect, DEFAULT_SUBPLOT_PARAMS } from "@/lib/mplcourse/types";
+import type { PlotVizBlock, SubplotsPreset, ColorblindPalette, LayoutPattern, SubplotParams, BoxplotDataset } from "@/lib/mplcourse/types";
+import { gridPositions, panelRect, DEFAULT_SUBPLOT_PARAMS, boxStats } from "@/lib/mplcourse/types";
 import { COLORMAP_BY_NAME, type ColormapData } from "@/lib/mplcourse/colormaps.generated";
 import { InlineText } from "@/components/course/blocks";
 
@@ -1495,6 +1501,243 @@ function LayoutMode({ patterns, caption }: { patterns: LayoutPattern[]; caption?
 }
 
 // ---------------------------------------------------------------------------
+// boxplot mode — the five-number explorer
+// ---------------------------------------------------------------------------
+
+function BoxplotMode({
+  datasets,
+  whiskerK,
+  caption,
+}: {
+  datasets: BoxplotDataset[];
+  whiskerK?: number;
+  caption?: string;
+}) {
+  const [di, setDi] = useState(0);
+  const [k, setK] = useState(whiskerK ?? 1.5);
+  const [showMean, setShowMean] = useState(true);
+  const [showPoints, setShowPoints] = useState(true);
+  const dataset = datasets[Math.min(di, datasets.length - 1)];
+
+  // every displayed number recomputed from the raw values (numpy parity)
+  const stats = useMemo(() => boxStats(dataset.values, k), [dataset, k]);
+
+  // deterministic jitter for the point strip (seeded by value, no Math.random)
+  const jitter = useMemo(
+    () => dataset.values.map((v, i) => (((i * 2654435761) % 97) / 97 - 0.5) * 0.55),
+    [dataset],
+  );
+
+  // data -> svg scale: leave 8% padding beyond min/max and the fliers
+  const lo = stats.min;
+  const hi = stats.max;
+  const pad = (hi - lo) * 0.08 || 1;
+  const scale = (v: number) => ((v - (lo - pad)) / (hi - lo + 2 * pad)) * 100;
+
+  const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(2));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {datasets.map((d, i) => (
+          <button
+            key={d.label}
+            type="button"
+            onClick={() => setDi(i)}
+            aria-pressed={i === di}
+            className={cn(
+              "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+              i === di
+                ? "border-teal-500 bg-teal-600 text-white"
+                : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {d.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.1fr_1fr]">
+        {/* the box plot, drawn to scale from the computed numbers */}
+        <div className="rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-100 p-3 dark:border-neutral-600 dark:bg-neutral-800/60">
+          <p className="mb-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+            ax.boxplot of {dataset.label} — whisker rule k = {k.toFixed(2)}
+          </p>
+          <svg viewBox="-16 -8 132 116" className="w-full" role="img" aria-label={`Box plot of ${dataset.label}`}>
+            {/* fence lines (the rule) */}
+            <line
+              x1={scale(stats.lowerFence)}
+              y1={16}
+              x2={scale(stats.lowerFence)}
+              y2={92}
+              stroke="#dc2626"
+              strokeWidth="0.8"
+              strokeDasharray="2 1.6"
+            />
+            <line
+              x1={scale(stats.upperFence)}
+              y1={16}
+              x2={scale(stats.upperFence)}
+              y2={92}
+              stroke="#dc2626"
+              strokeWidth="0.8"
+              strokeDasharray="2 1.6"
+            />
+            <text x={scale(stats.lowerFence)} y={12} textAnchor="middle" fontSize="3.4" className="fill-red-600 dark:fill-red-400">
+              fence {fmt(stats.lowerFence)}
+            </text>
+            <text x={scale(stats.upperFence)} y={12} textAnchor="middle" fontSize="3.4" className="fill-red-600 dark:fill-red-400">
+              fence {fmt(stats.upperFence)}
+            </text>
+
+            {/* whiskers (to the extreme values inside the fences) */}
+            <line x1={scale(stats.whiskerLow)} y1={54} x2={scale(stats.q1)} y2={54} stroke="#404040" strokeWidth="1.2" />
+            <line x1={scale(stats.q3)} y1={54} x2={scale(stats.whiskerHigh)} y2={54} stroke="#404040" strokeWidth="1.2" />
+            {/* caps */}
+            <line x1={scale(stats.whiskerLow)} y1={48} x2={scale(stats.whiskerLow)} y2={60} stroke="#404040" strokeWidth="1.6" />
+            <line x1={scale(stats.whiskerHigh)} y1={48} x2={scale(stats.whiskerHigh)} y2={60} stroke="#404040" strokeWidth="1.6" />
+            {/* the box: Q1..Q3 */}
+            <rect
+              x={scale(stats.q1)}
+              y={38}
+              width={Math.max(scale(stats.q3) - scale(stats.q1), 0.5)}
+              height={32}
+              className="fill-teal-500/25 stroke-teal-700 dark:stroke-teal-400"
+              strokeWidth="1.4"
+            />
+            {/* median */}
+            <line x1={scale(stats.median)} y1={38} x2={scale(stats.median)} y2={70} stroke="#0f766e" strokeWidth="2" />
+            {/* optional mean marker */}
+            {showMean && <circle cx={scale(stats.mean)} cy={54} r={2.2} fill="#b45309" stroke="#78350f" strokeWidth="0.6" />}
+            {/* fliers */}
+            {stats.fliers.map((v, i) => (
+              <circle key={i} cx={scale(v)} cy={54} r={1.6} fill="none" stroke="#404040" strokeWidth="1" />
+            ))}
+            {/* the raw points, jittered */}
+            {showPoints &&
+              dataset.values.map((v, i) => (
+                <circle key={`p${i}`} cx={scale(v) + jitter[i] * 6} cy={82 + jitter[i] * 10} r={1.1} className="fill-neutral-500 dark:fill-neutral-300" opacity={0.75} />
+              ))}
+            {/* value axis: min, median, max gridlines */}
+            {[stats.min, stats.median, stats.max].map((v, i) => (
+              <g key={i}>
+                <line x1={scale(v)} y1={96} x2={scale(v)} y2={99} stroke="#57534e" strokeWidth="0.8" />
+                <text x={scale(v)} y={105} textAnchor="middle" fontSize="3.6" className="fill-neutral-600 dark:fill-neutral-300">
+                  {fmt(v)}
+                </text>
+              </g>
+            ))}
+            {/* the raw value strip positions */}
+            <line x1={scale(lo)} y1={88} x2={scale(hi)} y2={88} stroke="#a8a29e" strokeWidth="0.5" />
+            {dataset.values.map((v, i) => (
+              <line key={`t${i}`} x1={scale(v)} y1={86} x2={scale(v)} y2={90} stroke="#a8a29e" strokeWidth="0.5" />
+            ))}
+          </svg>
+        </div>
+
+        {/* the readout: exactly the numbers matplotlib would draw */}
+        <div className="space-y-3">
+          <div className="rounded-xl border bg-muted/30 p-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              computed readout (n = {stats.count})
+            </p>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-xs">
+              <span className="text-muted-foreground">minimum</span>
+              <span>{fmt(stats.min)}</span>
+              <span className="text-muted-foreground">Q1</span>
+              <span>{fmt(stats.q1)}</span>
+              <span className="text-muted-foreground">median</span>
+              <span className="font-semibold text-teal-700 dark:text-teal-400">{fmt(stats.median)}</span>
+              <span className="text-muted-foreground">Q3</span>
+              <span>{fmt(stats.q3)}</span>
+              <span className="text-muted-foreground">maximum</span>
+              <span>{fmt(stats.max)}</span>
+              <span className="text-muted-foreground">IQR</span>
+              <span>{fmt(stats.iqr)}</span>
+              <span className="text-muted-foreground">fences (k = {k.toFixed(2)})</span>
+              <span className="text-red-600 dark:text-red-400">
+                {fmt(stats.lowerFence)} / {fmt(stats.upperFence)}
+              </span>
+              <span className="text-muted-foreground">whisker ends</span>
+              <span>
+                {fmt(stats.whiskerLow)} / {fmt(stats.whiskerHigh)}
+              </span>
+              <span className="text-muted-foreground">fliers</span>
+              <span>{stats.fliers.length === 0 ? "none" : stats.fliers.map(fmt).join(", ")}</span>
+              <span className="text-muted-foreground">mean</span>
+              <span className="font-semibold text-amber-700 dark:text-amber-400">{fmt(stats.mean)}</span>
+            </div>
+          </div>
+
+          <div className="rounded-xl border bg-muted/30 p-3 space-y-3">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              whisker rule k = Q1 − k·IQR … Q3 + k·IQR
+              <input
+                type="range"
+                min={0.5}
+                max={3}
+                step={0.1}
+                value={k}
+                onChange={(e) => setK(Number(e.target.value))}
+                className="mt-2 w-full accent-teal-600"
+                aria-label="whisker rule multiplier k"
+              />
+              <span className="mt-1 block font-mono text-[11px] normal-case text-muted-foreground">
+                1.5 is Tukey&apos;s convention — fliers: {stats.fliers.length}
+              </span>
+            </label>
+            <div className="flex flex-wrap gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setShowMean((s) => !s)}
+                aria-pressed={showMean}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1 font-medium transition-colors",
+                  showMean
+                    ? "border-amber-600 bg-amber-500/20 text-amber-800 dark:text-amber-300"
+                    : "bg-muted/40 text-muted-foreground hover:bg-muted",
+                )}
+              >
+                mean marker {showMean ? "on" : "off"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPoints((s) => !s)}
+                aria-pressed={showPoints}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1 font-medium transition-colors",
+                  showPoints
+                    ? "border-teal-600 bg-teal-500/20 text-teal-800 dark:text-teal-300"
+                    : "bg-muted/40 text-muted-foreground hover:bg-muted",
+                )}
+              >
+                raw points {showPoints ? "shown" : "hidden"}
+              </button>
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              The whisker caps sit at the most extreme <em>values</em> inside the fences — not at the
+              fences themselves. Mean marker above the median line means right skew.
+            </p>
+          </div>
+
+          {dataset.note && (
+            <div className="rounded-xl border border-teal-500/40 bg-teal-500/5 p-3 text-xs leading-relaxed">
+              {dataset.note}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {caption && (
+        <p className="text-sm text-muted-foreground">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // dispatcher
 // ---------------------------------------------------------------------------
 
@@ -1532,6 +1775,10 @@ export function PlotViz({ block }: { block: PlotVizBlock }) {
     case "layout":
       return block.patterns && block.patterns.length > 0 ? (
         <LayoutMode patterns={block.patterns} caption={block.caption} />
+      ) : null;
+    case "boxplot":
+      return block.datasets && block.datasets.length > 0 ? (
+        <BoxplotMode datasets={block.datasets} whiskerK={block.whiskerK} caption={block.caption} />
       ) : null;
     default:
       return null;

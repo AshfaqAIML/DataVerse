@@ -33,6 +33,9 @@ import {
   gridPositions,
   panelRect,
   DEFAULT_SUBPLOT_PARAMS,
+  linearPercentile,
+  boxStats,
+  type BoxplotDataset,
 } from "../../src/lib/mplcourse/types";
 
 // ---------------------------------------------------------------------------
@@ -438,6 +441,144 @@ describe("Part E interactive layout content", () => {
 });
 
 // ---------------------------------------------------------------------------
+// box-plot statistics — numpy 'linear' percentile + Tukey whisker parity
+// (numbers below were produced by the pinned build: .venv-mpl numpy 2.0.2)
+// ---------------------------------------------------------------------------
+
+describe("box-plot statistics (numpy parity)", () => {
+  const colombo = [52, 61, 58, 47, 66, 54, 49, 63, 71, 56, 44, 59, 67, 51, 48];
+  const revenue = [18, 22, 25, 27, 31, 34, 36, 39, 45, 58, 72, 96];
+  const sensor = [52, 61, 58, 47, 66, 54, 49, 63, 71, 56, 250];
+
+  test("linearPercentile interpolates exactly like numpy's method='linear'", () => {
+    const s = [...colombo].sort((a, b) => a - b);
+    // n = 15: Q1 position 3.5 -> mean of the 4th and 5th sorted values
+    expect(linearPercentile(s, 25)).toBe(50.0);
+    expect(linearPercentile(s, 50)).toBe(56.0);
+    expect(linearPercentile(s, 75)).toBe(62.0);
+    // single-element and whole-position edge cases
+    expect(linearPercentile([7], 25)).toBe(7);
+    expect(linearPercentile([1, 2, 3, 4, 5], 50)).toBe(3);
+  });
+
+  test("boxStats reproduces the five-number summary and whisker rule (colombo)", () => {
+    const b = boxStats(colombo);
+    expect(b.q1).toBe(50.0);
+    expect(b.median).toBe(56.0);
+    expect(b.q3).toBe(62.0);
+    expect(b.iqr).toBe(12.0);
+    expect(b.lowerFence).toBe(32.0);
+    expect(b.upperFence).toBe(80.0);
+    expect(b.whiskerLow).toBe(44.0);
+    expect(b.whiskerHigh).toBe(71.0);
+    expect(b.fliers).toEqual([]);
+    expect(b.mean).toBeCloseTo(56.4, 10);
+    expect(b.count).toBe(15);
+  });
+
+  test("boxStats flags the flier on the skewed revenue sample", () => {
+    const b = boxStats(revenue);
+    expect(b.q1).toBe(26.5);
+    expect(b.median).toBe(35.0);
+    expect(b.q3).toBe(48.25);
+    expect(b.iqr).toBe(21.75);
+    expect(b.lowerFence).toBe(-6.125);
+    expect(b.upperFence).toBe(80.875);
+    expect(b.whiskerLow).toBe(18.0);
+    // 96 is beyond the fence; the whisker snaps to the next value inside
+    expect(b.whiskerHigh).toBe(72.0);
+    expect(b.fliers).toEqual([96]);
+  });
+
+  test("boxStats survives the single-outlier sensor day", () => {
+    const b = boxStats(sensor);
+    expect(b.q1).toBe(53.0);
+    expect(b.median).toBe(58.0);
+    expect(b.q3).toBe(64.5);
+    expect(b.whiskerHigh).toBe(71.0);
+    expect(b.fliers).toEqual([250]);
+    expect(b.mean).toBeCloseTo(75.18181818181819, 10);
+  });
+
+  test("the whisker rule k recomputes fences — boundary values stay inside", () => {
+    const sample10 = [4, 8, 6, 5, 3, 9, 10, 12, 7, 21];
+    // numpy-verified fence arithmetic for k = 1.0 / 1.5 / 2.0 / 2.5
+    expect(boxStats(sample10, 1.0).lowerFence).toBe(0.75);
+    expect(boxStats(sample10, 1.5).lowerFence).toBe(-1.5);
+    expect(boxStats(sample10, 2.0).upperFence).toBe(18.75);
+    // at k = 2.5 the upper fence lands exactly ON 21: it is inside (>=),
+    // so the whisker extends to it and there are no fliers
+    const k25 = boxStats(sample10, 2.5);
+    expect(k25.upperFence).toBe(21.0);
+    expect(k25.whiskerHigh).toBe(21.0);
+    expect(k25.fliers).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Part F interactive box-plot content
+// ---------------------------------------------------------------------------
+
+describe("Part F interactive box-plot content", () => {
+  const partF = MPL_COURSE.parts.find((p) => p.letter === "F");
+
+  test("Part F exists and ships the five-number explorer twice", () => {
+    expect(partF).toBeDefined();
+    const viz = partF!.lessons.flatMap((l) =>
+      l.blocks.filter((b) => b.kind === "plotViz" && b.mode === "boxplot"),
+    );
+    expect(viz.length).toBe(2);
+    for (const b of viz) {
+      if (b.kind === "plotViz" && b.mode === "boxplot") {
+        expect(b.datasets?.length).toBeGreaterThanOrEqual(3);
+        for (const d of b.datasets ?? []) {
+          expect(d.values.length).toBeGreaterThanOrEqual(5);
+        }
+        expect(b.whiskerK).toBe(1.5);
+      }
+    }
+  });
+
+  test("every explorer dataset's computed stats match the pinned build", () => {
+    const datasets: BoxplotDataset[] = partF!.lessons
+      .flatMap((l) => l.blocks)
+      .flatMap((b) => (b.kind === "plotViz" && b.mode === "boxplot" ? b.datasets ?? [] : []));
+    expect(datasets.length).toBeGreaterThanOrEqual(7);
+    for (const d of datasets) {
+      const b = boxStats(d.values);
+      expect(b.count).toBe(d.values.length);
+      // the whisker ends must be actual data values inside the fences
+      expect(d.values).toContain(b.whiskerLow);
+      expect(d.values).toContain(b.whiskerHigh);
+      for (const f of b.fliers) {
+        // every flier sits beyond ONE of the two fences
+        const beyond =
+          f < b.lowerFence || f > b.upperFence;
+        expect(beyond).toBe(true);
+      }
+    }
+  });
+
+  test("Part F plotDoc cards cover the statistical API surface", () => {
+    const names = partF!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) => (b.kind === "plotDoc" ? [b.name] : [])),
+    );
+    for (const required of [
+      "ax.hist",
+      "np.percentile",
+      "ax.boxplot",
+      "ax.violinplot",
+      "ax.errorbar",
+      "np.corrcoef",
+      "np.polyfit",
+      "ax.ecdf",
+    ]) {
+      expect(names).toContain(required);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
 // syllabus + course integrity (mirrors the verifier's pinned contract)
 // ---------------------------------------------------------------------------
 
@@ -457,7 +598,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -472,8 +613,9 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[2].lessons.length).toBe(6);
     expect(MPL_COURSE.parts[3].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[4].lessons.length).toBe(4);
-    expect(countMplExercises(MPL_COURSE)).toBe(60); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(40); // 8 per part
+    expect(MPL_COURSE.parts[5].lessons.length).toBe(5);
+    expect(countMplExercises(MPL_COURSE)).toBe(72); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(48); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);

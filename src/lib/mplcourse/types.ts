@@ -165,7 +165,8 @@ export type PlotVizMode =
   | "colorblind"
   | "coordinates"
   | "norm"
-  | "layout";
+  | "layout"
+  | "boxplot";
 
 export interface SubplotsPreset {
   /** Human label for the preset button, e.g. "2 x 2 grid". */
@@ -211,6 +212,19 @@ export interface ColorblindPalette {
   note?: string;
 }
 
+/**
+ * One dataset of the boxplot explorer: the raw values every displayed
+ * number is computed from (quartiles, fences, whisker ends, fliers).
+ */
+export interface BoxplotDataset {
+  /** Human label for the dataset button, e.g. "Colombo (n=15)". */
+  label: string;
+  /** The raw values (>= 5). */
+  values: number[];
+  /** One teaching line shown when this dataset is selected. */
+  note?: string;
+}
+
 export interface PlotVizBlock {
   kind: "plotViz";
   title: string;
@@ -235,6 +249,10 @@ export interface PlotVizBlock {
    * two-slope ruler is selected (must satisfy lo < center < hi).
    */
   center?: number;
+  /** boxplot mode: the datasets to explore (required for that mode). */
+  datasets?: BoxplotDataset[];
+  /** boxplot mode: the whisker rule multiplier (default 1.5, Tukey). */
+  whiskerK?: number;
 }
 
 export type MplBlock = Block | PlotDocBlock | PlotDemoBlock | PlotVizBlock;
@@ -448,5 +466,85 @@ export function panelRect(
     x1: grid.rights[c1 - 1],
     y0: grid.bottoms[r1 - 1],
     y1: grid.tops[r0],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Box-plot statistics — an exact port of the five-number machinery the
+// pinned build draws (numpy percentile method='linear' + Tukey's 1.5-IQR
+// whisker rule), used by the "boxplot" PlotViz mode and unit-tested against
+// the pinned build's outputs (see tests/unit/mpl-viz.test.ts).
+// ---------------------------------------------------------------------------
+
+/**
+ * numpy's default percentile (method='linear'): position (n-1) * q/100 on
+ * the sorted data, linearly interpolated between the two neighbours.
+ */
+export function linearPercentile(sortedValues: number[], qPercent: number): number {
+  const n = sortedValues.length;
+  if (n === 0) return NaN;
+  if (n === 1) return sortedValues[0];
+  const pos = ((n - 1) * qPercent) / 100;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  if (lo === hi) return sortedValues[lo];
+  return sortedValues[lo] + (pos - lo) * (sortedValues[hi] - sortedValues[lo]);
+}
+
+/** Everything the box plot draws, computed from the raw values. */
+export interface BoxStats {
+  /** The raw values, ascending. */
+  sorted: number[];
+  min: number;
+  q1: number;
+  median: number;
+  q3: number;
+  max: number;
+  iqr: number;
+  /** Q1 - k * IQR. */
+  lowerFence: number;
+  /** Q3 + k * IQR. */
+  upperFence: number;
+  /** The most extreme values still inside the fences. */
+  whiskerLow: number;
+  whiskerHigh: number;
+  /** Values beyond the fences, ascending. */
+  fliers: number[];
+  mean: number;
+  count: number;
+}
+
+/**
+ * The five-number summary plus whisker/flier machinery, with the SAME
+ * linear-interpolation quartiles and the SAME whisker rule the pinned
+ * matplotlib build draws. Verified against numpy + ax.boxplot readbacks.
+ */
+export function boxStats(values: number[], k = 1.5): BoxStats {
+  const sorted = [...values].sort((a, b) => a - b);
+  const q1 = linearPercentile(sorted, 25);
+  const median = linearPercentile(sorted, 50);
+  const q3 = linearPercentile(sorted, 75);
+  const iqr = q3 - q1;
+  const lowerFence = q1 - k * iqr;
+  const upperFence = q3 + k * iqr;
+  const inside = sorted.filter((v) => v >= lowerFence && v <= upperFence);
+  const fliers = sorted.filter((v) => v < lowerFence || v > upperFence);
+  const count = sorted.length;
+  const mean = sorted.reduce((a, b) => a + b, 0) / count;
+  return {
+    sorted,
+    min: sorted[0],
+    q1,
+    median,
+    q3,
+    max: sorted[count - 1],
+    iqr,
+    lowerFence,
+    upperFence,
+    whiskerLow: inside[0],
+    whiskerHigh: inside[inside.length - 1],
+    fliers,
+    mean,
+    count,
   };
 }

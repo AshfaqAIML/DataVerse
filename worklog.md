@@ -779,3 +779,275 @@ normalization discipline carries into density comparisons. Verify whether any
 of Part F's concepts (e.g. rug plots, KDE) are also claimed by Part H's
 hexbin/density lesson and draw the boundary from the syllabus text before
 authoring. At 27 shipped lessons, evaluate the final-exam authoring point.
+
+---
+
+## Round 17 — Matplotlib Part F: Statistical Visualization (mp-23..mp-27)
+
+**Scope.** Five lessons on communicating statistical information honestly:
+histograms as distribution estimates (mp-23), box plots and violin plots
+(mp-24), error bars and confidence intervals (mp-25), scatter with
+regression lines (mp-26), and comparing groups honestly — ECDFs and the
+KS distance (mp-27). Plus the final-examination authoring decision that
+the worklog flagged as due at the 27-lesson milestone.
+
+### 1. Mandatory audit — findings (all verified, not assumed)
+
+- **Git state verified first**: HEAD was `650c70e` (automated sync) on top
+  of `b59031c` ("Round 16 — Matplotlib Part E"), which is present exactly
+  as reported. Working tree carried only sandbox-recycle noise: file-mode
+  flips on `part-e.ts` (0 insertions), fresh QA captures in
+  `scratch/mpl-qa-round16/`, and leftover probe scripts — no unshipped
+  content. The mode flip was normalized back to 644 before committing.
+- **`.venv-mpl` had been destroyed by the recycle again** (interpreter
+  gone; `.venv-numpy` survived because it is git-tracked but contains
+  numpy only). Rebuilt from scratch with uv and re-pinned exactly:
+  matplotlib 3.8.4 + numpy 2.0.2 + pandas 2.2.3 on Python 3.12.16.
+- **MPL-AUTHORING-BRIEF.md lives at `agent-ctx/MPL-AUTHORING-BRIEF.md`**
+  (not the repo root — the task brief's correction stands: no root
+  DATA-AUTHORING-MASTER.md exists). The brief + syllabus.ts + the
+  verifier remain the authoritative specification.
+- **Part F syllabus confirmed from syllabus.ts**: five lessons —
+  "Histograms as Distributions" (mp-23), "Box Plots and Violin Plots"
+  (mp-24), "Error Bars and Confidence Intervals" (mp-25), "Scatter with
+  Regression Lines" (mp-26), "Comparing Groups Honestly" (mp-27).
+  Verifier contract: 12 exercises (mpf-b1..b4/i1..i4/a1..a4), 8
+  assessment questions (mpf-as-1..8), 1 mini-project.
+- **Boundary check against later parts** (Round 16 handover request):
+  Part H's mp-33 ("Hexbin and Density Plots") claims 2-D density; Part F
+  keeps strictly to 1-D distributions (histogram/density/ECDF). The KDE
+  in mp-24 is taught as the violin's estimator with matplotlib's OWN
+  `mlab.GaussianKDE` — no scipy needed, verified.
+
+### 2. Real discoveries made while authoring (all verified on 3.8.4, all taught)
+
+- **`ax.violinplot` does NOT need SciPy**: it calls matplotlib's own
+  `matplotlib.mlab.GaussianKDE` (a scipy-stats port shipped inside
+  matplotlib). Scott's factor is exactly `n**(-1/5)` (0.581811 at n=15),
+  bandwidth = factor x SD(ddof=1), and the violin body spans exactly the
+  observed data range. Verified to the last digit and taught.
+- **`ax.boxplot` takes `labels=` in 3.8.4** — `tick_labels=` (a 3.9
+  rename) raises TypeError here. A plotDoc `notes` entry and prose state
+  the version boundary explicitly.
+- **Whisker ends snap to DATA, fences are arithmetic**: fences
+  [-1.5, 16.5] but the drawn whisker stops at 12 (the largest value
+  inside) with 21 as the flier — computed from raw data, read back from
+  the artists, agreement printed.
+- **`ax.ecdf` (new in 3.8) returns a Line2D whose data anchors at
+  (first value, 0.0)** — so the hand-built rank/n staircase compares as
+  `gx[1:]`/`gy[1:]`, not the full array (the first strict check crashed;
+  the fix is now part of the lesson).
+- **numpy 2.0 repr leaks** (`np.float64(0.04)`) surface whenever
+  `round()` wraps a numpy scalar; 23 print statements now cast
+  `float(...)` explicitly — a real lesson in the code too.
+- **The overlap trap, engineered and verified**: two 12-day samples whose
+  separate 95% CIs overlap ([44.348, 45.652] vs [45.448, 46.752]) while
+  the CI of the difference is entirely below zero ([-2.022, -0.178]) —
+  the counterexample to "overlapping bars mean no difference", computed
+  end to end and drawn in two panels.
+- **Regression honesty numbers**: r = -0.976911, slope -1.141865
+  orders/rupee, r² = 0.9543555 computed BOTH ways (1 - SSR/SST and r*r),
+  and the extrapolation trap printed (65.8 orders at a never-tested
+  price of 350).
+
+### 3. What shipped
+
+- **`src/content/matplotlib/part-f.ts`** (3,015 lines): five lessons with
+  the full teaching rhythm (objectives, >=200-char motivation,
+  progressive disclosure, verified outputs, terms, mistakes, takeaways,
+  quizzes). 8 plotDoc cards (ax.hist, np.percentile, ax.boxplot,
+  ax.violinplot, ax.errorbar, np.corrcoef, np.polyfit, ax.ecdf), 7
+  plotDemos, 2 plotViz explorers, 5 tryIts (one per lesson).
+- **Ninth PlotViz mode: `boxplot`** — the five-number explorer. The TS
+  `linearPercentile`/`boxStats` port (numpy method='linear' +
+  Tukey 1.5-IQR rule) is pinned by unit tests to the pinned build's
+  numbers; dataset buttons (symmetric / right-skewed / bimodal /
+  one-outlier), a live whisker-rule k slider (0.5-3), mean marker and
+  raw-point toggles, and a computed readout printing exactly what
+  ax.boxplot draws. Shipped twice: mp-24 (single-dataset teaching) and
+  mp-27 (three-city comparison). All eight existing modes preserved.
+- **16th laboratory preset** ("Statistics: distributions, boxes,
+  violins, CIs"): shared-bin density overlays, box plots with mean
+  markers, a violin, and means with 95% CIs — verified server-side and
+  executed live in the browser during QA.
+- **12 tiered exercises** (mpf-b1..b4, i1..i4, a1..a4): the area law;
+  the five-number summary by hand; SD/SEM/CI labelled; r by hand; the
+  FD bin-width audit; the box plot drawn-vs-computed readback; three
+  error-bar quantities in one figure; the full regression pipeline;
+  bimodality forensics (histogram + violin geometry readbacks); outlier
+  robustness ratios; the overlap trap rebuilt on new data; the KS
+  distance end to end.
+- **8 assessment questions** (mpf-as-1..8): density-area reading, FD
+  robustness, whisker-vs-fence, the box's modality blindness, SD-vs-CI
+  claims, the overlap rule, r-vs-r² phrasing, and the ECDF's "no knobs".
+- **1 mini-project**: "Three Cities, One Honest Report" — a five-panel
+  statistical annex (mosaic DDB/EER/VVV under constrained layout):
+  density overlays on one pooled binning, boxes with means, ECDFs with
+  an annotated KS gap, the price regression drawn only over the observed
+  range, means with CIs plus the difference verdict, and a certification
+  block where every printed check is computed from the live objects
+  (density areas, drawn medians vs np.median, KS, r² both ways, the
+  difference CI, final `certified: True`).
+- **Verifier extended** (scripts/verify-mpl-outputs.ts): new plotViz
+  structural rules for `boxplot` (datasets >= 5 finite values, k within
+  [0.5, 3]).
+- **PART_F registered** in src/content/matplotlib/index.ts.
+
+### 4. Final-examination authoring decision (the 27-lesson milestone)
+
+**Decision: DEFER the final exam to course completion (Part R / 78
+lessons). Not silently — documented here with the evidence and the exact
+trigger.**
+
+Evidence inspected:
+
+1. **MPL-AUTHORING-BRIEF.md** contains no final-exam requirement at any
+   lesson threshold; it governs per-part authoring only. No
+   specification anywhere imposes an exam at 27 lessons.
+2. **The registry declares the exam as a COURSE-LEVEL promise**
+   (e-python-libraries.ts, matplotlib subject): `exam("Matplotlib Final",
+   45, 20)` — 20 questions, 45 minutes, pass 80%. A "Final" covering
+   only Parts A-F would misrepresent the subject it certifies; parts
+   G-R (annotations, advanced plot types, images, pandas integration,
+   time series, 3D, animation, interactivity, publication, performance,
+   testing, capstone) are core matplotlib competency any final must
+   cover.
+3. **Precedent in the codebase**: the python course authored its final
+   exam only after all ten parts shipped, explicitly "covering every
+   part of the course, weighted evenly — Parts A through J each carry
+   three questions". Git's exam came at its course completion (2/2
+   parts). The numpy course (ten complete parts) has no exam authored
+   yet. No shipped exam predates its course's completion.
+4. **No learner-facing surface promises an exam today**: the mpl course
+   home renders honest "Not yet published" states for G-R; the subject
+   page shows the registry's assessment plan informationally.
+5. **Re-authoring economics**: a 20-question paper written at 6/18 parts
+   would need wholesale re-balancing as later parts ship — churn with no
+   learner benefit.
+
+**Exact trigger for authoring**: when Part R ships (MPL_COURSE contains
+all 18 parts, 78/78 lessons), author the "Matplotlib Final" per the
+registry — 20 questions, 45 minutes, pass 80% — weighted across all
+eighteen parts (roughly one question per part plus two integrative
+questions), wired exactly like the python course's exam (exam content
+file, route, exam view, attempt workflow, protected answers). Until
+then, the existing per-part assessment system (8 questions per part, now
+48 total) and the end-of-lesson quizzes carry all assessment duty.
+
+The Round 16 note "the authoring decision is now due" is hereby RESOLVED
+by this documented decision (the milestone called for a decision, and
+the evidence points to deferral as the honest choice).
+
+### 5. Verification results (all real, none fabricated)
+
+- `verify-mpl-outputs.ts F`: **61/61 items, 0 failures, run TWICE**
+  ("All claimed outputs are real"). One --fix campaign: 51 outputs
+  filled; 23 hand-written numpy-scalar prints were re-cast to
+  `float(...)` after the numpy 2.0 repr (`np.float64(0.04)`) leaked
+  into outputs — the verifier caught every one.
+- Full-course regression (A, B, C, D, E, F): **335/335, 0 failures**
+  (274 previous + 61 new).
+- `verify-mpl-lab.ts`: **16/16 lab presets** (15 existing + the new
+  statistics preset, which builds one figure).
+- `bun run test`: **283/283 pass** (275 + 8 new: five numpy-parity pins
+  for linearPercentile/boxStats — colombo [50, 56, 62], fences
+  [32, 80], whiskers [44, 71], the revenue flier at 96 with whisker snap
+  to 72, the sensor-day outlier at 250 with mean 75.1818, and the
+  k = 2.5 boundary case where the fence lands exactly ON the extreme
+  value — plus three Part F content tests: the explorer shipped twice
+  with >= 3 datasets each and k = 1.5, every explorer dataset's
+  computed stats satisfy the fence/whisker invariants, and the eight
+  required plotDoc names).
+- `bunx tsc --noEmit`: **0 errors**. `bunx eslint` on all Round 17
+  files: **clean**.
+- `next build`: **succeeded — 49/49 pages**, standalone assembled
+  (266 MB). The build required the documented recipe (dev tree stopped,
+  heap capped at 2600 MB): with the preview server running, page-data
+  collection was OOM-killed silently; stopped, it compiled clean twice.
+
+### 6. Browser QA (production server, agent-browser + VLM review)
+
+27 screenshots in `scratch/mpl-qa-round17/`: home (light + mobile, honest
+"27 of 78" published state), Part F (light + dark), all five lessons
+mp-23..mp-27 (light), mp-24 dark, mp-27 mobile, lab (light + mobile +
+the statistics preset opened and RUN), regression shots of
+mp-01/mp-09/mp-15/mp-19/subject, the boxplot explorer probes, the demo
+execution, and the exercise end-to-end. **Zero browser page errors.**
+
+- **Real interactivity probed, all confirmed from the DOM**: the
+  boxplot explorer switches datasets (revenue: Q1 26.5, flier 96; the
+  sensor day: flier 250, mean jumps to 75.18 while the median stays);
+  the whisker-rule slider moved to k = 2.50 updates the fences in the
+  readout; the mp-27 three-city explorer computes Kandy's summary
+  (Q1 29.5, median 34) — VLM-verified as matching the pinned numpy
+  values, box, whiskers, caps and mean marker all drawn correctly.
+- **A plotDemo rendered a real figure** via the in-browser matplotlib
+  (mp-23's four-bin-widths demo printed its shared-limits inspection;
+  mp-24's four-cities demo printed the medians readback).
+- **Exercise auto-grading proven end-to-end**: mpf-b2 — Check with the
+  starter, reveal the worked solution, type it into the editor, Run
+  (engine loaded, solution printed the flier list), Check → **"solved"
+  badge** and the progress store updated.
+- **The new statistics lab preset was RUN live in the browser**: printed
+  `colombo Q1/med/Q3: 50.0 56.0 62.0`, the drawn medians readback, and
+  both cities' 95% CIs — matching the server-verified outputs exactly.
+  (An earlier "engine failed to load" in the same SPA session was
+  diagnosed as browser memory exhaustion after three engine mounts; a
+  fresh session runs cleanly — recorded here for the next QA round:
+  run one in-browser engine workload per fresh session.)
+- **VLM reviews**: mp-27 explorer PASS (all statistics correct and
+  internally consistent); lab statistics preset PASS (editor, Run
+  button, code, no defects); mp-24/mp-27 lesson and part pages render
+  cleanly.
+
+### 7. Files touched this round
+
+- Created: `src/content/matplotlib/part-f.ts`,
+  `scripts/mpl-browser-qa-round17.sh`, `scratch/mpl-qa-round17/`
+  (27 QA captures).
+- Modified: `src/content/matplotlib/index.ts` (PART_F registered),
+  `src/lib/mplcourse/types.ts` (boxplot mode + BoxplotDataset +
+  linearPercentile/boxStats with the numpy-parity port),
+  `src/components/mpl/PlotViz.tsx` (ninth mode: BoxplotMode),
+  `src/components/mpl/lab-page.tsx` (16th preset),
+  `scripts/verify-mpl-outputs.ts` (boxplot structural checks),
+  `tests/unit/mpl-viz.test.ts` (8 new tests, shipped state advanced),
+  `worklog.md`.
+- Probe scripts kept under `scripts/tmp/` (probe-partf*.py).
+
+### 8. Honest limitations and open items
+
+- **Parts G-R (mp-28-mp-78) remain planned, not written** — they render
+  as "Not yet published" and their routes 404 truthfully.
+- **The final exam is deferred by documented decision** (section 4) —
+  the registry promise stays visible on the subject page until Part R.
+- The boxplot explorer's jittered point strip uses a deterministic
+  hash-based jitter (no Math.random) — stable across renders, and
+  clearly a display aid rather than a KDE.
+- The z-multiplier CI (mean +/- 1.96 SEM) is the large-sample
+  approximation; the lesson teaches the t-multiplier table for small n
+  in prose but the code uses z throughout (standard-library
+  NormalDist is exact for the normal case, which is stated).
+- Pre-existing debt untouched: ~65 lint problems in earlier components
+  (graphkit, mathkit, bik, statslab...), none in Round 13-17 files.
+- The QA sequence lesson stands: one fresh browser session per
+  in-browser engine workload; three Pyodide mounts in one session
+  exhaust the headless browser's memory on this sandbox.
+
+### 9. Recommended Part G scope (next round)
+
+Part G is *Annotations and Information Design* (mp-28..mp-32, 5
+lessons): "Text and Mathematical Labels", "Arrows, Callouts and
+Pointing", "Highlighting Regions and Shaded Intervals", "Legends and
+Custom Handles", "Data Labels on Charts". Natural hooks already in
+place: Part F annotated the KS gap with a double-headed arrow and the
+difference verdict text (annotate with arrowstyle/axes-fraction coords
+— both now have taught precedent); mp-25 used axhline reference lines
+that Part G formalizes as highlighted regions; the coordinates PlotViz
+mode (Part A) already teaches the transform math annotate needs; the
+overlap-trap and honesty-checklist material gives Part G its worked
+examples (labeling CIs, naming effects). Verify from the syllabus text
+where mathtext (Part G's mp-28) meets the typography lesson (mp-14) to
+avoid re-teaching, and confirm whether custom legend handles (mp-31)
+should reuse Part D's palette discipline. At 32 shipped lessons, no
+new milestone decision is due; the exam trigger remains Part R.

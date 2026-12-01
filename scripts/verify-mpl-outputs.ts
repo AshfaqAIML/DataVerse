@@ -474,6 +474,29 @@ function checkPlotViz(part: MplPart, lesson: MplLesson, block: PlotVizBlock, bi:
       }
       break;
     }
+    case "boxplot": {
+      const datasets = block.datasets ?? [];
+      if (datasets.length === 0) {
+        fail(where, "boxplot visualization requires at least one dataset");
+        return;
+      }
+      for (const d of datasets) {
+        if (!Array.isArray(d.values) || d.values.length < 5) {
+          fail(where, `dataset "${d.label}" needs at least 5 values`);
+          return;
+        }
+        if (!d.values.every((v) => typeof v === "number" && Number.isFinite(v))) {
+          fail(where, `dataset "${d.label}" contains a non-finite value`);
+          return;
+        }
+      }
+      const k = block.whiskerK ?? 1.5;
+      if (!(k >= 0.5 && k <= 3)) {
+        fail(where, `whiskerK ${k} must be within [0.5, 3]`);
+        return;
+      }
+      break;
+    }
   }
   ok();
 }

@@ -395,6 +395,58 @@ fig2.suptitle("T spans; B and C share the bottom row")
 print("mosaic keys:", list(p.keys()))
 print("engine:", type(fig2.get_layout_engine()).__name__)`,
   },
+  {
+    id: "statistics",
+    title: "Statistics: distributions, boxes, violins, CIs",
+    blurb: "The Part F toolkit on one page: density histograms with shared bins, box plots with mean markers, a violin, and means with 95% confidence intervals — every number computed from the data.",
+    tryThis: "Switch the histogram to counts (drop density=True) and see the overlay stop being comparable; set showmeans=False and try to read the skewness from the boxes alone; change k in the whisker rule by passing whis=2.0 to boxplot.",
+    code: `import matplotlib
+matplotlib.use("agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from statistics import NormalDist
+
+colombo = np.array([52, 61, 58, 47, 66, 54, 49, 63, 71,
+                    56, 44, 59, 67, 51, 48])
+kandy = np.array([38, 29, 41, 33, 27, 36, 44, 31, 25,
+                  39, 34, 28, 42, 30, 37])
+
+# one binning for both, from the pooled data
+edges = np.histogram_bin_edges(
+    np.concatenate([colombo, kandy]), bins=8)
+
+fig, axs = plt.subplots(1, 3, figsize=(11, 3.8))
+axs[0].hist(colombo, bins=edges, density=True,
+            histtype="step", linewidth=2.5,
+            color="#0f766e", label="Colombo (n=15)")
+axs[0].hist(kandy, bins=edges, density=True,
+            histtype="step", linewidth=2.5,
+            color="#b45309", label="Kandy (n=15)")
+axs[0].legend(fontsize=8)
+axs[0].set_title("density, shared bins")
+
+bp = axs[1].boxplot([colombo, kandy], showmeans=True,
+                    labels=["Colombo", "Kandy"])
+axs[1].set_title("five numbers + means")
+q1c, medc, q3c = np.percentile(colombo, [25, 50, 75])
+print("colombo Q1/med/Q3:", q1c, medc, q3c)
+print("drawn medians:",
+      [ln.get_ydata()[0] for ln in bp["medians"]])
+
+axs[2].violinplot([colombo, kandy], showmedians=True)
+axs[2].set_xticks([1, 2], ["Colombo", "Kandy"])
+axs[2].set_title("the shapes behind the boxes")
+
+z = NormalDist().inv_cdf(0.975)
+for name, d, x in [("Colombo", colombo, 1),
+                   ("Kandy", kandy, 2)]:
+    m, s, n = d.mean(), d.std(ddof=1), d.size
+    sem = s / n ** 0.5
+    print(name, "mean", round(m, 2),
+          "95% CI", round(m - z * sem, 2), "to",
+          round(m + z * sem, 2))
+fig.suptitle("Two cities, the Part F toolkit")`,
+  },
 ];
 
 export function MplLabView() {
