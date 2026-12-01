@@ -1277,3 +1277,121 @@ machinery will label contours (ax.clabel) and quiver keys; Part F's
 two-dimensional scatter (mp-26) is the honest baseline that hexbin
 densities improve on for large n. At 37 shipped lessons, no new
 milestone decision is due; the exam trigger remains Part R.
+
+---
+
+## Development Round 19 — Google Sign-In completed end-to-end
+
+**Date:** 2026-12-01 · **Scope:** platform auth (no course content this round)
+
+### 0. Session start: state reconciliation
+
+Resumed after a context rollover. The rollover summary said Round 18 was
+"not yet started" — the repository said otherwise, and per the Round 13
+lesson (verify before trusting reported state) the git history was the
+arbiter: `382def4` (Round 18, Part G complete) existed, the worktree was
+clean, and `git ls-remote` showed `origin/main` already at that commit —
+the Round 18 push had happened before the rollover. Re-verified the full
+regression in the fresh sandbox after `bun install` (node_modules is not
+survived by recycles): 287/287 tests, content validate PASS, 396/396
+Matplotlib outputs A–G, 17/17 lab presets, `tsc --noEmit` clean.
+
+### 1. Why this round: the half-built Google login
+
+The user's uploaded `.env` (project files) carried GOOGLE_CLIENT_ID /
+SECRET / REDIRECT_URI / NEXT_PUBLIC_APP_URL — and inspection showed the
+feature they belong to was a stub: `/api/auth/google` existed (and bounced
+to `/?authError=google_not_configured` without credentials) but
+**`/api/auth/google/callback` did not exist**, and no UI anywhere offered
+Google sign-in. A learner who somehow started the flow would have 404'd
+after consent. This round completes it for real.
+
+### 2. Security-first sequencing
+
+- **Untracked `.env` before any secret touched it** (commit `663ba2e`,
+  pushed). The tracked file only ever held the local SQLite DATABASE_URL,
+  so history is clean; `.env*` was already in `.gitignore` — the file
+  predated the rule. Credentials from `upload/.env` were then merged into
+  the local `.env` (values never printed, never committed).
+- Re-wired the git askpass helper (`.git/gh-askpass.sh`, token from the
+  user — **rotate it when convenient**) into `git config core.askPass`
+  after the sandbox recycle dropped the env var; both pushes this round
+  used it.
+
+### 3. Implementation
+
+- `src/auth/google.ts` (new) — the flow's shared core: state generation +
+  constant-time match (CSRF), timeout-bounded token exchange and userinfo
+  fetch against Google (errors carry HTTP status only — the authorization
+  code and tokens never reach logs), and `loginWithGoogle()`:
+  find-or-create by **Google-verified email**, new accounts get the
+  STUDENT role and the `!google-oauth` password sentinel (verifyPassword
+  fails closed on non-scrypt strings — password login is impossible for
+  Google-only accounts), profile fields set only at creation, P2002 race
+  handled by re-fetch. Requires `email_verified`.
+- `/api/auth/google` (rewritten) — now issues a 10-minute httpOnly state
+  cookie and carries `state` in the consent URL; sign-in-only grants
+  (`access_type=online`, `prompt=select_account`).
+- `/api/auth/google/callback` (new) — the missing return leg, wrapped in
+  `withApi` (auth rate-limit preset, structured logging). Every outcome is
+  a redirect, never JSON: `google_cancelled` / `google_state` /
+  `google_email_unverified` / `google_account_inactive` / `google_failed`,
+  or success → `/?authed=google#/dashboard` with a fresh opaque session
+  cookie (same Session table as password login).
+- `auth-dialogs.tsx` — "or" divider + "Continue with Google" anchor
+  (inline four-colour G, focus-visible ring, matches the 44px control
+  height).
+- `oauth-banner.tsx` (new, mounted in `page.tsx`) — turns the
+  `?authError` / `?authed` params into a friendly dismissible banner
+  (role=alert for errors, auto-dismiss 8s) and scrubs them from the URL
+  so refresh/share cannot replay the message.
+- `tests/unit/google-oauth.test.ts` (new, 14 tests) — state matching
+  (equal/different/length/empty/undefined), token exchange success +
+  log-safe failure (asserts the thrown message contains neither the code
+  nor Google's error body), userinfo mapping (lowercasing, string-form
+  `email_verified`, missing-email fails closed), and the DB paths on the
+  test database: sentinel hash creation (no password can verify),
+  local-part name fallback, ACTIVE-account linking by verified email
+  (same userId, profile NOT overwritten), SUSPENDED account refused.
+
+### 4. Verification (all real, none fabricated)
+
+- `bun run test`: **301/301** (287 + 14 new). `tsc --noEmit`: 0 errors.
+  ESLint on every changed file: clean (one justified inline disable for
+  `react-hooks/set-state-in-effect` in the banner, same pattern as
+  hero-scene.tsx). Production build: **51/51 pages** (was 50 — the
+  callback route is the new one), standalone output verified.
+- `scripts/oauth-browser-qa-round19.sh` against the standalone production
+  server: initiation 307s to accounts.google.com with client_id/state/
+  code-flow and an httpOnly state cookie; cancelled → `google_cancelled`;
+  state mismatch with no cookie AND with a wrong cookie → `google_state`
+  (server logged `google_oauth_state_mismatch`); **matching state + fake
+  code → the real Google token endpoint rejected the exchange (400) →
+  `google_failed`**, logged as `token_exchange_failed_400` — the plumbing
+  is proven to Google's door. The dialog shows "Continue with Google";
+  the error and welcome banners render with friendly copy and the URL
+  scrubbed to `/`. 4 captures in `scratch/oauth-qa-round19/` (non-blank
+  pixel-verified; text assertions via DOM).
+- **Honest gap:** the genuine consent round-trip (a real Google account
+  approving the app) could not be performed from the sandbox — it needs
+  the account owner on the registered redirect domain
+  (`data-verse-azure.vercel.app`). Everything short of Google's "allow"
+  click is covered by tests and QA; the final click is the user's.
+
+### 5. Files touched this round
+
+- Created: `src/auth/google.ts`, `src/app/api/auth/google/callback/route.ts`,
+  `src/components/academy/oauth-banner.tsx`, `tests/unit/google-oauth.test.ts`,
+  `scripts/oauth-browser-qa-round19.sh`, `scratch/oauth-qa-round19/` (4 captures).
+- Modified: `src/app/api/auth/google/route.ts` (state cookie, sign-in grants),
+  `src/components/academy/auth-dialogs.tsx` (Google button), `src/app/page.tsx`
+  (banner mount), `.gitignore` (comment), `worklog.md`.
+- Git: `663ba2e` (untrack .env) pushed before the feature work; feature
+  commit follows this entry.
+
+### 6. Recommended next round
+
+Part H — *Advanced Plot Types* (mp-33..mp-37), per the Round 18
+recommendation (hexbin/density, contours, heatmaps, quiver/stream, polar).
+No new milestone decision is due at 37 published lessons; the final exam
+trigger remains Part R (78/78).

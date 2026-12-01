@@ -56,6 +56,7 @@ import { SubjectView } from "@/components/academy/subject";
 import { RoadmapView } from "@/components/academy/roadmap";
 import { PlacementHub, PlacementTest } from "@/components/academy/placement";
 import { SiteHeader, SiteFooter, type ShellRoute } from "@/components/academy/shell";
+import { OAuthBanner } from "@/components/academy/oauth-banner";
 import { PlatformGuide, TermsOfUse, PrivacyNotice } from "@/components/academy/institution";
 
 /* Course families are code-split: each lazy router pulls its own course
@@ -695,6 +696,7 @@ export default function Page() {
         </main>
       )}
 
+      <OAuthBanner />
       <SiteFooter navigate={navigate} />
     </div>
   );

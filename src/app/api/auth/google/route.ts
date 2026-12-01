@@ -1,30 +1,50 @@
 import { NextResponse } from "next/server";
+import {
+  GOOGLE_STATE_COOKIE,
+  GOOGLE_STATE_TTL_SECONDS,
+  generateState,
+  googleOAuthConfigured,
+  googleRedirectUri,
+} from "@/auth/google";
 
 /**
  * GET /api/auth/google — initiate Google sign-in.
  *
- * In a fully configured deployment this redirects to Google's OAuth consent
- * screen. When credentials are not configured we bounce back to the home
- * route with an `authError` flag so the UI can surface a friendly message
- * instead of crashing.
+ * Generates a random `state`, stores it in a short-lived httpOnly cookie
+ * and carries it in the consent URL; the callback verifies the pair, which
+ * is what makes the redirect flow CSRF-proof. When credentials are not
+ * configured we bounce back to the home route with an `authError` flag so
+ * the UI can surface a friendly message instead of crashing.
+ *
+ * (Sign-in only: access_type=online and prompt=select_account — we mint
+ * our own session, so no offline refresh tokens are requested.)
  */
 export async function GET() {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const redirectUri =
-    process.env.GOOGLE_REDIRECT_URI ??
-    `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/api/auth/google/callback`;
-
-  if (!clientId) {
-    return NextResponse.redirect(new URL("/?authError=google_not_configured", process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"));
+  const base = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  if (!googleOAuthConfigured()) {
+    return NextResponse.redirect(new URL("/?authError=google_not_configured", base));
   }
 
+  const state = generateState();
   const params = new URLSearchParams({
-    client_id: clientId,
-    redirect_uri: redirectUri,
+    client_id: process.env.GOOGLE_CLIENT_ID!,
+    redirect_uri: googleRedirectUri(),
     response_type: "code",
     scope: "openid email profile",
-    access_type: "offline",
-    prompt: "consent",
+    state,
+    access_type: "online",
+    prompt: "select_account",
   });
-  return NextResponse.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+
+  const res = NextResponse.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+  res.cookies.set({
+    name: GOOGLE_STATE_COOKIE,
+    value: state,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: GOOGLE_STATE_TTL_SECONDS,
+  });
+  return res;
 }
