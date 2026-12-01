@@ -62,3 +62,7 @@ db/*.db-journal
 
 # tool output logs — not course content
 tool-results/
+
+# local secrets — never commit
+.env
+.env.local
