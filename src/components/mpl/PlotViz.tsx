@@ -3,7 +3,7 @@
 /**
  * PlotViz — the Matplotlib course's interactive STRUCTURE visualizations.
  *
- * Fifteen modes, each teaching one piece of matplotlib's object model with real
+ * Seventeen modes, each teaching one piece of matplotlib's object model with real
  * computed data (not decorative graphics):
  *
  *   anatomy      — click through the Figure/Axes/Axis/Artist hierarchy on
@@ -67,13 +67,18 @@
  *                  channel toggleable, an alpha slider that composites
  *                  over the paper exactly the way stacked imshow layers
  *                  blend, and per-pixel (r, g, b) readback.
+ *   timeseries   — the time-series explorer: regular and irregular
+ *                  datasets with rolling windows by observation versus
+ *                  by elapsed time (exact pandas ports), honest gap
+ *                  shading, event markers, spans and concise-style date
+ *                  ticks computed from the span.
  *
  * Everything here is deterministic client-side math — unit-tested in
  * tests/unit/mpl-viz.test.ts.
  */
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { PlotVizBlock, SubplotsPreset, ColorblindPalette, LayoutPattern, SubplotParams, BoxplotDataset, VectorFieldKind, DataTable } from "@/lib/mplcourse/types";
+import type { PlotVizBlock, SubplotsPreset, ColorblindPalette, LayoutPattern, SubplotParams, BoxplotDataset, VectorFieldKind, DataTable, TimeSeriesDataset } from "@/lib/mplcourse/types";
 import {
   gridPositions,
   panelRect,
@@ -99,6 +104,13 @@ import {
   groupedBarWidth,
   groupedBarLeft,
   nanSegments,
+  tsDateToFloat,
+  tsRollingObsMean,
+  tsRollingObsCount,
+  tsRollingTimeMean,
+  tsRollingTimeCount,
+  tsGapRuns,
+  tsConciseTicks,
 } from "@/lib/mplcourse/types";
 import { COLORMAP_BY_NAME, type ColormapData } from "@/lib/mplcourse/colormaps.generated";
 import { InlineText } from "@/components/course/blocks";
@@ -3432,6 +3444,390 @@ function DataplotMode({
   );
 }
 
+// ---------------------------------------------------------------------------
+// timeseries — the time-series explorer: regular and irregular datasets,
+// rolling windows by observation versus by elapsed time, honest gap
+// shading, event markers and concise date ticks — every number computed
+// from the ported, probe-anchored math (never mocked).
+// ---------------------------------------------------------------------------
+
+const TS_RAW_COLOR = "#1f77b4";
+const TS_OBS_COLOR = "#ff7f0e";
+const TS_TIME_COLOR = "#d62728";
+
+function TimeSeriesMode({
+  datasets,
+  caption,
+}: {
+  datasets: TimeSeriesDataset[];
+  caption?: string;
+}) {
+  const [which, setWhich] = useState(0);
+  const [roll, setRoll] = useState<"none" | "obs" | "time" | "both">("both");
+  const [showGaps, setShowGaps] = useState(true);
+  const [showMarks, setShowMarks] = useState(true);
+  const [sel, setSel] = useState<number | null>(null);
+
+  const d = datasets[which] ?? datasets[0];
+  const xs = d.points.map((p) => tsDateToFloat(p.date));
+  const vals = d.points.map((p) => p.value);
+
+  const obsMean = tsRollingObsMean(d.points, 5);
+  const obsCount = tsRollingObsCount(d.points, 5);
+  const timeMean = tsRollingTimeMean(d.points, 7);
+  const timeCount = tsRollingTimeCount(d.points, 7);
+  const gapRuns = tsGapRuns(d.points, 1.5);
+
+  const present = vals.filter((v): v is number => v !== null);
+  const rollVals = [...obsMean, ...timeMean].filter((v): v is number => v !== null);
+  const allVals = [...present, ...rollVals];
+  const vMin = allVals.length ? Math.min(...allVals) : 0;
+  const vMax = allVals.length ? Math.max(...allVals) : 1;
+  const vSpan = vMax > vMin ? vMax - vMin : 1;
+  const yLo = vMin - 0.1 * vSpan;
+  const yHi = vMax + 0.1 * vSpan;
+
+  const xMin = xs.length ? Math.min(...xs) : 0;
+  const xMax = xs.length ? Math.max(...xs) : 1;
+  const xSpan = xMax > xMin ? xMax - xMin : 1;
+  const xLo = xMin - 0.04 * xSpan;
+  const xHi = xMax + 0.04 * xSpan;
+
+  const W = 470;
+  const H = 300;
+  const mL = 46;
+  const mR = 14;
+  const mT = 22;
+  const mB = 34;
+  const pw = W - mL - mR;
+  const ph = H - mT - mB;
+  const px = (x: number) => mL + ((x - xLo) / (xHi - xLo || 1)) * pw;
+  const py = (v: number) => mT + ph - ((v - yLo) / (yHi - yLo || 1)) * ph;
+
+  const ticks = tsConciseTicks(xLo, xHi);
+  const nTicks = 5;
+
+  const pickPoint = (evt: React.PointerEvent<SVGSVGElement>) => {
+    const rect = evt.currentTarget.getBoundingClientRect();
+    const fx = ((evt.clientX - rect.left) / rect.width) * W;
+    let best = 0;
+    let bestDist = Infinity;
+    xs.forEach((x, i) => {
+      const dist = Math.abs(px(x) - fx);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = i;
+      }
+    });
+    setSel(best);
+  };
+
+  const polyline = (ys: Array<number | null>) => {
+    const segs: string[][] = [];
+    let cur: string[] = [];
+    ys.forEach((v, i) => {
+      if (v === null) {
+        if (cur.length) segs.push(cur);
+        cur = [];
+      } else {
+        cur.push(`${px(xs[i]).toFixed(1)},${py(v).toFixed(1)}`);
+      }
+    });
+    if (cur.length) segs.push(cur);
+    return segs;
+  };
+
+  const fmt = (v: number | null | undefined, digits = 2) =>
+    v === null || v === undefined || Number.isNaN(v) ? "—" : String(Math.round(v * 10 ** digits) / 10 ** digits);
+
+  const selPoint = sel !== null ? d.points[sel] : null;
+  const longGap = gapRuns.reduce((acc, r) => Math.max(acc, r[1] - r[0]), 0);
+  const callSpelling =
+    roll === "obs"
+      ? "flow.rolling(5).mean().plot(ax=ax)"
+      : roll === "time"
+        ? "flow.rolling('7D').mean().plot(ax=ax)"
+        : roll === "both"
+          ? "flow.rolling(5).mean().plot(ax=ax); flow.rolling('7D').mean().plot(ax=ax)"
+          : "flow.plot(ax=ax)";
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_1fr]">
+        <div>
+          <div className="overflow-hidden rounded-xl border-2 border-dashed border-neutral-300 bg-white dark:border-neutral-600 dark:bg-neutral-900">
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              className="w-full"
+              role="img"
+              aria-label={`time-series chart of the ${d.label} dataset`}
+              onPointerMove={pickPoint}
+              onPointerDown={pickPoint}
+            >
+              {/* gap shading (computed, honest): between consecutive readings > 1.5 days apart */}
+              {showGaps &&
+                gapRuns.map((r, i) => (
+                  <g key={`gap${i}`}>
+                    <rect
+                      x={px(r[0] + 0.5)}
+                      y={mT}
+                      width={Math.max(0, px(r[1] - 0.5) - px(r[0] + 0.5))}
+                      height={ph}
+                      fill="#a3a3a3"
+                      opacity={0.16}
+                    />
+                    <text
+                      x={(px(r[0]) + px(r[1])) / 2}
+                      y={mT + ph - 8}
+                      textAnchor="middle"
+                      fontSize={8.5}
+                      fill="#737373"
+                    >
+                      {Math.round(r[1] - r[0])} days, no readings
+                    </text>
+                  </g>
+                ))}
+
+              {/* annotated spans from the dataset */}
+              {showMarks &&
+                (d.spans ?? []).map((s, i) => {
+                  const a = tsDateToFloat(s.from);
+                  const b = tsDateToFloat(s.to);
+                  return (
+                    <g key={`span${i}`}>
+                      <rect
+                        x={px(a)}
+                        y={mT}
+                        width={Math.max(0, px(b) - px(a))}
+                        height={ph}
+                        fill="#f59e0b"
+                        opacity={0.18}
+                      />
+                      <text
+                        x={(px(a) + px(b)) / 2}
+                        y={mT + 12}
+                        textAnchor="middle"
+                        fontSize={8.5}
+                        fill="#b45309"
+                      >
+                        {s.label}
+                      </text>
+                    </g>
+                  );
+                })}
+
+              <rect x={mL} y={mT} width={pw} height={ph} fill="none" stroke="#666" strokeWidth="1.2" />
+              {Array.from({ length: nTicks }, (_, i) => {
+                const v = yLo + ((yHi - yLo) * i) / (nTicks - 1);
+                const y = py(v);
+                return (
+                  <g key={`y${i}`}>
+                    <line x1={mL} x2={mL + pw} y1={y} y2={y} stroke="#d4d4d4" strokeWidth={0.8} />
+                    <text x={mL - 6} y={y + 3.5} textAnchor="end" fontSize={10} fill="#666">
+                      {Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* concise-style date ticks (computed from the span) */}
+              {ticks.map((t, i) => (
+                <g key={`x${i}`}>
+                  <line x1={px(t.pos)} x2={px(t.pos)} y1={mT + ph} y2={mT + ph + 4} stroke="#666" strokeWidth={0.8} />
+                  <text x={px(t.pos)} y={mT + ph + 15} textAnchor="middle" fontSize={9.5} fill="#666">
+                    {t.label}
+                  </text>
+                </g>
+              ))}
+
+              {/* event markers */}
+              {showMarks &&
+                (d.events ?? []).map((e, i) => {
+                  const x = px(tsDateToFloat(e.date));
+                  return (
+                    <g key={`ev${i}`}>
+                      <line x1={x} x2={x} y1={mT} y2={mT + ph} stroke="#dc2626" strokeWidth={1.1} strokeDasharray="4 3" />
+                      <text x={x} y={mT - 8} textAnchor="middle" fontSize={8.5} fill="#dc2626">
+                        {e.label}
+                      </text>
+                    </g>
+                  );
+                })}
+
+              {/* raw line: breaks at nulls exactly like matplotlib */}
+              {polyline(vals).map((s, i) => (
+                <polyline key={`raw${i}`} points={s.join(" ")} fill="none" stroke={TS_RAW_COLOR} strokeWidth={1.7} />
+              ))}
+              {vals.map((v, i) =>
+                v === null ? null : (
+                  <circle key={`pt${i}`} cx={px(xs[i])} cy={py(v)} r={2.6} fill={TS_RAW_COLOR} />
+                ),
+              )}
+
+              {/* rolling means: obs window vs time window */}
+              {(roll === "obs" || roll === "both") &&
+                polyline(obsMean).map((s, i) => (
+                  <polyline key={`obs${i}`} points={s.join(" ")} fill="none" stroke={TS_OBS_COLOR} strokeWidth={2} />
+                ))}
+              {(roll === "time" || roll === "both") &&
+                polyline(timeMean).map((s, i) => (
+                  <polyline key={`tim${i}`} points={s.join(" ")} fill="none" stroke={TS_TIME_COLOR} strokeWidth={2} />
+                ))}
+
+              {/* selected point readout ring */}
+              {sel !== null && vals[sel] !== null && (
+                <circle cx={px(xs[sel])} cy={py(vals[sel] as number)} r={5.5} fill="none" stroke="#111" strokeWidth={1.4} />
+              )}
+
+              {/* legend */}
+              <g transform={`translate(${mL + 8}, ${mT + 12})`}>
+                <circle cx={0} cy={-3} r={3} fill={TS_RAW_COLOR} />
+                <text x={7} y={0} fontSize={9} fill="#444">raw</text>
+                {(roll === "obs" || roll === "both") && (
+                  <>
+                    <line x1={44} x2={62} y1={-3} y2={-3} stroke={TS_OBS_COLOR} strokeWidth={2} />
+                    <text x={66} y={0} fontSize={9} fill="#444">5-obs mean</text>
+                  </>
+                )}
+                {(roll === "time" || roll === "both") && (
+                  <>
+                    <line x1={128} x2={146} y1={-3} y2={-3} stroke={TS_TIME_COLOR} strokeWidth={2} />
+                    <text x={150} y={0} fontSize={9} fill="#444">7-day mean</text>
+                  </>
+                )}
+              </g>
+            </svg>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Hover or tap the chart to inspect a reading — the readout panel shows both rolling
+            values and their window counts at that date. Grey bands are computed gaps (readings
+            more than 1.5 days apart); amber bands are annotated spans from the dataset.
+          </p>
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            {datasets.map((ds, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  setWhich(i);
+                  setSel(null);
+                }}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  i === which
+                    ? "border-teal-500 bg-teal-50 text-teal-800 dark:border-teal-700 dark:bg-teal-950/50 dark:text-teal-300"
+                    : "border-border bg-card hover:border-teal-300",
+                )}
+              >
+                {ds.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {(["none", "obs", "time", "both"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setRoll(m)}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  roll === m
+                    ? "border-violet-500 bg-violet-50 text-violet-800 dark:border-violet-700 dark:bg-violet-950/50 dark:text-violet-300"
+                    : "border-border bg-card hover:border-violet-300",
+                )}
+              >
+                {m === "none" ? "raw only" : m === "obs" ? "rolling(5)" : m === "time" ? "rolling('7D')" : "both windows"}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowGaps((v) => !v)}
+              className={cn(
+                "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                showGaps
+                  ? "border-neutral-500 bg-neutral-100 text-neutral-800 dark:border-neutral-400 dark:bg-neutral-800 dark:text-neutral-200"
+                  : "border-border bg-card hover:border-neutral-400",
+              )}
+            >
+              gap shading {showGaps ? "on" : "off"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowMarks((v) => !v)}
+              className={cn(
+                "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                showMarks
+                  ? "border-red-500 bg-red-50 text-red-800 dark:border-red-700 dark:bg-red-950/50 dark:text-red-300"
+                  : "border-border bg-card hover:border-red-300",
+              )}
+            >
+              events {showMarks ? "on" : "off"}
+            </button>
+          </div>
+
+          <div className="rounded-lg border bg-muted/30 p-3 font-mono text-[11.5px] leading-relaxed">
+            <p className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              the call you are simulating
+            </p>
+            <p className="text-teal-700 dark:text-teal-400">{callSpelling}</p>
+          </div>
+
+          <div className="space-y-1.5 rounded-lg border bg-muted/30 p-3 font-mono text-[11.5px] leading-relaxed">
+            <p className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              dataset facts (computed)
+            </p>
+            <p>readings : {d.points.length}</p>
+            <p>span     : {Math.round(xSpan * 10) / 10} days</p>
+            <p>gaps     : {gapRuns.length}{longGap > 0 ? ` (longest ${Math.round(longGap)} days)` : " (regular)"}</p>
+            <p>missing  : {d.points.filter((p) => p.value === null).length}</p>
+          </div>
+
+          <div className="space-y-1.5 rounded-lg border bg-muted/30 p-3 font-mono text-[11.5px] leading-relaxed">
+            <p className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              at the selected reading
+            </p>
+            {selPoint ? (
+              <>
+                <p>date      : {selPoint.date.replace("T", " ")}</p>
+                <p>value     : {selPoint.value === null ? "NaN (missing)" : fmt(selPoint.value)}</p>
+                <p>
+                  obs mean  : <span style={{ color: TS_OBS_COLOR }}>{fmt(obsMean[sel ?? 0])}</span>{" "}
+                  (n={obsCount[sel ?? 0] ?? "—"})
+                </p>
+                <p>
+                  time mean : <span style={{ color: TS_TIME_COLOR }}>{fmt(timeMean[sel ?? 0])}</span>{" "}
+                  (n={timeCount[sel ?? 0]})
+                </p>
+              </>
+            ) : (
+              <p className="text-muted-foreground">hover or tap a point on the chart…</p>
+            )}
+          </div>
+
+          {d.note && (
+            <div className="rounded-lg border border-blue-200 bg-blue-50/60 px-3 py-2.5 dark:border-blue-900/60 dark:bg-blue-950/30">
+              <p className="text-xs leading-relaxed text-foreground/85">
+                <InlineText text={d.note} />
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {caption && (
+        <p className="text-[13.5px] leading-relaxed text-foreground/85">
+          <InlineText text={caption} />
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function PlotViz({ block }: { block: PlotVizBlock }) {
 
   switch (block.mode) {
@@ -3532,6 +3928,10 @@ export function PlotViz({ block }: { block: PlotVizBlock }) {
           initialKind={block.dataPlotKind ?? "line"}
           caption={block.caption}
         />
+      ) : null;
+    case "timeseries":
+      return block.timeSeries && block.timeSeries.length > 0 ? (
+        <TimeSeriesMode datasets={block.timeSeries} caption={block.caption} />
       ) : null;
     default:
       return null;

@@ -2025,3 +2025,229 @@ Locators and Formatters", "Multiple Series and Range Selection",
 "Time-Based Annotations") — five lessons that take mp-44's datetime
 contracts to professional depth, with the exam trigger still at Part R
 (78/78). No milestone decision is due at 46 published lessons.
+
+## Round 23 — Matplotlib Part K: Time-Series Visualization (mp-47..mp-51)
+
+**Scope.** Five lessons taking mp-44's datetime contracts to
+professional depth: date-axis locators and formatters with the concise
+style (mp-47), multiple series with shared-date panels, inclusive .loc
+range selection and the selection-versus-view distinction (mp-48),
+rolling statistics with the observation-window versus elapsed-time-window
+distinction (mp-49), irregular timestamps with honest NaN gaps and the
+refusal of silent fills (mp-50), and time-based annotations with blended
+transforms (mp-51) — plus a new interactive Time-Series Explorer (the
+seventeenth PlotViz mode), the twenty-first lab preset, 12 exercises,
+8 assessment questions, and the "Monitoring Story" mini-project.
+
+### 1. Mandatory audit — findings (all verified, not assumed)
+
+- **The sandbox had again recycled state**: local HEAD sat at `65a3414`
+  (Round 18) while origin/main had advanced to `a89bdb8` (the Round 22
+  push — the task's checkpoint commit, verified present on the remote by
+  `git fetch`); the working tree was missing `part-h.ts`, `part-i.ts`,
+  `part-j.ts`, the round-20/21/22 QA scripts and captures, and all Part
+  H–J probe scripts (118 files, 15,853 lines), while `worklog.md` and
+  `README.md` matched `a89bdb8` exactly. Root `.env` was reset to
+  DATABASE_URL only and `.venv-mpl` was gone.
+- **Repairs, verified before any authoring**: `git reset --mixed
+  a89bdb8` then `git restore .` — the working tree returned to the
+  published state byte-for-byte (status clean); `.env` restored from
+  `upload/.env` (key names only, never values); `.venv-mpl` rebuilt with
+  uv to the pins (**Python 3.12.16, matplotlib 3.8.4, numpy 2.0.2,
+  pandas 2.2.3**, matching the vendored Pyodide wheels).
+- **Baseline re-verified green before any edit**: outputs A..J 590/590,
+  lab presets 20/20, tests 343/343, `bunx tsc --noEmit` clean.
+- **Part K syllabus confirmed from syllabus.ts** (the exact pinned
+  titles): "Date Axes: Locators and Formatters" (mp-47, 40 min),
+  "Multiple Series and Range Selection" (mp-48, 30), "Rolling Statistics
+  and Trends" (mp-49, 35), "Irregular Timestamps and Gaps" (mp-50, 30),
+  "Time-Based Annotations" (mp-51, 30). Authoring brief:
+  `agent-ctx/MPL-AUTHORING-BRIEF.md` (208 lines, re-read in full).
+  Contract: 12 exercises (mpk-b1..b4/i1..i4/a1..a4), 8 assessment
+  questions (mpk-as-1..8), 1 mini-project; the final exam stays deferred
+  to Part R.
+- **Card registry surveyed** (93 existing cards): overlaps avoided —
+  `ax.annotate`/`axvline`/`axvspan`/`ax.set_xlim`/`fill_between` (Part G,
+  D, F) and `pd.to_datetime`/`Series.resample` (Part J) are
+  cross-referenced, not duplicated. All eight Part K cards are new:
+  `mdates.AutoDateLocator`, `mdates.ConciseDateFormatter`,
+  `mdates.DateFormatter`, `mdates.MonthLocator`, `mdates.WeekdayLocator`,
+  `mdates.date2num`, `Series.rolling`, `Series.reindex`.
+- **Infrastructure surveyed**: PlotViz 16 modes, 20 lab presets, the
+  Pyodide worker's package auto-detect (Part J) already loads the
+  vendored pandas wheel on demand — reused unchanged.
+
+### 2. API probing (8 scripts, kept per convention in scripts/tmp/)
+
+`probe-partk1..8.py`, all executed on the pinned build; every surprising
+result became a regression-tested lesson claim:
+
+- **Locators/formatters** (k1, k7): plain-axes date plots default to
+  AutoDateLocator + AutoDateFormatter with FULL-date labels; concise
+  labels measured at four spans (48 h -> 'Jul-06','06:00',...; 14 d ->
+  'Mar-02','05',...; 21/31 d -> 'Mar','05','09',...; 120 d ->
+  'Jan','15','Feb',...; 8 y -> yearly). Signatures captured for the
+  whole family. **Trap 1**: `WeekdayLocator()` bare defaults to
+  `byweekday=1` = TUESDAY (MO=0) — verified by tick weekday sets.
+- **Range selection** (k2): `.loc["d1":"d2"]` inclusive BOTH ends (7
+  rows for a 7-day week); partial strings select whole months; unsorted
+  indexes raise KeyError ("Value based partial slicing on non-monotonic
+  DatetimeIndexes...") instead of returning wrong rows;
+  `set_xlim(Timestamp)` stores day-floats (20522.0/20528.0) and the
+  locator re-ticks to the new range.
+- **Rolling** (k3): `rolling(3).mean()` head NaNs; `min_periods=1`
+  fills with short windows; `center=True` moves NaNs to both ends; the
+  **core distinction** — on an irregular series across a 15-day gap,
+  `rolling(5).mean()` = 12.8 at the first post-gap reading (5 rows
+  spanning 19 days) while `rolling("5D").mean()` = 50.0 (one row in the
+  last 5 days), with counts [1,2,3,4,5,1,2,3] proving time-window
+  membership; time windows default min_periods to 1; `rolling("5D")` on
+  a non-datetime index raises "window must be an integer 0 or greater";
+  a single spike of 80 inflates a 3-observation mean for 4 positions and
+  moves the median not at all; the trailing mean lags a step change
+  (23.33, 36.67, 50.0).
+- **Gaps** (k4): date-axis x-spacing [1,1,17,1] versus row-plot [1,1,1,1];
+  NaN values keep their xydata row and BREAK the line; **a NaT timestamp
+  keeps the row but x becomes nan — the observation vanishes silently**;
+  reindex onto a 31-day grid yields 26 NaN with break spans
+  (2026-03-04..19, 2026-03-22..31); fillna(0) keeps the sum (211.5) while
+  claiming measured zeros; ffill fabricates 26 values and triples the sum
+  (647.2); resample('D') bins by left edge (a 23:59 reading lands in its
+  own day).
+- **Annotations** (k5): `axvline(Timestamp)` stores the Timestamp
+  unconverted in xdata; `axvspan` builds a Polygon at zorder 1 (behind
+  data) with y in axes units 0..1 and alpha None (OPAQUE — always pass
+  alpha); `blended_transform_factory(transData, transAxes)` pins a label
+  at 47.5 display px across an ylim jump from 100-115 to 0-400; annotate
+  accepts Timestamps in xy and returns them as day-floats.
+- **Multi-series** (k6): secondary_y leaves NEITHER axes with a legend
+  (the merge must be manual); `sharex` hides inner-panel date labels;
+  **Trap 2**: a ConciseDateFormatter installed BEFORE a pandas plot call
+  is silently replaced by pandas' TimeSeries_DateFormatter — configure
+  AFTER the data lands (verified both directions).
+- **Explorer parity fixtures** (k8): exact pandas values for the TS
+  ports — date floats (2026-03-01 -> 20513.0), rolling(5) ->
+  [null x4, 42.3], rolling('5D') -> [45.2, 45.0, 45.1667, 38.1, 38.0]
+  with counts [1,2,3,1,2], the boundary rule (a row exactly window-days
+  back is EXCLUDED — half-open (t-w, t]), 24-row window with 2 nulls
+  counting 22, and the measured concise label sets used by the tick
+  port's tests.
+
+### 3. Content shipped (src/content/matplotlib/part-k.ts, 3,237 lines)
+
+- **mp-47**: locator/formatter division of labor; AutoDateLocator +
+  ConciseDateFormatter as the default pair (formats table inspected);
+  MonthLocator/WeekdayLocator/YearLocator deliberate grains; DateFormatter
+  directives verified on one timestamp; date2num/num2date with the
+  tz-aware equality trap; the BEFORE/AFTER ordering trap; 6 cards, 5
+  demos, 1 tryIt.
+- **mp-48**: the squashing problem measured (temperature used 3.8% of
+  axis height); sharex panels (top labels empty, x-limits equal);
+  inclusive .loc + partial strings + the unsorted KeyError; selection
+  versus view (7 stored points and week mean 90.16 versus 31 points and
+  month mean 98.51); two-week sharey comparison; secondary axis with a
+  hand-merged legend and its interpretability costs; 4 demos, 1 tryIt.
+- **mp-49**: rolling mechanics with all readbacks; the
+  observation-vs-time demonstration and the caption-matching rule;
+  120-day raw/7-day/30-day overlay (std 4.44/1.77/0.53); the 14-day
+  centered mean +/- one sample std band (exact arithmetic stated);
+  median-vs-mean on a spike; lag behind a step; the trend-honesty rules
+  (no causation, no forecasting); Series.rolling card; 3 demos, 1 tryIt.
+- **mp-50**: elapsed-time positioning versus row numbers (17-unit gap);
+  the three missing states (NaN breaks, NaT vanishes, absent rows leave
+  no trace); reindex as the honest-gap tool (break spans read from
+  xydata); the three fills as editorial decisions (sums 211.5/211.5/
+  647.2); resample-aggregates versus reindex-repositions; Series.reindex
+  card; the Time-Series Explorer (plotViz); 4 demos, 1 tryIt.
+- **mp-51**: axvline/axvspan readbacks (Polygon, zorder 1, opaque-by-
+  default); the blended-transform event label (ylim-jump stability
+  measured); annotate with offset points; the Part K report figure
+  (raw + 7-day time-window rolling + concise ticks + shaded outage +
+  blended label + service arrow, artist counts read back); annotation
+  discipline; 4 demos, 1 tryIt.
+- **Exercises** (12): concise hourly ticks (b1), month-start ticks (b2),
+  inclusive slicing (b3), rolling basics (b4), sharex two-unit panels
+  (i1), selection-versus-view proof (i2), obs-vs-time windows (i3),
+  reindex gap exposure (i4), the Tuesday-default caught and fixed (a1),
+  three fills three truths (a2), annotated evidence with artist
+  inventory (a3), the certified mini report (a4).
+- **Assessment** (8): locator-vs-formatter diagnosis, the ordering trap,
+  inclusive slicing + unsorted refusal, selection-vs-view numbers,
+  obs-vs-time window semantics, NaN-vs-NaT geometry, the fill-sums
+  meaning, blended-transform stability.
+- **Mini-project "The Monitoring Story"**: the synthetic Kalu Ganga May
+  2026 log (28 daily readings, a 4-day outage with no rows, one glitch
+  NaN, a post-service step change; seed 2, labeled synthetic throughout)
+  — inspect, certify irregularity, reindex with honest gaps, overlay a
+  7-day time window, annotate the outage and service step, and print a
+  certification block. **Content corrections found by running it**: the
+  solution initially certified a "manual 14:30 reading" the log never
+  contained and claimed 19 missing days where the grid carries 5 (4
+  outage days plus the glitch) — both fixed and the certification now
+  runs all-True (verified locally and by the verifier).
+
+### 4. Verification (all commands re-run after the final content fix)
+
+- `MPL_PYTHON=... bun scripts/verify-mpl-outputs.ts K`: **68/68 items,
+  0 failed**, run clean TWICE ("All claimed outputs are real") — the
+  --fix pass caught the two project bugs above by refusing to certify
+  numbers the code did not produce.
+- Full regression `verify-mpl-outputs.ts` A..K: **658/658** (590 baseline
+  + 68 Part K).
+- `bun scripts/verify-mpl-lab.ts`: **21/21 presets** including the new
+  "rolling-windows" Part K workbench (exit 0, 1 figure).
+- `bun run test`: **354/354** (343 + 11 new: pandas-parity tests for
+  tsDateToFloat/tsRolling*/tsGapRuns/tsConciseTicks against the probe-8
+  fixtures, Part K content and contract tests; the course-integrity
+  expectations updated for 11 parts / 132 exercises / 88 questions).
+- `bunx tsc --noEmit`: clean. `bunx eslint` on every changed file:
+  clean. Production build: **51/51 pages**, standalone output, built
+  twice (one earlier OOM kill traced to a leftover 2.6 GB dev
+  next-server process, killed and rebuilt cleanly).
+- **Browser QA on the standalone production server**
+  (`scripts/mpl-browser-qa-round23.sh`, 28 captures in
+  `scratch/mpl-qa-round23/`, all non-blank pixel-verified): home shows
+  the honest "51 of 78" state; Part K page and all five lessons render
+  light + dark + mobile (lesson h1s DOM-verified against the pinned
+  titles); Parts A-J regression lessons live; the Time-Series Explorer
+  verified IN THE DOM (dataset facts panel, computed "17 days, no
+  readings" gap shading, the rolling('7D') call readback, the
+  rolling(5)-mode switch, and the regular dataset's live "gaps : 0
+  (regular)"); the mp-51 Part K report demo RAN in the browser on the
+  real engine (figure rendered after ~12 s with the 5-of-32-days
+  honesty readback as live stdout — the LAST demo button, after the
+  first QA pass had clicked the page's first demo); the mpk-b1 exercise
+  auto-graded END-TO-END (solution revealed -> typed -> run -> figure
+  rendered -> Check -> SOLVED badge after ~2 s); the assessment answered
+  all 8 correctly, submitted, scored 8/8 with explanations rendered; the
+  rolling-windows lab preset loads; zero page errors.
+- **Auth regression**: google-init 307 -> accounts.google.com with
+  client_id, state, access_type=online, prompt=select_account; forged
+  state -> `?authError=google_state`; session route 200.
+- **Honest gap, unchanged**: the genuine Google consent click remains
+  the account owner's to perform on the live site.
+
+### 5. Files touched this round
+
+- Created: `src/content/matplotlib/part-k.ts` (3,237 lines),
+  `scripts/mpl-browser-qa-round23.sh`, `scratch/mpl-qa-round23/`
+  (28 captures), `scripts/tmp/probe-partk1..8.py`.
+- Modified: `src/lib/mplcourse/types.ts` ("timeseries" mode + the
+  TimeSeries* interfaces + 8 exact-port helpers + a concise-tick model
+  documented as a simplified AutoDateLocator port),
+  `src/components/mpl/PlotViz.tsx` (the Time-Series Explorer; 17 modes
+  total), `src/components/mpl/lab-page.tsx` (21st preset),
+  `src/content/matplotlib/index.ts` (PART_K registered),
+  `scripts/verify-mpl-outputs.ts` (timeseries structural case),
+  `tests/unit/mpl-viz.test.ts` (+11 tests), `worklog.md`.
+
+### 6. Recommended next round
+
+Part L — *3D Visualization* (mp-52..mp-55 per the locked syllabus:
+"3D Axes and Scatter Plots" (35), "Surface and Wireframe Plots" (40),
+"Contour Projections and 3D Bars" (35), "Viewing Angles and the Limits
+of 3D" (30)) — mpl_toolkits.mplot3d is bundled with the pinned
+matplotlib 3.8.4 (the brief confirms 3D code runs in the browser
+engine), and mp-51's closing text already hands the learner to 3D. The
+exam trigger stays at Part R (78/78). No milestone decision is due at 51
+published lessons.

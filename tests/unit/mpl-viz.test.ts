@@ -56,7 +56,16 @@ import {
   groupedBarWidth,
   groupedBarLeft,
   nanSegments,
+  tsDateToFloat,
+  tsFloatToDate,
+  tsRollingObsMean,
+  tsRollingObsCount,
+  tsRollingTimeMean,
+  tsRollingTimeCount,
+  tsGapRuns,
+  tsConciseTicks,
   type BoxplotDataset,
+  type TimeSeriesPoint,
 } from "../../src/lib/mplcourse/types";
 
 // ---------------------------------------------------------------------------
@@ -619,7 +628,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -639,8 +648,9 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[7].lessons.length).toBe(5);
     expect(MPL_COURSE.parts[8].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[9].lessons.length).toBe(5);
-    expect(countMplExercises(MPL_COURSE)).toBe(120); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(80); // 8 per part
+    expect(MPL_COURSE.parts[10].lessons.length).toBe(5);
+    expect(countMplExercises(MPL_COURSE)).toBe(132); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(88); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
@@ -1499,5 +1509,198 @@ describe("Part J pandas-integration content", () => {
     // the starter runs with real TODO trail
     expect(proj.starter).toContain("TODO 7");
     expect(proj.starter).toContain("LEDGER = pd.DataFrame");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Part K — time-series math (exact pandas / matplotlib parity)
+// Every expected value below was produced by the pinned build itself
+// (scripts/tmp/probe-partk8.py): the rolling numbers are pandas 2.2.3
+// readbacks, the date floats are mdates.date2num readbacks, and the
+// concise tick labels are ConciseDateFormatter's measured output.
+// ---------------------------------------------------------------------------
+
+const K_PUMP: TimeSeriesPoint[] = [
+  { date: "2026-03-01", value: 45.2 },
+  { date: "2026-03-02", value: 44.8 },
+  { date: "2026-03-03", value: 45.5 },
+  { date: "2026-03-20", value: 38.1 },
+  { date: "2026-03-21", value: 37.9 },
+];
+
+const K_HOURLY: TimeSeriesPoint[] = Array.from({ length: 48 }, (_, i) => ({
+  date: `2026-07-${i < 24 ? "06" : "07"}T${String(i % 24).padStart(2, "0")}:00`,
+  value: 22 + 2 * Math.sin((i * 2 * Math.PI) / 24),
+}));
+K_HOURLY[26] = { date: "2026-07-07T02:00", value: null };
+K_HOURLY[27] = { date: "2026-07-07T03:00", value: null };
+
+describe("Part K time-series math (pandas parity)", () => {
+  test("tsDateToFloat matches mdates.date2num on the build", () => {
+    expect(tsDateToFloat("2026-03-01")).toBe(20513.0);
+    expect(tsDateToFloat("2026-03-21")).toBe(20533.0);
+    expect(tsDateToFloat("2026-07-06T00:00")).toBe(20640.0);
+    expect(tsDateToFloat("2026-07-07T02:00")).toBeCloseTo(20641 + 2 / 24, 9);
+    expect(tsFloatToDate(20513)).toBe("2026-03-01");
+  });
+
+  test("observation windows: min_periods = window, values from probe-partk8", () => {
+    expect(tsRollingObsMean(K_PUMP, 5)).toEqual([null, null, null, null, 42.3]);
+    expect(tsRollingObsCount(K_PUMP, 5)).toEqual([null, null, null, null, 5]);
+    // rolling(3) from the same probe: [None, None, 45.1667, 42.8, 40.5]
+    const r3 = tsRollingObsMean(K_PUMP, 3);
+    expect(r3[0]).toBeNull();
+    expect(r3[1]).toBeNull();
+    expect(r3[2]).toBeCloseTo(45.1667, 3);
+    expect(r3[3]).toBeCloseTo(42.8, 6);
+    expect(r3[4]).toBeCloseTo(40.5, 6);
+  });
+
+  test("time windows: (t - window, t] membership, min_periods 1 — pandas exact", () => {
+    expect(tsRollingTimeMean(K_PUMP, 5)).toEqual([45.2, 45.0, 45.166666666666664, 38.1, 38.0]);
+    expect(tsRollingTimeCount(K_PUMP, 5)).toEqual([1, 2, 3, 1, 2]);
+    // a row EXACTLY window-days back is excluded (verified in Python)
+    const edge: TimeSeriesPoint[] = [
+      { date: "2026-03-01", value: 10.0 },
+      { date: "2026-03-06", value: 20.0 },
+    ];
+    expect(tsRollingTimeCount(edge, 5)).toEqual([1, 1]);
+  });
+
+  test("time windows skip nulls: 24-row window with 2 nulls counts 22 (probe value)", () => {
+    const counts = tsRollingTimeCount(K_HOURLY, 1);
+    expect(counts[27]).toBe(22);
+    const mean27 = tsRollingTimeMean(K_HOURLY, 1)[27];
+    expect(mean27).not.toBeNull();
+    expect(mean27 as number).toBeCloseTo(21.8903, 3);
+  });
+
+  test("tsGapRuns finds the 17-day outage between 2026-03-03 and 2026-03-20", () => {
+    const runs = tsGapRuns(K_PUMP, 1.5);
+    expect(runs).toEqual([[20515, 20532]]);
+    expect(tsGapRuns(K_HOURLY, 1.5)).toEqual([]);
+  });
+
+  test("concise ticks mirror ConciseDateFormatter at the explorer's spans", () => {
+    // 21-day span (20512.2..20533.8, the padded pump axis): measured
+    // labels 'Mar','05','09','13','17','21' at 4-day spacing
+    const t21 = tsConciseTicks(20512.2, 20533.8);
+    expect(t21.map((t) => t.label)).toEqual(["Mar", "05", "09", "13", "17", "21"]);
+    expect(t21.map((t) => t.pos)).toEqual([20513, 20517, 20521, 20525, 20529, 20533]);
+    // 48-hour span: day boundaries carry 'Mon-DD', else HH:MM (measured)
+    const t48 = tsConciseTicks(20639.9, 20642.05);
+    expect(t48.map((t) => t.label)).toEqual([
+      "Jul-06", "06:00", "12:00", "18:00", "Jul-07", "06:00", "12:00", "18:00", "Jul-08",
+    ]);
+    // 120-day span: month starts + '15' ticks (measured probe-1 pattern)
+    const t120 = tsConciseTicks(20454, 20574); // 2026-01-01 .. 2026-05-01
+    expect(t120.slice(0, 5).map((t) => t.label)).toEqual(["Jan", "15", "Feb", "15", "Mar"]);
+  });
+});
+
+describe("Part K content", () => {
+  const partK = MPL_COURSE.parts.find((p) => p.letter === "K");
+
+  test("Part K exists with all five pinned lessons and the timeseries explorer", () => {
+    expect(partK).toBeDefined();
+    const modes = new Set<string>();
+    partK!.lessons.forEach((l) =>
+      l.blocks.forEach((b) => {
+        if (b.kind === "plotViz") modes.add(b.mode);
+      }),
+    );
+    expect(modes.has("timeseries")).toBe(true);
+    const slugs = partK!.lessons.map((l) => l.slug);
+    expect(slugs).toEqual(["mp-47", "mp-48", "mp-49", "mp-50", "mp-51"]);
+    const titles = partK!.lessons.map((l) => l.title);
+    expect(titles).toEqual([
+      "Date Axes: Locators and Formatters",
+      "Multiple Series and Range Selection",
+      "Rolling Statistics and Trends",
+      "Irregular Timestamps and Gaps",
+      "Time-Based Annotations",
+    ]);
+  });
+
+  test("the timeseries explorer ships the irregular, regular and hourly datasets", () => {
+    const viz = partK!.lessons
+      .flatMap((l) => l.blocks.filter((b) => b.kind === "plotViz"))
+      .find((b) => b.mode === "timeseries");
+    expect(viz).toBeDefined();
+    const sets = (viz as { timeSeries?: Array<{ label: string; points: unknown[] }> }).timeSeries;
+    expect(sets?.length).toBe(3);
+    expect(sets?.map((s) => s.label)).toEqual([
+      "Pump station (irregular, gap)",
+      "Daily (regular, 31 days)",
+      "Hourly (48 h, 2 missed)",
+    ]);
+    // the irregular dataset carries the 17-day gap: 5 points, one 17-unit jump
+    const pump = sets![0];
+    expect(pump.points.length).toBe(5);
+  });
+
+  test("Part K contract: 12 exercises in tier order, 8 assessment, 1 project", () => {
+    expect(partK!.exercises.length).toBe(12);
+    expect(partK!.assessment.length).toBe(8);
+    expect(partK!.project).toBeDefined();
+    const ids = partK!.exercises.map((e) => e.id);
+    expect(ids).toEqual([
+      "mpk-b1", "mpk-b2", "mpk-b3", "mpk-b4",
+      "mpk-i1", "mpk-i2", "mpk-i3", "mpk-i4",
+      "mpk-a1", "mpk-a2", "mpk-a3", "mpk-a4",
+    ]);
+    const asIds = partK!.assessment.map((q) => (q as { id: string }).id);
+    expect(asIds).toEqual([
+      "mpk-as-1", "mpk-as-2", "mpk-as-3", "mpk-as-4",
+      "mpk-as-5", "mpk-as-6", "mpk-as-7", "mpk-as-8",
+    ]);
+  });
+
+  test("the mini-project certifies its report at runtime", () => {
+    const proj = partK!.project;
+    expect(proj.requirements.length).toBeGreaterThanOrEqual(5);
+    expect(proj.requirements.length).toBeLessThanOrEqual(8);
+    expect(proj.steps.length).toBeGreaterThanOrEqual(5);
+    expect(proj.steps.length).toBeLessThanOrEqual(8);
+    const sol = proj.solution ?? "";
+    // the honest reindex (gaps stay NaN)
+    expect(sol).toContain("reindex(grid)");
+    // the TIME window, not the observation window
+    expect(sol).toContain('rolling("7D")');
+    // the certification block states every boolean
+    expect(sol).toContain("certified      :");
+    expect(sol).toContain("c_sorted");
+    expect(sol).toContain("c_irregular");
+    expect(sol).toContain("c_missing");
+    expect(sol).toContain("c_glitch");
+    // the gap is shaded and the service step annotated
+    expect(sol).toContain("axvspan");
+    expect(sol).toContain("annotate");
+    // the blended transform pins the outage label's height
+    expect(sol).toContain("blended_transform_factory");
+    // the function returns the figure and the caller closes it
+    expect(sol).toContain("return fig");
+    expect(sol).toContain("plt.close(fig)");
+    // the starter runs with real TODO trail and the synthetic log
+    expect(proj.starter).toContain("TODO 7");
+    expect(proj.starter).toContain("LOG = pd.Series");
+  });
+
+  test("date-locators and rolling cards exist exactly once each", () => {
+    const names = partK!.lessons
+      .flatMap((l) => l.blocks.filter((b) => b.kind === "plotDoc"))
+      .map((b) => (b as { name: string }).name);
+    for (const expected of [
+      "mdates.AutoDateLocator",
+      "mdates.ConciseDateFormatter",
+      "mdates.WeekdayLocator",
+      "mdates.MonthLocator",
+      "mdates.DateFormatter",
+      "mdates.date2num",
+      "Series.rolling",
+      "Series.reindex",
+    ]) {
+      expect(names.filter((n) => n === expected).length).toBe(1);
+    }
   });
 });

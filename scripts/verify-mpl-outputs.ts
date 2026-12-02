@@ -528,6 +528,43 @@ function checkPlotViz(part: MplPart, lesson: MplLesson, block: PlotVizBlock, bi:
       }
       break;
     }
+    case "timeseries": {
+      const sets = block.timeSeries ?? [];
+      if (sets.length === 0) {
+        fail(where, "timeseries visualization requires at least one dataset");
+        return;
+      }
+      const ISO_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
+      for (const s of sets) {
+        if (!Array.isArray(s.points) || s.points.length < 2) {
+          fail(where, `dataset "${s.label}" needs at least two points`);
+          return;
+        }
+        for (const p of s.points) {
+          if (!ISO_RE.test(p.date)) {
+            fail(where, `dataset "${s.label}" has a non-ISO date: ${p.date}`);
+            return;
+          }
+          if (p.value !== null && typeof p.value !== "number") {
+            fail(where, `dataset "${s.label}" has a non-number, non-null value`);
+            return;
+          }
+        }
+        for (const e of s.events ?? []) {
+          if (!ISO_RE.test(e.date)) {
+            fail(where, `dataset "${s.label}" event has a non-ISO date: ${e.date}`);
+            return;
+          }
+        }
+        for (const sp of s.spans ?? []) {
+          if (!ISO_RE.test(sp.from) || !ISO_RE.test(sp.to) || sp.to < sp.from) {
+            fail(where, `dataset "${s.label}" span needs ISO dates with to >= from`);
+            return;
+          }
+        }
+      }
+      break;
+    }
   }
   ok();
 }

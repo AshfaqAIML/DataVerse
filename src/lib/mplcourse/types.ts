@@ -173,7 +173,8 @@ export type PlotVizMode =
   | "polar"
   | "image"
   | "rgb"
-  | "dataplot";
+  | "dataplot"
+  | "timeseries";
 
 export interface SubplotsPreset {
   /** Human label for the preset button, e.g. "2 x 2 grid". */
@@ -298,6 +299,8 @@ export interface PlotVizBlock {
   dataTables?: DataTable[];
   /** dataplot mode: the initial chart kind (line or bar). */
   dataPlotKind?: "line" | "bar";
+  /** timeseries mode: the datasets to explore (required for that mode). */
+  timeSeries?: TimeSeriesDataset[];
 }
 
 export type MplBlock = Block | PlotDocBlock | PlotDemoBlock | PlotVizBlock;
@@ -1227,4 +1230,294 @@ export function nanSegments(values: Array<number | null>): number {
     }
   }
   return segs;
+}
+
+// ---------------------------------------------------------------------------
+// Time-series — the date-axis math for the "timeseries" PlotViz mode.
+// Every rolling helper is an exact port of behaviour verified against
+// the pinned build (pandas 2.2.3 + matplotlib 3.8.4) by
+// scripts/tmp/probe-partk8.py:
+//   - date floats: matplotlib stores dates as DAYS since 1970-01-01
+//     (2026-03-01 -> 20513.0, verified with mdates.date2num);
+//   - observation windows (rolling(5)): min_periods defaults to the
+//     window size, so positions with fewer than `window` non-null
+//     values are NaN — [45.2, 44.8, 45.5, 38.1, 37.9] rolling(5) ->
+//     [NaN x4, 42.3]; count returns the non-null count once the ROW
+//     window is full (rolling(5).count -> [NaN x4, 5]);
+//   - time windows (rolling('5D')): membership by ELAPSED time in the
+//     half-open interval (t - window, t] — a row EXACTLY window-days
+//     back is excluded (verified: count 1, not 2) — and min_periods
+//     defaults to 1, so values exist from the first row and nulls are
+//     skipped by both count and mean (24-row window with 2 nulls ->
+//     count 22);
+//   - the concise tick labels mirror the real ConciseDateFormatter
+//     output measured for these exact spans (21 days -> 'Mar','05',
+//     '09',... at 4-day spacing; 48 hours -> 'Jul-06','06:00',...
+//     at 6-hour spacing) — a simplified model of AutoDateLocator's
+//     zoom levels, documented as such in the explorer.
+// ---------------------------------------------------------------------------
+
+/**
+ * One observation of a time-series dataset: an ISO date string
+ * ("2026-03-01" or "2026-07-06T00:00") plus the measured value.
+ * `null` marks a missing reading (NaN) — the honest-gap story.
+ */
+export interface TimeSeriesPoint {
+  date: string;
+  value: number | null;
+}
+
+/** A single moment worth marking: an event line with its label. */
+export interface TimeSeriesEvent {
+  date: string;
+  label: string;
+}
+
+/** An interval worth shading: from..to with its label. */
+export interface TimeSeriesSpan {
+  from: string;
+  to: string;
+  label: string;
+}
+
+/** One dataset of the time-series explorer. */
+export interface TimeSeriesDataset {
+  /** Human label for the dataset button. */
+  label: string;
+  /** One teaching line shown when this dataset is selected. */
+  note?: string;
+  points: TimeSeriesPoint[];
+  /** Event markers drawn as vertical lines with labels. */
+  events?: TimeSeriesEvent[];
+  /** Shaded intervals (outages, campaigns) with labels. */
+  spans?: TimeSeriesSpan[];
+}
+
+const TS_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function tsParseIso(iso: string): { y: number; m: number; d: number; hh: number; mm: number } | null {
+  const [datePart, timePart] = iso.split("T");
+  const dp = datePart.split("-").map((v) => parseInt(v, 10));
+  if (dp.length !== 3 || dp.some((v) => Number.isNaN(v))) return null;
+  let hh = 0;
+  let mm = 0;
+  if (timePart) {
+    const tp = timePart.split(":").map((v) => parseInt(v, 10));
+    if (tp.length >= 1 && !Number.isNaN(tp[0])) hh = tp[0];
+    if (tp.length >= 2 && !Number.isNaN(tp[1])) mm = tp[1];
+  }
+  return { y: dp[0], m: dp[1], d: dp[2], hh, mm };
+}
+
+/**
+ * The day-float matplotlib stores for an ISO date string: whole days
+ * since 1970-01-01 plus a fraction for hours/minutes. Verified:
+ * tsDateToFloat("2026-03-01") = 20513.0 and "2026-07-06T00:00" =
+ * 20640.0, exactly mdates.date2num's values on the pinned build.
+ */
+export function tsDateToFloat(iso: string): number {
+  const p = tsParseIso(iso);
+  if (!p) return Number.NaN;
+  const days = Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 86400000);
+  return days + (p.hh * 60 + p.mm) / 1440;
+}
+
+/** The inverse of tsDateToFloat for whole-day floats: an ISO date. */
+export function tsFloatToDate(f: number): string {
+  const ms = Math.round(f) * 86400000;
+  const dt = new Date(ms);
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Day-of-month for a whole-day float (used by the tick labeller).
+ */
+export function tsFloatDayOfMonth(f: number): number {
+  const ms = Math.round(f) * 86400000;
+  return new Date(ms).getUTCDate();
+}
+
+/**
+ * Trailing OBSERVATION-window rolling mean: the last `window` rows
+ * ending at each position, with min_periods = window (pandas'
+ * default for integer windows) and null values skipped. Exact port —
+ * verified: the pump series rolling(5) -> [null,null,null,null,42.3].
+ */
+export function tsRollingObsMean(points: TimeSeriesPoint[], window: number): Array<number | null> {
+  return points.map((_, i) => {
+    const from = Math.max(0, i - window + 1);
+    const vals = points.slice(from, i + 1)
+      .map((p) => p.value)
+      .filter((v): v is number => v !== null && !Number.isNaN(v));
+    if (vals.length < window) return null;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  });
+}
+
+/**
+ * Trailing OBSERVATION-window count: rows in the window must reach
+ * `window` before a count exists (pandas' row-based min_periods for
+ * count); the reported value is the non-null count. Verified:
+ * rolling(5).count on the pump series -> [null x4, 5].
+ */
+export function tsRollingObsCount(points: TimeSeriesPoint[], window: number): Array<number | null> {
+  return points.map((_, i) => {
+    const from = Math.max(0, i - window + 1);
+    const rows = i + 1 - from;
+    if (rows < window) return null;
+    return points.slice(from, i + 1).filter((p) => p.value !== null).length;
+  });
+}
+
+/**
+ * Trailing TIME-window rolling mean over the last `days` elapsed days:
+ * membership in the half-open interval (t - days, t] — a row exactly
+ * `days` back is EXCLUDED (verified) — min_periods 1, nulls skipped.
+ * Exact port: the pump series rolling('5D') -> [45.2, 45.0, 45.1667,
+ * 38.1, 38.0] with counts [1, 2, 3, 1, 2].
+ */
+export function tsRollingTimeMean(points: TimeSeriesPoint[], days: number): Array<number | null> {
+  return points.map((_, i) => {
+    const t = tsDateToFloat(points[i].date);
+    const vals: number[] = [];
+    for (let j = i; j >= 0; j--) {
+      const x = tsDateToFloat(points[j].date);
+      if (t - x < days) {
+        if (points[j].value !== null) vals.push(points[j].value as number);
+      } else {
+        break; // sorted input: everything earlier is outside too
+      }
+    }
+    if (!vals.length) return null;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  });
+}
+
+/** Time-window count: non-null values inside (t - days, t]. */
+export function tsRollingTimeCount(points: TimeSeriesPoint[], days: number): Array<number | null> {
+  return points.map((_, i) => {
+    const t = tsDateToFloat(points[i].date);
+    let c = 0;
+    for (let j = i; j >= 0; j--) {
+      const x = tsDateToFloat(points[j].date);
+      if (t - x < days) {
+        if (points[j].value !== null) c++;
+      } else {
+        break;
+      }
+    }
+    return c;
+  });
+}
+
+/**
+ * The honest-gap detection: pairs [fromFloat, toFloat] of consecutive
+ * present observations more than `thresholdDays` apart — the outage
+ * stretches the explorer shades. For the pump series with threshold
+ * 1.5 days: one run, [20515.0, 20532.0] (2026-03-03 -> 2026-03-20).
+ */
+export function tsGapRuns(points: TimeSeriesPoint[], thresholdDays: number): Array<[number, number]> {
+  const runs: Array<[number, number]> = [];
+  let prev: number | null = null;
+  for (const p of points) {
+    const x = tsDateToFloat(p.date);
+    if (prev !== null && x - prev > thresholdDays) {
+      runs.push([prev, x]);
+    }
+    prev = x;
+  }
+  return runs;
+}
+
+/**
+ * Concise-style date ticks for an axis span [lo, hi] in day-floats —
+ * a simplified model of AutoDateLocator + ConciseDateFormatter, whose
+ * label output it mirrors at the spans the explorer ships:
+ *   - span <= 3 days: 6-hour ticks, day boundaries labelled 'Jul-06'
+ *     and times 'HH:MM' (measured: 48h -> 'Jul-06','06:00','12:00',...);
+ *   - span <= 45 days: 2-day (span<=14) or 4-day ticks, first tick and
+ *     month starts labelled 'Mar', day-of-month otherwise (measured:
+ *     21 days -> 'Mar','05','09','13','17','21');
+ *   - span <= 800 days: month-start + mid-month ticks, month names at
+ *     starts (measured: 120 days -> 'Jan','15','Feb','15',...);
+ *   - wider: yearly ticks labelled 'YYYY'.
+ */
+export function tsConciseTicks(lo: number, hi: number): Array<{ pos: number; label: string }> {
+  const span = hi - lo;
+  const out: Array<{ pos: number; label: string }> = [];
+  if (!(hi > lo)) return out;
+
+  const dayOfMonth = (f: number) => new Date(Math.round(f) * 86400000).getUTCDate();
+  const monthAbbr = (f: number) => TS_MONTHS[new Date(Math.round(f) * 86400000).getUTCMonth()];
+  const twoDigit = (n: number) => String(n).padStart(2, "0");
+
+  if (span <= 3) {
+    const step = 0.25;
+    let pos = Math.ceil(lo / step) * step;
+    let first = true;
+    for (; pos <= hi + 1e-9; pos += step) {
+      const r = Math.round(pos * 1e6) / 1e6;
+      const whole = Math.abs(r - Math.round(r)) < 1e-9;
+      let label: string;
+      if (whole) {
+        label = `${monthAbbr(r)}-${twoDigit(dayOfMonth(r))}`;
+      } else {
+        const minutes = Math.round((r - Math.floor(r)) * 1440);
+        label = `${twoDigit(Math.floor(minutes / 60))}:${twoDigit(minutes % 60)}`;
+      }
+      out.push({ pos: r, label });
+      first = false;
+    }
+    return out;
+  }
+
+  if (span <= 45) {
+    const step = span <= 14 ? 2 : 4;
+    let pos = Math.ceil(lo - 1e-9);
+    const firstPos = pos;
+    for (; pos <= hi + 1e-9; pos += step) {
+      const dom = dayOfMonth(pos);
+      let label: string;
+      if (dom === 1) {
+        label = monthAbbr(pos);
+      } else if (pos === firstPos) {
+        label = `${monthAbbr(pos)}-${twoDigit(dom)}`;
+      } else {
+        label = twoDigit(dom);
+      }
+      out.push({ pos, label });
+    }
+    return out;
+  }
+
+  if (span <= 800) {
+    // month starts + mid-month, walking the actual calendar from lo
+    let dt = new Date(Math.ceil(lo - 1e-9) * 86400000);
+    if (dt.getUTCDate() > 15) {
+      dt = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 1));
+    } else if (dt.getUTCDate() > 1) {
+      dt = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), 15));
+    }
+    while (dt.getTime() / 86400000 <= hi + 1e-9) {
+      const pos = Math.floor(dt.getTime() / 86400000);
+      const dom = dt.getUTCDate();
+      out.push({ pos, label: dom === 1 ? monthAbbr(pos) : "15" });
+      dt = dom === 1
+        ? new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), 15))
+        : new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 1));
+    }
+    return out;
+  }
+
+  // yearly
+  const yLo = new Date(Math.ceil(lo - 1e-9) * 86400000).getUTCFullYear();
+  const yHi = new Date(Math.ceil(hi - 1e-9) * 86400000).getUTCFullYear();
+  for (let y = yLo; y <= yHi; y++) {
+    const pos = Math.floor(Date.UTC(y, 0, 1) / 86400000);
+    if (pos >= lo - 1 && pos <= hi + 1) out.push({ pos, label: String(y) });
+  }
+  return out;
 }

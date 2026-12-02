@@ -700,6 +700,56 @@ print("k=2 width   :", round(float(ax1.containers[0][0].get_width()), 4))
 print("group sizes :", raw.groupby(["city", "fruit"])["orders"].size().tolist())
 print("gap days    :", int(daily.isna().sum()))`,
   },
+  {
+    id: "rolling-windows",
+    title: "Time series: windows and honest gaps",
+    blurb:
+      "The Part K workbench: the Kalu Ganga pump log with its 15-day outage — observation windows versus elapsed-time windows on the same irregular data, the honest NaN reindex, concise date ticks, and the annotated report.",
+    tryThis:
+      "Change rolling('7D') to rolling(7) and watch the orange line reach across the gap; widen the reindex grid to April and count the new NaN days; move the annotate text offset to (30, -30) and re-run.",
+    code: `import matplotlib
+matplotlib.use("agg")
+import matplotlib.dates as mdates
+import matplotlib.pyplot as plt
+import matplotlib.transforms as mtransforms
+import pandas as pd
+
+# Synthetic Kalu Ganga pump log: 5 daily readings, a 15-day
+# outage, then 2 more. The gap stays honest.
+flow = pd.Series(
+    [45.2, 44.8, 45.5, 38.1, 37.9],
+    index=pd.to_datetime([
+        "2026-03-01", "2026-03-02", "2026-03-03",
+        "2026-03-20", "2026-03-21"]))
+
+grid = pd.date_range("2026-03-01", "2026-03-31")
+regular = flow.reindex(grid)  # outage days become NaN breaks
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(regular.index, regular.values, "o-", ms=4, lw=1.0,
+        color="tab:blue", label="flow (raw, gaps honest)")
+ax.plot(regular.index, regular.rolling("7D").mean().values,
+        lw=1.8, color="tab:red", label="7-day mean (time window)")
+
+locator = mdates.AutoDateLocator()
+ax.xaxis.set_major_locator(locator)
+ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(locator))
+ax.axvspan(pd.Timestamp("2026-03-04"), pd.Timestamp("2026-03-19"),
+           color="tab:grey", alpha=0.2)
+trans = mtransforms.blended_transform_factory(ax.transData, ax.transAxes)
+ax.text(pd.Timestamp("2026-03-11"), 0.05, "outage (no readings)",
+        transform=trans, ha="center", fontsize=9, color="dimgray")
+ax.annotate("service: flow drops",
+            xy=(pd.Timestamp("2026-03-20"), 38.1),
+            xytext=(-40, 28), textcoords="offset points",
+            arrowprops=dict(arrowstyle="->"))
+ax.legend(loc="lower left", fontsize=9)
+
+print("obs window at 03-20 :", round(float(flow.rolling(5).mean().iloc[3]), 1))
+print("time window at 03-20:", round(float(flow.rolling("5D").mean().iloc[3]), 1))
+print("time counts         :", [int(v) for v in flow.rolling("5D").count()])
+print("grid missing days   :", int(regular.isna().sum()))`,
+  },
 ];
 
 export function MplLabView() {
