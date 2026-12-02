@@ -2489,3 +2489,28 @@ the browser-parity constraint the brief already anticipates
 frames/arrays; no animation writers in the sandbox). mp-55's closing
 text hands the learner toward motion. The exam trigger stays at Part
 R (78/78). No milestone decision is due at 55 published lessons.
+
+### 7. Publication and deployment (Round 24)
+
+- Commit `978e006` ("feat(matplotlib): add 3D visualization Part L
+  (mp-52..mp-55)"): 45 files, +6,309/-6 lines; staged diff reviewed
+  (Parts A-K untouched, no secrets — scanned; no temporary files beyond
+  the committed probe/QA artifacts).
+- Pushed to `origin/main` and verified: `git rev-parse` on the fetched
+  remote returns `978e00651c580913e9777ef058cc8612ac55a364` = local HEAD.
+- **Deployment verified with evidence**: the Vercel project
+  (data-verse-azure.vercel.app, auto-deploy from GitHub) picked up the
+  push; the live site now serves the content-hashed chunk
+  `2354b1e1f641201b.js` — byte-identical to the locally verified
+  production build's chunk of the same name — and that deployed chunk
+  contains "Viewing Angles and the Limits of 3D" (mp-55's pinned
+  title) and "Valley Terrain and Sensor Atlas" / "Synthetic valley
+  atlas" (the mini-project). The lazily-loaded PlotViz chunk
+  `ea2a1719f3a63efb.js` is likewise live (HTTP 200) and contains the
+  3D Projection Explorer. Deployed home page: HTTP 200. (The Vercel
+  plugin's project API lacks team-scope authorization in this session
+  — a user-side grant — so deployment was verified against the live
+  site's served chunks instead, which is the stronger artifact-level
+  evidence anyway.)
+- The genuine Google consent click remains the account owner's to
+  perform on the live site (unchanged honest gap).
