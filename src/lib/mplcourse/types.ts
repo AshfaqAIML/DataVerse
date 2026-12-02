@@ -174,7 +174,8 @@ export type PlotVizMode =
   | "image"
   | "rgb"
   | "dataplot"
-  | "timeseries";
+  | "timeseries"
+  | "threed";
 
 export interface SubplotsPreset {
   /** Human label for the preset button, e.g. "2 x 2 grid". */
@@ -301,6 +302,8 @@ export interface PlotVizBlock {
   dataPlotKind?: "line" | "bar";
   /** timeseries mode: the datasets to explore (required for that mode). */
   timeSeries?: TimeSeriesDataset[];
+  /** threed mode: the 3-D scenes to explore (required for that mode). */
+  threed?: ThreeDScene[];
 }
 
 export type MplBlock = Block | PlotDocBlock | PlotDemoBlock | PlotVizBlock;
@@ -1520,4 +1523,296 @@ export function tsConciseTicks(lo: number, hi: number): Array<{ pos: number; lab
     if (pos >= lo - 1 && pos <= hi + 1) out.push({ pos, label: String(y) });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// 3D (mplot3d) — the "threed" PlotViz mode: scene data + EXACT ports of
+// matplotlib 3.8.4's projection pipeline, verified to 1e-9 against
+// fixtures generated on the pinned build (scripts/tmp/probe-l8.py):
+//   - mpl3dBoxAspect   == Axes3D.set_box_aspect's stored _box_aspect
+//   - mpl3dProjMatrix  == Axes3D.get_proj() (world + view + persp/ortho)
+//   - mpl3dProject     == proj3d.proj_transform (NDC after w-divide)
+//   - mpl3dNdcToFrac   == the view window set_top_view installs:
+//                         NDC in [-0.095, 0.09] maps to [0, 1] per axis
+//   - mpl3dDepthAlphas == art3d._zalpha (depthshade, 1 - 0.7 * norm)
+//   - mpl3dSortOrder   == Path3DCollection's argsort(vzs)[::-1]
+// The vertical axis is fixed to 'z' (the explorer does not expose
+// vertical_axis) and the camera distance to dist = 10, exactly the
+// values matplotlib uses for a default 3D axes.
+// ---------------------------------------------------------------------------
+
+/** One 3-D data point: a sensor position plus an optional measurement. */
+export interface ThreeDPoint {
+  x: number;
+  y: number;
+  z: number;
+  /** An optional measurement to color the marker by. */
+  value?: number;
+  /** Optional human label shown on hover/readouts. */
+  label?: string;
+}
+
+/**
+ * A surface on a rectangular grid: x and y are the 1-D coordinate
+ * vectors, z[i][j] is the height at (x[j], y[i]) — the np.meshgrid
+ * convention (rows are y, columns are x) Part H pinned in mp-34.
+ */
+export interface ThreeDTerrain {
+  x: number[];
+  y: number[];
+  z: number[][];
+}
+
+/** Explicit axis limits for a 3-D scene (max > min on every axis). */
+export interface ThreeDLimits {
+  xmin: number;
+  xmax: number;
+  ymin: number;
+  ymax: number;
+  zmin: number;
+  zmax: number;
+}
+
+/** One scene of the 3-D camera explorer. */
+export interface ThreeDScene {
+  label: string;
+  note?: string;
+  sensors: ThreeDPoint[];
+  terrain: ThreeDTerrain;
+  limits: ThreeDLimits;
+}
+
+/** Normalize an angle in degrees to -180 < a <= 180 (art3d._norm_angle). */
+export function mpl3dNormAngle(a: number): number {
+  let r = (a + 360) % 360;
+  if (r <= -180) r += 360;
+  if (r > 180) r -= 360;
+  return r;
+}
+
+/**
+ * The box aspect matplotlib STORES after set_box_aspect(aspect, zoom):
+ * the (4, 4, 3) default, normalized by the vector norm and scaled by
+ * 1.8294640721620434 * zoom (the constant axes3d uses to match the
+ * classic look). Verified: None -> (1.1429, 1.1429, 0.8571),
+ * (1, 1, 1) -> (1.0562, 1.0562, 1.0562), zoom 1.5 -> 1.5x all.
+ */
+export function mpl3dBoxAspect(
+  aspect: [number, number, number] | null,
+  zoom: number,
+): [number, number, number] {
+  const a: [number, number, number] = aspect ?? [4, 4, 3];
+  const norm = Math.hypot(a[0], a[1], a[2]);
+  const scale = (1.8294640721620434 * zoom) / norm;
+  return [a[0] * scale, a[1] * scale, a[2] * scale];
+}
+
+/** Camera + scene parameters for the projection matrix port. */
+export interface ThreeDProjConfig {
+  limits: ThreeDLimits;
+  /** The STORED box aspect (already through mpl3dBoxAspect). */
+  boxAspect: [number, number, number];
+  elev: number;
+  azim: number;
+  roll: number;
+  projType: "persp" | "ortho";
+}
+
+function dot3(a: number[], b: number[]): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function cross3(a: number[], b: number[]): number[] {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+function mat4mul(A: number[][], B: number[][]): number[][] {
+  const out: number[][] = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) s += A[i][k] * B[k][j];
+      out[i][j] = s;
+    }
+  }
+  return out;
+}
+
+/**
+ * The 4x4 projection matrix Axes3D.get_proj() builds: worldM (data
+ * ranges scaled by the box aspect) then viewM (the u/v/w camera basis
+ * with the eye translated away) then persp/ortho projM. Vertical axis
+ * fixed to 'z', camera distance 10, persp focal length 1 — the values a
+ * default 3D axes uses. Verified against ax.get_proj() on the pinned
+ * build across six camera configurations.
+ */
+export function mpl3dProjMatrix(cfg: ThreeDProjConfig): number[][] {
+  const { limits, boxAspect } = cfg;
+
+  // proj3d.world_transformation(xmin, xmax, ..., pb_aspect)
+  const dx = (limits.xmax - limits.xmin) / boxAspect[0];
+  const dy = (limits.ymax - limits.ymin) / boxAspect[1];
+  const dz = (limits.zmax - limits.zmin) / boxAspect[2];
+  const worldM: number[][] = [
+    [1 / dx, 0, 0, -limits.xmin / dx],
+    [0, 1 / dy, 0, -limits.ymin / dy],
+    [0, 0, 1 / dz, -limits.zmin / dz],
+    [0, 0, 0, 1],
+  ];
+
+  // get_proj: eye = R + dist * ps with R the box centre, dist = 10
+  const dist = 10;
+  const R = [0.5 * boxAspect[0], 0.5 * boxAspect[1], 0.5 * boxAspect[2]];
+  const er = (cfg.elev * Math.PI) / 180;
+  const ar = (cfg.azim * Math.PI) / 180;
+  const ps = [Math.cos(er) * Math.cos(ar), Math.cos(er) * Math.sin(ar), Math.sin(er)];
+  const eye = [R[0] + dist * ps[0], R[1] + dist * ps[1], R[2] + dist * ps[2]];
+
+  // proj3d._view_axes(eye, R, V, roll) with V = +/-z (vertical_axis 'z')
+  let w = [eye[0] - R[0], eye[1] - R[1], eye[2] - R[2]];
+  const wn = Math.hypot(w[0], w[1], w[2]);
+  w = [w[0] / wn, w[1] / wn, w[2] / wn];
+  const elevRad = (mpl3dNormAngle(cfg.elev) * Math.PI) / 180;
+  const V = [0, 0, Math.abs(elevRad) > Math.PI / 2 ? -1 : 1];
+  let u = cross3(V, w);
+  const un = Math.hypot(u[0], u[1], u[2]);
+  u = [u[0] / un, u[1] / un, u[2] / un];
+  const v0 = cross3(w, u);
+  let v = v0;
+
+  // roll: rotate u and v about w by -roll (camera roll inverts in world)
+  const rollRad = (mpl3dNormAngle(cfg.roll) * Math.PI) / 180;
+  if (rollRad !== 0) {
+    const r = rotationAboutVector(w, -rollRad);
+    u = [dot3(r[0], u), dot3(r[1], u), dot3(r[2], u)];
+    v = [dot3(r[0], v), dot3(r[1], v), dot3(r[2], v)];
+  }
+
+  // proj3d._view_transformation_uvw(u, v, w, eye_focal); focal 1 => eye
+  // rows are [u | -u.E], [v | -v.E], [w | -w.E] (Mr @ Mt with Mt = -E)
+  const viewM: number[][] = [
+    [u[0], u[1], u[2], -dot3(u, eye)],
+    [v[0], v[1], v[2], -dot3(v, eye)],
+    [w[0], w[1], w[2], -dot3(w, eye)],
+    [0, 0, 0, 1],
+  ];
+
+  // persp/ortho with zfront = -dist, zback = +dist
+  let projM: number[][];
+  if (cfg.projType === "ortho") {
+    const zf = -dist;
+    const zb = dist;
+    const a = -(zf + zb);
+    const b = -(zf - zb);
+    projM = [
+      [2, 0, 0, 0],
+      [0, 2, 0, 0],
+      [0, 0, -2, 0],
+      [0, 0, a, b],
+    ];
+  } else {
+    const focal = 1;
+    const zf = -dist;
+    const zb = dist;
+    const pb = (zf + zb) / (zf - zb);
+    const pc = (-2 * (zf * zb)) / (zf - zb);
+    projM = [
+      [focal, 0, 0, 0],
+      [0, focal, 0, 0],
+      [0, 0, pb, pc],
+      [0, 0, -1, 0],
+    ];
+  }
+
+  return mat4mul(projM, mat4mul(viewM, worldM));
+}
+
+/** proj3d._rotation_about_vector(v, angle in radians) — 3x3 matrix. */
+function rotationAboutVector(v: number[], angle: number): number[][] {
+  const n = Math.hypot(v[0], v[1], v[2]);
+  const vx = v[0] / n;
+  const vy = v[1] / n;
+  const vz = v[2] / n;
+  const s = Math.sin(angle);
+  const c = Math.cos(angle);
+  const t = 2 * Math.sin(angle / 2) ** 2;
+  return [
+    [t * vx * vx + c, t * vx * vy - vz * s, t * vx * vz + vy * s],
+    [t * vy * vx + vz * s, t * vy * vy + c, t * vy * vz - vx * s],
+    [t * vz * vx - vy * s, t * vz * vy + vx * s, t * vz * vz + c],
+  ];
+}
+
+/**
+ * Project one data point through M (proj3d.proj_transform): returns
+ * the NDC x/y (after the w-divide) plus the projected depth vzs the
+ * depth sort uses. Larger vzs = farther from the camera.
+ */
+export function mpl3dProject(
+  M: number[][],
+  x: number,
+  y: number,
+  z: number,
+): { ndcX: number; ndcY: number; vzs: number } {
+  const vx = M[0][0] * x + M[0][1] * y + M[0][2] * z + M[0][3];
+  const vy = M[1][0] * x + M[1][1] * y + M[1][2] * z + M[1][3];
+  const vz = M[2][0] * x + M[2][1] * y + M[2][2] * z + M[2][3];
+  const w = M[3][0] * x + M[3][1] * y + M[3][2] * z + M[3][3];
+  return { ndcX: vx / w, ndcY: vy / w, vzs: vz / w };
+}
+
+/**
+ * The screen mapping Axes3D installs via set_top_view: the projected
+ * window [-0.095, 0.09] (0.185 wide, asymmetric so labels fit) maps to
+ * the axes box [0, 1] per axis. Verified against transData readbacks.
+ */
+export function mpl3dNdcToFrac(ndcX: number, ndcY: number): [number, number] {
+  return [(ndcX + 0.095) / 0.185, (ndcY + 0.095) / 0.185];
+}
+
+/**
+ * Depthshade alphas (art3d._zalpha): 1 near, 0.3 far — the multiplier
+ * is 1 - 0.7 * (vz - min) / (max - min), guarded for flat depth.
+ */
+export function mpl3dDepthAlphas(vzs: number[]): number[] {
+  const lo = Math.min(...vzs);
+  const hi = Math.max(...vzs);
+  if (hi <= lo) return vzs.map(() => 1);
+  return vzs.map((v) => 1 - 0.7 * ((v - lo) / (hi - lo)));
+}
+
+/**
+ * The marker draw order Path3DCollection uses: vzs DESCENDING, so the
+ * farthest marker paints first and the nearest paints last (on top).
+ */
+export function mpl3dSortOrder(vzs: number[]): number[] {
+  return vzs.map((v, i) => [v, i] as const)
+    .sort((a, b) => b[0] - a[0])
+    .map((p) => p[1]);
+}
+
+/**
+ * The camera (eye) position get_proj() uses, in DATA coordinates:
+ * the box centre R = 0.5 * boxAspect plus dist=10 units along the
+ * elev/azim direction. Verified against ax._eye on the pinned build
+ * for all six fixture cameras.
+ */
+export function mpl3dEyePosition(
+  boxAspect: [number, number, number],
+  elev: number,
+  azim: number,
+): [number, number, number] {
+  const dist = 10;
+  const er = (elev * Math.PI) / 180;
+  const ar = (azim * Math.PI) / 180;
+  const ps = [Math.cos(er) * Math.cos(ar), Math.cos(er) * Math.sin(ar), Math.sin(er)];
+  return [
+    0.5 * boxAspect[0] + dist * ps[0],
+    0.5 * boxAspect[1] + dist * ps[1],
+    0.5 * boxAspect[2] + dist * ps[2],
+  ];
 }

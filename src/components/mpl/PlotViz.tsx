@@ -3,7 +3,7 @@
 /**
  * PlotViz — the Matplotlib course's interactive STRUCTURE visualizations.
  *
- * Seventeen modes, each teaching one piece of matplotlib's object model with real
+ * Eighteen modes, each teaching one piece of matplotlib's object model with real
  * computed data (not decorative graphics):
  *
  *   anatomy      — click through the Figure/Axes/Axis/Artist hierarchy on
@@ -72,6 +72,13 @@
  *                  by elapsed time (exact pandas ports), honest gap
  *                  shading, event markers, spans and concise-style date
  *                  ticks computed from the span.
+ *   threed       — the 3D projection explorer: an exact port of
+ *                  matplotlib 3.8.4's Axes3D.get_proj pipeline
+ *                  (world scaling, camera rotation, persp/ortho lens,
+ *                  the [-0.095, 0.09] screen window), so the scene,
+ *                  the depth-sorted markers, the depthshade alphas and
+ *                  the readout matrices are the numbers the Python
+ *                  build itself computes — verified 1e-9 against it.
  *
  * Everything here is deterministic client-side math — unit-tested in
  * tests/unit/mpl-viz.test.ts.
@@ -111,6 +118,14 @@ import {
   tsRollingTimeCount,
   tsGapRuns,
   tsConciseTicks,
+  type ThreeDScene,
+  mpl3dBoxAspect,
+  mpl3dProjMatrix,
+  mpl3dProject,
+  mpl3dNdcToFrac,
+  mpl3dDepthAlphas,
+  mpl3dSortOrder,
+  mpl3dEyePosition,
 } from "@/lib/mplcourse/types";
 import { COLORMAP_BY_NAME, type ColormapData } from "@/lib/mplcourse/colormaps.generated";
 import { InlineText } from "@/components/course/blocks";
@@ -3828,6 +3843,492 @@ function TimeSeriesMode({
   );
 }
 
+// ---------------------------------------------------------------------------
+// threed — the 3D projection explorer (an exact port of get_proj)
+// ---------------------------------------------------------------------------
+
+const THREED_ASPECT_PRESETS = [
+  { key: "default", label: "default 4:4:3", aspect: null as [number, number, number] | null, note: "matplotlib's default box" },
+  { key: "unit", label: "unit 1:1:1", aspect: [1, 1, 1] as [number, number, number], note: "a cube" },
+  { key: "equal", label: "equal to data", aspect: null as [number, number, number] | null, note: "the data's own ranges" },
+  { key: "tall", label: "tall 1:1:3", aspect: [1, 1, 3] as [number, number, number], note: "the exaggeration" },
+] as const;
+
+type ThreedAspectKey = (typeof THREED_ASPECT_PRESETS)[number]["key"];
+
+function ThreedMode({ scenes, caption }: { scenes: ThreeDScene[]; caption?: string }) {
+  const [which, setWhich] = useState(0);
+  const [elev, setElev] = useState(30);
+  const [azim, setAzim] = useState(-60);
+  const [roll, setRoll] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [aspectKey, setAspectKey] = useState<ThreedAspectKey>("default");
+  const [projType, setProjType] = useState<"persp" | "ortho">("persp");
+  const [depthshade, setDepthshade] = useState(true);
+  const [showSurface, setShowSurface] = useState(true);
+  const [showWire, setShowWire] = useState(true);
+  const [showSensors, setShowSensors] = useState(true);
+  const [show2D, setShow2D] = useState(true);
+  const [probe, setProbe] = useState(0);
+
+  const scene = scenes[which] ?? scenes[0];
+  const { limits, terrain, sensors } = scene;
+
+  const equalAspect: [number, number, number] = [
+    limits.xmax - limits.xmin,
+    limits.ymax - limits.ymin,
+    limits.zmax - limits.zmin,
+  ];
+  const preset = THREED_ASPECT_PRESETS.find((p) => p.key === aspectKey) ?? THREED_ASPECT_PRESETS[0];
+  const aspectInput: [number, number, number] | null =
+    aspectKey === "equal" ? equalAspect : preset.aspect;
+  const boxAspect = mpl3dBoxAspect(aspectInput, zoom);
+  const M = mpl3dProjMatrix({ limits, boxAspect, elev, azim, roll, projType });
+  const eye = mpl3dEyePosition(boxAspect, elev, azim);
+
+  // project a data point to screen fractions inside the square stage
+  const project = (x: number, y: number, z: number) => {
+    const p = mpl3dProject(M, x, y, z);
+    const f = mpl3dNdcToFrac(p.ndcX, p.ndcY);
+    return { fx: f[0], fy: f[1], vzs: p.vzs };
+  };
+
+  // ---- the box (12 edges of the limits cube)
+  const c000 = [limits.xmin, limits.ymin, limits.zmin];
+  const c100 = [limits.xmax, limits.ymin, limits.zmin];
+  const c110 = [limits.xmax, limits.ymax, limits.zmin];
+  const c010 = [limits.xmin, limits.ymax, limits.zmin];
+  const c001 = [limits.xmin, limits.ymin, limits.zmax];
+  const c101 = [limits.xmax, limits.ymin, limits.zmax];
+  const c111 = [limits.xmax, limits.ymax, limits.zmax];
+  const c011 = [limits.xmin, limits.ymax, limits.zmax];
+  const boxEdges: Array<[number[], number[]]> = [
+    [c000, c100], [c100, c110], [c110, c010], [c010, c000],
+    [c001, c101], [c101, c111], [c111, c011], [c011, c001],
+    [c000, c001], [c100, c101], [c110, c111], [c010, c011],
+  ];
+
+  // ---- terrain quads + wire lines
+  const zFlat = terrain.z.flat();
+  const zLo = Math.min(...zFlat);
+  const zHi = Math.max(...zFlat);
+  const viridis = COLORMAP_BY_NAME["viridis"].stops;
+  const quads: Array<{ pts: string; depth: number; fill: string }> = [];
+  for (let i = 0; i < terrain.y.length - 1; i++) {
+    for (let j = 0; j < terrain.x.length - 1; j++) {
+      const corners: Array<[number, number, number]> = [
+        [terrain.x[j], terrain.y[i], terrain.z[i][j]],
+        [terrain.x[j + 1], terrain.y[i], terrain.z[i][j + 1]],
+        [terrain.x[j + 1], terrain.y[i + 1], terrain.z[i + 1][j + 1]],
+        [terrain.x[j], terrain.y[i + 1], terrain.z[i + 1][j]],
+      ];
+      const pr = corners.map(([a, b, c]) => project(a, b, c));
+      const meanDepth = pr.reduce((s, p) => s + p.vzs, 0) / pr.length;
+      const meanZ = corners.reduce((s, c) => s + c[2], 0) / 4;
+      const t = zHi > zLo ? (meanZ - zLo) / (zHi - zLo) : 0.5;
+      quads.push({
+        pts: pr.map((p) => `${p.fx.toFixed(4)},${(1 - p.fy).toFixed(4)}`).join(" "),
+        depth: meanDepth,
+        fill: sampleColormap(viridis, t),
+      });
+    }
+  }
+  quads.sort((a, b) => b.depth - a.depth); // farthest first (zsort 'average')
+
+  const wirePaths: string[] = [];
+  for (let i = 0; i < terrain.y.length; i++) {
+    const pts: string[] = [];
+    for (let j = 0; j < terrain.x.length; j++) {
+      const p = project(terrain.x[j], terrain.y[i], terrain.z[i][j]);
+      pts.push(`${p.fx.toFixed(4)},${(1 - p.fy).toFixed(4)}`);
+    }
+    wirePaths.push(pts.join(" "));
+  }
+  for (let j = 0; j < terrain.x.length; j++) {
+    const pts: string[] = [];
+    for (let i = 0; i < terrain.y.length; i++) {
+      const p = project(terrain.x[j], terrain.y[i], terrain.z[i][j]);
+      pts.push(`${p.fx.toFixed(4)},${(1 - p.fy).toFixed(4)}`);
+    }
+    wirePaths.push(pts.join(" "));
+  }
+
+  // ---- sensors: exact port projections, depth-sorted like matplotlib
+  const sensorPr = sensors.map((s) => project(s.x, s.y, s.z));
+  const vzs = sensorPr.map((p) => p.vzs);
+  const alphas = mpl3dDepthAlphas(vzs);
+  const order = mpl3dSortOrder(vzs);
+  const vals = sensors.map((s) => s.value ?? 0);
+  const vLo = Math.min(...vals);
+  const vHi = Math.max(...vals);
+  const sensorColor = (i: number) =>
+    sampleColormap(viridis, vHi > vLo ? (vals[i] - vLo) / (vHi - vLo) : 0.5);
+
+  const probePr = sensorPr[probe] ?? sensorPr[0];
+
+  // axis label anchors: midpoints of three floor/vertical edges
+  const xMid = project((limits.xmin + limits.xmax) / 2, limits.ymin, limits.zmin);
+  const yMid = project(limits.xmin, (limits.ymin + limits.ymax) / 2, limits.zmin);
+  const zMid = project(limits.xmin, limits.ymin, (limits.zmin + limits.zmax) / 2);
+
+  // the 2D companion: east-north, equal data ranges, nothing hidden
+  const mapXY = (x: number, y: number, S: number) => {
+    const mx = 26 + ((x - limits.xmin) / (limits.xmax - limits.xmin)) * (S - 52);
+    const my = S - 26 - ((y - limits.ymin) / (limits.ymax - limits.ymin)) * (S - 52);
+    return [mx, my] as const;
+  };
+
+  const S = 340; // square stage, like matplotlib's own 3D panel
+  const sliderCls =
+    "h-1.5 w-full cursor-pointer appearance-none rounded-full bg-neutral-200 dark:bg-neutral-700 accent-teal-600";
+
+  const callLines = [
+    `ax.view_init(elev=${elev}, azim=${azim}, roll=${roll})`,
+    `ax.set_box_aspect((${aspectKey === "equal" ? "8, 8, 1.4" : (aspectInput ?? [4, 4, 3]).join(", ")}))  # ratios, stored normalized`,
+    `ax.set_proj_type("${projType}")`,
+  ];
+
+  return (
+    <figure className="my-6 overflow-hidden rounded-xl border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-950 dark:text-teal-300">
+            interactive
+          </span>
+          <span className="text-sm font-semibold">3D Projection Explorer</span>
+        </div>
+        <span className="font-mono text-[11px] text-muted-foreground">
+          exact port of Axes3D.get_proj() · verified 1e-9 vs the Python build
+        </span>
+      </div>
+
+      <div className="grid gap-0 lg:grid-cols-[auto_1fr]">
+        {/* stage: the 3D view (always square) and its 2D companion */}
+        <div className="flex flex-wrap items-start gap-4 border-b p-4 lg:border-b-0 lg:border-r">
+          <svg
+            viewBox={`-0.05 -0.05 1.1 1.1`}
+            width={S}
+            height={S}
+            className="rounded-lg border bg-white dark:bg-neutral-900"
+            role="img"
+            aria-label="3D projection of the synthetic valley and stations"
+          >
+            {/* box edges */}
+            {boxEdges.map(([a, b], i) => {
+              const pa = project(a[0], a[1], a[2]);
+              const pb = project(b[0], b[1], b[2]);
+              return (
+                <line
+                  key={`e${i}`}
+                  x1={pa.fx}
+                  y1={1 - pa.fy}
+                  x2={pb.fx}
+                  y2={1 - pb.fy}
+                  stroke="currentColor"
+                  className="text-neutral-400 dark:text-neutral-600"
+                  strokeWidth={0.004}
+                />
+              );
+            })}
+
+            {/* surface quads, farthest first (zsort 'average') */}
+            {showSurface &&
+              quads.map((q, i) => (
+                <polygon key={`q${i}`} points={q.pts} fill={q.fill} fillOpacity={0.72} stroke="none" />
+              ))}
+
+            {/* wireframe lattice */}
+            {showWire &&
+              wirePaths.map((pts, i) => (
+                <polyline
+                  key={`w${i}`}
+                  points={pts}
+                  fill="none"
+                  stroke="currentColor"
+                  className="text-neutral-500 dark:text-neutral-500"
+                  strokeWidth={0.0025}
+                  strokeOpacity={0.55}
+                />
+              ))}
+
+            {/* sensors in matplotlib's back-to-front order */}
+            {showSensors &&
+              order.map((si) => (
+                <g key={`s${si}`}>
+                  {si === probe && (
+                    <circle
+                      cx={sensorPr[si].fx}
+                      cy={1 - sensorPr[si].fy}
+                      r={0.036}
+                      fill="none"
+                      stroke="#b91c1c"
+                      strokeWidth={0.005}
+                    />
+                  )}
+                  <circle
+                    cx={sensorPr[si].fx}
+                    cy={1 - sensorPr[si].fy}
+                    r={0.022}
+                    fill={sensorColor(si)}
+                    fillOpacity={depthshade ? alphas[si] : 1}
+                    stroke="#1c1917"
+                    strokeWidth={0.003}
+                    onClick={() => setProbe(si)}
+                    className="cursor-pointer"
+                  />
+                </g>
+              ))}
+
+            {/* axis labels */}
+            <text x={xMid.fx} y={1 - xMid.fy + 0.04} textAnchor="middle" fontSize={0.032} fill="#52525b">
+              east
+            </text>
+            <text x={yMid.fx - 0.02} y={1 - yMid.fy + 0.045} textAnchor="end" fontSize={0.032} fill="#52525b">
+              north
+            </text>
+            <text x={zMid.fx - 0.015} y={1 - zMid.fy} textAnchor="end" fontSize={0.032} fill="#52525b">
+              elevation
+            </text>
+          </svg>
+
+          {/* 2D companion: the map that hides nothing */}
+          {show2D && (
+            <div className="space-y-1">
+              <p className="text-center text-[11px] font-semibold text-muted-foreground">
+                2D companion (east-north): nothing hidden
+              </p>
+              <svg
+                viewBox={`0 0 220 220`}
+                width={220}
+                height={220}
+                className="rounded-lg border bg-white dark:bg-neutral-900"
+                role="img"
+                aria-label="flat east-north map of the stations"
+              >
+                <rect x={26} y={26} width={168} height={168} fill="none" stroke="#a3a3a3" strokeWidth={1} />
+                {[0, 2, 4, 6, 8].map((v) => {
+                  const [mx] = mapXY(v, limits.ymin, 220);
+                  const [, my] = mapXY(limits.xmin, v, 220);
+                  return (
+                    <g key={`g${v}`}>
+                      <line x1={mx} x2={mx} y1={26} y2={194} stroke="#e5e5e5" strokeWidth={0.8} />
+                      <line x1={26} x2={194} y1={my} y2={my} stroke="#e5e5e5" strokeWidth={0.8} />
+                      <text x={mx} y={208} textAnchor="middle" fontSize={9} fill="#737373">
+                        {v}
+                      </text>
+                      <text x={16} y={my + 3} textAnchor="end" fontSize={9} fill="#737373">
+                        {v}
+                      </text>
+                    </g>
+                  );
+                })}
+                {sensors.map((s, i) => {
+                  const [mx, my] = mapXY(s.x, s.y, 220);
+                  return (
+                    <g key={`m${i}`}>
+                      {i === probe && (
+                        <circle cx={mx} cy={my} r={10} fill="none" stroke="#b91c1c" strokeWidth={1.6} />
+                      )}
+                      <circle
+                        cx={mx}
+                        cy={my}
+                        r={6.5}
+                        fill={sensorColor(i)}
+                        stroke="#1c1917"
+                        strokeWidth={0.9}
+                        onClick={() => setProbe(i)}
+                        className="cursor-pointer"
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
+              <p className="text-center text-[10.5px] text-muted-foreground">
+                click any marker to probe it · same colors, exact positions
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* controls + readouts */}
+        <div className="space-y-4 p-4">
+          {scenes.length > 1 && (
+            <div className="flex flex-wrap gap-1.5">
+              {scenes.map((sc, i) => (
+                <button
+                  key={sc.label}
+                  type="button"
+                  onClick={() => setWhich(i)}
+                  className={cn(
+                    "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    i === which
+                      ? "border-teal-500 bg-teal-50 text-teal-800 dark:border-teal-400 dark:bg-teal-950/60 dark:text-teal-300"
+                      : "border-border bg-card hover:border-teal-300",
+                  )}
+                >
+                  {sc.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <label className="space-y-1.5">
+              <span className="flex justify-between text-xs font-medium">
+                <span>elevation</span>
+                <span className="font-mono text-muted-foreground">{elev}&deg;</span>
+              </span>
+              <input
+                type="range" min={-90} max={90} step={5} value={elev}
+                onChange={(e) => setElev(Number(e.target.value))} className={sliderCls}
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="flex justify-between text-xs font-medium">
+                <span>azimuth</span>
+                <span className="font-mono text-muted-foreground">{azim}&deg;</span>
+              </span>
+              <input
+                type="range" min={-180} max={180} step={5} value={azim}
+                onChange={(e) => setAzim(Number(e.target.value))} className={sliderCls}
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="flex justify-between text-xs font-medium">
+                <span>roll</span>
+                <span className="font-mono text-muted-foreground">{roll}&deg;</span>
+              </span>
+              <input
+                type="range" min={-90} max={90} step={5} value={roll}
+                onChange={(e) => setRoll(Number(e.target.value))} className={sliderCls}
+              />
+            </label>
+            <label className="space-y-1.5">
+              <span className="flex justify-between text-xs font-medium">
+                <span>zoom</span>
+                <span className="font-mono text-muted-foreground">{zoom.toFixed(1)}</span>
+              </span>
+              <input
+                type="range" min={0.6} max={1.8} step={0.1} value={zoom}
+                onChange={(e) => setZoom(Number(e.target.value))} className={sliderCls}
+              />
+            </label>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {THREED_ASPECT_PRESETS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                title={p.note}
+                onClick={() => setAspectKey(p.key)}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  aspectKey === p.key
+                    ? "border-neutral-500 bg-neutral-100 text-neutral-800 dark:border-neutral-400 dark:bg-neutral-800 dark:text-neutral-200"
+                    : "border-border bg-card hover:border-neutral-400",
+                )}
+              >
+                box {p.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setProjType(projType === "persp" ? "ortho" : "persp")}
+              className={cn(
+                "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                projType === "ortho"
+                  ? "border-indigo-500 bg-indigo-50 text-indigo-800 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300"
+                  : "border-border bg-card hover:border-indigo-300",
+              )}
+            >
+              lens: {projType === "persp" ? "perspective" : "orthographic"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDepthshade((v) => !v)}
+              className={cn(
+                "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                depthshade
+                  ? "border-amber-500 bg-amber-50 text-amber-800 dark:border-amber-400 dark:bg-amber-950/50 dark:text-amber-300"
+                  : "border-border bg-card hover:border-amber-300",
+              )}
+            >
+              depthshade {depthshade ? "on" : "off"}
+            </button>
+            {[
+              ["surface", showSurface, setShowSurface] as const,
+              ["lattice", showWire, setShowWire] as const,
+              ["stations", showSensors, setShowSensors] as const,
+              ["2D map", show2D, setShow2D] as const,
+            ].map(([label, on, set]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => set(!on)}
+                className={cn(
+                  "rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  on
+                    ? "border-teal-500 bg-teal-50 text-teal-800 dark:border-teal-400 dark:bg-teal-950/60 dark:text-teal-300"
+                    : "border-border bg-card hover:border-teal-300",
+                )}
+              >
+                {label} {on ? "on" : "off"}
+              </button>
+            ))}
+          </div>
+
+          <div className="rounded-lg border bg-muted/30 p-3 font-mono text-[11.5px] leading-relaxed">
+            <p className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              the calls you are simulating
+            </p>
+            {callLines.map((l, i) => (
+              <p key={i} className="text-teal-700 dark:text-teal-400">
+                {l}
+              </p>
+            ))}
+          </div>
+
+          <div className="space-y-1.5 rounded-lg border bg-muted/30 p-3 font-mono text-[11.5px] leading-relaxed">
+            <p className="mb-1 font-sans text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              projection facts (computed, matplotlib-exact)
+            </p>
+            <p>eye        : [{eye.map((v) => v.toFixed(2)).join(", ")}]</p>
+            <p>M row 0    : [{M[0].map((v) => v.toFixed(4)).join(", ")}]</p>
+            <p>M row 3    : [{M[3].map((v) => v.toFixed(4)).join(", ")}]</p>
+            <p>
+              probe S{probe + 1} NDC : [{probePr.fx >= 0 ? " " : ""}
+              {(probePr.fx * 0.185 - 0.095).toFixed(4)}, {(probePr.fy * 0.185 - 0.095).toFixed(4)}]
+            </p>
+            <p>view fract : [{probePr.fx.toFixed(3)}, {probePr.fy.toFixed(3)}]</p>
+            <p>depth      : {probePr.vzs.toFixed(4)} (larger = farther)</p>
+            <p>
+              draw order : [{order.map((i) => `S${i + 1}`).join(", ")}] back to front
+            </p>
+            <p>alphas     : [{alphas.map((a) => a.toFixed(2)).join(", ")}]</p>
+          </div>
+
+          <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+            {scene.note} The stage is square because a 3D panel always is; the box aspect controls
+            the scene&apos;s proportions. Every number above comes from the same matrices the
+            Python build computes — move a slider and watch the eye, M, the probe and the draw
+            order recompute.
+          </p>
+        </div>
+      </div>
+
+      {caption && (
+        <figcaption className="border-t bg-muted/30 px-4 py-2.5 text-[12.5px] leading-relaxed text-muted-foreground">
+          <InlineText text={caption} />
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
 export function PlotViz({ block }: { block: PlotVizBlock }) {
 
   switch (block.mode) {
@@ -3932,6 +4433,10 @@ export function PlotViz({ block }: { block: PlotVizBlock }) {
     case "timeseries":
       return block.timeSeries && block.timeSeries.length > 0 ? (
         <TimeSeriesMode datasets={block.timeSeries} caption={block.caption} />
+      ) : null;
+    case "threed":
+      return block.threed && block.threed.length > 0 ? (
+        <ThreedMode scenes={block.threed} caption={block.caption} />
       ) : null;
     default:
       return null;

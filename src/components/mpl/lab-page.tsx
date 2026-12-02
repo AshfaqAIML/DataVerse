@@ -750,6 +750,50 @@ print("time window at 03-20:", round(float(flow.rolling("5D").mean().iloc[3]), 1
 print("time counts         :", [int(v) for v in flow.rolling("5D").count()])
 print("grid missing days   :", int(regular.isna().sum()))`,
   },
+  {
+    id: "threed-axes",
+    title: "3D: the valley at your command",
+    blurb:
+      "The Part L workbench: the synthetic valley survey as a surface with its floor contour map and eight soil-moisture stations — plus the camera, box-aspect and lens controls that decide what the reader actually sees.",
+    tryThis:
+      "Change view_init to (90, -90) for a top-down map and to (10, -120) for the exaggerating low view; swap set_box_aspect((8, 8, 1.4)) for the default by deleting the line and watch the hills grow; set_proj_type('ortho') and compare the far markers.",
+    code: `import matplotlib
+matplotlib.use("agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+# Synthetic survey: two-Gaussian valley, 9x9 grid (10 m units)
+x = np.arange(9.0)
+y = np.arange(9.0)
+X, Y = np.meshgrid(x, y)
+Z = (1.2 * np.exp(-((X - 2.5) ** 2 + (Y - 2.5) ** 2) / 4.0)
+     + 0.9 * np.exp(-((X - 6.5) ** 2 + (Y - 6.0) ** 2) / 5.0))
+east  = [1.0, 3.5, 6.0, 7.5, 1.5, 4.0, 6.5, 7.0]
+north = [1.0, 1.5, 1.0, 3.0, 5.5, 6.5, 6.0, 7.5]
+elev  = [0.39, 0.73, 0.04, 0.12, 0.10, 0.26, 0.90, 0.55]
+moist = [62, 45, 71, 66, 59, 48, 28, 52]
+
+fig = plt.figure(figsize=(8.0, 6.0))
+ax = fig.add_subplot(projection="3d")
+ax.set_zlim(0, 1.4)
+surf = ax.plot_surface(X, Y, Z, cmap="terrain", alpha=0.7)
+floor = ax.contour(X, Y, Z, zdir="z", offset=0,
+                   levels=[0.25, 0.5, 0.75],
+                   colors="dimgray", linewidths=0.9)
+sc = ax.scatter(east, north, elev, s=70, c=moist,
+                cmap="viridis", depthshade=False)
+fig.colorbar(sc, ax=ax, shrink=0.55, pad=0.08,
+              label="soil moisture (%)")
+ax.set_box_aspect((8, 8, 1.4))     # true proportions
+ax.view_init(elev=32, azim=-55)    # deliberate camera
+ax.set_xlabel("east (10 m)")
+ax.set_ylabel("north (10 m)")
+ax.set_zlabel("elevation (10 m)")
+
+print("quads  :", len(surf.get_paths()))
+print("levels :", [round(float(v), 2) for v in floor.levels])
+print("camera : elev", ax.elev, "azim", ax.azim)`,
+  },
 ];
 
 export function MplLabView() {

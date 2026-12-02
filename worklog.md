@@ -2251,3 +2251,241 @@ matplotlib 3.8.4 (the brief confirms 3D code runs in the browser
 engine), and mp-51's closing text already hands the learner to 3D. The
 exam trigger stays at Part R (78/78). No milestone decision is due at 51
 published lessons.
+
+## Round 24 — Matplotlib Part L: 3D Visualization (mp-52..mp-55)
+
+**Scope.** Four lessons taking the course into three dimensions:
+projection='3d' axes and 3D scatter with a color channel (mp-52),
+meshgrid surfaces and wireframes with quad/segment-count honesty
+(mp-53), contour projections (zdir/offset) and bar3d with the 3D-bars-
+lose-to-2D comparison (mp-54), and the camera pipeline — view_init,
+set_box_aspect, persp/ortho — closed by the part's decision framework
+and the pixel-measured occlusion ledger (mp-55) — plus the eighteenth
+PlotViz mode (the 3D Projection Explorer, an exact port of get_proj),
+the twenty-second lab preset, 12 exercises, 8 assessment questions,
+and the "Valley Terrain and Sensor Atlas" mini-project.
+
+### 1. Mandatory audit — findings (all verified, not assumed)
+
+- **The sandbox was intact this round** (unlike Rounds 22/23): local
+  HEAD sat at `3fe0f11` (Round 23's push) with a clean tree, and
+  `git fetch` confirmed `origin/main` at the same hash — Part K was
+  committed AND pushed. No repairs needed; `.env` remained ignored
+  and untracked.
+- **Baseline re-verified green before any edit**: outputs A..K
+  590+68 = 658/658, lab presets 21/21, tests 354/354,
+  `bunx tsc --noEmit` clean, Python 3.12.16 / matplotlib 3.8.4 /
+  numpy 2.0.2 / pandas 2.2.3 (the pins, untouched).
+- **Part L syllabus confirmed from syllabus.ts** (the exact pinned
+  titles): "3D Axes and Scatter Plots" (mp-52, 35 min), "Surface and
+  Wireframe Plots" (mp-53, 40), "Contour Projections and 3D Bars"
+  (mp-54, 35), "Viewing Angles and the Limits of 3D" (mp-55, 30) —
+  four lessons, part tagline "Surfaces, wireframes and the honest
+  limits of 3D". Authoring brief: `agent-ctx/MPL-AUTHORING-BRIEF.md`
+  re-read in full; contract 12 exercises (`mpl-b1..b4/i1..i4/a1..a4`),
+  8 assessments (`mpl-as-1..8`), 1 mini-project; exam deferred to Part R.
+- **Card registry surveyed** (no 3D cards existed anywhere): the eight
+  new cards are `fig.add_subplot(projection='3d')`, `Axes3D.scatter`,
+  `Axes3D.plot_surface`, `Axes3D.plot_wireframe`,
+  `Axes3D.contour (zdir, offset)`, `Axes3D.bar3d`, `Axes3D.view_init`,
+  `Axes3D.set_box_aspect` — with Part H's 2D `ax.contour`/`ax.contourf`
+  (mp-34) and meshgrid prose CROSS-REFERENCED, not duplicated.
+- **Infrastructure surveyed**: 17 PlotViz modes, 21 lab presets, the
+  Pyodide worker auto-detects matplotlib imports; the vendored
+  matplotlib-3.8.4 Pyodide wheel verified to BUNDLE
+  mpl_toolkits/mplot3d (5 files) — the browser engine can do 3D.
+
+### 2. API probing (9 scripts, kept per convention in scripts/tmp/)
+
+`probe-l1..l9.py` plus `l8-fixtures.json` (the projection-parity
+fixtures the unit tests read at runtime), all executed on the pinned
+build; every surprising result became a tested lesson claim:
+
+- **Axes (l1)**: `projection="3d"` needs NO mpl_toolkits import
+  (registration automatic on 3.8 — critical because the tryIt import
+  allowlist bans mpl_toolkits); type is Axes3D, ax.name "3d", a real
+  ZAxis; `subplots(subplot_kw=...)` works; mismatched 3D scatter
+  lengths raise the BROADCAST error ("shape mismatch: objects cannot
+  be broadcast to a single shape") — different from 2D's
+  "x and y must have same first dimension".
+- **Scatter (l2)**: Path3DCollection; `_offsets3d` stores the raw
+  coordinates; post-draw `get_offsets()` are the projected NDC;
+  depthshade default True; colorbar and legend work; ax.M/get_proj()
+  available after draw.
+- **Source-level pipeline (proj3d.py + axes3d.py read in full)**:
+  get_proj = worldM (ranges/box-aspect) @ viewM (u/v/w camera basis,
+  eye at dist 10) @ persp/ortho projM; the 2D view window is
+  [-0.095, 0.09] (set_top_view) mapping NDC to the always-SQUARE
+  panel; Path3DCollection sorts markers argsort(vzs)[::-1] (far
+  first) and depthshades with 1 - 0.7*norm(vzs).
+- **Surfaces (l3, l9)**: 4x5 grid -> 12 quads; 40x30 -> 1,131; the
+  valley 9x9 -> 64; rcount=20/ccount=15 -> 195; rstride=4/cstride=5
+  -> 64; wireframe 4x5 -> 9 segments (rows+columns), 40x30 -> 70;
+  "Argument Z must be 2-dimensional" and the broadcast error
+  captured; shade=True default, ALWAYS disabled with cmap (docs);
+  solid-color surfaces on a PLANAR grid shade to 1 unique color
+  (orientation-equal faces) — the shading demo therefore uses bar3d
+  (4 unique colors verified).
+- **Contours (l4)**: 3D contour returns QuadContourSet3D; levels list
+  comes back exactly as passed; zdir='x' wall projections work;
+  extend3d gives the old contour3D ribbons; **clabel on a 3D contour
+  RUNS but attaches ZERO labels** (verified; 2D labeled all three) —
+  the honest build limitation the lesson teaches; contourf returns
+  the same 3D family.
+- **bar3d (l5)**: 12 bars -> 72 paths (6 faces each); shade=True ->
+  4 unique colors from one blue; z=[10,20] with dz=5 gives zlim
+  (10, 25) — tops are z+dz; per-bar colors work; broadcast error
+  again for mismatches.
+- **Camera (l6)**: defaults elev=30/azim=-60/roll=0; **the reset
+  trap: view_init(roll=25) alone RESETS elev/azim to the axes'
+  initial 30/-60** (verified readback); set_box_aspect stores
+  NORMALIZED values ((4,4,3) -> (1.1429, 1.1429, 0.8571); (8,8,1.4)
+  -> (1.2838, 1.2838, 0.2247); zoom scales, ratios preserved);
+  set_proj_type('ortho') M row 3 = [0,0,0,20] vs persp's depth row;
+  vertical_axis='w' ValueError captured.
+- **Rendering (l7)**: occlusion measured in PIXELS — two markers on
+  one line of sight render 717 non-white pixels, one marker also 717
+  (the far marker contributes zero fully-visible pixels; the venv run
+  came out pixel-identical); depthshade alphas [0.3, 1.0]; a 9x4-inch
+  figure still gets a SQUARE 3.1x3.1 panel; two cameras differ on
+  75.4% of pixels.
+- **Parity fixtures (l8)**: six camera configurations on the spine
+  dataset (default 30/-60, high 60/45, rolled +30, ortho, unit box,
+  zoom 1.5) with the exact M matrices, NDC coordinates, depths, draw
+  orders, depthshade alphas, screen fractions and eye positions.
+
+### 3. Content shipped (src/content/matplotlib/part-l.ts, 2,896 lines)
+
+- **mp-52**: the no-import surprise (readbacks); the square-panel rule
+  measured (3.1 x 3.1 in a 9 x 4 figure); the synthetic survey spine
+  dataset (8 stations, 3+1 numbers each); Path3DCollection + stored
+  coordinates; the color channel with a colorbar; depthshade measured
+  ([0.3, 1.0]) and why it fights value-color; the broadcast error and
+  the silent 2-D flattening (6 markers from a 2x3 grid); 2 cards, 1
+  demo, 1 tryIt.
+- **mp-53**: meshgrid from a 5x4 grid with every value printed;
+  Z[i,j] at (x[j], y[i]) proven by hand (1.25); both shape errors;
+  12 quads counted with the zsort readback (`_zsortfunc.__name__`);
+  the valley surface (64 quads, max 1.0718 at (3,3)); three
+  resolution budgets (1,131/195/64); wireframes (9 and 70 segments,
+  the stride-default asymmetry 1-vs-10); the surface+wireframe
+  pairing demo; shading-is-lighting and the-sheet-is-not-the-survey
+  honesty entries; 2 cards, 2 demos, 1 tryIt.
+- **mp-54**: contour = same-Z line (levels and segments read back);
+  the floor projection (zdir/offset, zlim-first ordering rule);
+  wall profiles; the derived-data rule (a contour is a repackaging,
+  never a new measurement); the clabel-attaches-zero-labels trap with
+  the 2D-vs-3D comparison block; the surface+floor hero demo; bar3d
+  geometry (72 paths, z floor vs dz height, 4 shaded blues); the
+  bar3d-vs-grouped-2D comparison demo; 2 cards, 2 demos, 1 tryIt.
+- **mp-55**: the camera dials with the reset trap; M is the camera
+  (two cameras, two matrices, one unchanged stored-x readback);
+  set_box_aspect with the equal-data recipe ((8,8,1.4) ratios
+  verified); persp vs ortho (M row 3 evidence); the four-camera
+  valley demo; the occlusion pixel experiment (717 = 717); the
+  3D Projection Explorer (plotViz); the decision framework with the
+  3D-plus-2D-shadow demo (with the computed correlation); the final
+  deliberate valley report; 2 cards, 3 demos, 1 plotViz, 1 tryIt.
+- **Exercises (12)**: axes readbacks (b1), meshgrid contract (b2),
+  one channel per meaning (b3), the two error messengers (b4), quads
+  counted (i1), strides read back (i2), the floor map (i3), the bar3d
+  contract (i4), occlusion in coordinates (a1), the aspect repair
+  (a2), 3D-vs-2D with the correlation (a3), the certified valley
+  figure (a4).
+- **Assessment (8)**: the structure test, the broadcast-vs-2D
+  messenger, rendering-vs-accuracy, the stride asymmetry, derived
+  contours, bar3d's z+dz, the view_init reset trap, the
+  rotation-does-not-unhide response.
+- **Mini-project "The Valley Terrain and Sensor Atlas"**: the
+  synthetic Knuckles Valley survey (9x9 two-Gaussian grid, 8 stations
+  ON the terrain with moisture readings) — inspect and certify the
+  grid (shapes, value rule, 81 nodes/64 quads, stations-on-terrain
+  within 0.001), draw the atlas (zlim-first surface, floor contours,
+  moisture-colored stations, true 8:8:1.4 proportions, one deliberate
+  camera), ship the 2D companion, compute the elevation-moisture
+  correlation for the caption, and print the certification block
+  (every boolean True, verified by the verifier twice) with a clean
+  figure lifecycle.
+
+### 4. Verification (all commands run after the final content fix)
+
+- `MPL_PYTHON=... bun scripts/verify-mpl-outputs.ts --fix L`: **59/59
+  items, 0 failed** (the --fix pass caught two real bugs —
+  `surf._zsort` does not exist (the readback is
+  `_zsortfunc.__name__`) and the project starter needed a figure —
+  both fixed in the generator, never patched by hand).
+- Part L verify run TWICE: **59/59 both times** — "All claimed outputs
+  are real."
+- Full regression `verify-mpl-outputs.ts` A..L: **717/717** (658
+  baseline + 59 Part L).
+- `bun scripts/verify-mpl-lab.ts`: **22/22 presets** including the new
+  "threed-axes" Part L workbench (exit 0, 1 figure).
+- `bun run test`: **367/367** (354 + 13 new: the 3D projection port
+  parity suite reads l8-fixtures.json and reproduces matplotlib's M,
+  NDC, depths, draw orders, alphas, eye positions and screen
+  fractions to 1e-9 across all six fixture cameras, plus Part L
+  content tests; the course-integrity expectations updated for 12
+  parts / 144 exercises / 96 questions).
+- `bunx tsc --noEmit`: clean. `bunx eslint` on every changed file:
+  clean. Production build: **51/51 pages**, standalone output,
+  compiled successfully twice.
+- **Browser QA on the standalone production server** (two scripts —
+  `scripts/mpl-browser-qa-round24.sh` + `-24b.sh` — split so each
+  stays inside the sandbox's 10-minute tool budget; 24 captures in
+  `scratch/mpl-qa-round24/`, all pixel-verified non-blank): home
+  shows the honest "55 of 78" state; the Part L page and all four
+  lessons render light + dark + mobile (lesson h1s DOM-verified
+  against the pinned titles); Parts A-K regression lessons live; the
+  3D Projection Explorer verified IN THE DOM (matrix/eye/draw-order
+  readbacks render; the lens toggle flipped M row 3 to the
+  matplotlib-exact [0.0000, 0.0000, 0.0000, 20.0000]; the
+  equal-data aspect preset switched the simulated call to (8, 8,
+  1.4); the elevation slider swept to 90; the 2D companion renders);
+  the mp-55 valley report demo RAN in the browser on the real Pyodide
+  engine — **the 3D figure rendered after ~10s with the camera
+  readback (elev 32 azim -55) as live stdout**, and the figure
+  content verified programmatically (1,323 terrain-green + 512
+  viridis-violet pixel samples); the mpl-b1 exercise auto-graded
+  END-TO-END (solution revealed -> typed -> RUN -> **its 3D scatter
+  figure rendered after ~10s with the Axes3D stdout live** -> Check
+  -> SOLVED badge after ~4s); the assessment answered all 8
+  correctly, submitted, scored 8/8 with explanations rendered; the
+  22nd lab preset loads (blurb + full 1,380-char program with
+  projection='3d' in the editor — verified via a direct button
+  click; the find-text click in the first pass switched the card but
+  not the editor, an automation artifact, not a product bug); zero
+  page errors.
+- **Auth regression**: google-init 307 -> accounts.google.com with
+  client_id, state, access_type=online, prompt=select_account;
+  forged state -> `?authError=google_state`; session route 200.
+- **Honest gap, unchanged**: the genuine Google consent click remains
+  the account owner's to perform on the live site.
+
+### 5. Files touched this round
+
+- Created: `src/content/matplotlib/part-l.ts` (2,896 lines),
+  `scripts/mpl-browser-qa-round24.sh`,
+  `scripts/mpl-browser-qa-round24b.sh`,
+  `scratch/mpl-qa-round24/` (24 captures),
+  `scripts/tmp/probe-l1..l9.py`,
+  `scripts/tmp/l8-fixtures.json` (read by the unit tests),
+  `scripts/tmp/check-l8-parity.ts`.
+- Modified: `src/lib/mplcourse/types.ts` ("threed" mode + the
+  ThreeD* interfaces + 8 exact-port helpers + mpl3dEyePosition,
+  all verified against the Python build to 1e-9),
+  `src/components/mpl/PlotViz.tsx` (the 3D Projection Explorer; 18
+  modes total), `src/components/mpl/lab-page.tsx` (22nd preset),
+  `src/content/matplotlib/index.ts` (PART_L registered),
+  `scripts/verify-mpl-outputs.ts` (threed structural case),
+  `tests/unit/mpl-viz.test.ts` (+13 tests), `worklog.md`.
+
+### 6. Recommended next round
+
+Part M — *Animation* (mp-56..mp-58 per the locked syllabus:
+"FuncAnimation Fundamentals" (40), "Timing, Blitting and Saving"
+(35), "Animating Statistical Processes" (35)) — three lessons, with
+the browser-parity constraint the brief already anticipates
+(FuncAnimation is taught via code that RUNS but is watched as
+frames/arrays; no animation writers in the sandbox). mp-55's closing
+text hands the learner toward motion. The exam trigger stays at Part
+R (78/78). No milestone decision is due at 55 published lessons.

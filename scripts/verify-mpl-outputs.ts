@@ -528,6 +528,50 @@ function checkPlotViz(part: MplPart, lesson: MplLesson, block: PlotVizBlock, bi:
       }
       break;
     }
+    case "threed": {
+      const scenes = block.threed ?? [];
+      if (scenes.length === 0) {
+        fail(where, "threed visualization requires at least one scene");
+        return;
+      }
+      for (const sc of scenes) {
+        if (!Array.isArray(sc.sensors) || sc.sensors.length < 2) {
+          fail(where, `scene "${sc.label}" needs at least two sensors`);
+          return;
+        }
+        const lim = sc.limits;
+        if (!(lim.xmax > lim.xmin) || !(lim.ymax > lim.ymin) || !(lim.zmax > lim.zmin)) {
+          fail(where, `scene "${sc.label}" needs max > min on all three axes`);
+          return;
+        }
+        const t = sc.terrain;
+        if (
+          !Array.isArray(t.x) || !Array.isArray(t.y) || !Array.isArray(t.z) ||
+          t.z.length !== t.y.length || t.z.length === 0 ||
+          t.z.some((row) => row.length !== t.x.length) ||
+          t.x.some((v) => !Number.isFinite(v)) || t.y.some((v) => !Number.isFinite(v)) ||
+          t.z.some((row) => row.some((v) => !Number.isFinite(v)))
+        ) {
+          fail(where, `scene "${sc.label}" terrain must be a rectangular finite grid (z[i].length == x.length, z.length == y.length)`);
+          return;
+        }
+        for (const s of sc.sensors) {
+          if (
+            !Number.isFinite(s.x) || !Number.isFinite(s.y) || !Number.isFinite(s.z) ||
+            s.x < lim.xmin || s.x > lim.xmax || s.y < lim.ymin || s.y > lim.ymax ||
+            s.z < lim.zmin || s.z > lim.zmax
+          ) {
+            fail(where, `scene "${sc.label}" has a sensor outside the limits or non-finite: (${s.x}, ${s.y}, ${s.z})`);
+            return;
+          }
+          if (s.value !== undefined && !Number.isFinite(s.value)) {
+            fail(where, `scene "${sc.label}" has a non-finite sensor value`);
+            return;
+          }
+        }
+      }
+      break;
+    }
     case "timeseries": {
       const sets = block.timeSeries ?? [];
       if (sets.length === 0) {
