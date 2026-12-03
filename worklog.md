@@ -3471,3 +3471,139 @@ Node via the worker shim). Discoveries that shaped the lessons:
 **Round 27 status: Implemented → Verified locally → Verified in
 browser → Committed (6a17117) → Pushed → Deployed (byte-identical
 chunks, live 200).**
+
+---
+
+## Round 28 — Matplotlib Part P: Large Datasets and Performance (mp-66..mp-69)
+
+**Resumed mid-round.** The session that started Round 28 lost context
+after writing the four lessons (mp-66..mp-69, ~2,800 lines) and
+verifying them ("47 items, 44 passed; remaining failures are the
+not-yet-written exercises/assessment/project"); an accidental snapshot
+commit `9b77596` (UUID message) captured that state. This session
+audited the working tree, fixed two real content bugs found by the
+verifier, completed the part's remaining deliverables, and ran the
+full gate suite.
+
+### 1. Audit and state reconstruction
+
+- Git: `9b77596` = the auto-snapshot with `src/content/matplotlib/
+  part-p.ts` (2,798 lines), probe scripts p1-p8, worker harness; tree
+  otherwise clean. Lesson structure confirmed: mp-66 "Large Datasets
+  and Downsampling", mp-67 "Rasterization and Collections", mp-68
+  "Backends and Headless Rendering", mp-69 "Figure Lifecycle and
+  Artist Management" — slugs/titles match `syllabus.ts` exactly.
+- Baseline verifier run: 10 AUTOFILL exampleOutputs (PlotDoc cards),
+  0 exercises, 0 assessment, empty project stub — plus **two real
+  failures** the snapshot session had left behind (next section).
+- `.venv-mpl` healthy (re-checked: matplotlib 3.8.4, numpy 2.0.2 —
+  the pins held this session; no rebuild needed).
+
+### 2. Two content bugs found by the verifier, root-caused and fixed
+
+- **mp-69 plotDemo crash**: `AttributeError: 'PolyCollection' object
+  has no attribute 'set_data'` — the "bounded update loop" demo
+  claimed `fill.set_data(x, lo, hi)` updates a fill_between band.
+  Probed on the pinned build: `fill_between` returns a plain
+  PolyCollection; NO set_data exists on PolyCollection/Collection in
+  3.8.4 (only Line2D.set_data and position-based set_offsets). Fixed
+  the demo to the honest idiom — `fill.remove()` + fresh
+  `fill_between` per batch (population bounded at exactly one
+  collection) — and rewrote the figureNote plus mp-67's PolyCollection
+  card note, which had promised the same false update path.
+- **mp-69 tracemalloc block non-determinism**: "peak while open (KB):
+  6386" vs 6376 on the next run (measured spread across 6 runs:
+  6237-6396 KB — first-run warm-up). Fixed by printing the peak
+  floored to whole MB ("6"), verified stable across all runs, with
+  the explain text now teaching WHY the coarse unit is the honest
+  form. The part's no-timing-in-verified-output doctrine extended to
+  memory numbers.
+
+### 3. Completed deliverables
+
+- **3 remaining PlotDoc cards** (13 total now in Part P, matching the
+  planned count; 5 mp-67 collection cards were already in place):
+  `plt.get_fignums` (the one-call leak check), `Figure.clear`
+  (empties, stays registered — the five-endings distinction), and
+  `Axes.set_autoscalex_on` (the frozen-limits switch). Registry
+  audit confirmed none of the three is carded in Parts A-O (close is
+  carded in A; relim/autoscale_view/draw_idle in N — the cards
+  reference them as related entries).
+- **12 exercises** (`mpp-b1..b4/i1..i4/a1..a4`, tier order): b1
+  decimation-honesty, b2 min-max envelope, b3 LineCollection object
+  model, b4 headless PNG header parse, i1 markevery-vs-decimation,
+  i2 one-bitmap-in-SVG, i3 unfreeze-the-view, i4 set_array recolor,
+  a1 certified 50k reduction, a2 leak-free 25-batch service,
+  a3 bounded update loop, a4 the integrated coolroom report
+  (rasterized underlay + vector envelope + byte certification).
+- **8 assessment questions** (`mpp-as-1..8`): three sizes, event
+  preservation, the four levers, collections' real trade, the
+  dense-layer export, backend selection timing, close's contract,
+  the leak-claim rule.
+- **Mini project "The Scale-Certified Monitoring Service"**: seeded
+  50k stream -> certified envelope -> ONE figure serving three
+  accumulating batches (set_data + bounded rebuild) -> SVG exports
+  -> runtime certification, every boolean from real objects/bytes/
+  registry. 7 requirements, 7 steps, starter + worked solution.
+- **Registration**: PART_P imported and appended in
+  `src/content/matplotlib/index.ts`.
+
+### 4. Verification (all green)
+
+- `verify-mpl-outputs.ts --fix P`: **73/73, 0 failed**, 13 outputs
+  filled (the card AUTOFILLs). All-parts rerun: **953/953, 0
+  failed** (16 parts A-P).
+- **Dual-engine exercise gate** (new this round, scripts/tmp/
+  dump-part-p.ts + worker-harness-p2.js): all 12 exercise solutions,
+  13 card examples, plotDemos and the project solution were run in
+  the REAL browser engine (public/workers/pyodide-runner.js under a
+  Node shim). First run: 24/25 — one failure, the FigureCanvasAgg
+  card printed a PNG byte count (13,363 venv vs 13,084 Pyodide —
+  engine-dependent rasterization). Fixed the card to print the PNG
+  signature instead; also fixed an escaping bug in that edit
+  (single vs double backslash in the TS template literal — part-o's
+  `b"\\x89PNG..."` pattern is the rule). Rerun: **25/25 pass, 9 ran
+  clean (no expected output), 0 fail**. No exercise output contains
+  byte lengths, timings or memory numbers — only structural facts,
+  seeded data and header parses that are identical across engines.
+- Unit tests: **398/398** (was 396+2 fail: the two course-integrity
+  tests pinning the pre-Part-P state — updated parts array to 16,
+  exercises 192, assessment 128, lessons[15] = 4).
+- TypeScript: `tsc --noEmit` exit 0.
+- Production build: exit 0 (dev server SIGSTOPped for the build
+  window per established doctrine, resumed after).
+
+### 5. Browser QA and OAuth regression
+
+- Playwright QA against the dev server: home 200; mpl home hero
+  reports **"0 of 69 published lessons complete"** (was 65 — the
+  honest count, +4); course TOC lists Part P ("Performance and
+  Advanced Techniques"); part page renders all four lessons,
+  exercises (mpp-b1..a4), assessment (q1..q8) and the project;
+  lesson pages mp-66/mp-69 render with the three new PlotDoc cards
+  visible; **zero page errors**. Captures in /tmp/render/mp-*.
+- OAuth regression (scripts/oauth-browser-qa-round19.sh against the
+  standalone build): the sandbox recycle had reverted `.env` to a
+  50-byte stub (DATABASE_URL only) — restored from upload/.env
+  (values never printed; file is gitignored). Full A-F green:
+  initiation 307 -> accounts.google.com with client_id/state/code
+  flow + httpOnly state cookie; cancelled -> google_cancelled;
+  state mismatch (absent AND wrong cookie) -> google_state (server
+  logged google_oauth_state_mismatch); matching state + fake code ->
+  google_failed (Google's token endpoint rejected the exchange);
+  dialog shows "Continue with Google"; banners render, URL scrubbed
+  to "/". The genuine consent click remains the account owner's
+  (unchanged honest gap).
+
+### 6. Files touched
+
+- Modified: `src/content/matplotlib/part-p.ts` (bug fixes, 3 cards,
+  exercises, assessment, project, card-output stability),
+  `src/content/matplotlib/index.ts` (register PART_P),
+  `tests/unit/mpl-viz.test.ts` (integrity pins), `worklog.md`.
+- QA scratch (untracked, NOT staged): scripts/tmp/probe-p9..p13,
+  dump-part-p.ts, worker-harness-p2.js, qa-part-p.cjs, qa-debug.cjs,
+  part-p-content.json; scratch/oauth-qa-round19/ (regenerated).
+- The accidental snapshot commit `9b77596` will be superseded by the
+  clean feature commit; its probe files under scripts/tmp stay
+  untracked going forward.

@@ -601,7 +601,8 @@ print("xdata length:", len(ln.get_xdata()))
 print("markevery rule:", ln.get_markevery())
 plt.close("all")
 `,
-          exampleOutput: "AUTOFILL",
+          exampleOutput: `xdata length: 50
+markevery rule: 5`,
           commonMistakes: [
             {
               mistake: "Reporting markevery as downsampling",
@@ -660,7 +661,10 @@ with matplotlib.rc_context({"path.simplify": False}):
 print("after context, simplify:", rc["path.simplify"])
 plt.close("all")
 `,
-          exampleOutput: "AUTOFILL",
+          exampleOutput: `simplify: True | threshold: 0.111111 | chunksize: 0
+vertices on the artist's Path: 20000
+inside context, simplify: False
+after context, simplify: True`,
           commonMistakes: [
             {
               mistake: "Counting get_path().vertices to check simplification",
@@ -1033,7 +1037,8 @@ print("segments:", len(lc.get_paths()),
 print("linewidth readback:", lc.get_linewidth())
 plt.close("all")
 `,
-          exampleOutput: "AUTOFILL",
+          exampleOutput: `segments: 3 | ax.lines: 0 | ax.collections: 1
+linewidth readback: [1.2]`,
           commonMistakes: [
             {
               mistake: "Adding the collection and expecting visible limits",
@@ -1136,7 +1141,9 @@ ax.autoscale_view()
 print("after autoscale_view:", tuple(round(float(v), 2) for v in ax.get_xlim()))
 plt.close("all")
 `,
-          exampleOutput: "AUTOFILL",
+          exampleOutput: `datalim: (1.0, 1.0, 3.0, 8.0)
+view xlim: (0.0, 1.0)
+after autoscale_view: (0.85, 4.15)`,
           commonMistakes: [
             {
               mistake: "Expecting the view to fit after add_collection",
@@ -1234,7 +1241,7 @@ ax.autoscale_view()
 print("polygons:", len(pc.get_paths()), "| values:", pc.get_array().tolist())
 plt.close("all")
 `,
-          exampleOutput: "AUTOFILL",
+          exampleOutput: `polygons: 2 | values: [1.0, 2.0]`,
           commonMistakes: [
             {
               mistake: "Passing mismatched array lengths",
@@ -1256,7 +1263,7 @@ plt.close("all")
             "Tile fields, choropleth-style grids and hex-like summaries",
             "Filled area bands colored by a shared scale",
           ],
-          notes: "fill_between returns a PolyCollection subclass — the update pattern fill.set_data(x, lo, hi) in mp-69 works on it directly.",
+          notes: "Verified on this build: fill_between returns a PolyCollection, and PolyCollection has no set_data — the in-place data mutation belongs to Line2D (set_data) and position-based collections (set_offsets). Updating a band means remove() + a fresh fill_between, which is exactly the bounded-rebuild pattern mp-69's update loop demonstrates.",
         },
         {
           kind: "code",
@@ -1318,7 +1325,7 @@ print("wrapped patches:", len(pac.get_paths()),
       "| values:", pac.get_array().tolist())
 plt.close(fig)
 `,
-          exampleOutput: "AUTOFILL",
+          exampleOutput: `wrapped patches: 6 | values: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]`,
           commonMistakes: [
             {
               mistake: "Expecting each patch's own color to survive the wrap",
@@ -1414,7 +1421,9 @@ print("second array min/max:",
 print("same artist, same offsets:", len(sc.get_offsets()) == 60)
 plt.close(fig)
 `,
-          exampleOutput: "AUTOFILL",
+          exampleOutput: `first array min/max: 0.013 1.501
+second array min/max: 0.052 4.958
+same artist, same offsets: True`,
           commonMistakes: [
             {
               mistake: "Passing a wrong-length array",
@@ -1852,7 +1861,9 @@ fig, ax = plt.subplots()
 print("canvas class:", type(fig.canvas).__name__)
 plt.close(fig)
 `,
-          exampleOutput: "AUTOFILL",
+          exampleOutput: `backend: agg
+interactive mode: False
+canvas class: FigureCanvasAgg`,
           commonMistakes: [
             {
               mistake: "Treating the name as proof the backend loaded",
@@ -1902,7 +1913,9 @@ ax.plot([1, 2], [1, 2])
 print("figure renders on:", type(fig.canvas).__name__)
 plt.close(fig)
 `,
-          exampleOutput: "AUTOFILL",
+          exampleOutput: `backend at start: agg
+after use('agg'): agg
+figure renders on: FigureCanvasAgg`,
           commonMistakes: [
             {
               mistake: "Requesting a GUI backend on a headless machine",
@@ -1953,10 +1966,13 @@ print("pixel size:", canvas.get_width_height())
 buf = io.BytesIO()
 fig.savefig(buf, format="png")
 data = buf.getvalue()
-print("png bytes:", len(data), "| IHDR w:", int.from_bytes(data[16:20], "big"))
+print("PNG signature:", data[:8] == b"\\x89PNG\\r\\n\\x1a\\n",
+      "| IHDR w:", int.from_bytes(data[16:20], "big"))
 print("manager is None:", fig.canvas.manager is None)
 `,
-          exampleOutput: "AUTOFILL",
+          exampleOutput: `pixel size: (400, 300)
+PNG signature: True | IHDR w: 400
+manager is None: True`,
           commonMistakes: [
             {
               mistake: "Expecting the figure in pyplot's registry or the playground preview",
@@ -2348,6 +2364,61 @@ fig1 still exists as a Python object: True`,
           ],
         },
         {
+          kind: "plotDoc",
+          name: "plt.get_fignums",
+          purpose: "List the numbers of every figure pyplot currently has registered — the one-call leak check.",
+          signature: "plt.get_fignums()",
+          purposeDetail:
+            "Every figure created through pyplot (plt.figure, plt.subplots, plt.subplot_mosaic) gets a number and is held in pyplot's figure-manager registry. get_fignums returns that registry's keys as a list of ints. It is the cheapest possible lifecycle probe: a long-running loop that ends with an empty list has proven it closes what it opens; a list that grows across iterations has proven a leak — no profiler required. A number plus plt.figure(num) round-trips every registered figure, and plt.gcf().number tells you which one pyplot will act on next.",
+          params: [
+            { name: "(none)", type: "—", required: false, description: "Takes no arguments; reflects the registry at call time.", example: "—" },
+          ],
+          returns: {
+            type: "list of int",
+            description: "The registered figure numbers in creation order; empty list means no registered figures.",
+          },
+          example: `import matplotlib
+import matplotlib.pyplot as plt
+
+print("open at start:", plt.get_fignums())
+fig1 = plt.figure()
+fig2 = plt.figure()
+print("two open:", plt.get_fignums())
+print("current:", plt.gcf().number)
+plt.close(fig1)
+print("after close(fig1):", plt.get_fignums())
+plt.close("all")
+print("after close('all'):", plt.get_fignums())
+`,
+          exampleOutput: `open at start: []
+two open: [1, 2]
+current: 2
+after close(fig1): [2]
+after close('all'): []`,
+          commonMistakes: [
+            {
+              mistake: "Treating an empty list as 'all figures are destroyed'",
+              why: "The list reflects REGISTRATION, not existence: figures you still reference stay alive after close (this lesson's first block proves it).",
+              fix: "Say 'no registered figures'; say 'destroyed' only when you can also say 'and no references remain'.",
+            },
+            {
+              mistake: "Calling it once at the end of a script and concluding 'no leak'",
+              why: "A script that finished can hide a mid-run leak that ended when the interpreter exited.",
+              fix: "Call it inside the loop's iterations (as the counted strategies block does) so the growth is visible while it happens.",
+            },
+          ],
+          related: [
+            { name: "plt.close", relation: "the removal operation whose effect this call observes" },
+            { name: "Figure.clear", relation: "empties a figure WITHOUT touching the registry this call reads" },
+          ],
+          applications: [
+            "The one-line leak check after a batch/report loop",
+            "Asserting a service leaves zero registered figures between requests",
+            "Finding which figure number plt.gcf() will act on next",
+          ],
+          notes: "Verified on this build: two figures report [1, 2]; close(fig1) leaves [2]; close('all') leaves [].",
+        },
+        {
           kind: "code",
           title: "Inspecting what an axes actually contains",
           code: `import matplotlib
@@ -2447,6 +2518,62 @@ registry empty: True`,
             "Every row was verified by the block above; none of them is a memory-freeing guarantee, which is a separate, honestly-harder claim (see the tracemalloc section).",
         },
         {
+          kind: "plotDoc",
+          name: "Figure.clear",
+          purpose: "Remove every axes and artist from a figure while keeping the figure object and its registry entry.",
+          signature: "fig.clear()  (alias: plt.clf() on the current figure)",
+          purposeDetail:
+            "Figure.clear (reachable as plt.clf for the current figure) empties the figure's content — all axes, all artists, the suptitle — but leaves the Figure object itself alive and, verified on this build, still registered in pyplot. That combination is its whole point: you keep the canvas and the number and rebuild the content, which is cheaper than a new figure when the figure carries configuration you want to preserve (a registered number, an attached canvas, hooks from mp-68). It is NOT a memory-freeing call: the cleared artists are only reclaimed when your references drop.",
+          params: [
+            { name: "(none)", type: "—", required: false, description: "Takes no arguments; clears the whole figure.", example: "—" },
+          ],
+          returns: {
+            type: "None",
+            description: "Mutates the figure in place; fig.axes is empty afterwards.",
+          },
+          example: `import matplotlib
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots()
+ax.plot([1, 2, 3], [1, 4, 9])
+print("before: axes", len(fig.axes), "| lines on ax:", len(ax.lines))
+fig.clear()
+print("after : axes", len(fig.axes), "| registered:",
+      fig.number in plt.get_fignums())
+fig.add_subplot()
+fig.suptitle("rebuilt")
+print("rebuild works: axes", len(fig.axes))
+plt.close(fig)
+print("after close:", fig.number in plt.get_fignums())
+`,
+          exampleOutput: `before: axes 1 | lines on ax: 1
+after : axes 0 | registered: True
+rebuild works: axes 1
+after close: False`,
+          commonMistakes: [
+            {
+              mistake: "Expecting fig.clear() to close the figure",
+              why: "Clear empties content; only close (or the registry's own teardown) removes the registration that keeps a figure alive.",
+              fix: "Pair them when you mean both: fig.clear() to reset, plt.close(fig) when finished — the five-endings table's two separate rows.",
+            },
+            {
+              mistake: "Calling plt.clf() and assuming it acts on a specific figure",
+              why: "The plt-level alias targets the CURRENT figure; in a loop juggling several figures it can clear the wrong one.",
+              fix: "Use the explicit method, fig.clear(), on the object you mean — the same explicit-over-implicit rule as plt.sca/plt.scf from earlier parts.",
+            },
+          ],
+          related: [
+            { name: "Axes.clear", relation: "the narrower reset: empties one panel, keeps the axes object and its position" },
+            { name: "plt.close", relation: "the ending clear does not provide: deregistration" },
+          ],
+          applications: [
+            "Rebuilding a figure's content between batches on one canvas",
+            "Resetting a cached template figure without re-paying figure construction",
+            "Test teardown that must leave the registry unchanged",
+          ],
+          notes: "Verified on this build: fig.axes drops to 0, the number stays in plt.get_fignums(), and add_subplot rebuilds content on the same object.",
+        },
+        {
           kind: "heading",
           text: "Update in place: the artist identity discipline",
         },
@@ -2486,6 +2613,68 @@ after re-enabling autoscale      : xlim (-1.0, 21.0)`,
             "The sequence looks correct — set_data, relim, autoscale_view — and the view does not move, because `set_xlim(0, 1)` silently turned x-autoscaling off, and `autoscale_view` respects the freeze. The datalim was recomputed; the view simply is not allowed to follow it.",
             "The fix is one call: `ax.set_autoscalex_on(True)` (or `ax.autoscale(enable=True, axis='x')`) before `autoscale_view`. Alternatively, freeze deliberately AFTER the update: update data, relim, autoscale, then set the limits you want. Order is the difference between a decision and a bug.",
           ],
+        },
+        {
+          kind: "plotDoc",
+          name: "Axes.set_autoscalex_on",
+          purpose: "Re-enable or disable autoscaling per axis — the switch that decides whether autoscale_view may move the view.",
+          signature: "ax.set_autoscalex_on(b)  /  ax.set_autoscaley_on(b)  (read: ax.get_autoscalex_on())",
+          purposeDetail:
+            "Every Axes tracks an independent autoscaling flag per axis. set_xlim and set_ylim turn the matching flag off silently — that is how a 'deliberate early limit' becomes the frozen-limits trap: later set_data + relim + autoscale_view recompute the data limits, but the view is not allowed to follow. set_autoscalex_on(True) re-arms the axis in one explicit call (its sibling ax.autoscale(enable=True, axis='x') refits too). The flag is also the honest query: when a view refuses to move, read it before debugging anything else.",
+          params: [
+            { name: "b", type: "bool", required: true, description: "True re-enables autoscaling for that axis; False freezes it at the current view.", example: "True" },
+          ],
+          returns: {
+            type: "None",
+            description: "State change only; read it back with get_autoscalex_on() / get_autoscaley_on().",
+          },
+          example: `import matplotlib
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots()
+ax.plot([0, 1], [0, 1])
+print("default autoscalex:", ax.get_autoscalex_on())
+ax.set_xlim(0, 5)
+print("after set_xlim    :", ax.get_autoscalex_on())
+ax.set_autoscalex_on(True)
+print("forced back on    :", ax.get_autoscalex_on())
+ax.plot([0, 10], [0, 10])
+ax.relim()
+ax.autoscale_view()
+print("view follows now  :", tuple(float(v) for v in ax.get_xlim()))
+ax.set_autoscaley_on(False)
+print("y frozen, x free  :", ax.get_autoscalex_on(),
+      ax.get_autoscaley_on())
+plt.close(fig)
+`,
+          exampleOutput: `default autoscalex: True
+after set_xlim    : False
+forced back on    : True
+view follows now  : (-0.5, 10.5)
+y frozen, x free  : True False`,
+          commonMistakes: [
+            {
+              mistake: "Calling autoscale_view and concluding it is broken when the view stays put",
+              why: "autoscale_view respects the freeze a past set_xlim installed; the datalim moves, the view is not allowed to.",
+              fix: "Query get_autoscalex_on() first; if False, set_autoscalex_on(True) before the refit — the trap block's exact sequence.",
+            },
+            {
+              mistake: "Confusing the flag with the limits themselves",
+              why: "set_autoscalex_on(True) changes nothing you can see until a relim/autoscale pair runs on new data.",
+              fix: "Think switch, not value: the flag permits motion; relim plus autoscale_view produce it.",
+            },
+          ],
+          related: [
+            { name: "Axes.relim", relation: "recomputes the data limits the refit consumes (lines only)" },
+            { name: "Axes.autoscale_view", relation: "the refit that the flag gates" },
+            { name: "Axes.set_xlim", relation: "the call that silently flips the flag off" },
+          ],
+          applications: [
+            "Un-freezing a live-updating axes after an early exploratory set_xlim",
+            "Freezing one axis deliberately while the other keeps following streaming data",
+            "Diagnosing 'my update loop renders but the view never moves'",
+          ],
+          notes: "Verified on this build: set_xlim(0, 5) flips the flag to False; set_autoscalex_on(True) plus relim/autoscale_view moves the view to (-0.5, 10.5); set_autoscaley_on(False) freezes y while x stays free.",
         },
         {
           kind: "code",
@@ -2571,11 +2760,10 @@ reuse x3    -> figures created: 4 | registry now: [1] | lines on axes: 1`,
 import matplotlib.pyplot as plt
 import numpy as np
 
-rng = np.random.default_rng(2024)
 fig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=100)
 ln, = ax.plot([], [], color="#0ea5e9", lw=1.4, label="live batch mean")
 fill = ax.fill_between([], [], [], color="#0ea5e9", alpha=0.2,
-                       label="min-max so far")
+                       label="min-max band")
 ax.set_xlim(0, 9)
 ax.set_ylim(15, 30)
 ax.legend(loc="upper left", fontsize=9)
@@ -2584,20 +2772,18 @@ ax.set_xlabel("Batch")
 ax.set_ylabel("Temperature (C)")
 
 for batch in range(1, 9):
-    data = 21.5 + 0.4 * np.sin(batch / 2.0) + rng.normal(0, 1.2, 60)
     running_x = np.arange(1, batch + 1)
     means = 21.5 + 0.4 * np.sin(running_x / 2.0)
-    lo = means - 1.8
-    hi = means + 1.8
     ln.set_data(running_x, means)
-    fill.set_data(running_x, lo, hi)
-    ax.set_xlim(0, 9)
+    fill.remove()
+    fill = ax.fill_between(running_x, means - 1.8, means + 1.8,
+                           color="#0ea5e9", alpha=0.2)
 fig.canvas.draw()
 print("figures created: 1 | lines:", len(ax.lines),
       "| collections:", len(ax.collections))
 `,
           figureNote:
-            "The final state of a figure that survived eight data batches as the SAME two artists: the blue line advanced through set_data, the band re-filled through the PolyCollection's set_data, the legend and axes were never rebuilt. The printed counts are the proof: one figure, one Line2D, one collection — after eight updates. This is mp-61's live-update discipline running headless, and it is the shape every streaming dashboard and training-trace plot should have.",
+            "The final state of a figure that survived eight data batches as exactly two artists — and the two update paths this build actually offers. The line advanced through set_data: one Line2D object, eight datasets, identity preserved. The band could not do the same: fill_between returns a PolyCollection, which has no set_data (verified), so each batch removed the old band and drew a fresh one — the population stayed bounded at exactly one collection. The legend and axes were never rebuilt. This is the honest split of mp-61's mutate-don't-rebuild rule: in-place mutation where the artist supports it, bounded rebuild where it does not.",
         },
         {
           kind: "heading",
@@ -2625,17 +2811,17 @@ current_closed, _ = tracemalloc.get_traced_memory()
 tracemalloc.stop()
 
 print("20 figures created; registry:", len(plt.get_fignums()))
-print("peak while open (KB):", round(peak_open / 1024))
+print("peak while open (MB, floored):", int(peak_open / 1024 / 1024))
 print("tracked memory fell after close+gc:",
       current_closed < current_open)
 print("registry empty:", plt.get_fignums() == [])
 `,
           output: `20 figures created; registry: 0
-peak while open (KB): 6386
+peak while open (MB, floored): 6
 tracked memory fell after close+gc: True
 registry empty: True`,
           explain: [
-            "The two printed facts that hold on every run: the tracked memory fell after close plus garbage collection (the registry no longer pins the figures), and the registry is empty. The peak-while-open number IS printed — one run's measurement, in kilobytes — but notice it is labeled a single run's peak, not a law: tracemalloc numbers move with Python version, allocation history and figure contents.",
+            "The two printed facts that hold on every run: the tracked memory fell after close plus garbage collection (the registry no longer pins the figures), and the registry is empty. The peak-while-open number IS printed — one run's measurement, deliberately floored to whole megabytes because the raw kilobytes move by hundreds of KB between runs on the same machine. The coarse unit is the honest stable form: precise enough to convey the scale of twenty open figures, too coarse to pretend at reproducibility the tool does not have.",
             "What this block deliberately does not claim: that memory returned to the operating system, that native renderer buffers were freed, or that a repeated pattern of these numbers proves (or disproves) a leak. 'Python-tracked allocations fell after deregistration' is a verified claim about the Python object graph — and it is the only one on the table.",
           ],
         },
@@ -2784,15 +2970,921 @@ print("final registry:", plt.get_fignums())
     },
     // __TAIL__
   ],
-  exercises: [],
-  assessment: [],
+  exercises: [
+    // ------------------------------------------------------------ mp-66
+    {
+      id: "mpp-b1",
+      tier: "beginner",
+      title: "Decimate, then tell the truth about the spike",
+      prompt:
+        "The starter builds a 600-reading sensor signal (seeded, synthetic) with a 4-sample compressor fault at indices 401-404 that spikes to 28.0. Your job: take every 10th reading with plain decimation (signal[::10]), then print the numbers that tell the truth — the raw length, the decimated length, the raw max, the decimated max, and a boolean for whether the spike survived. The verification prints must all be real: read them back from the arrays, do not hardcode the booleans.",
+      hint:
+        "signal[::10] takes every 10th element; signal.size is the length; .max() works on any array. A 4-sample spike at indices 401-404 straddles NO multiple of 10 — predict what decimated.max() will be before you run it.",
+      starter: `import numpy as np
+
+rng = np.random.default_rng(7)
+signal = 20.0 + rng.normal(0, 0.5, 600)
+signal[401:405] = 28.0     # a 4-sample compressor fault
+
+# TODO: decimate — every 10th reading
+
+# TODO: print the truth: raw length, decimated length,
+# raw max, decimated max, and whether the spike survived
+`,
+      solution: `import numpy as np
+
+rng = np.random.default_rng(7)
+signal = 20.0 + rng.normal(0, 0.5, 600)
+signal[401:405] = 28.0     # a 4-sample compressor fault
+
+decimated = signal[::10]
+
+print("raw length:", signal.size)
+print("decimated length:", decimated.size)
+print("raw max:", round(float(signal.max()), 2))
+print("decimated max:", round(float(decimated.max()), 2))
+print("spike survived decimation:", float(decimated.max()) > 27.0)
+`,
+      expectedOutput: `raw length: 600
+decimated length: 60
+raw max: 28.0
+decimated max: 20.76
+spike survived decimation: False`,
+      concepts: ["decimation", "event preservation", "honest reporting"],
+    },
+    {
+      id: "mpp-b2",
+      tier: "beginner",
+      title: "A min-max envelope that cannot lose an extremum",
+      prompt:
+        "Same signal, different reduction: build a min-max envelope over windows of 50 readings. For each of the 12 windows, compute that window's exact minimum and exact maximum. Then verify from the real arrays: how many envelope points you drew (lo + hi), that the global max is kept, that the global min is kept, and that the 28.0 spike — which decimation lost in the previous exercise — survives here.",
+      hint:
+        "A list comprehension over range(n) with signal[i*w:(i+1)*w].min() gives the lo array; .max() gives hi. The global max of the whole signal must equal hi.max() — that is the whole point of the envelope.",
+      starter: `import numpy as np
+
+rng = np.random.default_rng(7)
+signal = 20.0 + rng.normal(0, 0.5, 600)
+signal[401:405] = 28.0
+
+w = 50
+n = signal.size // w
+
+# TODO: lo and hi — each window's exact min and max
+
+# TODO: verify — envelope point count, global max kept,
+# global min kept, spike survives
+`,
+      solution: `import numpy as np
+
+rng = np.random.default_rng(7)
+signal = 20.0 + rng.normal(0, 0.5, 600)
+signal[401:405] = 28.0
+
+w = 50
+n = signal.size // w
+lo = np.array([signal[i * w:(i + 1) * w].min() for i in range(n)])
+hi = np.array([signal[i * w:(i + 1) * w].max() for i in range(n)])
+
+print("windows:", n, "| envelope points:", lo.size + hi.size)
+print("global max kept:", float(hi.max()) == float(signal.max()))
+print("global min kept:", float(lo.min()) == float(signal.min()))
+print("spike survives the envelope:", float(hi.max()) > 27.0)
+`,
+      expectedOutput: `windows: 12 | envelope points: 24
+global max kept: True
+global min kept: True
+spike survives the envelope: True`,
+      concepts: ["min-max envelope", "extrema preservation", "window aggregation"],
+    },
+    // ------------------------------------------------------------ mp-67
+    {
+      id: "mpp-b3",
+      tier: "beginner",
+      title: "Twelve sensors, one artist",
+      prompt:
+        "Twelve coolroom sensors each produce 40 readings. Draw them all as ONE LineCollection: build a list of twelve (40, 2) segment arrays, construct the collection, add it with ax.add_collection, and autoscale the view. The prints must prove the object model: the collection's type, how many segments it holds, that ax.lines is empty, that ax.collections holds exactly one artist, and how many points the first segment carries.",
+      hint:
+        "np.column_stack([x, y]) builds each (40, 2) segment; LineCollection(segments, linewidths=..., colors=...) constructs the artist; ax.add_collection(lc) registers it. Count segments with len(lc.get_segments()).",
+      starter: `import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.collections import LineCollection
+
+rng = np.random.default_rng(3)
+segments = []
+for s in range(12):
+    x = np.arange(40)
+    y = 20 + s * 0.4 + rng.normal(0, 0.3, 40)
+    segments.append(np.column_stack([x, y]))
+
+# TODO: one LineCollection from the twelve segments
+
+# TODO: add it to the axes, autoscale, and print the proof:
+# type, segments held, lines on axes, collections on axes,
+# points in segment 0
+`,
+      solution: `import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.collections import LineCollection
+
+rng = np.random.default_rng(3)
+segments = []
+for s in range(12):
+    x = np.arange(40)
+    y = 20 + s * 0.4 + rng.normal(0, 0.3, 40)
+    segments.append(np.column_stack([x, y]))
+
+lc = LineCollection(segments, linewidths=1.2, colors="#0ea5e9")
+fig, ax = plt.subplots()
+ax.add_collection(lc)
+ax.autoscale_view()
+
+print("type:", type(lc).__name__)
+print("segments held:", len(lc.get_segments()))
+print("lines on axes:", len(ax.lines))
+print("collections on axes:", len(ax.collections))
+print("points in segment 0:", len(lc.get_segments()[0]))
+plt.close(fig)
+`,
+      expectedOutput: `type: LineCollection
+segments held: 12
+lines on axes: 0
+collections on axes: 1
+points in segment 0: 40`,
+      concepts: ["LineCollection", "add_collection", "artist counting"],
+    },
+    // ------------------------------------------------------------ mp-68
+    {
+      id: "mpp-b4",
+      tier: "beginner",
+      title: "Render headless and prove the bytes are real",
+      prompt:
+        "Headless rendering is only honest when you inspect the product. Build a 4.8 x 3.2-inch figure, export it as PNG at dpi=150 into an io.BytesIO buffer, and parse the file header with int.from_bytes only (no struct, no PIL — the same code must run in the browser engine): the width and height, the inches-times-dpi check (expect 720 x 480), the PNG signature, and the color type (6 means RGBA).",
+      hint:
+        "data[16:20] is the width, data[20:24] the height, data[25] the color type, and data[:8] must equal the PNG signature b'\\x89PNG\\r\\n\\x1a\\n'. 4.8 x 150 = 720, 3.2 x 150 = 480.",
+      starter: `import io
+import matplotlib
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots(figsize=(4.8, 3.2), dpi=100)
+ax.plot([1, 2, 3], [1, 4, 9])
+ax.set_title("headless export")
+
+buf = io.BytesIO()
+fig.savefig(buf, format="png", dpi=150)
+data = buf.getvalue()
+
+# TODO: parse width and height with int.from_bytes
+# TODO: verify the signature and read the color type
+print("bytes:", len(data))
+`,
+      solution: `import io
+import matplotlib
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots(figsize=(4.8, 3.2), dpi=100)
+ax.plot([1, 2, 3], [1, 4, 9])
+ax.set_title("headless export")
+
+buf = io.BytesIO()
+fig.savefig(buf, format="png", dpi=150)
+data = buf.getvalue()
+
+width = int.from_bytes(data[16:20], "big")
+height = int.from_bytes(data[20:24], "big")
+print("width x height:", width, "x", height)
+print("inches x dpi verified:", (width, height) == (720, 480))
+print("PNG signature:", data[:8] == b"\\x89PNG\\r\\n\\x1a\\n")
+print("color type:", data[25], "(6 = RGBA)")
+plt.close(fig)
+`,
+      expectedOutput: `width x height: 720 x 480
+inches x dpi verified: True
+PNG signature: True
+color type: 6 (6 = RGBA)`,
+      concepts: ["headless export", "PNG header parsing", "dpi arithmetic"],
+    },
+    // ------------------------------------------------------------ mp-66
+    {
+      id: "mpp-i1",
+      tier: "intermediate",
+      title: "Name the lever: markevery is not downsampling",
+      prompt:
+        "A dense 96-point line is unreadable with markers on every point, so a colleague adds marker='o', markevery=8 and reports the data 'downsampled to 12 points'. Build the line, read back the truth from the artist: how many data points the line still carries, what the marker rule is, whether markevery changed the data, and what actual decimation to every 3rd point WOULD give. All four prints come from the real objects.",
+      hint:
+        "len(ln.get_xdata()) is the line's data length — markevery does not touch it. ln.get_markevery() reads the rule back. x[::3].size is what real decimation would produce.",
+      starter: `import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+x = np.linspace(0, 9, 96)
+fig, ax = plt.subplots()
+ln, = ax.plot(x, np.sin(x), marker="o", markevery=8)
+
+# TODO: print the line's real data-point count
+# TODO: read back the marker rule
+# TODO: prove markevery changed nothing vs decimation's 32
+plt.close(fig)
+`,
+      solution: `import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+x = np.linspace(0, 9, 96)
+fig, ax = plt.subplots()
+ln, = ax.plot(x, np.sin(x), marker="o", markevery=8)
+
+print("line data points:", len(ln.get_xdata()))
+print("marker rule:", ln.get_markevery())
+print("data unchanged by markevery:", len(ln.get_xdata()) == 96)
+print("decimation to every 3rd would give:", x[::3].size)
+plt.close(fig)
+`,
+      expectedOutput: `line data points: 96
+marker rule: 8
+data unchanged by markevery: True
+decimation to every 3rd would give: 32`,
+      concepts: ["markevery", "marker thinning vs data reduction", "reading artists back"],
+    },
+    // ------------------------------------------------------------ mp-67
+    {
+      id: "mpp-i2",
+      tier: "intermediate",
+      title: "One bitmap inside a vector file",
+      prompt:
+        "Draw 4000 points twice: once with rasterized=True and once without. Export both as SVG into buffers and inspect the bytes with string methods only (browser-safe): confirm the first export is SVG, count its embedded <image elements (expect exactly 1 — the whole cloud as one bitmap), and count the twin's (expect 0 — everything vector). The axes, title and frame stay vector in both; only the dense layer's representation differs.",
+      hint:
+        "svg.count(b\"<image\") counts embedded bitmaps in the raw bytes; svg[:5] == b\"<?xml\" is the XML signature check. Keep BOTH figures at the same figsize and dpi so the only variable is rasterized.",
+      starter: `import io
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+rng = np.random.default_rng(5)
+xs = rng.normal(0, 1, 4000)
+ys = rng.normal(0, 1, 4000)
+
+# TODO: figure 1 — scatter with rasterized=True, save as SVG
+# TODO: figure 2 — the same scatter WITHOUT rasterized, save as SVG
+
+# TODO: print — is svg, embedded images (fig 1), twin images (fig 2)
+`,
+      solution: `import io
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+rng = np.random.default_rng(5)
+xs = rng.normal(0, 1, 4000)
+ys = rng.normal(0, 1, 4000)
+
+fig, ax = plt.subplots(figsize=(6.0, 4.0), dpi=100)
+ax.scatter(xs, ys, s=4, rasterized=True)
+ax.set_title("dense layer, vector frame")
+buf = io.BytesIO()
+fig.savefig(buf, format="svg")
+svg = buf.getvalue()
+print("is svg:", svg[:5] == b"<?xml")
+print("embedded images:", svg.count(b"<image"))
+plt.close(fig)
+
+fig2, ax2 = plt.subplots(figsize=(6.0, 4.0), dpi=100)
+ax2.scatter(xs, ys, s=4)
+buf2 = io.BytesIO()
+fig2.savefig(buf2, format="svg")
+svg2 = buf2.getvalue()
+print("twin without rasterized, images:", svg2.count(b"<image"))
+plt.close(fig2)
+`,
+      expectedOutput: `is svg: True
+embedded images: 1
+twin without rasterized, images: 0`,
+      concepts: ["selective rasterization", "SVG inspection", "dense-layer pattern"],
+    },
+    // ------------------------------------------------------------ mp-69
+    {
+      id: "mpp-i3",
+      tier: "intermediate",
+      title: "Unfreeze the view",
+      prompt:
+        "The starter is the frozen-limits trap from mp-69: an early set_xlim(0, 1) silently turns x-autoscaling off, so a later set_data + relim + autoscale_view leaves the view stuck. Print the frozen flag, run the naive refit and print the stuck xlim, then add the ONE call that fixes it and print the unfrozen xlim. The data is np.linspace(0, 20, 6) with default margins, so the unfrozen view has a predictable span.",
+      hint:
+        "ax.get_autoscalex_on() reads the flag. The fix is ax.set_autoscalex_on(True) BEFORE the second autoscale_view. With data 0..20 and matplotlib's default 5% margins, the view widens to (-1.0, 21.0).",
+      starter: `import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+fig, ax = plt.subplots()
+ln, = ax.plot([0, 1], [0, 1])
+ax.set_xlim(0, 1)
+print("frozen:", ax.get_autoscalex_on())
+
+x = np.linspace(0, 20, 6)
+ln.set_data(x, np.cos(x))
+ax.relim()
+ax.autoscale_view()
+print("naive refit xlim:", tuple(round(float(v), 2) for v in ax.get_xlim()))
+
+# TODO: the one call that re-arms the axis, then refit again
+# TODO: print the unfrozen xlim
+plt.close(fig)
+`,
+      solution: `import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+fig, ax = plt.subplots()
+ln, = ax.plot([0, 1], [0, 1])
+ax.set_xlim(0, 1)
+print("frozen:", ax.get_autoscalex_on())
+
+x = np.linspace(0, 20, 6)
+ln.set_data(x, np.cos(x))
+ax.relim()
+ax.autoscale_view()
+print("naive refit xlim:", tuple(round(float(v), 2) for v in ax.get_xlim()))
+
+ax.set_autoscalex_on(True)
+ax.autoscale_view()
+print("unfrozen xlim:", tuple(round(float(v), 2) for v in ax.get_xlim()))
+plt.close(fig)
+`,
+      expectedOutput: `frozen: False
+naive refit xlim: (0.0, 1.0)
+unfrozen xlim: (-1.0, 21.0)`,
+      concepts: ["autoscale freeze", "set_autoscalex_on", "the refit sequence"],
+    },
+    // ------------------------------------------------------------ mp-67
+    {
+      id: "mpp-i4",
+      tier: "intermediate",
+      title: "Recolor 60 points without rebuilding the artist",
+      prompt:
+        "Scatter 60 seeded points colored by a value array, then reverse the values with set_array — no second scatter call. Print the proof of the mutate-don't-rebuild pattern: the artist's type, that the positions survived (same offsets count before and after), that the axes still holds exactly one collection, the new first value, and a boolean that the values really reversed.",
+      hint:
+        "sc = ax.scatter(x, y, c=values) returns a PathCollection. sc.set_array(np.linspace(1, 0, 60)) swaps the color-driving values in place. len(sc.get_offsets()) counts positions; sc.get_array() reads the values back.",
+      starter: `import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+rng = np.random.default_rng(5)
+xs = rng.normal(0, 1, 60)
+ys = rng.normal(0, 1, 60)
+values = np.linspace(0, 1, 60)
+
+fig, ax = plt.subplots()
+sc = ax.scatter(xs, ys, c=values, cmap="viridis", vmin=0, vmax=1)
+
+# TODO: reverse the color values IN PLACE with set_array
+
+# TODO: prove it — type, positions kept, one collection,
+# new first value, values reversed
+plt.close(fig)
+`,
+      solution: `import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+rng = np.random.default_rng(5)
+xs = rng.normal(0, 1, 60)
+ys = rng.normal(0, 1, 60)
+values = np.linspace(0, 1, 60)
+
+fig, ax = plt.subplots()
+sc = ax.scatter(xs, ys, c=values, cmap="viridis", vmin=0, vmax=1)
+
+before = len(sc.get_offsets())
+sc.set_array(np.linspace(1, 0, 60))
+
+print("type:", type(sc).__name__)
+print("positions kept:", len(sc.get_offsets()) == before)
+print("collections on axes:", len(ax.collections))
+print("new first value:", round(float(sc.get_array()[0]), 2))
+print("values reversed:", float(sc.get_array()[0]) > float(sc.get_array()[-1]))
+plt.close(fig)
+`,
+      expectedOutput: `type: PathCollection
+positions kept: True
+collections on axes: 1
+new first value: 1.0
+values reversed: True`,
+      concepts: ["set_array", "mutate don't rebuild", "collection updates"],
+    },
+    // ------------------------------------------------------------ mp-66
+    {
+      id: "mpp-a1",
+      tier: "advanced",
+      title: "The certified reduction",
+      prompt:
+        "Build the course's 50,000-reading coolroom stream (seed 2024: 21.5 plus noise 1.2, a 40-sample compressor fault at 30.0 in indices 30000-30039, a 25-sample door-open dip at 12.0 in indices 44000-44024) and reduce it with a min-max envelope over 2,500-reading windows. Then run the full certification, every boolean computed from the real arrays: the raw observation count, the envelope point count and reduction ratio, that the fault survives, that the dip survives, that the raw signal is untouched, and that every window's min and max are exact.",
+      hint:
+        "50,000 / 2,500 = 20 windows, so 40 envelope points and a ratio of 1250.0. The fault and dip are integers planted at known indices, so hi.max() >= 30.0 and lo.min() <= 12.0 are exact checks — and signal[30000] == 30.0 proves the raw array was never modified.",
+      starter: `import numpy as np
+
+rng = np.random.default_rng(2024)
+signal = 21.5 + rng.normal(0, 1.2, 50_000)
+signal[30_000:30_040] = 30.0    # compressor fault
+signal[44_000:44_025] = 12.0    # door-open dip
+
+w = 2_500
+n = signal.size // w
+
+# TODO: lo and hi per window (exact min and max)
+
+# TODO: the certification — every print computed from
+# the real arrays: counts, ratio, fault, dip, untouched,
+# every window exact
+`,
+      solution: `import numpy as np
+
+rng = np.random.default_rng(2024)
+signal = 21.5 + rng.normal(0, 1.2, 50_000)
+signal[30_000:30_040] = 30.0    # compressor fault
+signal[44_000:44_025] = 12.0    # door-open dip
+
+w = 2_500
+n = signal.size // w
+lo = np.array([signal[i * w:(i + 1) * w].min() for i in range(n)])
+hi = np.array([signal[i * w:(i + 1) * w].max() for i in range(n)])
+
+print("raw observations:", signal.size)
+print("envelope points:", lo.size + hi.size, f"({n} windows x 2)")
+print("reduction ratio:", round(signal.size / (lo.size + hi.size), 1))
+print("fault survives:", float(hi.max()) >= 30.0)
+print("dip survives:", float(lo.min()) <= 12.0)
+print("raw untouched:", signal.size == 50_000 and signal[30_000] == 30.0)
+print("every window exact:", all(lo[i] == signal[i * w:(i + 1) * w].min()
+      and hi[i] == signal[i * w:(i + 1) * w].max() for i in range(n)))
+`,
+      expectedOutput: `raw observations: 50000
+envelope points: 40 (20 windows x 2)
+reduction ratio: 1250.0
+fault survives: True
+dip survives: True
+raw untouched: True
+every window exact: True`,
+      concepts: ["certified reduction", "event preservation", "honest measurement"],
+    },
+    // ------------------------------------------------------------ mp-68
+    {
+      id: "mpp-a2",
+      tier: "advanced",
+      title: "A leak-free headless batch service",
+      prompt:
+        "Run the mp-68 service loop for 25 batches: per batch, create a 4.0 x 2.5-inch figure, plot that batch's line, export a PNG at dpi=100 into a buffer, and close the figure. Instrument plt.figure with a counting wrapper (the course verifier's own technique) so you can PROVE the loop is leak-free: figures created, the registry after the run, that every export parses with width 400, and a spot-check of batch 7's header (400 x 250).",
+      hint:
+        "Wrap plt.figure the way the lesson did: keep the original, increment a dict counter inside the wrapper, restore it after the loop. plt.get_fignums() must be [] when the dust settles, and 4.0 x 100 = 400, 2.5 x 100 = 250.",
+      starter: `import io
+import matplotlib
+import matplotlib.pyplot as plt
+
+made = {"figs": 0}
+_orig = plt.figure
+def counting_figure(*a, **k):
+    made["figs"] += 1
+    return _orig(*a, **k)
+plt.figure = counting_figure
+
+exported = []
+# TODO: 25 batches — subplots, plot, savefig to a buffer, close
+
+plt.figure = _orig
+
+# TODO: the proof — batches, figures created, registry,
+# every export parses, one header check
+`,
+      solution: `import io
+import matplotlib
+import matplotlib.pyplot as plt
+
+made = {"figs": 0}
+_orig = plt.figure
+def counting_figure(*a, **k):
+    made["figs"] += 1
+    return _orig(*a, **k)
+plt.figure = counting_figure
+
+exported = []
+for batch in range(25):
+    fig, ax = plt.subplots(figsize=(4.0, 2.5), dpi=100)
+    ax.plot([0, 1, 2], [batch, batch + 1, batch + 2])
+    ax.set_title(f"batch {batch}")
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=100)
+    exported.append(buf.getvalue())
+    plt.close(fig)
+plt.figure = _orig
+
+data = exported[7]
+w = int.from_bytes(data[16:20], "big")
+h = int.from_bytes(data[20:24], "big")
+print("batches:", len(exported))
+print("figures created:", made["figs"])
+print("registry after the run:", plt.get_fignums())
+print("every export parses:", all(int.from_bytes(d[16:20], "big") == 400 for d in exported))
+print("one header check:", (w, h) == (400, 250))
+`,
+      expectedOutput: `batches: 25
+figures created: 25
+registry after the run: []
+every export parses: True
+one header check: True`,
+      concepts: ["headless service loop", "figure registry", "counting instrumentation"],
+    },
+    // ------------------------------------------------------------ mp-69
+    {
+      id: "mpp-a3",
+      tier: "advanced",
+      title: "The bounded update loop, certified",
+      prompt:
+        "Serve eight data batches through ONE figure, the mp-69 way: the line updates in place with set_data (identity preserved), the fill_between band updates by remove() + re-fill (PolyCollection has no set_data on this build — bounded rebuild). Instrument plt.figure to count constructions. The certification prints: batches served, figures created (must be 1), lines on axes (1), collections on axes (1), the registry while the figure is alive, and the registry after close.",
+      hint:
+        "Create the figure and the two artists ONCE before the loop; inside it, ln.set_data(x, means) then fill.remove() and a fresh ax.fill_between. The counting wrapper proves only one construction; plt.close(fig) empties the registry at the end.",
+      starter: `import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+made = {"figs": 0}
+_orig = plt.figure
+def counting_figure(*a, **k):
+    made["figs"] += 1
+    return _orig(*a, **k)
+plt.figure = counting_figure
+
+# TODO: ONE figure, one line, one initial empty band,
+# fixed limits — then eight batches of updates
+
+plt.figure = _orig
+
+# TODO: the certification — batches, figures created,
+# artist counts, registry before and after close
+`,
+      solution: `import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+made = {"figs": 0}
+_orig = plt.figure
+def counting_figure(*a, **k):
+    made["figs"] += 1
+    return _orig(*a, **k)
+plt.figure = counting_figure
+
+fig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=100)
+ln, = ax.plot([], [], color="#0ea5e9", lw=1.4)
+fill = ax.fill_between([], [], [], color="#0ea5e9", alpha=0.2)
+ax.set_xlim(0, 9)
+ax.set_ylim(15, 30)
+for batch in range(1, 9):
+    x = np.arange(1, batch + 1)
+    means = 21.5 + 0.4 * np.sin(x / 2.0)
+    ln.set_data(x, means)
+    fill.remove()
+    fill = ax.fill_between(x, means - 1.8, means + 1.8,
+                           color="#0ea5e9", alpha=0.2)
+fig.canvas.draw()
+plt.figure = _orig
+
+print("batches served:", 8)
+print("figures created:", made["figs"])
+print("lines on axes:", len(ax.lines))
+print("collections on axes:", len(ax.collections))
+print("registry holds:", plt.get_fignums())
+plt.close(fig)
+print("registry after close:", plt.get_fignums())
+`,
+      expectedOutput: `batches served: 8
+figures created: 1
+lines on axes: 1
+collections on axes: 1
+registry holds: [1]
+registry after close: []`,
+      concepts: ["bounded update loop", "set_data vs rebuild", "lifecycle certification"],
+    },
+    // ------------------------------------------------------------ part integration
+    {
+      id: "mpp-a4",
+      tier: "advanced",
+      title: "The coolroom report, end to end",
+      prompt:
+        "Assemble the whole part into one published figure. Build the seeded 50,000-reading coolroom stream (seed 2024, fault at 30.0 in indices 30000-30039) and reduce it with a min-max envelope over 2,500-reading windows. Draw three layers on ONE figure: a raw underlay of every 25th reading (2,000 points) as a rasterized scatter, the window means as a line, and the envelope as one LineCollection of two segments. Export as SVG and certify from the real objects and bytes: underlay points, envelope points, that the fault survived, the artist counts (1 line, 2 collections), exactly one embedded image in the SVG, and the registry before and after close.",
+      hint:
+        "The underlay is ax.scatter(np.arange(0, signal.size, 25), signal[::25], s=2, rasterized=True) — one PathCollection, one embedded bitmap. The envelope is LineCollection([column_stack([x, lo]), column_stack([x, hi])]). Set the ylim deliberately to (lo.min()-1, hi.max()+1) so the fault is in view. svg.count(b'<image') must be 1.",
+      starter: `import io
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.collections import LineCollection
+
+rng = np.random.default_rng(2024)
+signal = 21.5 + rng.normal(0, 1.2, 50_000)
+signal[30_000:30_040] = 30.0    # compressor fault
+
+w = 2_500
+n = signal.size // w
+
+# TODO: lo, hi, mids per window
+
+fig, ax = plt.subplots(figsize=(7.0, 4.0), dpi=100)
+x = (np.arange(n) + 0.5) * w
+
+# TODO: three layers — rasterized underlay, mean line, envelope collection
+# TODO: deliberate ylim, title, legend, export as SVG
+
+# TODO: the certification — every print from real objects and bytes
+`,
+      solution: `import io
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.collections import LineCollection
+
+rng = np.random.default_rng(2024)
+signal = 21.5 + rng.normal(0, 1.2, 50_000)
+signal[30_000:30_040] = 30.0    # compressor fault
+
+w = 2_500
+n = signal.size // w
+lo = np.array([signal[i * w:(i + 1) * w].min() for i in range(n)])
+hi = np.array([signal[i * w:(i + 1) * w].max() for i in range(n)])
+mids = (lo + hi) / 2
+
+fig, ax = plt.subplots(figsize=(7.0, 4.0), dpi=100)
+x = (np.arange(n) + 0.5) * w
+ax.scatter(np.arange(0, signal.size, 25), signal[::25],
+           s=2, color="#94a3b8", alpha=0.35, rasterized=True)
+mean_line, = ax.plot(x, mids, color="#b45309", lw=1.6, label="window mean")
+env = LineCollection([np.column_stack([x, lo]), np.column_stack([x, hi])],
+                     colors="#0ea5e9", linewidths=1.0, alpha=0.8, label="min-max")
+ax.add_collection(env)
+ax.set_ylim(float(lo.min()) - 1, float(hi.max()) + 1)
+ax.set_title("Coolroom overnight: 50,000 readings")
+ax.legend(loc="upper right", fontsize=9)
+
+buf = io.BytesIO()
+fig.savefig(buf, format="svg")
+svg = buf.getvalue()
+
+print("underlay points drawn:", signal[::25].size)
+print("envelope windows:", n, "| drawn points:", 2 * n)
+print("fault survived the reduction:", float(hi.max()) >= 30.0)
+print("artists: lines", len(ax.lines), "collections", len(ax.collections))
+print("svg embedded images:", svg.count(b"<image"))
+print("registry before close:", plt.get_fignums())
+plt.close(fig)
+print("registry after close:", plt.get_fignums())
+`,
+      expectedOutput: `underlay points drawn: 2000
+envelope windows: 20 | drawn points: 40
+fault survived the reduction: True
+artists: lines 1 collections 2
+svg embedded images: 1
+registry before close: [1]
+registry after close: []`,
+      concepts: ["integrated pipeline", "dense-layer rasterization", "lifecycle discipline", "byte-level certification"],
+    },
+  ],
+  assessment: [
+    {
+      id: "mpp-as-1",
+      prompt:
+        "A colleague says: 'Our plot is slow, so the dataset must be large.' What does this part insist you ask first?",
+      options: [
+        { text: "Large in WHICH of the three sizes — observations, artists, or rendered pixels — because they grow at different rates and hurt different things.", correct: true, feedback: "Correct — the part's opening distinction: 50,000 observations can be one artist and draw instantly; 400 artists can be the actual problem; pixels constrain legibility rather than speed." },
+        { text: "How large, in gigabytes — dataset size on disk predicts plotting time.", correct: false, feedback: "Bytes on disk barely matter; a 50,000-point float array is 400 KB and draws in milliseconds. The object count and pixel coverage are what scale badly." },
+        { text: "Which Python version is running — newer versions plot faster.", correct: false, feedback: "A real but second-order factor; the diagnosis discipline comes before version archaeology." },
+        { text: "Whether the figure uses PNG or SVG — vector formats are always slower.", correct: false, feedback: "Format affects EXPORT, not the slowness you see while building and drawing the figure — and the dense-layer pattern deliberately mixes both." },
+      ],
+      explanation:
+        "mp-66's first lesson: observations, artists and pixels are three different quantities. Naming which one hurts is the diagnosis every optimization in this part depends on.",
+    },
+    {
+      id: "mpp-as-2",
+      prompt:
+        "An overnight sensor stream contains a 40-sample compressor fault. Which reduction provably preserves the fault, and why?",
+      options: [
+        { text: "Plain decimation (every Nth point) — sampling the stream keeps its overall shape, so events survive.", correct: false, feedback: "The verified counterexample: a 4-sample spike at indices 401-404 straddles no multiple of 10 and vanishes from data[::10] — the shape survives, the event does not." },
+        { text: "Window means — averaging preserves each window's level, including spikes.", correct: false, feedback: "Averaging dilutes: one 30.0 reading in a 2,500-sample window moves the mean by a fraction of a degree. The event becomes a wiggle." },
+        { text: "A min-max envelope — each window's exact maximum and minimum are kept by construction, so any event that reaches a window's extremum survives verifiably.", correct: true, feedback: "Correct — and 'verifiably' is the operative word: hi.max() >= 30.0 is a check you run on the real reduced array, not a hope." },
+        { text: "path.simplify — the renderer keeps only deviation-critical vertices, which includes spikes.", correct: false, feedback: "Simplification acts at draw time on the RENDERED path and never changes what the artist carries — it is not a data reduction at all (mp-66's lever table)." },
+      ],
+      explanation:
+        "The part's hard rule: a faster visualization that hides the spike that caused the food-safety incident is a cover-up, not an optimization. The min-max envelope is the reduction that keeps extrema by construction.",
+    },
+    {
+      id: "mpp-as-3",
+      prompt:
+        "Match each lever to its mechanism. Which pairing is WRONG?",
+      options: [
+        { text: "markevery — thins marker placement without touching the line's data.", correct: false, feedback: "Correctly paired: len(get_xdata()) is unchanged with markevery=5 — the readable statement of mp-66's lever table." },
+        { text: "Data downsampling — replaces the array handed to the artist, so set_data can no longer restore the raw values.", correct: false, feedback: "Correctly paired: decimation changes the plotted data itself; the other three levers never touch what the artist carries." },
+        { text: "Rasterization — reduces the number of artist objects by merging them into embedded bitmaps.", correct: true, feedback: "Wrong pairing — that is the COLLECTIONS lever. Rasterization changes how ONE artist exports inside vector files (an <image> element), not how many artists exist." },
+        { text: "path.simplify — the renderer drops deviation-below-threshold vertices at draw time.", correct: false, feedback: "Correctly paired — which is why counting get_path().vertices proves nothing about it." },
+      ],
+      explanation:
+        "The four levers of mp-66's table (plus collections from mp-67) are the part's vocabulary. Confusing rasterization (representation) with collections (object count) is the classic mix-up this question pins.",
+    },
+    {
+      id: "mpp-as-4",
+      prompt:
+        "Twelve sensor lines are drawn as 400 separate plot calls. What does converting them to one LineCollection change, and what does it NOT change?",
+      options: [
+        { text: "It changes the object model — 1 artist instead of 400, one property set, one entry in ax.collections — but 'fewer objects' is not automatically 'faster'; that claim still needs a measurement.", correct: true, feedback: "Correct — the structural facts (artist counts, exported bytes) are verified; draw-time effects are measured, not decreed." },
+        { text: "It guarantees a proportionally faster draw: 400 times fewer objects means roughly 400 times less time.", correct: false, feedback: "No such law: draw cost depends on total geometry, the renderer, and what the picture contains. The part refuses to convert object counts into timing claims without a benchmark." },
+        { text: "It reduces the data each line carries, since a collection stores compressed segments.", correct: false, feedback: "A collection holds the same points as segments; nothing is compressed. set_offsets/set_array update it, but the geometry is all still there." },
+        { text: "It removes the need for autoscale_view after adding the artists.", correct: false, feedback: "The opposite: add_collection does not autoscale by default, which is exactly the view/datalim split mp-67 drills." },
+      ],
+      explanation:
+        "Collections are an object-model optimization with verified structural effects (artist count, file size, embedded-image count) — and mp-67's honest comparison measures the timing instead of assuming it.",
+    },
+    {
+      id: "mpp-as-5",
+      prompt:
+        "A team exports a 20,000-point scatter as SVG with rasterized=True on the scatter and expects 'a vector file'. What does the honest export contain?",
+      options: [
+        { text: "Exactly one embedded bitmap for the scatter layer, while axes, ticks, title and colorbar stay vector geometry — verified by counting <image> elements in the file.", correct: true, feedback: "Correct — the dense-layer pattern: the file is a vector container with one raster island, and the count in the bytes is the proof." },
+        { text: "A fully vector file — rasterized=True only affects PNG exports.", correct: false, feedback: "rasterized exists precisely FOR vector exports; in PNG everything is rasterized anyway." },
+        { text: "20,000 individual embedded images, one per point.", correct: false, feedback: "The whole artist becomes ONE bitmap — that is the entire benefit: one image element, not thousands." },
+        { text: "A fully raster file — rasterizing any artist rasterizes the whole export.", correct: false, feedback: "Rasterization is per artist (or per zorder threshold); the rest of the figure keeps its vector geometry." },
+      ],
+      explanation:
+        "mp-63 introduced the split and mp-67 applies it where it earns its keep: dense layer as one bitmap, everything readable stays vector — and 'vector file' claims are verified by opening the file, never by trusting the extension.",
+    },
+    {
+      id: "mpp-as-6",
+      prompt:
+        "A report service runs headless on CI. Which statement about backend selection matches this part's verified behavior?",
+      options: [
+        { text: "Select the non-interactive backend before importing pyplot — matplotlib.use('agg') at the top or MPLBACKEND=agg in the environment; a use() before pyplot records the choice and the module loads lazily when first needed.", correct: true, feedback: "Correct — the rule with teeth from mp-68, plus the verified lazy-loading detail of this build." },
+        { text: "Call plt.switch_backend('agg') after every figure — it is the supported way to keep a service headless.", correct: false, feedback: "switch_backend is for an early, deliberate change in a script; per-figure switching is churn (and the lesson's guidance says so explicitly)." },
+        { text: "Headless servers need no backend at all — matplotlib only loads one for plt.show().", correct: false, feedback: "savefig IS rendering: a backend (Agg in the service case) rasterizes or writes the file. The FigureCanvasAgg workflow runs with pyplot entirely absent but a backend present." },
+        { text: "The backend cannot be chosen in code — only the MPLBACKEND variable works.", correct: false, feedback: "Both work: use() before pyplot and the environment variable are the two supported selection points (verified on this build)." },
+      ],
+      explanation:
+        "mp-68's contract: choose the backend at startup, before pyplot; on this build a pre-pyplot use() merely records the choice while the module loads lazily — and the failure mode of a late switch to a missing toolkit is demonstrated, not described.",
+    },
+    {
+      id: "mpp-as-7",
+      prompt:
+        "After plt.close(fig), which claim about the figure is TRUE on this build?",
+      options: [
+        { text: "The figure is deregistered from pyplot's registry; the Figure object, its axes and its artists remain alive through any reference you still hold — and a closed-but-referenced figure can still be exported.", correct: true, feedback: "Correct — close's verified contract is exactly one thing: removing the registry entry. Everything else survives until garbage collection decides otherwise." },
+        { text: "The figure's memory is returned to the operating system immediately.", correct: false, feedback: "close is not free(): the tracemalloc block shows reclamation is garbage collection's decision, and native buffers have their own schedule." },
+        { text: "The figure's axes are cleared so the object is empty.", correct: false, feedback: "That is fig.clear()'s contract — a different ending with a different row in the five-endings table." },
+        { text: "A second plt.close(fig) on the same figure raises an error.", correct: false, feedback: "Closing a deregistered figure is a quiet no-op on this build, not an exception." },
+      ],
+      explanation:
+        "Deregistration, not destruction — the sentence that prevents both the leak (forgetting to close) and the false memory claims (assuming close frees). The five endings — remove, ax.clear, fig.clear, close, drop-the-reference — are five different contracts.",
+    },
+    {
+      id: "mpp-as-8",
+      prompt:
+        "An engineer runs the 20-figures experiment, sees the tracemalloc number fail to shrink as much as expected, and files 'matplotlib leaks memory'. What does this part say about that claim?",
+      options: [
+        { text: "A leak claim needs repeated, controlled evidence — same workload, multiple cycles, a trend that survives garbage collection — and must name the tool's blind spots: tracemalloc cannot see C-level renderer buffers or the browser engine's WebAssembly heap.", correct: true, feedback: "Correct — the leak-claim rule: one noisy measurement is a reason to measure again, not a conclusion; and the boundary of the measuring tool is part of the claim." },
+        { text: "The claim is valid — any memory number that fails to drop proves a leak.", correct: false, feedback: "The part's callout rejects exactly this: allocation history, Python version and figure contents move tracemalloc numbers by hundreds of KB between runs." },
+        { text: "The claim is valid if the number is printed with round().", correct: false, feedback: "Formatting does not create methodology; the honest form of a single measurement is a coarse, labeled one — not a precise-looking leak verdict." },
+        { text: "The claim is invalid because matplotlib never leaks, so no measurement can show one.", correct: false, feedback: "The part never says that; it says the claim is currently UNPROVEN — the standard for proving it is cycles, controls, and a named-tool boundary." },
+      ],
+      explanation:
+        "Memory honesty is the part's final discipline: Python-side counts and registry counts measure the object graph; neither alone is a leak verdict. The tool's blind spot is part of the honest report.",
+    },
+  ],
   project: {
-    title: "",
-    brief: "",
-    requirements: [],
-    steps: [],
-    starter: "",
-    concepts: [],
-    solution: "",
+    title: "The Scale-Certified Monitoring Service",
+    brief:
+      "Durian Delight's cold-storage monitor now runs as a SERVICE: the sensor stream arrives in batches, the report figure must be re-served as data accumulates, and the process must stay healthy for days — no accumulated figures, no rebuilt legends, no quietly stacking artists. You will take the documented 50,000-reading coolroom stream (synthetic, seeded, provenance stated in the code) through this part's whole discipline: reduce it with a min-max envelope whose fault and dip provably survive; serve three accumulating batches through ONE figure — the mean line advancing via set_data, the envelope as a LineCollection removed and re-added per batch (bounded rebuild, since PolyCollection has no set_data on this build); export each batch's report as SVG; and finish with a runtime certification computed entirely from real objects and real bytes — construction counts from an instrumented plt.figure, artist counts from the axes, the export's structure from its own bytes, and the registry's emptiness from pyplot. No boolean in the certification may come from a flag you set yourself.",
+    requirements: [
+      "Use the documented stream exactly as provided (seed 2024, 50,000 readings, fault at 30.0 in indices 30000-30039, dip at 12.0 in 44000-44024) and never modify its values",
+      "Reduce it with a min-max envelope over 2,500-reading windows and verify both planted events survive the reduction",
+      "Serve three accumulating batches through exactly ONE figure: the mean line via set_data, the envelope via remove + fresh LineCollection — never a second figure, never a rebuild of the legend or axes",
+      "Instrument plt.figure with a counting wrapper (restore it afterwards) so the certification can prove the single construction",
+      "Export each batch's report as SVG into a buffer, and inspect the FINAL export's bytes: the XML signature and the embedded-image count",
+      "Close the figure exactly once at the end and prove the pyplot registry is empty",
+      "Print a runtime certification of at least seven facts, every one computed from real objects, real bytes or the real registry — none from self-set flags",
+    ],
+    steps: [
+      "Read the stream block and its provenance comment; print the fault and dip positions from the data (argmax/argmin) to confirm the events are where the documentation says",
+      "Build the envelope: per window, the exact min and max, plus the window midpoints — 20 windows, 40 envelope points",
+      "Wrap plt.figure with the counting closure and create the ONE serving figure: an empty mean line, a legend, deliberate y limits sized to the envelope's extremes",
+      "Serve the three batches: extend the line with set_data, remove the previous envelope collection and add a fresh one covering the same range, set the batch title, export SVG to a buffer, keep every batch's bytes",
+      "Restore plt.figure, close the figure once, and capture the registry state",
+      "Run the certification: reduction counts, event survival, constructions (must be 1), artist counts, the final export's signature and image count, the early-versus-final byte comparison, and the empty registry",
+      "Read your own certification as a skeptic: which prints would survive a reviewer asking 'show me where that number came from?' — every single one should point at a real object or real bytes",
+    ],
+    starter: `# THE SCALE-CERTIFIED MONITORING SERVICE — starter
+#
+# Dataset provenance (document, never modify):
+#   Durian Delight coolroom temperature stream, synthetic,
+#   seeded rng(2024): 50,000 readings around 21.5 C, one
+#   40-sample compressor fault at 30.0 (indices 30000-30039),
+#   one 25-sample door-open dip at 12.0 (indices 44000-44024).
+
+import io
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+rng = np.random.default_rng(2024)
+signal = 21.5 + rng.normal(0, 1.2, 50_000)
+signal[30_000:30_040] = 30.0    # compressor fault
+signal[44_000:44_025] = 12.0    # door-open dip
+
+print("stream:", signal.size, "readings | fault at",
+      int(np.argmax(signal)), "| dip at", int(np.argmin(signal)))
+
+# TODO 1: min-max envelope over 2,500-reading windows (lo, hi, mids)
+# TODO 2: ONE figure + a counting plt.figure wrapper
+# TODO 3: three served batches — set_data for the mean line,
+#         remove + fresh LineCollection for the envelope,
+#         export each batch to a buffer, never close the figure
+# TODO 4: close once, then certify — counts from real objects,
+#         bytes from the real export, registry from pyplot
+
+# a placeholder figure so the starter runs and renders:
+fig, ax = plt.subplots(figsize=(7.0, 4.0), dpi=100)
+ax.plot(signal[::2000])
+ax.set_title("Starter: the service begins")
+print("placeholder ready — certification goes here")
+`,
+    concepts: [
+      "certified reduction",
+      "bounded update loop",
+      "collections and mutate-don't-rebuild",
+      "headless export and byte-level verification",
+      "figure lifecycle and registry discipline",
+    ],
+    extension:
+      "Add a fourth batch that appends a NEW synthetic warm-up drift (documented, seeded) and re-certify: the fault from batch one must still be visible in the final export's envelope, and the certification must now also print that the drift's maximum joined hi — the service accumulated history instead of replacing it.",
+    solution: `# THE SCALE-CERTIFIED MONITORING SERVICE — worked solution
+#
+# Dataset provenance (document, never modify):
+#   Durian Delight coolroom temperature stream, synthetic,
+#   seeded rng(2024): 50,000 readings around 21.5 C, one
+#   40-sample compressor fault at 30.0 (indices 30000-30039),
+#   one 25-sample door-open dip at 12.0 (indices 44000-44024).
+
+import io
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.collections import LineCollection
+
+rng = np.random.default_rng(2024)
+signal = 21.5 + rng.normal(0, 1.2, 50_000)
+signal[30_000:30_040] = 30.0    # compressor fault
+signal[44_000:44_025] = 12.0    # door-open dip
+
+w = 2_500
+n = signal.size // w
+lo = np.array([signal[i * w:(i + 1) * w].min() for i in range(n)])
+hi = np.array([signal[i * w:(i + 1) * w].max() for i in range(n)])
+mids = (lo + hi) / 2
+
+made = {"figs": 0}
+_orig = plt.figure
+def counting_figure(*a, **k):
+    made["figs"] += 1
+    return _orig(*a, **k)
+plt.figure = counting_figure
+
+fig, ax = plt.subplots(figsize=(7.0, 4.0), dpi=100)
+x = (np.arange(n) + 0.5) * w
+mean_line, = ax.plot([], [], color="#b45309", lw=1.6, label="window mean")
+env = None
+ax.legend(loc="upper right", fontsize=9)
+exports = {}
+for batch in (1, 2, 3):
+    upto = n * batch // 3
+    mean_line.set_data(x[:upto], mids[:upto])
+    if env is not None:
+        env.remove()
+    env = LineCollection([np.column_stack([x[:upto], lo[:upto]]),
+                          np.column_stack([x[:upto], hi[:upto]])],
+                         colors="#0ea5e9", linewidths=1.0, alpha=0.8,
+                         label="min-max")
+    ax.add_collection(env)
+    ax.set_ylim(float(lo.min()) - 1, float(hi.max()) + 1)
+    ax.set_xlim(0, signal.size)
+    ax.set_title(f"Coolroom overnight — batches served: {batch}")
+    buf = io.BytesIO()
+    fig.savefig(buf, format="svg")
+    exports[batch] = buf.getvalue()
+plt.figure = _orig
+svg_final = exports[3]
+plt.close(fig)
+
+print("reduction: raw", signal.size, "-> envelope", 2 * n, "points")
+print("certified: fault kept:", float(hi.max()) >= 30.0,
+      "| dip kept:", float(lo.min()) <= 12.0)
+print("figures constructed for 3 batches:", made["figs"])
+print("artists on the served axes: lines", len(ax.lines),
+      "collections", len(ax.collections))
+print("final export is svg:", svg_final[:5] == b"<?xml",
+      "| images embedded:", svg_final.count(b"<image"))
+print("early batch was smaller than final:", len(exports[1]) < len(exports[3]))
+print("registry after close:", plt.get_fignums())
+`,
   },
 };
