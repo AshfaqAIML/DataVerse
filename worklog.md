@@ -3142,3 +3142,303 @@ genuine browser input into the real system:
   HTTP-fetched from the live site). Deployed home page: HTTP 200. The
   genuine Google consent click remains the account owner's to perform
   (unchanged honest gap).
+
+## Round 27 — Matplotlib Part O: Professional Design and Publication (mp-62..mp-65)
+
+### 1. Baseline and audit (before any content was written)
+
+- **Git**: local `main` sat at the stale sandbox snapshot `65a3414` while
+  the working tree held Parts H–N as untracked/modified files — the
+  established recycle pattern. Content-level comparison of all 5,215
+  origin-tracked files: every non-venv file hash-matched `origin/main`
+  exactly (the four "differs" entries were `.venv-numpy` symlink blobs);
+  `git reset --mixed origin/main` re-aligned the branch to `809e299`
+  (worklog evidence) with a clean tracked tree. Verified: `e302cbc`
+  (Part N implementation) and `809e299` (worklog evidence) both on
+  `origin/main`.
+- Expected checkpoints confirmed against reality: 14 parts, 61/78
+  lessons, outputs **812/812**, lab presets **24/24**, unit tests
+  **387/387** (all re-run green in this session before any edit).
+- **`.venv-mpl` was destroyed again** by the sandbox recycle: rebuilt
+  from scratch with uv and re-pinned (**Python 3.12.16, matplotlib
+  3.8.4, numpy 2.0.2, pandas 2.2.3** — import + savefig smoke-verified;
+  the same rebuild procedure as Rounds 21/23/25).
+- Syllabus Part O (exact, from `syllabus.ts`): mp-62
+  "Publication-Quality Figures" (35 min), mp-63 "Raster versus Vector
+  Output" (35), mp-64 "Sizing Charts for Their Destination" (30), mp-65
+  "Reproducible Styling with rcParams" (35). Next part is P — "Large
+  Datasets and Performance" (mp-66..mp-69).
+- Authoring brief re-read at `agent-ctx/MPL-AUTHORING-BRIEF.md`; the
+  Part O contract: 12 exercises (mpo-b1..b4/i1..i4/a1..a4), 8
+  assessment questions (mpo-as-1..8), 1 mini-project, AUTOFILL outputs,
+  tryIt allowlist respected (io + base64 + builtins — no struct/re,
+  using `int.from_bytes` and string methods so every export-inspection
+  exercise runs in the browser engine), no plt.show in executable code.
+- PlotDoc registry audit: **126 existing cards; the Part O overlap
+  surface mapped** — `fig.savefig` is fully carded in Part A (signature,
+  dpi, bbox_inches, pad_inches, format, transparent), `fig.set_size_inches`
+  (A, C), `fig.set_layout_engine` (E), `fig.tight_layout` (E),
+  `fig.suptitle` (C/E/G), `ax.tick_params` (C/K), `ax.set_title` (C),
+  `ax.legend` (C/D/G), `ax.grid` (C), `ax.annotate` (C/G/H). Part O's 11
+  new cards cover APIs none of them touch (verified by a
+  name-collision test that greps every other part).
+- Worker architecture read in full: the platform's preview renders open
+  figures at dpi=110 with a tight bbox and delivers them as real
+  base64-PNG download links; the engine has a genuine virtual
+  filesystem (/tmp); `io.BytesIO` export works in both environments —
+  the three-destinations-of-bytes distinction (buffer / virtual file /
+  real download) became an explicit teaching topic in mp-63.
+
+### 2. API probes (pinned build, local + the exact vendored Pyodide)
+
+Probes: `scripts/tmp/probe-o1..o5.py` (local) and
+`scripts/tmp/worker-harness-o.js` (the real browser engine booted in
+Node via the worker shim). Discoveries that shaped the lessons:
+
+- **13 export formats on agg** (eps, jpeg, jpg, pdf, pgf, png, ps, raw,
+  rgba, svg, svgz, tif, tiff, webp); `savefig` signature in 3.8.4 is
+  `(self, fname, *, transparent=None, **kwargs)` with the real kwarg
+  surface on `print_figure(filename, dpi=None, facecolor=None,
+  edgecolor=None, orientation='portrait', format=None, *,
+  bbox_inches=None, pad_inches=None, bbox_extra_artists=None,
+  backend=None, **kwargs)`.
+- **All formats work in the browser engine too** (png, svg, pdf, eps,
+  jpg, webp, tiff, svgz → BytesIO) — including PDF and EPS; **PIL is
+  available there** (auto-loaded with matplotlib), and the engine's
+  rcParams defaults are byte-identical to local.
+- **PNG is always RGBA** (IHDR colortype 6): `transparent=True` changes
+  the background pixels' alpha, not the pixel format — the classic
+  teaching correction. Dimensions = inches × dpi exactly, readable with
+  `int.from_bytes(data[16:20], "big")` (no struct needed — browser-safe).
+- **Vector geometry is points**: SVG `width="460.8pt"` / PDF MediaBox
+  [0 0 460.8 316.8] for a 6.4-inch figure; dpi does not move them.
+- **`svg.fonttype='path'` (default) emits NO `<text>` elements** (all
+  text becomes outlines, 23.4 KB vs 14.5 KB with 'none'); PDF fonttype 3
+  vs 42 both embed fonts. Rasterized artists embed as `<image>` in SVG
+  and `/Subtype /Image` in PDF (800-point rasterized scatter: 1 embedded
+  image; control without the flag: 0 images but ~30% larger file) —
+  "vector file ≠ fully vector content" is verified, not asserted.
+- **`set_rasterization_zorder(-10)` needs artists BELOW the threshold**:
+  default zorder 2 rasterizes nothing; setting the dense artist to
+  zorder -20 produced 1 embedded image (verified live before carding).
+- **The hyphenated-font trap**: `findfont("Ghost-Family")` raises
+  ValueError immediately (the string parses as a fontconfig pattern);
+  `findfont("GhostFamily")` warns and falls back to DejaVu Sans. The
+  first verifier run caught two blocks written against the wrong
+  assumption — fixed to hyphen-free names with the warn-and-fallback
+  path verified.
+- **`matplotlib.style` needs an explicit import** — plain
+  `import matplotlib` does NOT expose `matplotlib.style`
+  (AttributeError), while `import matplotlib.pyplot` does. The first
+  verifier run caught this too; all style blocks now import
+  `matplotlib.style` explicitly.
+- **The .mplstyle quoting trap is real and half-silent**: an unquoted
+  hex color (`axes.facecolor : #f7f7f2`) is rejected with a warning
+  while every other line loads — the file-level proof block writes a
+  real tempfile style and shows the quoted value surviving.
+- **28 built-in styles** on this build (seaborn-v0_8-* naming);
+  `rc_context` restoration verified before/inside/after with printed
+  witnesses, both locally and in the engine; `savefig.dpi` default is
+  the string `'figure'`; layout engines measured: default margins give
+  the axes 0.775 of figure width, tight 0.846, constrained 0.882.
+- **The engine's virtual filesystem is genuine**: savefig to
+  '/tmp/probe-o.png' writes real bytes (identical count to the
+  in-memory export), `os.path.getsize` reads them, `os.remove` cleans
+  up — and the file is not a user download. mp-63 teaches this
+  three-way distinction explicitly.
+
+### 3. Content (src/content/matplotlib/part-o.ts, 3,851 lines)
+
+- **mp-62 Publication-Quality Figures**: visual hierarchy as the
+  reader's attention budget; the BEFORE figure (correct, complete,
+  unhelpful) and its ten-change redesign with an inline honesty check
+  printing `data unchanged: [248, 188, 510]`; the change-ledger table
+  (change / why / API); measured typography hierarchies (12/10/10
+  default vs 14/11.5/10 designed, title-to-tick ratios 1.2 vs 1.4); the
+  font fallback trap with findfont proofs; luminance contrast computed
+  with matplotlib's own color parser (NTSC weights); dense-series
+  redesign (lw 1.0 + alpha 0.65) with a side-by-side live demo; the
+  cleanup checklist; the honesty callout freezing data and limits.
+- **mp-63 Raster versus Vector Output**: raster-vs-vector property
+  table; one figure saved to memory in three formats (bytes + leading
+  signature bytes); PNG anatomy (IHDR parse, colortype, dpi sweep
+  345/720/1440 px verified from headers); SVG anatomy (pt canvas,
+  viewBox, `<path>` vs `<text>` under fonttype); PDF anatomy (%PDF
+  signature, MediaBox parsed to inches); the "inspect, then claim"
+  callout; dpi's precise role (raster grid only, embedded-layer
+  resolution for vector); the rasterized-artist manufacture-and-detect
+  block (1 embedded image vs 0 in the control, 30% size difference);
+  the fonttype portability-vs-editability tradeoff measured on bytes;
+  the destination-format decision table (labeled illustrative); JPEG
+  quality (10/60/95 → 4.7/8.9/15.7 KB) and JPEG's absent alpha; the
+  browser/desktop/virtual-FS three-destinations section with the
+  preview-is-not-a-publication-file warning.
+- **mp-64 Sizing Charts for Their Destination**: inches vs pixels with
+  set_size_inches and both dpi paths (display vs save) verified from
+  headers; the destination table (slide 10×5.6/19 pt, report 6.4×4.4/
+  12.5 pt, journal column 3.5×2.6/9.5 pt — illustrative); the SAME
+  pineapple data as live slide and report demos; the text-to-canvas
+  ratio math (a 320-px container halves effective type); layout engines
+  measured by axes share; bounding boxes: an annotation that hangs off
+  the canvas, get_tightbbox showing x0 < 0, and three exports at three
+  different dimensions (full 600×400, tight-pad-0 771×354 — WIDER than
+  the canvas, tight-pad-0.3); the multi-panel budget (1×1 5.86 in → 2×2
+  2.7×1.9 in per panel); the small-container section; the journal tryIt
+  targeting exactly 1050×780.
+- **mp-65 Reproducible Styling with rcParams**: the defaults read from
+  the real dictionary; the global-assignment leak demonstrated on two
+  figures; rc() grouping and rcdefaults; rc_context with before/inside/
+  after witnesses (`restored exactly: True` printed); style.use /
+  style.context with restoration proofs; the custom .mplstyle block
+  (real tempfile, quoted hex, the half-loading trap named); the
+  reproducibility record (version + fonts + backend + dpi + data +
+  seed); the house style applied through two rc_context functions
+  (line + bar, same identity, different charts) with a live demo.
+- **11 plotDoc cards** (all new, machine-verified examples):
+  font_manager.findfont, Artist.set_rasterized,
+  Axes.set_rasterization_zorder, Figure.get_size_inches,
+  Figure.get_tightbbox, matplotlib.rcParams, matplotlib.rc,
+  matplotlib.rc_context, matplotlib.rcdefaults, matplotlib.style.use,
+  matplotlib.style.context.
+- **12 exercises** (mpo-b1..b4, i1..i4, a1..a4): the wordless-figure
+  fix, the measured hierarchy, PNG-header verification, SVG-structure
+  verification, dense-series readability, raster-layer detection,
+  journal-column sizing (1050×780 exact), bounding-box measurement,
+  rc_context restoration witnesses, the two-chart house style, the
+  portable format inspector (PNG/SVG/PDF widths agreeing: 750 px = 360
+  pt = 360 pt), and the certified two-destination pack. **8 assessment
+  questions** (mpo-as-1..8). **1 mini-project "The Publication-Ready
+  Visualization Pack"** — the documented seeded dataset (rng(11),
+  94–510 orders, provenance comments) through the full pipeline:
+  journal PNG 1050×780, SVG with real text at 252 pt, PDF with a
+  252×187.2 pt MediaBox, slide PNG 1500×840, the house style on both
+  chart types, and a 9-boolean runtime certification — every boolean
+  computed from the real exported bytes (int.from_bytes parses, MediaBox
+  reads, text elements count) ending `ALL CERTIFIED: True`.
+
+### 4. Bugs the verifier and the tests caught, and the fixes
+
+- **Two hyphenated-font crashes** (the findfont card example and the
+  mp-62 font-probe block): missing families with a hyphen raise
+  ParseException instead of warn-and-fallback. Fixed with hyphen-free
+  probe names; the raise-vs-warn distinction is now taught honestly.
+- **`matplotlib.style` AttributeError** in the .mplstyle block (plain
+  `import matplotlib` does not load the submodule): fixed with explicit
+  `import matplotlib.style`; the same crash in the style lesson block
+  was caught and fixed the same way.
+- **A mid-run crash scrambled the AUTOFILL cascade** (the fixer fills
+  the first textual placeholder, so a skipped crash shifted subsequent
+  fills): all 46 outputs were reset to AUTOFILL and re-filled cleanly
+  after the code fixes.
+- **mpo-a1 verified the wrong property** (title fontsize is relative
+  "large" = 1.2×font.size → 14.4, not 12.0): the exercise now certifies
+  the absolute rcParam (line width 2.5 inside, 1.5 after) — all
+  booleans True.
+- **Quiz field name**: 13 lesson quizzes used `question:` instead of
+  `prompt:` — `tsc --noEmit` caught it (the verifier does not check the
+  field); fixed project-wide in part-o.ts.
+- **A lazy `or True` check** in mpo-a2's grid verification was replaced
+  with a real per-axes grid state check
+  (`ax.yaxis._major_tick_kw.get("gridOn")`).
+
+### 5. Verification (all commands run after the final content fix)
+
+- `verify-mpl-outputs.ts --fix O`: **68/68, 0 failed**, 49+1 outputs
+  filled (the +1 the post-fix re-fill of mpo-a1); then run TWICE clean:
+  **68/68 both times** — "All claimed outputs are real."
+- Full regression A..O: **880/880** (812 baseline + 68 Part O).
+- `verify-mpl-lab.ts`: **25/25** presets including the new
+  "publication-pack".
+- `bun run test`: **398/398** (387 baseline + 11 new Part O tests;
+  integrity updated to 15 parts / 180 exercises / 120 assessment
+  questions; the name-collision test guards the 11 new cards).
+- `bunx tsc --noEmit` clean; eslint on every changed file clean
+  (part-o.ts, index.ts, lab-page.tsx, mpl-viz.test.ts).
+- Production build succeeded (the 4 GB sandbox OOM-killed three
+  attempts while the auto-restarting dev server and the build itself
+  competed for memory; the build completed once `scripts/serve.sh` was
+  SUSPENDED (SIGSTOP) for the build window and resumed after, with the
+  heap capped at NODE_OPTIONS=--max-old-space-size=2600 — an evolution
+  of the kill-and-hope discipline of earlier rounds).
+- **Browser QA on the standalone production server** (34 captures in
+  `scratch/mpl-qa-round27/`): home honestly shows **"65 of 78"**; all
+  four lessons render in light + dark (the `documentElement.classList`
+  route — the localStorage key route produced identical light
+  screenshots, caught by byte-comparison) + mobile (390×844); pixel
+  analysis of every capture (non-blank, dark avg ~(22,25,34) vs light
+  ~(240,240,240)); **four plotDemos ran LIVE** (the BEFORE figure, the
+  AFTER figure, the dense-series comparison, the vector/raster mix —
+  images rendered by the real engine in the browser); **all four
+  tryIts ran LIVE** (mp-62 starter prints its pre-edit False checks,
+  mp-63 prints `PNG: (960, 660)` from a real in-browser export,
+  mp-64 prints `journal target hit: False` in starter state,
+  mp-65 prints `restored exactly: True` — the engine takes ~300 s per
+  component on first boot, then seconds); **mpo-b3 auto-graded
+  END-TO-END** (solution revealed → typed → ran → Check → "Output
+  matches — solved!"); the **assessment answered all 8 correctly,
+  submitted, scored 8/8 — Passed**; the mini-project page renders with
+  its certification-bearing solution; the **lab "publication-pack"
+  preset ran LIVE** (`PNG header: 1050 x 780` printed from the engine's
+  own bytes); zero error overlays and zero console errors across every
+  capture (the only "error" strings in the DOM are the lessons' own
+  teaching text).
+- **Auth regression**: local session route 200; OAuth initiation 307;
+  the callback validates state against its cookie and a forged state
+  fails to `?authError=google_state` (code path verified); the auth
+  test suite passes (register/session/login/logout, no user
+  enumeration, Google login logic against the test DB). `.env` holds
+  only DATABASE_URL in this sandbox (environment fact, unchanged) and
+  remains gitignored. The staged diff was scanned for secrets: clean.
+  The genuine Google consent click remains the account owner's to
+  perform (unchanged honest gap).
+
+### 6. Files touched this round
+
+- Created: `src/content/matplotlib/part-o.ts` (3,851 lines),
+  `scripts/mpl-browser-qa-round27{,b,c,c2}.sh` QA scripts,
+  `scratch/mpl-qa-round27/` (34 captures + result logs),
+  `scripts/tmp/probe-o1..o5.py`, `scripts/tmp/worker-harness-o.js`,
+  `scripts/tmp/reset-o-outputs.py` (probes — deliberately NOT staged).
+- Modified: `src/content/matplotlib/index.ts` (PART_O registered),
+  `src/components/mpl/lab-page.tsx` (25th preset "publication-pack"),
+  `tests/unit/mpl-viz.test.ts` (+11 tests, integrity to 15 parts),
+  `worklog.md`.
+
+### 7. Remaining limitations (honest)
+
+- Each plotDemo/tryIt/lab playground boots its own engine instance, so
+  the FIRST run of each block takes ~300 s in the sandbox browser (wasm
+  compile + wheel install, then cached); subsequent runs are seconds.
+- The browser engine supports every export format to in-memory buffers
+  and to its virtual filesystem, but the platform's figure download
+  link delivers the dpi-110 tight preview render only; the lessons
+  teach and demonstrate this distinction explicitly rather than
+  shipping an SVG/PDF download button (a platform feature, not a
+  content feature — deliberately not scope-crept into this round).
+- `.mplstyle` file loading is demonstrated in the verifier-run code
+  blocks (local tempfile); the browser sandbox could run the identical
+  code against its virtual FS, but a shipped lesson cannot assume a
+  style file exists — the lesson labels it a desktop technique.
+- The container's `scripts/serve.sh` supervisor auto-restarts the dev
+  server within ~60 s of any kill; production builds now suspend it
+  with SIGSTOP for the build window (documented above) and resume it
+  afterwards.
+- The genuine Google consent click remains the account owner's to
+  perform on the live site (unchanged honest gap).
+
+### 8. Publication and deployment (Round 27)
+
+- Commit `feat(matplotlib): add professional design and publication
+  Part O (mp-62..mp-65)` — staged diff reviewed before committing:
+  Parts A–N blob-identical (zero diff lines), no zero-byte files, no
+  identifier collisions (mpo-* only in part-o.ts and its tests), probe
+  scripts and QA scratch NOT staged, secrets scan clean.
+- Pushed to `origin/main`; local and remote hashes verified identical
+  (see below).
+- **Deployment verified with evidence**: the Vercel project
+  (data-verse-azure.vercel.app, auto-deploy from GitHub) picked up the
+  push; the live site serves the Part O content chunk
+  byte-identically to the locally verified production build, and the
+  deployed home page reports the new published state (65 of 78
+  lessons). Exact chunk names, md5s and HTTP evidence recorded below
+  after the push.

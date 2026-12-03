@@ -1,0 +1,16 @@
+server: 200
+--- run the BEFORE figure demo ---
+"clicked"
+demo image (The BEFORE figure, rendered live): 1 img(s), ~18s
+--- run the AFTER figure demo ---
+"clicked"
+demo image (The AFTER figure, rendered live): 1 img(s), ~12s
+--- run the dense-series demo (mp-62) ---
+"clicked"
+demo image (Dense series: opaque defaults vs tuned transparency): 1 img(s), ~12s
+--- mp-63: the mixed vector/raster demo ---
+"clicked"
+demo image (One figure, deliberately mixed): 1 img(s), ~9s
+--- mp-63: the tryIt (export and inspect) ---
+tryIt run: "NO CARD"
+PART C DONE

@@ -639,7 +639,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -663,8 +663,9 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[11].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[12].lessons.length).toBe(3);
     expect(MPL_COURSE.parts[13].lessons.length).toBe(3);
-    expect(countMplExercises(MPL_COURSE)).toBe(168); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(112); // 8 per part
+    expect(MPL_COURSE.parts[14].lessons.length).toBe(4);
+    expect(countMplExercises(MPL_COURSE)).toBe(180); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(120); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
@@ -2340,6 +2341,239 @@ describe("Part N content", () => {
 
   test("lesson minimums hold for every Part N lesson", () => {
     for (const l of partN!.lessons) {
+      expect(l.blocks.length).toBeGreaterThanOrEqual(5);
+      expect(l.objectives.length).toBeGreaterThanOrEqual(3);
+      expect(l.terms.length).toBeGreaterThanOrEqual(3);
+      expect(l.mistakes.length).toBeGreaterThanOrEqual(2);
+      expect(l.takeaways.length).toBeGreaterThanOrEqual(3);
+      expect(l.quiz.length).toBeGreaterThanOrEqual(2);
+      expect(l.why.length).toBeGreaterThanOrEqual(200);
+      for (const q of l.quiz) {
+        expect(q.options.length).toBeGreaterThanOrEqual(3);
+        expect(q.options.filter((o) => o.correct).length).toBe(1);
+        for (const o of q.options) {
+          expect(o.feedback.length).toBeGreaterThan(10);
+        }
+      }
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe("Part O content", () => {
+  const partO = MPL_COURSE.parts.find((p) => p.letter === "O");
+
+  test("Part O exists with all four pinned lessons", () => {
+    expect(partO).toBeDefined();
+    const slugs = partO!.lessons.map((l) => l.slug);
+    expect(slugs).toEqual(["mp-62", "mp-63", "mp-64", "mp-65"]);
+    const titles = partO!.lessons.map((l) => l.title);
+    expect(titles).toEqual([
+      "Publication-Quality Figures",
+      "Raster versus Vector Output",
+      "Sizing Charts for Their Destination",
+      "Reproducible Styling with rcParams",
+    ]);
+    expect(partO!.lessons.map((l) => l.minutes)).toEqual([35, 35, 30, 35]);
+  });
+
+  test("mp-62 ships the before/after redesign with the honesty line", () => {
+    const mp62 = partO!.lessons.find((l) => l.slug === "mp-62")!;
+    const demos = mp62.blocks.filter((b) => b.kind === "plotDemo") as Array<{ title: string; code: string }>;
+    expect(demos.length).toBeGreaterThanOrEqual(3);
+    const titles = demos.map((d) => d.title);
+    expect(titles.some((t) => t.includes("BEFORE"))).toBe(true);
+    expect(titles.some((t) => t.includes("AFTER"))).toBe(true);
+    // same spine data in both figures — the redesign changes design only
+    const before = demos.find((d) => d.title.includes("BEFORE"))!;
+    const after = demos.find((d) => d.title.includes("AFTER"))!;
+    expect(before.code).toContain("pineapple = [150, 168, 190, 240, 310, 402, 455, 510]");
+    expect(after.code).toContain("pineapple = [150, 168, 190, 240, 310, 402, 455, 510]");
+    // the honesty check is a first-class code block
+    const honesty = mp62.blocks.find(
+      (b) => b.kind === "code" && (b as { title?: string }).title?.includes("AFTER"),
+    ) as { code: string; output?: string } | undefined;
+    expect(honesty).toBeDefined();
+    expect(honesty!.code).toContain("data unchanged");
+    expect(honesty!.output).toContain("data unchanged: [248, 188, 510]");
+    // the honesty callout freezes data and limits
+    const callouts = mp62.blocks.filter((b) => b.kind === "callout") as Array<{ text: string; title?: string }>;
+    expect(callouts.some((c) => c.text.includes("may not change the data"))).toBe(true);
+  });
+
+  test("mp-63 verifies every export claim from the real bytes", () => {
+    const mp63 = partO!.lessons.find((l) => l.slug === "mp-63")!;
+    const codeBlocks = mp63.blocks.filter((b) => b.kind === "code") as Array<{ title?: string; code: string }>;
+    const allCode = codeBlocks.map((b) => b.code).join("\n");
+    // PNG header parsing with builtins (browser-portable)
+    expect(allCode).toContain("int.from_bytes(data[16:20]");
+    expect(allCode).toContain('data[:8] == b"');
+    // SVG and PDF structure inspection
+    expect(allCode).toContain('svg.index("<svg ")');
+    expect(allCode).toContain('pdf.index(b"/MediaBox")');
+    // rasterized artists detected inside vector files
+    expect(allCode).toContain('count("<image")');
+    expect(allCode).toContain('data.count(b"/Subtype /Image")');
+    // the fonttype tradeoff is taught with real byte sizes
+    expect(allCode).toContain('matplotlib.rcParams["svg.fonttype"] = fonttype');
+    // in-memory buffers everywhere (the browser-safe path)
+    expect(allCode).toContain("io.BytesIO()");
+  });
+
+  test("mp-63 names the three destinations of exported bytes honestly", () => {
+    const mp63 = partO!.lessons.find((l) => l.slug === "mp-63")!;
+    const texts = mp63.blocks.filter((b) => b.kind === "text").map((b) => (b as { text: string }).text).join(" ");
+    const callouts = mp63.blocks.filter((b) => b.kind === "callout") as Array<{ text: string; title?: string }>;
+    expect(texts).toContain("In-memory buffers");
+    expect(texts).toContain("virtual filesystem");
+    expect(texts).toContain("disappears with the session");
+    expect(callouts.some((c) => (c.title ?? "").includes("preview is not a publication file"))).toBe(true);
+    expect(texts).toContain("preview dpi");
+  });
+
+  test("mp-64 sizes for destinations with measured arithmetic", () => {
+    const mp64 = partO!.lessons.find((l) => l.slug === "mp-64")!;
+    const demos = mp64.blocks.filter((b) => b.kind === "plotDemo") as Array<{ title: string; code: string }>;
+    expect(demos.some((d) => d.title.includes("slide version"))).toBe(true);
+    expect(demos.some((d) => d.title.includes("report version"))).toBe(true);
+    const slide = demos.find((d) => d.title.includes("slide version"))!;
+    const report = demos.find((d) => d.title.includes("report version"))!;
+    // same data, different destinations
+    expect(slide.code).toContain("figsize=(10.0, 5.6)");
+    expect(report.code).toContain("figsize=(6.4, 4.4)");
+    expect(slide.code).toContain("pineapple = [150, 168, 190, 240, 310, 402, 455, 510]");
+    expect(report.code).toContain("pineapple = [150, 168, 190, 240, 310, 402, 455, 510]");
+    // the tight-bbox block measures the exported file, not the request
+    const codeBlocks = mp64.blocks.filter((b) => b.kind === "code") as Array<{ title?: string; code: string }>;
+    const bboxBlock = codeBlocks.find((b) => b.title?.includes("three bounding boxes"));
+    expect(bboxBlock).toBeDefined();
+    expect(bboxBlock!.code).toContain("get_tightbbox");
+    expect(bboxBlock!.code).toContain('pad_inches": 0.0');
+    // layout engines measured by axes share
+    expect(codeBlocks.some((b) => b.code.includes('ax.get_position()'))).toBe(true);
+  });
+
+  test("mp-65 proves every rc_context restoration with printed witnesses", () => {
+    const mp65 = partO!.lessons.find((l) => l.slug === "mp-65")!;
+    const codeBlocks = mp65.blocks.filter((b) => b.kind === "code") as Array<{ title?: string; code: string; output?: string }>;
+    const ctxBlock = codeBlocks.find((b) => b.title?.includes("prove the restoration"));
+    expect(ctxBlock).toBeDefined();
+    expect(ctxBlock!.code).toContain("matplotlib.rc_context");
+    expect(ctxBlock!.code).toContain("restored exactly:");
+    expect(ctxBlock!.output).toContain("restored exactly: True");
+    // style sheets with the same restoration contract
+    const styleBlock = codeBlocks.find((b) => b.title?.includes("restoration proof"));
+    expect(styleBlock).toBeDefined();
+    expect(styleBlock!.code).toContain("matplotlib.style.use");
+    expect(styleBlock!.code).toContain("matplotlib.style.context");
+    // the .mplstyle quoting trap is taught from a real file write
+    const mplstyleBlock = codeBlocks.find((b) => b.title?.includes("quoting trap"));
+    expect(mplstyleBlock).toBeDefined();
+    expect(mplstyleBlock!.code).toContain("axes.facecolor : '#f7f7f2'");
+    // the house style applies to two different chart types
+    const houseBlock = codeBlocks.find((b) => b.title?.includes("applied twice"));
+    expect(houseBlock).toBeDefined();
+    expect(houseBlock!.code).toContain("def draw_orders");
+    expect(houseBlock!.code).toContain("def draw_share");
+  });
+
+  test("Part O ships the eleven new publication plotDoc cards", () => {
+    const cards = partO!.lessons
+      .flatMap((l) => l.blocks.filter((b) => b.kind === "plotDoc"))
+      .map((b) => (b as { name: string }).name);
+    expect(cards).toEqual([
+      "font_manager.findfont",
+      "Artist.set_rasterized",
+      "Axes.set_rasterization_zorder",
+      "Figure.get_size_inches",
+      "Figure.get_tightbbox",
+      "matplotlib.rcParams",
+      "matplotlib.rc",
+      "matplotlib.rc_context",
+      "matplotlib.rcdefaults",
+      "matplotlib.style.use",
+      "matplotlib.style.context",
+    ]);
+    // no collision with the 126 cards of Parts A-N (fig.savefig etc. stay theirs)
+    for (const other of MPL_COURSE.parts.filter((p) => p.letter !== "O")) {
+      const otherNames = other.lessons
+        .flatMap((l) => l.blocks.filter((b) => b.kind === "plotDoc"))
+        .map((b) => (b as { name: string }).name);
+      for (const n of cards) {
+        expect(otherNames).not.toContain(n);
+      }
+    }
+  });
+
+  test("mp-65 tryIt and mp-64 tryIt verify restoration and dimensions in-browser", () => {
+    const tryIts = partO!.lessons.flatMap((l) =>
+      l.blocks.filter((b) => b.kind === "tryIt").map((b) => ({ slug: l.slug, block: b as { title: string; code: string; task: string } })),
+    );
+    expect(tryIts.length).toBe(4);
+    for (const t of tryIts) {
+      expect(t.block.task.length).toBeGreaterThan(80);
+    }
+    const ctxTryIt = tryIts.find((t) => t.slug === "mp-65");
+    expect(ctxTryIt!.block.code).toContain("restored exactly:");
+    const sizeTryIt = tryIts.find((t) => t.slug === "mp-64");
+    expect(sizeTryIt!.block.code).toContain('int.from_bytes(d[16:20], "big")');
+    expect(sizeTryIt!.block.code).toContain("journal target hit");
+    const exportTryIt = tryIts.find((t) => t.slug === "mp-63");
+    expect(exportTryIt!.block.code).toContain("format=\"png\"");
+    expect(exportTryIt!.block.code).toContain("format=\"svg\"");
+  });
+
+  test("exercise and assessment contracts hold for Part O", () => {
+    const ids = partO!.exercises.map((e) => e.id);
+    expect(ids).toEqual([
+      "mpo-b1", "mpo-b2", "mpo-b3", "mpo-b4",
+      "mpo-i1", "mpo-i2", "mpo-i3", "mpo-i4",
+      "mpo-a1", "mpo-a2", "mpo-a3", "mpo-a4",
+    ]);
+    for (const ex of partO!.exercises) {
+      expect(ex.prompt.length).toBeGreaterThan(120);
+      expect(ex.solution).toBeDefined();
+      expect(ex.expectedOutput).toBeDefined();
+      expect(ex.concepts.length).toBeGreaterThanOrEqual(2);
+    }
+    const as = partO!.assessment.map((q) => q.id);
+    expect(as).toEqual(["mpo-as-1", "mpo-as-2", "mpo-as-3", "mpo-as-4", "mpo-as-5", "mpo-as-6", "mpo-as-7", "mpo-as-8"]);
+    for (const q of partO!.assessment) {
+      expect(q.options.length).toBe(4);
+      expect(q.options.filter((o) => o.correct).length).toBe(1);
+      for (const o of q.options) {
+        expect(o.feedback.length).toBeGreaterThan(20);
+      }
+      expect(q.explanation.length).toBeGreaterThan(60);
+    }
+  });
+
+  test("the mini-project certifies the publication pack from real outputs", () => {
+    const project = partO!.project;
+    expect(project.title).toBe("The Publication-Ready Visualization Pack");
+    expect(project.brief.length).toBeGreaterThan(200);
+    expect(project.requirements.length).toBeGreaterThanOrEqual(5);
+    expect(project.steps.length).toBeGreaterThanOrEqual(5);
+    expect(project.starter.length).toBeGreaterThan(400);
+    expect(project.solution).toBeDefined();
+    expect(project.solution!.length).toBeGreaterThan(1500);
+    // the certifications inspect real bytes, never flags
+    expect(project.solution!).toContain("ALL CERTIFIED");
+    expect(project.solution!).toContain('int.from_bytes(png_data[16:20], "big")');
+    expect(project.solution!).toContain('pdf.index(b"/MediaBox")');
+    expect(project.solution!).toContain('svg.count("<text")');
+    expect(project.solution!).toContain("figsize=(3.5, 2.6)");
+    expect(project.solution!).toContain("figsize=(10.0, 5.6)");
+    // provenance is documented and the data is frozen
+    expect(project.starter).toContain("synthetic, seeded rng(11)");
+    expect(project.solution!).toContain("provenance");
+    // the rc restoration is certified too
+    expect(project.solution!).toContain("global rcParams restored");
+  });
+
+  test("lesson minimums hold for every Part O lesson", () => {
+    for (const l of partO!.lessons) {
       expect(l.blocks.length).toBeGreaterThanOrEqual(5);
       expect(l.objectives.length).toBeGreaterThanOrEqual(3);
       expect(l.terms.length).toBeGreaterThanOrEqual(3);

@@ -955,6 +955,60 @@ print("or press Next reading — every reaction below is your")
 print("own Python callback running in the browser engine.")
 __dv_interact__ = {"sliders": [th], "buttons": [nxt]}`,
   },
+  {
+    id: "publication-pack",
+    title: "Publication: size, export, inspect",
+    blurb:
+      "The Part O workflow in one program: draw once, size for a destination, export PNG and SVG to memory at deliberate dpi, then inspect the REAL bytes — pixel dimensions parsed from the PNG header, the SVG canvas in points, text elements counted. Every printed number comes from the exported files, not from the calls that made them.",
+    tryThis:
+      "Change the journal figsize to (8.0, 6.0) and watch the PNG header report 2400 x 1800 at dpi=300 while the SVG canvas moves to 576 x 432 pt; switch svg.fonttype to 'none' and watch the text-element count jump from 0; set rasterized=True on the scatter and watch an <image> appear inside the SVG.",
+    code: `import io
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+# the spine dataset (Part O's own continuity)
+weeks = [1, 2, 3, 4, 5, 6, 7, 8]
+pineapple = [150, 168, 190, 240, 310, 402, 455, 510]
+
+HOUSE = {
+    "axes.titleweight": "bold",
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": True,
+    "grid.alpha": 0.35,
+}
+
+with matplotlib.rc_context(HOUSE):
+    fig, ax = plt.subplots(figsize=(3.5, 2.6), dpi=100)
+    ax.plot(weeks, pineapple, color="#b45309", lw=1.8,
+            marker="o", ms=3.5)
+    ax.set_title("Pineapple weekly orders", fontsize=9.5)
+    ax.set_xlabel("Week", fontsize=8.5)
+    ax.set_ylabel("Orders", fontsize=8.5)
+    ax.tick_params(labelsize=8)
+
+png = io.BytesIO()
+fig.savefig(png, format="png", dpi=300)
+d = png.getvalue()
+w = int.from_bytes(d[16:20], "big")
+h = int.from_bytes(d[20:24], "big")
+print("PNG header:", w, "x", h, "px | target 1050 x 780:",
+      w == 1050 and h == 780)
+print("PNG signature:", d[:8] == b"\\x89PNG\\r\\n\\x1a\\n",
+      "| color type:", d[25], "(RGBA)")
+
+svg_buf = io.BytesIO()
+fig.savefig(svg_buf, format="svg")
+svg = svg_buf.getvalue().decode()
+start = svg.index("<svg ")
+tag = svg[start:svg.index(">", start) + 1]
+i = tag.index('width="') + 7
+print("SVG canvas:", tag[i:tag.index('"', i)],
+      "| text elements:", svg.count("<text"),
+      "| images:", svg.count("<image"))
+print("bytes: png", len(d), "| svg", len(svg))`,
+  },
 ];
 
 export function MplLabView() {
