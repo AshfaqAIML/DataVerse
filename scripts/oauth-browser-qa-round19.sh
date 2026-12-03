@@ -14,6 +14,12 @@
 set -u
 cd /home/z/my-project
 
+# The standalone server does not auto-load .env on this runtime —
+# source it explicitly so the Google OAuth env reaches the server.
+set -a
+[ -f .env ] && source .env
+set +a
+
 OUT=scratch/oauth-qa-round19
 rm -rf "$OUT"
 mkdir -p "$OUT"

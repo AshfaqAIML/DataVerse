@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MplCourse } from "@/lib/mplcourse/types";
+import type { FinalExam } from "@/lib/finalcourse/types";
 import {
   allMplLessons,
   countMplAssessmentQuestions,
@@ -41,10 +42,28 @@ import { useMplProgress } from "@/lib/mplcourse/progress";
 import { MplHeroViz } from "./hero";
 import { Reveal } from "@/components/academy/motion";
 
-export function MplHomeView({ course, navigate }: { course: MplCourse; navigate: (hash: string) => void }) {
+/** The final exam unlocks only when the course registry matches the full pinned syllabus. */
+function finalExamEligible(course: MplCourse): boolean {
+  if (course.parts.length !== MPL_SYLLABUS.length) return false;
+  const byLetter = new Map(course.parts.map((p) => [p.letter, p]));
+  return MPL_SYLLABUS.every(
+    (entry) => byLetter.get(entry.letter)?.lessons.length === entry.lessons.length,
+  );
+}
+
+export function MplHomeView({
+  course,
+  exam,
+  navigate,
+}: {
+  course: MplCourse;
+  exam: FinalExam;
+  navigate: (hash: string) => void;
+}) {
   const lessonsDone = useMplProgress((s) => s.lessonsDone);
   const exercisesPassed = useMplProgress((s) => s.exercisesPassed);
   const projectsDone = useMplProgress((s) => s.projectsDone);
+  const finalExam = useMplProgress((s) => s.finalExam);
   const resetAll = useMplProgress((s) => s.resetAll);
 
   const lessonCount = allMplLessons(course).length;
@@ -67,6 +86,8 @@ export function MplHomeView({ course, navigate }: { course: MplCourse; navigate:
   ];
 
   const publishedLetters = new Set(course.parts.map((p) => p.letter));
+  const examReady = finalExamEligible(course);
+  const examPassMark = Math.ceil((exam.questions.length * exam.passMark) / 100);
 
   return (
     <div className="space-y-12">
@@ -209,6 +230,66 @@ export function MplHomeView({ course, navigate }: { course: MplCourse; navigate:
           })}
         </div>
       </section>
+
+      {/* the final examination — visible only when the whole syllabus is published */}
+      {examReady && (
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
+                <GraduationCap className="h-5 w-5 text-teal-700 dark:text-teal-400" />
+                The final examination
+              </h2>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                The course&apos;s capstone assessment: one question for each of the eighteen parts,
+                A through R, plus two integrative questions that combine them. Every answer is
+                explained on review — the paper teaches as it tests.
+              </p>
+            </div>
+          </div>
+          <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-5 dark:border-teal-900 dark:bg-teal-950/40">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-3">
+                <h3 className="font-bold text-foreground">{exam.title}</h3>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <span className="rounded-full bg-background px-3 py-1 font-semibold tabular-nums text-foreground">
+                    {exam.questions.length} questions
+                  </span>
+                  <span className="rounded-full bg-background px-3 py-1 font-semibold tabular-nums text-foreground">
+                    {exam.minutes} minutes
+                  </span>
+                  <span className="rounded-full bg-background px-3 py-1 font-semibold tabular-nums text-foreground">
+                    pass {exam.passMark}% ({examPassMark}/{exam.questions.length})
+                  </span>
+                  <span className="rounded-full bg-background px-3 py-1 font-semibold text-foreground">
+                    all 18 parts, 78 lessons published
+                  </span>
+                </div>
+                {finalExam && (
+                  <p
+                    className={cn(
+                      "text-sm font-semibold",
+                      finalExam.score >= examPassMark ? "text-success-text" : "text-warning-text",
+                    )}
+                    role="status"
+                  >
+                    Last attempt: {finalExam.score}/{finalExam.total}
+                    {finalExam.score >= examPassMark ? " — passed" : " — retake when ready"}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("#/matplotlib/exam")}
+                className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-800"
+              >
+                {finalExam ? "Retake the Matplotlib Final" : "Take the Matplotlib Final"}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* how it works */}
       <section className="space-y-5">

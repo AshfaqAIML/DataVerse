@@ -124,6 +124,8 @@ function parseHash(hash: string): Route {
         return subArg ? { view: "mpl-part", letter: subArg.toUpperCase() } : { view: "mpl-home" };
       case "lesson":
         return subArg ? { view: "mpl-lesson", slug: subArg.toLowerCase() } : { view: "mpl-home" };
+      case "exam":
+        return { view: "mpl-exam" };
       default:
         return { view: "mpl-home" };
     }
@@ -488,6 +490,7 @@ function LazyRoute({ route, navigate }: { route: Route; navigate: (hash: string)
     case "mpl-home":
     case "mpl-part":
     case "mpl-lesson":
+    case "mpl-exam":
     case "mpl-lab":
       return <MplRouter route={route} navigate={navigate} />;
     case "git-home":

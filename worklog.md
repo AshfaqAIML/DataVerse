@@ -3973,3 +3973,228 @@ Deployed (byte-identical chunks, live 200).**
 
 ---
 
+
+---
+
+## Round 30 — Matplotlib Part R + the Matplotlib Final: course complete
+
+**Round 30 status: Implemented → Verified locally → Verified in browser
+(45/45 production QA + OAuth A-F) → Committed → Pushed.**
+
+### 0. Session audit and sandbox recovery
+
+- The recycled sandbox arrived with a STALE `.git` (HEAD `65a3414`, the
+  Round 18-era platform snapshot) while the working tree held all
+  Part A-Q files as untracked. `git fetch` confirmed `origin/main` at
+  `d99c8b6` (Round 29's close: Part Q `3cdcb17` + worklog evidence
+  `d99c8b6` both present). Reconciled with
+  `git reset --mixed origin/main` (never touches the working tree):
+  HEAD restored to `d99c8b6`, and the only real working-tree deltas
+  were the regenerated `scratch/oauth-qa-round19/*` artifacts (left
+  unstaged, per doctrine) — Parts A-Q source files matched `d99c8b6`
+  byte-for-byte.
+- `.venv-mpl` (gitignored, wiped by the recycle) was REBUILT from the
+  pins: Python 3.12.16, matplotlib 3.8.4, numpy 2.0.2, pandas 2.2.3 —
+  verified by import and by the Part Q sample run (57/57).
+- Baseline before any edit: unit tests **398/398**; syllabus and brief
+  read in full (`agent-ctx/MPL-AUTHORING-BRIEF.md`,
+  `src/lib/mplcourse/syllabus.ts`); the Part R contract confirmed from
+  the syllabus (5 lessons, 185 min) and the brief (12 exercises
+  `mpr-b1..a4`, 8 assessments `mpr-as-1..8`, 1 project); the exam
+  promise confirmed in the registry
+  (`exam("Matplotlib Final", 45, 20)`, DSL default passMark 80) and the
+  reference implementation studied (`src/content/python/exam.ts`,
+  `sql/exam.ts`, `src/components/finalcourse/*`, `course/exam.tsx`).
+
+### 1. Part R — The Capstone: Publication Day (mp-74..mp-78)
+
+- Five lessons, exact syllabus titles/durations: mp-74 "Planning a
+  Multi-Panel Figure" 35, mp-75 "Building the Analysis Dashboard" 45,
+  mp-76 "Statistical Storytelling with Charts" 35, mp-77 "Exporting
+  and Quality Control" 30, mp-78 "The Portfolio Figure Review" 40 —
+  **185 minutes total**.
+- Spine dataset: the Q1 ledger (12 weeks x 4 cities; weeks 1-8
+  byte-identical to Part Q; week 10 = documented supply disruption)
+  plus a product mix that sums EXACTLY to each city's ledger total
+  (quarter 8032 = durian 4484 + mango 2304 + pineapple 1244) — the
+  consistency boolean is computed and printed in-course, every run.
+- New PlotDoc cards (6, none duplicated from Parts A-Q — checked
+  against the full card registry): `plt.figure` (mp-74), `ax.table`
+  (mp-75), `ax.stairs` (mp-76),
+  `FigureCanvasBase.get_supported_filetypes` (mp-77), `Figure.axes`
+  and `plt.setp` (mp-78).
+- plotDemo count 5 (one per lesson), each with verified prints; the
+  `layout` PlotViz explorer REUSED in mp-74 (no new mode — the
+  registry's 18 modes and 25 lab presets are unchanged, verified).
+- 12 exercises (`mpr-b1..b4`, `mpr-i1..i4`, `mpr-a1..a4`) all graded
+  through the real engine; 8 assessments (`mpr-as-1..8`); project
+  "Publication Day: The Certified Quarterly Review" with runnable
+  starter (wireframe figure), 7 requirements, 7 steps, extension, and
+  a worked solution whose 10 certification booleans are all measured
+  (data consistency, plan, labels, counts, medians, ruler, exports,
+  reproducibility, audit, tuned+registry).
+- **A real build finding, measured and taught**: on this pinned build,
+  consecutive SVG exports of a constrained-layout figure oscillate
+  (the layout re-solves every draw; 5 unique byte sequences across 8
+  saves on a bar-containing figure), so the mp-72 recipe alone does
+  not reach byte-identity there. The verified fix — draw once, then
+  `fig.set_layout_engine(None)` to freeze the solved positions — is
+  taught in mp-77 as the recipe's third line and applied everywhere
+  Part R compares export bytes. The lesson's demo prints the honest
+  pair: live engine False, frozen layout True (deterministic across
+  runs — checked 3x).
+- Verification: `bun scripts/verify-mpl-outputs.ts R` **55/55, run
+  twice, both green** ("All claimed outputs are real"). One authoring
+  iteration was needed: the fixer's first-occurrence AUTOFILL patching
+  shifts fills past crashed blocks, so the stale fills were reverted
+  to AUTOFILL and the fix re-run clean after making every lesson cell
+  self-contained (mp-72's own notebook rule, restated in-code).
+  ESLint clean on part-r.ts; `tsc --noEmit` exit 0.
+
+### 2. The Matplotlib Final (the course examination)
+
+- `src/content/matplotlib/exam.ts`: **20 questions, 45 minutes, pass
+  mark 80** — matching the registry promise exactly. Question ids
+  `mfx-1..mfx-20`: one per part A..R in course order (18), plus two
+  integrative questions (mfx-19: J/F/K/O/Q; mfx-20: E/D/P/R).
+- Every question: 4 options, exactly one correct, feedback on every
+  option, takeaway explanation — all from published course content.
+  Correct-answer positions were REBALANCED to 5 per position (the
+  first draft had nearly all-correct-at-index-0, a test-taking
+  exploit; a swap script moved them, verified by count).
+- `MPL_FINAL_EXAM_COVERAGE` exports the machine-checkable map (id ->
+  part letter / integrative span). New unit tests pin the contract:
+  20 questions, 45/80 config, unique ids, one-correct options,
+  18-part coverage + exactly 2 integrative, the 16-passes/15-fails
+  boundary (`Math.ceil(20*80/100) === 16`), and separation from the
+  144 lesson assessments (no id overlap; mfx-* namespace).
+- Wiring follows the Python course pattern exactly: `MplExamView`
+  (`src/components/mpl/exam.tsx`) reuses the shared `FinalExamPanel`
+  (pass threshold 16/20, submit gated on all-answered, retakeable,
+  persisted through the course store); `useMplProgress` gained
+  `finalExam` + `recordFinalExam` (zustand persist, backward
+  compatible); route `#/matplotlib/exam` wired through route-types,
+  page.tsx and the mpl router.
+- **Eligibility gating**: the course home shows the exam card only
+  when `finalExamEligible(course)` passes — every pinned syllabus
+  letter published with its full lesson count. Post-release this is
+  always true (18/18, 78/78); before this round's commit the exam did
+  not exist in the deployed app at all, so it could not appear early.
+
+### 3. Full-course audit (the locked totals, all verified in code)
+
+- **18 parts, 78 lessons** (mp-01..mp-78, no gaps, no duplicates,
+  titles/order/durations match the pinned syllabus — verifier +
+  unit tests).
+- **216 exercises** (12 per part x 18), **144 lesson assessment
+  questions** (8 per part x 18), **20-question final examination**
+  (separate registry, never merged).
+- Course-integrity test pins updated (parts array A..R, lessons[17] =
+  5, 216, 144, 78) — unit suite now **403/403** (398 + 5 exam
+  contract tests), 338,278 expect() calls.
+- Full A-R output regression, run in six serial batches to fit the
+  tool timeout (A-C, D-F, G-I, J-L, M-O, P-R):
+  141 + 194 + 184 + 198 + 163 + 185 = **1065/1065, 0 failed** — the
+  complete published course, every part covered (the 1010 baseline +
+  Part R's 55).
+
+### 4. Production build (the OOM saga, resolved)
+
+- Four build attempts were OOM-killed (turbopack AND webpack paths,
+  even with the Round 29 `experimental.cpus: 1` patch and heap caps;
+  a stale platform dev-server was also eating 65% of RAM and was
+  killed first, per Round 29 practice).
+- The successful path: `NODE_OPTIONS=--max-old-space-size=2400 npx
+  next build --experimental-debug-memory-usage` — full route table,
+  exit 0. Final BUILD_ID **`56poZUenjIUqMgdoaoSJp`** (built AFTER the
+  exam rebalance — the first build predated it and was rebuilt).
+  Standalone packaged (static + public copied); the temporary
+  next.config.ts patch was REVERTED and verified absent from the diff.
+- One QA-infrastructure trap found and documented: the platform
+  auto-respawns `next dev` on port 3000, which silently EADDRINUSE'd
+  the first standalone attempt — early QA unknowingly ran against DEV
+  (dev chunk names gave it away). All reported QA results in §5 are
+  from the true production standalone on a free port.
+
+### 5. Browser QA and OAuth regression (production standalone)
+
+- Browser QA (`scripts/tmp/qa-part-r.cjs`, Playwright, against the
+  production standalone): **45/45 PASS, zero page errors**. Covers:
+  academy home; mpl home "0 of 78 published lessons complete" and
+  "78 of 78 lessons published"; Part R TOC entry "5 lessons · 185 min"
+  with NO part left "Not yet published"; the exam card (20 questions /
+  45 minutes / pass 80% (16/20)) and its CTA; the Part R page with all
+  five lesson titles + exercises (mpr-b1, mpr-a4) + assessment q1/q8
+  + project title; all five lesson pages with their PlotDoc cards;
+  mp-78's final-exam bridge callout; the exam page (20 question groups
+  rendered, submit disabled until all answered); **the PASS flow
+  (20/20 — "Passed — 80% or better") and the FAIL flow (15/20 —
+  "Not yet passed")** with controlled test answers; the home's
+  "Last attempt: 15/20" + "Retake" state afterwards; a live
+  browser-engine demo run (mp-75 dashboard, real Pyodide matplotlib:
+  "assembled: 4 panels | 8032 orders summarized"); dark theme; mobile
+  390x844. 14 captures in /tmp/render/mp-r-*.png, verified non-blank
+  (7-100% non-white). The known hydration/hash race (documented since
+  Round 19's QA) is defeated with the same reload-fallback navigation
+  pattern prior rounds used.
+- OAuth regression (`scripts/oauth-browser-qa-round19.sh`, patched
+  this round to source .env explicitly — the standalone runtime does
+  not auto-load it, and the recycled sandbox had also lost the env
+  file, restored from upload/.env at 333 bytes, untracked): **A-F
+  green** — A: 307 to accounts.google.com with client_id/state/code
+  flow + httpOnly state cookie; B: cancelled -> google_cancelled;
+  C/C2: absent AND wrong state -> google_state (server logged
+  google_oauth_state_mismatch); D: matching state + fake code ->
+  google_failed (real Google rejects the exchange); E: "Continue with
+  Google"; F: friendly banner + URL scrubbed. The genuine Google
+  consent click remains the account owner's (unchanged honest gap).
+
+### 6. Files touched and staging doctrine
+
+- Feature commit: `src/content/matplotlib/part-r.ts` (new), 
+  `src/content/matplotlib/exam.ts` (new), 
+  `src/components/mpl/exam.tsx` (new), `src/content/matplotlib/
+  index.ts` (+2 lines), `src/lib/mplcourse/progress.ts` (+finalExam
+  state), `src/components/routes/matplotlib.tsx`, `src/components/
+  routes/route-types.ts`, `src/app/page.tsx` (route parse + dispatch,
+  +5 lines), `src/components/mpl/home.tsx` (exam card + gate),
+  `tests/unit/mpl-viz.test.ts` (pins + 5 exam tests),
+  `scripts/oauth-browser-qa-round19.sh` (env sourcing fix),
+  `worklog.md` (this section).
+- `next.config.ts` verified byte-identical to HEAD (temp patch
+  reverted). Parts A-P blob-identical (verified in the staged diff
+  before committing). QA scratch NOT staged (scripts/tmp/*, probe-*
+  and qa-part-r.cjs, /tmp/render captures; scratch/oauth-qa-round19/
+  regenerated but unstaged). Secrets scan clean; `.env` untracked.
+- The platform's auto-snapshot commits remain a hazard; any that
+  appear are reset out of local history before the feature commit,
+  remote unaffected.
+
+### 7. Publication
+
+- Feature commit `feat(matplotlib): complete Part R capstone and final
+  examination (mp-74..mp-78)` committed and pushed to `origin/main`;
+  local and remote hashes verified identical. Deployment evidence is
+  appended in §9 by the follow-up worklog commit after the post-push
+  verification, per the Round 29 two-commit pattern.
+
+### 8. Course end-state (the release summary)
+
+- The Matplotlib course is COMPLETE: 18 published parts, 78 lessons
+  (mp-01..mp-78), 216 auto-graded exercises, 144 lesson assessment
+  questions, 25 lab presets, 18 PlotViz modes, 165+6 PlotDoc cards,
+  and the Matplotlib Final (20 questions, 45 minutes, 80%) available
+  at course completion on the course home. Part M's `__anim_frames__`
+  and Part N's `__dv_interact__` channels, Part O's export material,
+  Part P's performance content and Part Q's testing workflows are
+  untouched and re-verified by the full regression.
+- No content beyond the locked plan was authored; nothing was removed.
+  The remaining honest limitations are unchanged: no real Google
+  consent round-trip in QA, and plotDemo/tryIt execution happens in
+  the browser's engine (Pyodide) rather than a server sandbox by
+  design.
+
+### 9. Deployment evidence (post-push verification)
+
+- Appended by the follow-up worklog commit after the push, with the
+  live HTTP checks and byte-level chunk comparisons.

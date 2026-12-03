@@ -5,7 +5,8 @@
  * other course stores.
  *
  * Tracks: lessons completed, quiz answers, exercise checks (passed),
- * assessment scores, and project completion. Nothing leaves the browser.
+ * assessment scores, project completion, and the end-of-subject final
+ * exam (the Matplotlib Final). Nothing leaves the browser.
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -29,12 +30,15 @@ interface MplProgressState {
   exercisesPassed: Record<string, true>;
   assessments: Record<string, MplAssessmentState>;
   projectsDone: Record<string, true>;
+  /** The end-of-subject final exam, recorded under the key "final". */
+  finalExam: MplAssessmentState | null;
 
   markLesson: (slug: string, done: boolean) => void;
   recordQuizAnswer: (questionId: string, answer: MplQuizAnswer) => void;
   markExercisePassed: (exerciseId: string) => void;
   recordAssessment: (partLetter: string, state: MplAssessmentState) => void;
   markProject: (partLetter: string, done: boolean) => void;
+  recordFinalExam: (state: MplAssessmentState) => void;
   resetAll: () => void;
 }
 
@@ -46,6 +50,7 @@ export const useMplProgress = create<MplProgressState>()(
       exercisesPassed: {},
       assessments: {},
       projectsDone: {},
+      finalExam: null,
 
       markLesson: (slug, done) =>
         set((s) => {
@@ -72,8 +77,13 @@ export const useMplProgress = create<MplProgressState>()(
           return { projectsDone };
         }),
 
+      recordFinalExam: (state) => set({ finalExam: state }),
+
       resetAll: () =>
-        set({ lessonsDone: {}, quizAnswers: {}, exercisesPassed: {}, assessments: {}, projectsDone: {} }),
+        set({
+          lessonsDone: {}, quizAnswers: {}, exercisesPassed: {},
+          assessments: {}, projectsDone: {}, finalExam: null,
+        }),
     }),
     { name: "dataverse-mpl-course-progress-v1" },
   ),

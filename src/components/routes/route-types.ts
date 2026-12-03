@@ -55,6 +55,7 @@ export type Route =
   | { view: "mpl-home" }
   | { view: "mpl-part"; letter: string }
   | { view: "mpl-lesson"; slug: string }
+  | { view: "mpl-exam" }
   | { view: "mpl-lab" }
   | { view: "libviz"; lib?: string; demo?: string }
   | { view: "mllab"; bench?: string; demo?: string }

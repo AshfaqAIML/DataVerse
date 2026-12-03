@@ -26,7 +26,9 @@ import {
 import { COLORMAPS, COLORMAP_BY_NAME } from "../../src/lib/mplcourse/colormaps.generated";
 import { MPL_SYLLABUS, MPL_SYLLABUS_TOTAL_LESSONS } from "../../src/lib/mplcourse/syllabus";
 import { MPL_COURSE } from "../../src/content/matplotlib";
+import { MPL_FINAL_EXAM, MPL_FINAL_EXAM_COVERAGE } from "../../src/content/matplotlib/exam";
 import {
+  allMplLessons,
   countMplExercises,
   countMplAssessmentQuestions,
   countPlotDocs,
@@ -639,7 +641,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -666,11 +668,78 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[14].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[15].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[16].lessons.length).toBe(4);
-    expect(countMplExercises(MPL_COURSE)).toBe(204); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(136); // 8 per part
+    expect(MPL_COURSE.parts[17].lessons.length).toBe(5);
+    expect(countMplExercises(MPL_COURSE)).toBe(216); // 12 per part x 18
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(144); // 8 per part x 18
+    expect(allMplLessons(MPL_COURSE).length).toBe(78);
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("Matplotlib Final examination", () => {
+  test("the registry promise: 20 questions, 45 minutes, 80% pass mark", () => {
+    expect(MPL_FINAL_EXAM.title).toBe("Matplotlib Final");
+    expect(MPL_FINAL_EXAM.questions.length).toBe(20);
+    expect(MPL_FINAL_EXAM.minutes).toBe(45);
+    expect(MPL_FINAL_EXAM.passMark).toBe(80);
+  });
+
+  test("question shape: unique ids, 4 options, exactly one correct, feedback everywhere", () => {
+    const ids = MPL_FINAL_EXAM.questions.map((q) => q.id);
+    expect(new Set(ids).size).toBe(20);
+    for (const q of MPL_FINAL_EXAM.questions) {
+      expect(q.prompt.length).toBeGreaterThan(60);
+      expect(q.options.length).toBe(4);
+      expect(q.options.filter((o) => o.correct).length).toBe(1);
+      for (const opt of q.options) {
+        expect(opt.text.length).toBeGreaterThan(10);
+        expect(opt.feedback.length).toBeGreaterThan(20);
+      }
+      expect(q.explanation.length).toBeGreaterThan(30);
+    }
+  });
+
+  test("coverage: one question per part A-R plus exactly two integrative questions", () => {
+    expect(MPL_FINAL_EXAM_COVERAGE.length).toBe(20);
+    // coverage ids match the paper exactly, in order
+    expect(MPL_FINAL_EXAM_COVERAGE.map((c) => c.id)).toEqual(
+      MPL_FINAL_EXAM.questions.map((q) => q.id),
+    );
+    const partQs = MPL_FINAL_EXAM_COVERAGE.filter((c) => c.part !== "INT");
+    const intQs = MPL_FINAL_EXAM_COVERAGE.filter((c) => c.part === "INT");
+    expect(partQs.length).toBe(18);
+    expect(partQs.map((c) => c.part).sort().join("")).toBe("ABCDEFGHIJKLMNOPQR");
+    expect(intQs.length).toBe(2);
+    for (const c of intQs) {
+      expect(c.integrative).toBeDefined();
+      expect(c.integrative!.length).toBeGreaterThanOrEqual(3);
+      // every integrative part letter is a real part
+      for (const letter of c.integrative!) {
+        expect("ABCDEFGHIJKLMNOPQR").toContain(letter);
+      }
+    }
+  });
+
+  test("scoring boundary: 16 of 20 passes at 80%, 15 does not", () => {
+    const threshold = Math.ceil((MPL_FINAL_EXAM.questions.length * MPL_FINAL_EXAM.passMark) / 100);
+    expect(threshold).toBe(16);
+    expect(16 >= threshold).toBe(true);
+    expect(15 >= threshold).toBe(false);
+  });
+
+  test("separate registry: exam questions are not lesson assessment questions", () => {
+    const examIds = new Set(MPL_FINAL_EXAM.questions.map((q) => q.id));
+    // lesson assessments live inside the course parts as 144 mpx-as-* questions
+    const lessonIds = MPL_COURSE.parts.flatMap((p) =>
+      p.assessment.map((q) => q.id),
+    );
+    expect(lessonIds.length).toBe(144);
+    const overlap = lessonIds.filter((id) => examIds.has(id));
+    expect(overlap).toEqual([]);
+    // and the exam adds 20 NEW ids outside the mpx-as-* namespace
+    expect([...examIds].every((id) => /^mfx-\d+$/.test(id))).toBe(true);
   });
 });
 
