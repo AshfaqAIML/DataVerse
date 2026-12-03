@@ -3890,8 +3890,9 @@ final examination were NOT touched.
 ### 7. Publication and deployment
 
 - Commit `feat(matplotlib): add testing and professional workflows
-  Part Q (mp-70..mp-73)` pushed to `origin/main`; hashes and
-  deployment evidence recorded in §8-below after the push.
+  Part Q (mp-70..mp-73)` (`3cdcb17`) pushed to `origin/main`; local
+  and remote hashes verified identical. Full deployment evidence in
+  §9 below.
 
 ### 8. Verified Part R handover for Round 30 (HANDOVER ONLY — nothing
 below was authored, altered or registered this round)
@@ -3935,8 +3936,40 @@ below was authored, altered or registered this round)
   above. Nothing else in the 78-lesson plan remains.
 
 **Round 29 status: Implemented → Verified locally → Verified in
-browser (26/26, both engines) → Committed → Pushed → Deployed
-(evidence below).**
+browser (26/26, both engines) → Committed (3cdcb17) → Pushed →
+Deployed (byte-identical chunks, live 200).**
+
+### 9. Deployment evidence (post-push verification)
+
+- Push verified: local and `origin/main` both at `3cdcb17`.
+- Live home page **HTTP 200**, and the deployed home references the
+  Part Q content chunk directly (async script tag + RSC flight
+  payload, `static/chunks/44b0ee4e2ac8ea1c.js`).
+- **Part Q chunks verified byte-identical (md5) between the locally
+  tested production build and the live site**:
+  - `44b0ee4e2ac8ea1c.js` (md5 `fc22a69307c9dd5d09163bfe9817235b`,
+    3,171,462 bytes) — carries all four pinned titles ("Reusable
+    Plotting Functions", "Automated Plot Testing", "Reproducibility
+    and Notebooks", "The End-to-End Workflow"), the 12-exercise
+    battery (`mpq-b1`..`mpq-a4`), all 8 assessment questions
+    (`mpq-as-1..`..`mpq-as-8`), "The Certified Chart Library" mini
+    project, and the nine new card payloads (get_legend_handles_
+    labels, assert_allclose, default_rng, FigureCanvasBase.draw,
+    hashsalt content all present on the fetched live chunk).
+  - `7cbff43516b4824f.js` (md5 `00c7f86958a8ecb22fa1dfae23c84181`,
+    245,247 bytes) — the course-index/syllabus chunk, md5-identical
+    to the value recorded in Rounds 27 and 28: the syllabus rows for
+    mp-70..mp-73 predate this round, so an unchanged index chunk is
+    the expected result; what Round 29 adds is the lesson content in
+    the chunk above.
+- Deployed worker `/workers/pyodide-runner.js`: **HTTP 200**, 19,690
+  bytes (the browser-engine gate ran through this same runner
+  contract locally — 25/25).
+- The deployed course home therefore reports the new published state
+  (73 of 78 lessons, verified in browser QA §5) through the
+  byte-identical registration content above. The genuine Google
+  consent click remains the account owner's to perform (unchanged
+  honest gap).
 
 ---
 
