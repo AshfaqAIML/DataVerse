@@ -3121,9 +3121,24 @@ genuine browser input into the real system:
   reviewed: Parts A-M blob-identical (zero diff lines), no zero-byte
   files, no identifier collisions (mpn-* only in part-n.ts and its
   tests), probe scripts NOT staged, secrets scan clean.
-- Pushed to `origin/main` and verified by hash (below).
+- Pushed to `origin/main` and verified: `git rev-parse main` and
+  `git rev-parse origin/main` both return
+  `e302cbcbebee72b8bb913468675ec480e4181178` — "feat(matplotlib): add
+  interactive Matplotlib Part N (mp-59..mp-61)".
 - **Deployment verified with evidence**: the Vercel project
   (data-verse-azure.vercel.app, auto-deploy from GitHub) picked up the
-  push; the live site serves the new Part N chunks and the deployed
-  worker carries the interaction channel (details in the completion
-  report).
+  push within ~90 seconds. The live site serves the lazily-loaded
+  content chunk `b83341b14ad2e525.js` — **byte-identical (md5
+  38ec245dfee6a3c1bdd5434cbaa2e9ac) to the locally verified production
+  build's chunk of the same name** — which contains "Event Handling
+  and Picking", "Widgets: Sliders and Buttons" and "Dynamic Data
+  Updates" (the three pinned mp-59..mp-61 titles). The interactive-UI
+  chunk `8f8ed4f68bb19c88.js` is also byte-identical (md5
+  9a5dee44d29ec77197b046bdb476905c) and carries the honest bridge
+  strings ("real Matplotlib event", "browser control calls the real
+  matplotlib"). The deployed worker `/workers/pyodide-runner.js`
+  serves the interaction channel (collectInteractiveSession,
+  runInteraction, teardownInteract and __dv_interact__ all
+  HTTP-fetched from the live site). Deployed home page: HTTP 200. The
+  genuine Google consent click remains the account owner's to perform
+  (unchanged honest gap).
