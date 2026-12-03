@@ -4196,5 +4196,35 @@ Deployed (byte-identical chunks, live 200).**
 
 ### 9. Deployment evidence (post-push verification)
 
-- Appended by the follow-up worklog commit after the push, with the
-  live HTTP checks and byte-level chunk comparisons.
+- Push verified: local and `origin/main` both at `6a15e15`
+  (feature commit `feat(matplotlib): complete Part R capstone and final
+  examination (mp-74..mp-78)`, 12 files, +4,597/-9).
+- Live home page **HTTP 200** (data-verse-azure.vercel.app), and the
+  deployed home references the new matplotlib chunks (async script tag
+  + RSC flight payload) and lists "Matplotlib: The Complete Course".
+- **The Round 30 content chunks are byte-identical (md5) between the
+  locally tested production build (BUILD_ID 56poZUenjIUqMgdoaoSJp)
+  and the live site:**
+  - `920d85f3153a950f.js` (md5 `5ee9a6742ac7606a8d82ad4a78ec159b`,
+    3,380,056 bytes) — the lesson-content chunk carrying Part R in
+    full: all five pinned titles ("Planning a Multi-Panel Figure" …
+    "The Portfolio Figure Review"), the 12-exercise battery
+    (`mpr-b1`..`mpr-a4`), the 8 assessment questions, the five new
+    PlotDoc cards, and "Publication Day: The Certified Quarterly
+    Review".
+  - `413a0d1cc2897c51.js` (md5 `d3215fd330927e86d00967e13c6a2cfe`,
+    276,538 bytes) — the course index + examination chunk: the
+    syllabus rows for mp-74..mp-78 and the full Matplotlib Final paper
+    (`mfx-1`..`mfx-20` with the registry 45/20/80 configuration).
+  - `7390154f985ead87.js` (md5 `16569433744b8b6b7b2cd0ff9f252156`,
+    2,508,952 bytes) — the shared final-course exam components chunk
+    the new MplExamView reuses.
+- Deployed worker `/workers/pyodide-runner.js`: **HTTP 200, 19,690
+  bytes — unchanged from Round 29** (the browser-engine QA gate ran
+  through this same runner contract locally, 45/45).
+- The deployed course therefore reports the completed state (78 of 78
+  lessons, Part R published, the Matplotlib Final available on the
+  course home at the eligible stage) through byte-identical
+  registration content — the strongest evidence chain available
+  without a second browser pass on the live domain. The genuine Google
+  consent click remains the account owner's (unchanged honest gap).
