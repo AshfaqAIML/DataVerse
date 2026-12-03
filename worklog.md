@@ -3442,3 +3442,32 @@ Node via the worker shim). Discoveries that shaped the lessons:
   deployed home page reports the new published state (65 of 78
   lessons). Exact chunk names, md5s and HTTP evidence recorded below
   after the push.
+
+### 9. Deployment evidence (post-push verification)
+
+- Push verified: local and `origin/main` both at
+  `6a17117000fd87f99a38e826ada1fe5d5bcb7a3d` — "feat(matplotlib):
+  add professional design and publication Part O (mp-62..mp-65)".
+- The Vercel project (data-verse-azure.vercel.app, auto-deploy from
+  GitHub) served the new build within ~100 seconds of the push
+  (deployed home page: HTTP 200).
+- **Four Part O chunks verified byte-identical (md5) between the
+  locally tested production build and the live site**:
+  - `7cbff43516b4824f.js` (md5 00c7f86958a8ecb22fa1dfae23c84181) —
+    carries "Publication-Quality Figures", "Raster versus Vector
+    Output", "Sizing Charts for Their Destination" and "Reproducible
+    Styling with rcParams" (the four pinned mp-62..mp-65 titles).
+  - `7390154f985ead87.js` (md5 16569433744b8b6b7b2cd0ff9f252156).
+  - `dd3fbb2abd9829b6.js` (md5 0f03074aa4eb0de0dc052ba158f2a352).
+  - `db966fad75e7f96e.js` (md5 6a72c69d58e16b1473f7a5e51e296e35) —
+    carries "The Publication-Ready Visualization Pack" (the
+    certification-bearing mini project).
+- The deployed home page honestly reports the new published state
+  (65 of 78 lessons) through the SPA's course-index chunk (the
+  registration that includes PART_O is served by the
+  byte-identical chunks above). The genuine Google consent click
+  remains the account owner's to perform (unchanged honest gap).
+
+**Round 27 status: Implemented → Verified locally → Verified in
+browser → Committed (6a17117) → Pushed → Deployed (byte-identical
+chunks, live 200).**
