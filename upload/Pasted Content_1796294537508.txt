@@ -1,0 +1,1154 @@
+# ROUND 27 — MATPLOTLIB PART O: PROFESSIONAL DESIGN AND PUBLICATION (mp-62–mp-65)
+
+Act as the senior Python curriculum author, scientific visualization designer, Matplotlib publication specialist, export-quality engineer, assessment designer, and quality-assurance engineer for DataVerse Academy.
+
+Your task is to author, implement, integrate, verify, and publish **Matplotlib Part O — Professional Design and Publication**, covering these four locked lessons:
+
+- mp-62 — Publication-Quality Figures
+- mp-63 — Raster versus Vector Output
+- mp-64 — Sizing Charts for Their Destination
+- mp-65 — Reproducible Styling with rcParams
+
+These titles come from the latest Part N handover. Verify their exact wording, ordering, and lesson durations against the actual `syllabus.ts`. Do not invent or change syllabus entries.
+
+Parts A–N are already published. Continue the existing curriculum and platform architecture. Do not replace or redesign the platform.
+
+---
+
+## 1. Mandatory repository audit
+
+Before editing anything:
+
+1. Navigate to `/home/z/my-project`.
+2. Read `/home/z/my-project/worklog.md` completely, including the Round 26 entry.
+3. Inspect the current Git branch, HEAD, remotes, working tree, and recent commits.
+4. Fetch the remote and verify:
+   - Part N implementation commit `e302cbc`.
+   - Worklog evidence commit `809e299`.
+   - Their actual relationship to `origin/main`.
+5. Confirm that all Parts A–N source files exist and contain their expected content.
+6. Check for zero-byte, truncated, missing, or unexpectedly modified files.
+7. Inspect:
+   - The authoritative `MPL-AUTHORING-BRIEF.md` and its actual path.
+   - `syllabus.ts` and Part O definitions.
+   - Existing course registry and navigation.
+   - Representative lessons from Parts L, M, and N.
+   - The complete PlotDoc reference-card registry.
+   - Figure-rendering infrastructure.
+   - Python execution and Pyodide worker architecture.
+   - Part M's `__anim_frames__` channel.
+   - Part N's `__dv_interact__` channel.
+   - Existing artifact, file, image, and download output mechanisms.
+   - PlotViz and lab preset registries.
+   - Exercise, assessment, mini-project, and verification systems.
+   - Production build and browser-QA procedures.
+8. Verify the Python and package versions.
+
+Expected historical checkpoints:
+
+| Item | Last reported result |
+|---|---:|
+| Published lessons | 61 of 78 |
+| Full course outputs | 812/812 |
+| Unit tests | 387/387 |
+| Laboratory presets | 24 |
+| Matplotlib | 3.8.4 |
+| NumPy | 2.0.2 |
+| Pandas | 2.2.3 |
+| Python | 3.12.16 |
+
+Verify actual repository state. Do not assume previous sandbox work is still present.
+
+Before implementation, record:
+- The four exact Part O titles.
+- Their actual lesson durations.
+- The Part O deliverable contract in the authoring brief.
+- Existing publication and export functionality.
+- Existing reusable styling and sizing helpers.
+- Existing raster/vector reference cards.
+- Available fonts and output formats.
+- Browser/Pyodide export capabilities.
+- Baseline verification results.
+- Any required repository or environment repairs.
+
+**Do not begin lesson authoring until the audit is complete.**
+
+## 2. Locked curriculum and project constraints
+
+Preserve the existing 18-part, 78-lesson curriculum.
+
+- Course: Matplotlib.
+- Part: O — Professional Design and Publication.
+- Lessons: mp-62 through mp-65.
+- Four lessons only.
+- Use the exact syllabus titles, order, and durations.
+- Do not add, remove, rename, or reorder lessons.
+
+Follow the actual authoring brief for the required deliverables. The established course contract has included:
+
+- 12 exercises.
+- 8 assessment questions.
+- 1 mini-project.
+
+Confirm the contract before implementation.
+
+The final course examination remains deferred until Part R:
+- 20 questions.
+- 45 minutes.
+- 80% passing threshold.
+
+Do not create the final course examination in this round.
+
+### Package pins
+
+Preserve the exact environment:
+
+| Package | Version |
+|---|---:|
+| Matplotlib | 3.8.4 |
+| NumPy | 2.0.2 |
+| Pandas | 2.2.3 |
+
+Do not upgrade or downgrade packages.
+
+Preserve:
+- All Parts A–N.
+- Existing lesson identifiers and content.
+- Existing reference cards.
+- Existing PlotViz modes and lab presets.
+- Part M animation infrastructure.
+- Part N interaction infrastructure.
+- Google OAuth and authentication behavior.
+- Existing Python execution and output mechanisms.
+- Responsive design and completed UI/UX transformation.
+- Existing datasets and their provenance.
+- `.env` and credentials as untracked files.
+
+Do not perform another global UI/UX redesign.
+
+## 3. Overall learning objective
+
+Part O must teach learners how to produce professional, reproducible Matplotlib figures and publish them correctly.
+
+By the end of this part, learners should be able to:
+
+- Design a clear and readable figure.
+- Establish visual hierarchy.
+- Choose appropriate typography, colors, lines, markers, legends, and annotations.
+- Avoid visual clutter and misleading emphasis.
+- Understand raster and vector graphics.
+- Choose an appropriate output format.
+- Understand DPI and pixel dimensions.
+- Export figures with deliberate physical dimensions.
+- Size charts for screens, slides, reports, and print.
+- Understand figure layout and bounding boxes.
+- Apply consistent styling using `rcParams`.
+- Use temporary style contexts without unintended global side effects.
+- Produce reproducible figures across repeated runs.
+- Inspect exported files instead of assuming that a successful `savefig()` call guarantees publication quality.
+
+The central principle:
+
+**A professional figure is not simply attractive. It is readable, accurate, appropriately sized, portable, reproducible, and suited to its destination.**
+
+A figure that looks good in a notebook may be unsuitable for print, publication, or presentation.
+
+---
+
+## 4. Lesson mp-62 — Publication-Quality Figures
+
+Use the exact syllabus title.
+
+Teach learners how to improve a visualization from a technically correct plot into a professional communication tool.
+
+### Visual hierarchy
+
+Explain:
+- What visual hierarchy means.
+- How the title, data, labels, legend, and annotations compete for attention.
+- How to make the main message visible without exaggerating it.
+- The difference between visual emphasis and numerical importance.
+
+Demonstrate how to use:
+- Title and subtitle where useful.
+- Axis labels and units.
+- Tick labels.
+- Legends.
+- Annotations.
+- Grid lines.
+- Line width.
+- Marker size.
+- Alpha.
+- Color.
+- Spacing.
+- Font size and weight.
+
+Use actual Matplotlib APIs and inspect their behavior.
+
+Potential APIs include:
+- `Axes.set_title`
+- `Figure.suptitle`
+- `Axes.set_xlabel`
+- `Axes.set_ylabel`
+- `Axes.legend`
+- `Axes.grid`
+- `Axes.tick_params`
+- `Axes.spines`
+- `Axes.annotate`
+- `Figure.subplots_adjust`
+- `Figure.set_layout_engine`
+
+Select only those needed to meet the lesson objectives.
+
+### Typography
+
+Teach:
+- Font family.
+- Font size.
+- Font weight.
+- Title hierarchy.
+- Tick-label readability.
+- Legend readability.
+- Consistent typography.
+- Font fallback behavior.
+
+Probe the actual installed fonts in local Python and the browser environment.
+
+Do not assume a font exists simply because it exists on a developer's machine.
+
+Explain how missing fonts or fallback fonts can alter figure appearance.
+
+### Color and contrast
+
+Teach:
+- Choosing distinguishable colors.
+- Using color for meaning rather than decoration.
+- Consistent color mapping.
+- Contrast between the data and background.
+- Colorblind-friendly palette considerations.
+- Why color should not be the only way to communicate an important distinction.
+
+Use appropriate palettes and verify the actual rendered output.
+
+Do not create an unrelated color-theory course. Teach the concepts necessary for reliable scientific figures.
+
+### Line and marker design
+
+Demonstrate how line widths, markers, styles, and transparency affect readability.
+
+Use examples involving:
+- Dense series.
+- Overlapping lines.
+- Scatter points.
+- Highlighted observations.
+- Reference lines.
+
+Explain when too many styles create confusion.
+
+### Figure cleanup
+
+Demonstrate how to remove unnecessary visual elements while preserving useful context.
+
+Discuss:
+- Excessive grid lines.
+- Unnecessary borders.
+- Crowded legends.
+- Long labels.
+- Overlapping annotations.
+- Inconsistent spacing.
+- Truncated titles.
+- Insufficient contrast.
+
+### Before-and-after examples
+
+Create at least one meaningful comparison between:
+- A technically correct but poorly designed figure.
+- A professionally designed version of the same figure.
+
+Keep the underlying data and analytical conclusion unchanged.
+
+The learner should be able to identify exactly which design choices improved communication.
+
+Do not confuse stylistic improvement with analytical improvement.
+
+## 5. Lesson mp-63 — Raster versus Vector Output
+
+Teach the differences between raster and vector graphics and when each representation is useful.
+
+### Raster graphics
+
+Explain:
+- Pixels.
+- Pixel dimensions.
+- Resolution.
+- DPI.
+- Image scaling.
+- Loss of clarity when enlarging a low-resolution image.
+- Transparency support where applicable.
+
+Investigate and demonstrate appropriate raster formats, particularly:
+- PNG.
+- JPEG only where its limitations and use cases make it appropriate.
+- Other supported raster formats only when useful.
+
+Use actual Matplotlib output and inspect the generated file.
+
+### Vector graphics
+
+Explain:
+- Paths.
+- Shapes.
+- Text objects.
+- Lines.
+- Scalable graphics.
+- Why vector graphics can remain sharp at different display sizes.
+- Why vector output does not guarantee that every embedded component is vector.
+
+Investigate:
+- SVG.
+- PDF.
+- EPS only if relevant and genuinely supported by the current environment.
+
+Explain the practical differences between SVG and PDF for web publishing, document publishing, and further editing.
+
+### Matplotlib export APIs
+
+Probe and teach the appropriate parts of:
+
+- `Figure.savefig`
+- `pyplot.savefig`
+- `format`
+- `dpi`
+- `bbox_inches`
+- `pad_inches`
+- `transparent`
+- `facecolor`
+- `edgecolor`
+- `metadata`
+
+Verify exact signatures and defaults on Matplotlib 3.8.4.
+
+Teach the learner how to choose a format deliberately instead of relying blindly on the default.
+
+### DPI and vector output
+
+Explain this critical distinction:
+
+- Raster image dimensions depend on figure size and rendering DPI.
+- Vector geometry can scale without the same pixel-resolution limitation.
+- DPI can still affect rasterized components embedded inside a vector document.
+- Vector output may contain raster images when an artist is rasterized or inherently image-based.
+
+Demonstrate this with a figure that contains a mix of vector and raster-compatible content, if the relevant APIs are supported.
+
+Investigate:
+- `Artist.set_rasterized`
+- `Axes.set_rasterization_zorder`
+- Format-specific rendering behavior.
+
+Do not imply that all SVG or PDF content is necessarily vector.
+
+### Font handling in exported files
+
+Investigate:
+- `svg.fonttype`
+- `pdf.fonttype`
+- Relevant font embedding or text-conversion behavior.
+- Whether text remains searchable or editable.
+- What happens when a font is unavailable.
+
+Teach only what can be verified.
+
+Avoid complicated font configuration unless it helps solve a real publication problem.
+
+### Actual file inspection
+
+Every export example must be based on real generated files or verified output bytes.
+
+For raster outputs:
+- Inspect pixel dimensions.
+- Inspect image mode and transparency.
+- Inspect the image itself.
+- Compare output resolution at different DPI values.
+
+For SVG:
+- Inspect valid XML structure.
+- Check dimensions and viewBox where relevant.
+- Confirm that expected graphical and text elements exist.
+
+For PDF:
+- Verify the PDF signature and file structure.
+- Inspect page dimensions with an available reader or parser.
+- Check embedded output where tooling permits.
+
+For EPS, if taught:
+- Verify the actual file content and format.
+
+Do not claim an output file exists merely because the Python function returned without error.
+
+### Browser versus desktop publishing
+
+Inspect which formats are supported by:
+- The local pinned Python environment.
+- The actual Pyodide environment.
+- The browser output infrastructure.
+
+If browser export uses in-memory buffers or a virtual filesystem, test it.
+
+Distinguish:
+- Generating bytes in memory.
+- Writing a file to a virtual filesystem.
+- Delivering an artifact to the browser.
+- Providing a real user-downloadable file.
+
+Do not describe an in-memory buffer as a downloadable file.
+
+Do not claim that a PDF or SVG was downloaded when only an internal rendering preview was produced.
+
+Where a format is local-only, clearly label it as such and give the learner a working browser-compatible alternative.
+
+## 6. Lesson mp-64 — Sizing Charts for Their Destination
+
+Teach learners how to size a figure for its final use rather than resizing it arbitrarily after export.
+
+### Figure dimensions
+
+Investigate and demonstrate:
+- `figsize`.
+- `Figure.get_size_inches`.
+- `Figure.set_size_inches`.
+- `figure.dpi`.
+- `savefig.dpi`.
+- Axis and figure aspect ratios.
+- Output pixel dimensions.
+
+Explain the relationship between:
+- Width in inches.
+- Height in inches.
+- DPI.
+- Resulting raster pixel dimensions.
+
+Use actual calculations and compare them with the generated image dimensions.
+
+Do not confuse physical inches with screen pixels.
+
+### Destination-based design
+
+Teach how design requirements change for:
+- A presentation slide.
+- A report.
+- A printed page.
+- A paper or journal figure.
+- A web page.
+- A small dashboard card.
+
+Use realistic examples without inventing a universal standard for all journals or publishers.
+
+Where specific size recommendations are used, identify them as illustrative project choices, not universal publishing rules.
+
+### Layout and spacing
+
+Investigate:
+- `tight_layout`
+- `constrained_layout`
+- `subplots_adjust`
+- `bbox_inches='tight'`
+- `pad_inches`
+- Figure margins.
+- Axis spacing.
+- Legend placement.
+- Colorbar placement.
+- Multi-panel figures.
+
+Explain the differences between layout management and output cropping.
+
+### Bounding boxes
+
+Teach:
+- What a bounding box is.
+- Why titles or legends may be clipped.
+- How `bbox_inches='tight'` changes exported bounds.
+- Why a tightly cropped output may not retain the exact requested dimensions.
+- How padding affects the exported result.
+
+Measure the actual output dimensions in examples.
+
+Do not claim that `figsize × dpi` always equals the final PNG dimensions when tight bounding-box cropping changes the canvas bounds.
+
+### Multi-panel sizing
+
+Demonstrate how figure dimensions affect multiple axes.
+
+Use an example where learners compare:
+- A single plot.
+- A two-panel layout.
+- A multi-panel figure.
+
+Explain how to preserve readable titles, axis labels, ticks, legends, and spacing.
+
+### Small-screen and destination constraints
+
+Teach why a figure designed for a desktop display can become unreadable in a small container.
+
+Explain:
+- Font size.
+- Line width.
+- Marker size.
+- Legend density.
+- Label rotation.
+- Aspect ratio.
+- Information density.
+
+Use a practical example with the same dataset designed for two different destinations.
+
+The data and conclusion must remain consistent, even though the figure size and visual hierarchy change.
+
+## 7. Lesson mp-65 — Reproducible Styling with rcParams
+
+Teach learners how Matplotlib's configuration system supports consistent, repeatable figure design.
+
+### `rcParams` fundamentals
+
+Investigate and demonstrate:
+- `matplotlib.rcParams`.
+- `matplotlib.rc`.
+- `matplotlib.rcdefaults`.
+- `matplotlib.rc_file_defaults`.
+- `matplotlib.rc_context`.
+
+Explain:
+- What a Matplotlib configuration parameter is.
+- How default styles affect a plot.
+- How configuration changes influence subsequently created figures.
+- Why changing a global default can affect unrelated plots.
+
+Do not teach every available `rcParams` entry.
+
+Select a useful subset covering:
+- Figure size.
+- Figure DPI.
+- Save DPI.
+- Font family and sizes.
+- Line widths.
+- Marker sizes.
+- Axes face color.
+- Figure face color.
+- Grid appearance.
+- Legend defaults.
+- Save format.
+- SVG/PDF font handling where relevant.
+
+Verify key names and defaults against the installed version.
+
+### Temporary versus global configuration
+
+Teach the difference between:
+- Assigning a global `rcParams` value.
+- Using `mpl.rc`.
+- Using `mpl.rc_context`.
+- Restoring default configuration.
+- Using a style context.
+
+Demonstrate that `rc_context` restores the previous configuration after its block finishes.
+
+Verify restoration using actual values before and after the context.
+
+Explain why temporary configuration is safer for isolated examples and reusable functions.
+
+### Style sheets
+
+Investigate and demonstrate:
+- `matplotlib.style.use`.
+- `matplotlib.style.context`.
+- Built-in styles available in Matplotlib 3.8.4.
+- User-defined `.mplstyle` files where supported.
+
+Do not assume every style is available in the browser runtime.
+
+If a custom style file is taught:
+- Verify its file path and loading behavior.
+- Distinguish a local external style file from a style shipped as part of the application.
+- Avoid relying on files that do not exist in the lesson environment.
+
+### Reproducibility
+
+Teach how to make figure styling reproducible across:
+- Multiple plots in one script.
+- Repeated execution.
+- Different users.
+- Browser and local environments where possible.
+
+Explain why reproducibility requires more than changing `rcParams`.
+
+Relevant factors include:
+- Matplotlib version.
+- Available fonts.
+- Backend.
+- Figure dimensions.
+- DPI.
+- Data.
+- Random seeds.
+- Explicit style settings.
+
+Build a small reusable plotting-style function or configuration example following existing course conventions.
+
+### Final style example
+
+Create a professional style configuration and apply it to more than one figure.
+
+Show that the resulting figures share a coherent visual identity without forcing every chart into the same layout or chart type.
+
+Ensure that the style remains appropriate for the data being displayed.
+
+## 8. API probing and empirical verification
+
+Before teaching unfamiliar behavior, probe the pinned environment.
+
+Use temporary scripts to test:
+
+### Export and formats
+
+- Supported file formats.
+- `savefig` signature and defaults.
+- `dpi`.
+- `bbox_inches`.
+- `pad_inches`.
+- `transparent`.
+- `facecolor` and `edgecolor`.
+- Metadata behavior.
+- SVG dimensions and XML output.
+- PDF structure and page dimensions.
+- Raster dimensions and image mode.
+- Font output behavior.
+- Rasterization inside vector files.
+- Saving the same figure in multiple formats.
+
+### Sizing and layout
+
+- `figsize`.
+- Figure DPI.
+- Save DPI.
+- Pixel dimensions.
+- Tight bounding-box output.
+- Padding.
+- `tight_layout`.
+- `constrained_layout`.
+- Layout behavior with legends and colorbars.
+- Multi-panel figure dimensions.
+
+### Styling
+
+- Actual `rcParams` defaults.
+- Valid configuration keys.
+- `rc_context` behavior.
+- Global style changes.
+- Style-context restoration.
+- Built-in styles.
+- Custom style-file loading.
+- Font availability and fallback.
+
+### Runtime parity
+
+Repeat important tests in the browser/Pyodide environment.
+
+Do not assume local file-writing behavior is available in Pyodide.
+
+Use actual generated bytes, dimensions, and output inspection.
+
+Record important discoveries and correct false assumptions before writing the lesson.
+
+Remove temporary probes after use unless the project has an established reason to retain them.
+
+## 9. PlotDoc reference cards
+
+Inspect the full reference-card registry before adding any new cards.
+
+Potential subjects include:
+- `savefig`.
+- Raster and vector formats.
+- DPI.
+- Figure size.
+- `bbox_inches`.
+- `pad_inches`.
+- `set_rasterized`.
+- `set_rasterization_zorder`.
+- `rcParams`.
+- `rc_context`.
+- Style sheets.
+
+Do not create a card for every API simply to increase the count.
+
+Add only genuinely useful cards that are not already adequately documented.
+
+Each card must include:
+- API or concept name.
+- Beginner-friendly explanation.
+- Syntax.
+- Important parameters.
+- Verified example.
+- Expected result.
+- Common mistake or practical tip.
+- Browser/desktop support note when necessary.
+
+Check for identifier and content collisions before registration.
+
+## 10. Live demonstrations
+
+Create demonstrations that progressively teach professional design and publication.
+
+Potential demonstrations:
+
+1. A poorly designed figure and its improved version.
+2. Typography and visual hierarchy comparison.
+3. Raster export at different DPI values.
+4. PNG compared with SVG or PDF.
+5. A vector figure containing a rasterized artist.
+6. A fixed-size figure compared with a tight-bounding-box export.
+7. A presentation-sized chart and a print-sized chart.
+8. A figure styled using `rcParams`.
+9. A temporary style applied using `rc_context`.
+10. One shared style applied consistently to several figures.
+
+Select an appropriate number based on the authoring brief.
+
+Avoid repetitive demonstrations.
+
+Every demonstration must:
+- Execute real Python.
+- Generate genuine figures or output bytes.
+- Have appropriate titles and labels.
+- Explain the destination or use case.
+- Explain what changed.
+- Verify expected dimensions or structural properties where relevant.
+- Distinguish a preview from a real exported artifact.
+
+Do not use static images that merely imitate the output of an export operation.
+
+## 11. PlotViz and laboratory integration
+
+Inspect the existing PlotViz architecture before extending it.
+
+The latest Part N report recorded:
+- 17 PlotViz modes before any Part N-specific additions.
+- 24 laboratory presets.
+
+Verify the actual current counts.
+
+Do not assume that Part O needs a new PlotViz mode.
+
+A possible **Publication Preview Explorer** could compare:
+- Different figure sizes.
+- Different DPI values.
+- Raster versus vector output previews.
+- Different margin settings.
+- Style presets.
+- Text-size adjustments.
+
+Implement this only if it provides genuine educational value and can be made accurate.
+
+Critical requirements:
+- Do not imply that a simulated SVG preview is an actual exported SVG file.
+- Do not imply that a browser display scale changes the actual file dimensions.
+- Do not hardcode pixel dimensions if they are supposed to be calculated.
+- Do not claim vector quality based only on an SVG-like preview.
+- Keep calculations tied to actual Matplotlib output or verified mathematical relationships.
+- Preserve existing PlotViz modes.
+
+If a browser-based publication explorer duplicates existing functionality or cannot provide accurate export evidence, do not create it.
+
+Add a laboratory preset only if it has a clear educational purpose and follows the existing architecture.
+
+## 12. Try It activities
+
+Implement one meaningful executable Try It activity per lesson.
+
+Requirements:
+- Uses the actual pinned Python environment.
+- Generates real Matplotlib figures.
+- Allows the learner to change meaningful design or export parameters.
+- Produces verifiable output.
+- Displays the result through the existing platform.
+- Explains what changed.
+- Handles unsupported formats honestly.
+- Does not depend on external tools that are not installed.
+
+Minimum coverage:
+
+**mp-62:** Improve the design of a poorly styled figure without changing the underlying data.
+
+**mp-63:** Generate two representations of the same figure, such as PNG and SVG, and inspect their actual output properties.
+
+**mp-64:** Change physical figure dimensions and DPI, then verify the resulting raster dimensions.
+
+**mp-65:** Apply a temporary style configuration using `rc_context` and verify that the previous configuration is restored afterward.
+
+Test each activity in the actual browser runtime.
+
+If the browser cannot provide an actual downloadable file, show verified output bytes or an honest preview and identify the limitation.
+
+Do not advertise an artifact download unless the user can really retrieve the generated artifact.
+
+## 13. Exercises and assessment
+
+Confirm the exact Part O contract in the authoring brief.
+
+If the established contract remains unchanged, implement exactly:
+- 12 exercises.
+- 8 assessment questions.
+- 1 mini-project.
+
+Exercises must progress from beginner to advanced.
+
+Ensure the exercises collectively assess:
+
+- Visual hierarchy.
+- Typography and readability.
+- Color and contrast.
+- Line and marker design.
+- Raster and vector formats.
+- DPI and resolution.
+- Export inspection.
+- Figure dimensions.
+- Bounding boxes and padding.
+- Layout for multiple axes.
+- `rcParams`.
+- `rc_context`.
+- Style sheets.
+- Reproducible figure design.
+
+Every exercise must include:
+- Prompt.
+- Learning objective.
+- Starter code.
+- Hints.
+- Complete worked solution.
+- Verified expected output.
+- Auto-grading requirements.
+
+Check all identifiers for collisions.
+
+Assessment questions must:
+- Have exactly one correct option unless the existing platform explicitly supports otherwise.
+- Include plausible distractors.
+- Explain every answer option.
+- Cover all four lessons.
+- Test real understanding rather than API memorization.
+
+Run every exercise through the actual grading engine.
+
+Execute each worked solution and independently check its expected output.
+
+## 14. Mini-project
+
+Create a realistic publication workflow project.
+
+Suggested title:
+
+**The Publication-Ready Visualization Pack**
+
+Use one documented dataset and prepare multiple publication outputs from the same underlying analysis.
+
+The learner should:
+
+1. Inspect the dataset and its provenance.
+2. Create a meaningful analytical figure.
+3. Improve its visual hierarchy.
+4. Apply consistent typography and color.
+5. Choose a suitable raster output.
+6. Choose a suitable vector output where supported.
+7. Size the figure for a clearly defined destination.
+8. Verify its physical dimensions or pixel dimensions.
+9. Configure a reusable style.
+10. Produce a second figure using that style.
+11. Compare the output variants.
+12. Explain which variant is appropriate for which destination.
+
+Possible destinations:
+- Presentation slide.
+- Web report.
+- Printed report.
+- Editable document.
+
+Do not assume a single file format is best for every destination.
+
+Include:
+- Project brief.
+- Learning objectives.
+- Dataset documentation.
+- Starter files or data.
+- Guided steps.
+- Hints.
+- Complete worked solution.
+- Verified exports.
+- Runtime certification.
+
+### Required certification
+
+Where relevant, certify:
+
+- Dataset consistency across outputs.
+- Expected figure dimensions.
+- Expected raster pixel dimensions.
+- Actual PNG output is valid.
+- SVG XML is valid.
+- PDF structure is valid where PDF output is included.
+- Style parameters have the expected values.
+- `rc_context` restores previous configuration.
+- All generated outputs correspond to the same source data.
+
+Certification must inspect real generated outputs or verifiable properties.
+
+Do not use fabricated success flags.
+
+If a file format is local-only, label it as such and do not include it as a browser-deliverable project requirement.
+
+Clearly document whether generated artifacts are:
+- In-memory outputs.
+- Virtual filesystem files.
+- Browser-downloadable files.
+- Local desktop exports.
+
+## 15. Design integrity and scientific honesty
+
+Apply these rules throughout Part O:
+
+- Do not change data to make a figure look more attractive.
+- Do not alter axis limits to exaggerate a conclusion.
+- Do not use color without explaining its meaning.
+- Do not imply higher analytical quality from higher DPI.
+- Do not describe raster output as vector.
+- Do not describe SVG or PDF output as fully vector when rasterized content is present.
+- Do not imply that every font is portable.
+- Do not confuse physical dimensions with screen pixels.
+- Do not claim exact output dimensions without inspecting the output.
+- Do not claim a style is reproducible without checking relevant environment dependencies.
+- Do not confuse a preview with a published file.
+
+Professional design must preserve the accuracy of the underlying visualization.
+
+## 16. Automated verification
+
+Use the actual repository verification scripts.
+
+Run:
+
+1. Part O syllabus/title verification.
+2. Lesson identifier validation.
+3. Part O output verification.
+4. All exercise checks.
+5. Assessment checks.
+6. Mini-project certification.
+7. PlotDoc reference-card checks.
+8. Figure generation and rendering checks.
+9. Raster export checks.
+10. Vector export checks.
+11. Output-format inspection.
+12. DPI and dimension checks.
+13. `rcParams` and `rc_context` tests.
+14. Style restoration tests.
+15. Browser/Pyodide export checks.
+16. PlotViz and lab tests, if modified.
+17. Full Parts A–O regression.
+18. All lab preset checks.
+19. Unit tests.
+20. TypeScript validation.
+21. ESLint on changed files.
+22. Production build.
+23. Browser QA.
+
+### Raster output tests
+
+Verify:
+- File or byte output validity.
+- Pixel dimensions.
+- DPI-related changes.
+- Transparency where applicable.
+- Expected image content.
+
+### Vector output tests
+
+Verify:
+- SVG validity.
+- Expected dimensions.
+- Expected document structure.
+- PDF/EPS validity where included.
+- Rasterized components where relevant.
+- Actual format support.
+
+### Styling tests
+
+Verify:
+- Expected `rcParams` values.
+- Changes made inside `rc_context`.
+- Restoration after the context exits.
+- Reproducibility across repeated executions.
+
+Run locally and in the actual browser runtime.
+
+Do not claim a format was tested if it was skipped.
+
+If failures occur:
+- Identify the cause.
+- Determine whether they are introduced by Part O or pre-existing.
+- Fix new regressions.
+- Avoid unrelated refactoring.
+- Rerun affected tests.
+
+Report exact counts and outcomes.
+
+## 17. Browser QA
+
+Use the production or most reliable browser-QA environment.
+
+Inspect all four new lessons in:
+- Light theme.
+- Dark theme.
+- Desktop.
+- Mobile.
+
+Also inspect:
+- New reference cards.
+- Live demonstrations.
+- Before-and-after figure comparisons.
+- Raster and vector export activities.
+- DPI controls and output inspection.
+- Sizing activities.
+- `rcParams` and style contexts.
+- Try It activities.
+- Exercises and auto-grading.
+- Assessment interactions.
+- Mini-project.
+- PlotViz extensions, if any.
+- Laboratory additions, if any.
+- Course navigation and progress display.
+
+Verify:
+- Figures remain readable at intended sizes.
+- Text does not overflow.
+- Legends and labels are not clipped.
+- Exported outputs are genuine.
+- Raster pixel dimensions match the expected values.
+- Vector output is valid.
+- The UI distinguishes preview from actual export.
+- Browser limitations are explained accurately.
+- No console or runtime errors occur.
+- Parts A–N remain functional.
+
+Record the actual number of browser captures.
+
+## 18. Authentication and security regression
+
+Google OAuth is already implemented.
+
+Do not modify authentication unnecessarily.
+
+Run the established checks:
+- OAuth initiation.
+- State/CSRF validation.
+- Forged-state rejection.
+- Session behavior.
+- Existing login behavior.
+
+Keep `.env` and `cookies.txt` ignored and untracked.
+
+Never print credentials or stage secrets.
+
+Inspect the full staged diff for sensitive information before committing.
+
+The genuine Google consent click remains the account owner's responsibility.
+
+## 19. Worklog and Git publication
+
+Update `/home/z/my-project/worklog.md` with a complete Round 27 handover.
+
+Record:
+- Initial Git baseline.
+- Exact lesson titles and durations.
+- Authoring brief requirements.
+- Supported output formats.
+- Browser/Pyodide export capabilities.
+- APIs probed.
+- Important discoveries and corrections.
+- Reference cards added.
+- Demonstrations.
+- Try It activities.
+- Exercise and assessment counts.
+- Mini-project and export-certification results.
+- PlotViz and laboratory changes.
+- Verification commands and actual results.
+- Browser QA results.
+- Authentication regression.
+- Files created and modified.
+- Commit hashes.
+- Remote verification.
+- Deployment evidence.
+- Remaining limitations.
+
+Distinguish clearly between:
+
+- Implemented.
+- Verified locally.
+- Verified in browser.
+- Generated as in-memory bytes.
+- Written to a file.
+- Available for user download.
+- Committed.
+- Pushed.
+- Deployed.
+
+These statuses are not interchangeable.
+
+### Git publication
+
+Before committing:
+
+1. Inspect the complete diff.
+2. Verify Parts A–N remain intact.
+3. Check for truncated or zero-byte files.
+4. Check identifier collisions.
+5. Verify new content registration.
+6. Check temporary probe files are not staged.
+7. Check secrets are not staged.
+8. Confirm all required tests have run.
+
+Use a descriptive commit message, for example:
+
+`feat(matplotlib): add professional design and publication Part O (mp-62..mp-65)`
+
+Then:
+- Verify the local commit hash.
+- Push to `origin/main`.
+- Verify the remote commit hash.
+- Confirm deployment using actual evidence.
+- Check that the live site serves all four Part O lessons.
+- Verify that the deployed content matches the locally tested implementation.
+
+Do not claim an export or download feature works merely because the website was deployed.
+
+## 20. Definition of done
+
+Round 27 is complete only when:
+
+- All four exact syllabus lessons mp-62–mp-65 are implemented.
+- Their titles and durations match the locked syllabus.
+- The authoring brief's complete deliverable contract is satisfied.
+- Required exercises and assessments are implemented and verified.
+- The mini-project is complete and certified.
+- Reference cards and demonstrations work.
+- Try It activities execute in the browser.
+- PNG and vector export behavior is tested and explained accurately.
+- Figure sizing and DPI are verified using actual generated output.
+- `rcParams` and `rc_context` behavior is tested.
+- The distinction between previews, in-memory outputs, virtual files, and downloadable files is preserved.
+- Full A–O regression passes or existing limitations are documented.
+- TypeScript, ESLint, tests, production build, and browser QA results are recorded.
+- Authentication remains intact.
+- Worklog is updated.
+- Changes are committed and pushed.
+- Deployment is verified.
+
+Do not stop after writing lesson files. Complete content, cards, demonstrations, exercises, assessments, project, export verification, browser integration, worklog, Git publication, and deployment checks.
+
+At the end, provide a structured Round 27 completion report with exact evidence and recommend the next part from the actual locked syllabus.
+
+**Critical educational standard:** a professional publication workflow must produce verifiable outputs. A figure that only looks sharp inside the browser is not proof that its exported PNG, SVG, or PDF is correctly sized, portable, or suitable for publication.

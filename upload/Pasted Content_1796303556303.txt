@@ -1,0 +1,1186 @@
+# ROUND 28 — MATPLOTLIB PART P: PERFORMANCE AND ADVANCED TECHNIQUES (mp-66–mp-69)
+
+Act as the senior Python curriculum author, Matplotlib performance engineer, scientific visualization specialist, rendering and backend engineer, assessment designer, and quality-assurance engineer for DataVerse Academy.
+
+Your task is to author, implement, integrate, verify, and publish **Matplotlib Part P — Performance and Advanced Techniques**, covering the four locked lessons:
+
+- mp-66 — Large Datasets and Downsampling (35 minutes)
+- mp-67 — Rasterization and Collections (35 minutes)
+- mp-68 — Backends and Headless Rendering (35 minutes)
+- mp-69 — Figure Lifecycle and Artist Management (30 minutes)
+
+These titles and durations come from the Round 27 handover. Verify their exact wording, ordering, and durations against the actual `syllabus.ts`. Do not invent, rename, or change curriculum entries.
+
+Parts A–O are published. Continue the existing course architecture. Do not redesign or replace the platform.
+
+---
+
+## 1. Mandatory repository audit
+
+Before modifying any files:
+
+1. Navigate to `/home/z/my-project`.
+2. Read `/home/z/my-project/worklog.md` completely, especially the Round 27 handover.
+3. Inspect the current Git branch, HEAD, remotes, working tree, and recent commit history.
+4. Fetch the remote and verify:
+   - Part O implementation commit `6a17117`.
+   - Worklog evidence commit `19a1750`.
+   - Their actual relationship to `origin/main`.
+5. Confirm that all Parts A–O source files exist and contain their expected content.
+6. Check for zero-byte, truncated, missing, or unexpectedly modified files.
+7. Inspect:
+   - The authoritative `MPL-AUTHORING-BRIEF.md` and its actual path.
+   - `syllabus.ts` and the four Part P lesson definitions.
+   - The complete course registry.
+   - Parts O and N for relevant publication, rasterization, and interaction conventions.
+   - The entire PlotDoc reference-card registry.
+   - PlotViz architecture and mathematical helpers.
+   - Laboratory preset registry.
+   - Python execution infrastructure and Pyodide worker.
+   - Browser rendering and output pipeline.
+   - Existing `__anim_frames__` channel from Part M.
+   - Existing `__dv_interact__` channel from Part N.
+   - Exercise, assessment, mini-project, and output-verification systems.
+   - Production build and browser-QA procedures.
+8. Verify the Python version and exact package pins.
+
+Expected historical checkpoints:
+
+| Item | Last reported result |
+|---|---:|
+| Published lessons | 65 of 78 |
+| Full course outputs | 880/880 |
+| Unit tests | 398/398 |
+| Lab presets | 25 |
+| Matplotlib | 3.8.4 |
+| NumPy | 2.0.2 |
+| Pandas | 2.2.3 |
+| Python | 3.12.16 |
+
+Treat these as expected comparison points, not guaranteed facts. Verify the actual repository state.
+
+Before implementation, record:
+- Exact lesson titles and durations.
+- Part P's actual deliverable contract.
+- Existing large-data plotting examples.
+- Existing rasterization material from Part O.
+- Existing collections coverage.
+- Existing backend and headless-rendering behavior.
+- Existing figure cleanup and lifecycle utilities.
+- Existing browser execution limitations.
+- Baseline verification results.
+- Any repository or environment repairs.
+
+**Do not begin authoring until the audit is complete.**
+
+## 2. Locked curriculum and project constraints
+
+Preserve the 18-part, 78-lesson curriculum.
+
+- Course: Matplotlib.
+- Part: P — Performance and Advanced Techniques.
+- Lessons: mp-66 through mp-69.
+- Four lessons only.
+- Exact titles, ordering, and durations must match `syllabus.ts`.
+- Do not add, remove, rename, or reorder lessons.
+
+Confirm the exact authoring contract from the authoritative brief. The established contract has included:
+
+- 12 exercises.
+- 8 assessment questions.
+- 1 mini-project.
+
+Implement the requirements specified by the actual current brief.
+
+The final examination remains deferred until Part R:
+- 20 questions.
+- 45 minutes.
+- 80% passing threshold.
+
+Do not create the final examination during this round.
+
+### Preserve the pinned environment
+
+| Package | Required version |
+|---|---:|
+| Matplotlib | 3.8.4 |
+| NumPy | 2.0.2 |
+| Pandas | 2.2.3 |
+
+Do not upgrade or downgrade packages.
+
+Preserve:
+- All Parts A–O.
+- Existing course and lesson identifiers.
+- Existing PlotDoc cards.
+- Existing PlotViz modes and lab presets.
+- Part M frame-inspection infrastructure.
+- Part N interaction infrastructure.
+- Part O publication and rasterization functionality.
+- Google OAuth and authentication.
+- Existing Python execution architecture.
+- Responsive design and completed global UI/UX work.
+- Existing datasets and provenance.
+- `.env` and credentials as untracked files.
+
+Do not perform another global UI/UX redesign.
+
+## 3. Overall learning objectives
+
+Part P should teach learners how to make visualization workflows efficient and reliable when dealing with larger datasets, many plotted objects, different rendering environments, and repeated figure creation.
+
+By the end of this part, learners should be able to:
+
+- Understand why plotting large datasets can become slow or memory-intensive.
+- Distinguish data-processing cost from rendering cost.
+- Choose suitable downsampling strategies.
+- Preserve important patterns and extrema when reducing displayed data.
+- Understand Matplotlib collections and why they can represent many graphical objects efficiently.
+- Use rasterization selectively in vector publication outputs.
+- Understand Matplotlib backends.
+- Render figures without an interactive desktop.
+- Choose suitable headless rendering approaches.
+- Manage figures and artists correctly.
+- Prevent unnecessary figure accumulation.
+- Reuse existing artists when data changes.
+- Build repeatable plotting pipelines.
+- Measure performance honestly rather than relying on assumptions.
+
+The central principle:
+
+**Performance optimization must preserve the information that matters. A faster visualization that hides important patterns or changes the analytical meaning is not a successful optimization.**
+
+Teach learners to measure, compare, and explain trade-offs.
+
+## 4. Lesson mp-66 — Large Datasets and Downsampling
+
+Use the exact syllabus title.
+
+Teach learners what happens when visualizations contain large numbers of observations and why displaying every point is not always necessary or useful.
+
+### Large-data fundamentals
+
+Explain:
+- What makes a plotting dataset large.
+- The distinction between dataset size and figure complexity.
+- How many points a plot contains.
+- The relationship between data points, graphical artists, and rendered output.
+- Why drawing many observations can become expensive.
+- Why overlapping points may hide information even when rendering succeeds.
+- Why the number of visible screen pixels can be much smaller than the number of observations.
+
+Demonstrate different dataset sizes using deterministic synthetic data.
+
+Avoid browser memory exhaustion. Use bounded examples in the normal lesson and reserve larger stress tests for controlled local verification.
+
+### Downsampling fundamentals
+
+Explain:
+- What downsampling means.
+- Why reducing the number of displayed observations can improve readability.
+- The difference between reducing data and changing the underlying source dataset.
+- Why downsampling should usually be applied to a derived visualization representation.
+- Why important spikes, extrema, and short-lived events may disappear under careless sampling.
+
+Preserve raw input data. Do not overwrite source datasets.
+
+### Strategies to investigate
+
+Probe and compare appropriate strategies, including:
+
+**A. Simple decimation**
+
+Select every nth observation.
+
+Explain:
+- How the selection works.
+- What information it removes.
+- When it may be acceptable.
+- Why it can miss short-lived spikes.
+
+**B. Window aggregation**
+
+Aggregate observations into windows.
+
+Possible statistics:
+- Mean.
+- Minimum.
+- Maximum.
+- Median, where useful.
+
+Explain the trade-off between smoothing the display and preserving variation.
+
+**C. Min-max envelope**
+
+Divide a time range into bounded intervals and preserve each interval's minimum and maximum.
+
+Explain why this can retain spikes better than simple decimation for certain time-series visualization tasks.
+
+**D. Display-aware sampling**
+
+Investigate whether reducing observations according to the visible x-axis range or display resolution is suitable for a lesson example.
+
+Do not claim that this always improves performance or preserves all relevant details.
+
+**E. More advanced algorithms**
+
+Investigate alternatives such as Largest-Triangle-Three-Buckets (LTTB) only if they fit the authoring brief and can be explained accurately.
+
+Do not add external dependencies merely to implement an advanced algorithm.
+
+If implementing the algorithm manually:
+- Document its method.
+- Verify it with small hand-checkable examples.
+- Test boundary cases.
+- Explain what it preserves and what it does not.
+
+Do not invent a universal best downsampling algorithm.
+
+### Matplotlib path simplification
+
+Investigate:
+- `path.simplify`
+- `path.simplify_threshold`
+- `agg.path.chunksize`
+- Relevant line-rendering options.
+
+Probe the actual defaults and behavior on Matplotlib 3.8.4.
+
+Explain the difference between:
+- Reducing the dataset before plotting.
+- Simplifying the rendered path.
+- Reducing marker density.
+- Rasterizing a dense artist.
+
+Important distinction: `markevery` changes marker placement, not the underlying line-data count. Do not teach it as genuine data downsampling.
+
+### Benchmarking
+
+Create a reproducible comparison using:
+- A fixed random seed where randomness is involved.
+- The same source data.
+- Controlled figure size.
+- The same rendering backend.
+- An explicit number of repetitions.
+- A documented warm-up policy.
+- Clearly defined timing boundaries.
+
+Measure the relevant stages separately where feasible:
+- Data preparation.
+- Plot construction.
+- Figure rendering or canvas draw.
+- Export.
+
+Do not make claims such as "method A is 10 times faster" without measured evidence from the stated environment.
+
+Report the sample size and variability of measurements.
+
+Distinguish local Python results from browser/Pyodide execution results.
+
+Do not make the browser benchmark a long-running or memory-intensive activity.
+
+### Lesson examples
+
+Include:
+- A dense time-series example.
+- A spike-preservation comparison.
+- A decimation versus min-max comparison.
+- A controlled benchmark showing the actual measurement methodology.
+
+The learner should understand how downsampling changes the visual representation and which information remains available.
+
+## 5. Lesson mp-67 — Rasterization and Collections
+
+Use the exact syllabus title.
+
+Build directly on Part O's raster/vector publication lessons.
+
+Teach learners how Matplotlib represents many visual objects and how rasterization can make complex vector output more manageable.
+
+### Collections fundamentals
+
+Explain:
+- What a Matplotlib artist is.
+- What a collection represents.
+- Why many similar visual elements can be grouped.
+- The distinction between individual artists and collection-based representations.
+- Why a collection is not automatically faster in every situation.
+
+Investigate suitable collection APIs:
+
+- `matplotlib.collections.LineCollection`
+- `matplotlib.collections.PolyCollection`
+- `matplotlib.collections.PatchCollection`
+- `matplotlib.collections.PathCollection`
+- The collection created by `Axes.scatter`.
+
+Probe actual constructors, important methods, and return types on the pinned version.
+
+### Collection examples
+
+Demonstrate:
+- Many line segments using `LineCollection`.
+- Multiple polygons using `PolyCollection`.
+- Grouped patches using `PatchCollection`.
+- Dense scatter data and its `PathCollection`.
+- Color mapping and normalization where meaningful.
+
+Compare the output and artist structure with appropriate alternatives using individual plotting calls.
+
+Do not claim a collection is always faster merely because it groups objects.
+
+Measure or inspect the relevant implementation behavior where possible.
+
+### Collection properties
+
+Teach useful properties and methods such as:
+- Colors.
+- Edge colors.
+- Line widths.
+- Alpha.
+- Array-based color mapping.
+- Normalization.
+- `set_array`.
+- Relevant offsets and paths.
+
+Select the methods that serve the lesson objectives.
+
+### Rasterization
+
+Explain:
+- What rasterization means in a vector output workflow.
+- Why a dense graphical layer may be rasterized.
+- Why axes, text, titles, and labels can remain vector elements.
+- How rasterization affects file size and scalability.
+- Why excessive rasterization can reduce the editing flexibility of a publication graphic.
+
+Investigate:
+- `Artist.set_rasterized`
+- `Axes.set_rasterization_zorder`
+- `zorder`
+- Artist-level rasterization behavior.
+- The interaction between rasterized artists and SVG/PDF output.
+
+Part O already contains `set_rasterized` documentation. Avoid duplicating it. Extend the teaching depth and use cross-references where appropriate.
+
+### Selective rasterization
+
+Build a genuine mixed-output example:
+
+- Dense data layer rasterized.
+- Axes and labels retained as vector content.
+- Appropriate output to PDF or SVG.
+- Actual output inspection.
+
+Inspect the generated file rather than relying on the figure preview.
+
+For PDF, examine raster image objects where supported by the available parser.
+
+For SVG, inspect image elements and vector elements.
+
+Explain that rasterization affects selected artists, not necessarily the entire figure.
+
+Do not claim all vector elements remain editable in every downstream application.
+
+### Output size and fidelity
+
+Where possible, compare:
+- Vector-only output.
+- Selectively rasterized output.
+- Fully raster output.
+
+Use identical underlying data and figure dimensions.
+
+Inspect:
+- File size.
+- Output structure.
+- Image dimensions or embedded raster resolution.
+- Rendering appearance.
+
+Report actual evidence, not fabricated performance figures.
+
+## 6. Lesson mp-68 — Backends and Headless Rendering
+
+Use the exact syllabus title.
+
+Teach learners how Matplotlib separates plotting code from the mechanism used to display or render a figure.
+
+### Backend fundamentals
+
+Explain:
+- What a backend is.
+- The distinction between an interactive backend and a non-interactive backend.
+- How a backend determines rendering and display behavior.
+- Why a script can create a Matplotlib figure without opening a desktop window.
+- Why browser rendering is not identical to a desktop GUI.
+
+Investigate:
+- `matplotlib.get_backend`
+- `matplotlib.use`
+- `pyplot.switch_backend`
+- `FigureCanvasAgg`
+- Relevant canvas APIs.
+- `plt.isinteractive`
+- `plt.ion`
+- `plt.ioff`
+
+Do not teach all backend APIs equally. Focus on the operations needed to understand headless rendering and application deployment.
+
+### Backend selection
+
+Probe:
+- When a backend must be selected.
+- The effects of importing `pyplot` before selecting a backend.
+- Whether switching is possible after figure creation.
+- How unsupported GUI backend dependencies behave.
+- How the current backend is reported.
+- What the browser/Pyodide environment actually uses.
+
+Explain why backend selection should be deliberate and performed at the correct stage.
+
+Do not recommend changing backends in the middle of an already initialized application without explaining the implications.
+
+### Headless rendering
+
+Explain:
+- What headless means.
+- Why CI systems, servers, notebooks, and deployment systems may lack a desktop display.
+- Why a headless process can still generate figure output.
+- The difference between rendering a PNG and opening a GUI window.
+
+Demonstrate reliable headless rendering using an appropriate non-interactive backend.
+
+Investigate the role of:
+- Agg.
+- `FigureCanvasAgg`.
+- In-memory image buffers.
+- Virtual filesystem output where appropriate.
+
+### Rendering workflows
+
+Demonstrate a minimal headless rendering workflow:
+1. Select or use the appropriate non-interactive rendering environment.
+2. Create a figure.
+3. Draw the figure.
+4. Export or capture it.
+5. Inspect the result.
+6. Release resources.
+
+Explain which part depends on the backend and which part is ordinary Matplotlib plotting code.
+
+### Backend selection in applications
+
+Discuss:
+- Local desktop Python.
+- Web/Pyodide execution.
+- Server-side rendering.
+- Automated testing and CI.
+
+Show that the same plotting code may have different output delivery mechanisms depending on its environment.
+
+Do not claim that a local interactive GUI backend works in the browser.
+
+Do not install additional GUI dependencies or modify the platform backend unnecessarily.
+
+### Practical examples
+
+Create:
+- A headless PNG rendering example.
+- An in-memory rendering example.
+- A backend inspection example.
+- A comparison between interactive display expectations and non-interactive output.
+
+All examples must run in the environment where they are advertised as runnable.
+
+## 7. Lesson mp-69 — Figure Lifecycle and Artist Management
+
+Use the exact syllabus title.
+
+Teach learners how to manage figures, axes, and artists correctly in repeated plotting workflows.
+
+This lesson is important for avoiding unnecessary memory use, duplicate artists, stale output, and cluttered visualizations.
+
+### The Matplotlib object hierarchy
+
+Explain:
+- Figure.
+- Axes.
+- Axis.
+- Artist.
+- Lines.
+- Collections.
+- Text.
+- Patches.
+- Containers where appropriate.
+
+Teach how figures contain axes and axes contain artists.
+
+Use simple object-inspection examples.
+
+Investigate:
+- `Figure.axes`
+- `Axes.get_children`
+- `Axes.lines`
+- `Axes.collections`
+- `Axes.patches`
+- `Axes.texts`
+- `Axes.images`
+- `plt.get_fignums`
+
+### Figure lifecycle
+
+Teach:
+- Figure creation.
+- Figure display or rendering.
+- Figure reuse.
+- Figure clearing.
+- Figure closing.
+- Object references.
+- Cleanup after repeated execution.
+
+Investigate:
+- `plt.close`
+- `plt.close('all')`
+- `Figure.clear`
+- `Axes.clear`
+- `Artist.remove`
+- `Figure.clf` or the relevant supported method.
+- `draw_idle`
+
+Probe exact behavior and consequences on the pinned version.
+
+Explain the differences between:
+- Clearing an axes.
+- Clearing a figure.
+- Removing one artist.
+- Closing a pyplot-managed figure.
+- Dropping a Python reference.
+- Reusing a figure.
+
+Do not claim that `plt.close(fig)` necessarily destroys all existing references to the Python objects.
+
+Explain the role of pyplot's figure-manager registry where relevant.
+
+### Artist management
+
+Teach how to:
+- Retrieve an existing artist.
+- Update its data.
+- Remove an unwanted artist.
+- Avoid accidentally duplicating lines and legends.
+- Reuse existing axes.
+- Update a collection.
+- Update a title or annotation.
+- Recalculate axis limits when needed.
+
+Cross-reference Part N's `set_data`, `set_offsets`, and autoscaling material rather than duplicating it unnecessarily.
+
+### Repeated plotting
+
+Create examples comparing:
+
+- Recreating a figure for every update.
+- Reusing an existing figure and updating its artists.
+- Clearing an axes before drawing a replacement.
+- Removing selected artists without rebuilding everything.
+
+Use actual tests to determine differences.
+
+Do not invent memory or speed improvements.
+
+### Memory and object lifecycle
+
+Investigate resource retention through:
+- Open figure numbers.
+- Artist counts.
+- Explicit figure cleanup.
+- Repeated execution.
+- Object references.
+
+Use available tools such as `tracemalloc` only where they produce meaningful, reproducible evidence.
+
+Explain that Python object memory, native renderer allocations, and browser memory are not necessarily captured by one measurement tool.
+
+Avoid misleading memory-leak conclusions from noisy measurements.
+
+### Final practical example
+
+Create a repeatable plotting workflow that:
+- Processes a sequence of bounded data updates.
+- Reuses existing artists.
+- Updates relevant axes.
+- Avoids unbounded figure creation.
+- Cleans up resources correctly.
+
+Demonstrate the lifecycle using actual object counts and figure-manager state where appropriate.
+
+## 8. API probing and empirical verification
+
+Before teaching unfamiliar behavior, probe the pinned environment.
+
+Create temporary scripts to investigate:
+
+### Downsampling and large data
+
+- Data preparation costs.
+- Decimation.
+- Window aggregation.
+- Min-max envelope behavior.
+- Optional LTTB behavior, if taught.
+- Path simplification defaults.
+- `agg.path.chunksize`.
+- Marker density.
+- Plot construction.
+- Canvas draw time.
+- Export time.
+- Memory considerations.
+
+### Collections and rasterization
+
+- Collection constructors.
+- Return types.
+- Collection properties.
+- `set_array`.
+- Color mapping.
+- `set_rasterized`.
+- `set_rasterization_zorder`.
+- Collection z-order.
+- SVG rasterized output structure.
+- PDF rasterized output structure.
+- Export dimensions and file sizes.
+
+### Backends and headless rendering
+
+- `get_backend`.
+- `use`.
+- Backend-switch restrictions.
+- `FigureCanvasAgg`.
+- Canvas drawing.
+- In-memory PNG generation.
+- Browser backend identity.
+- Headless rendering behavior.
+
+### Figure lifecycle
+
+- `get_fignums`.
+- Figure creation.
+- `close`.
+- `clear`.
+- Axes clearing.
+- Artist removal.
+- Artist counts before and after operations.
+- Repeated artist updates.
+- Repeated figure creation and cleanup.
+- `draw_idle` and draw behavior where supported.
+
+For important claims, use real execution and inspect actual output.
+
+Record discoveries that differ from expected behavior.
+
+Do not assume that a successful local result guarantees identical Pyodide behavior.
+
+Remove temporary scripts after probing unless the project has a clear reason to retain them.
+
+## 9. PlotDoc reference cards
+
+Inspect the complete reference-card registry before adding any cards.
+
+Potential topics include:
+
+- `LineCollection`
+- `PolyCollection`
+- `PatchCollection`
+- `PathCollection`
+- Collection color mapping.
+- `Artist.set_rasterized`
+- `Axes.set_rasterization_zorder`
+- `path.simplify`
+- `path.simplify_threshold`
+- `agg.path.chunksize`
+- `matplotlib.get_backend`
+- `matplotlib.use`
+- `FigureCanvasAgg`
+- `plt.close`
+- `Figure.clear`
+- `Artist.remove`
+
+Do not add a card for every API automatically.
+
+Avoid duplication, especially with Part O's existing rasterization cards.
+
+Each card must contain:
+- API or concept name.
+- Beginner-friendly explanation.
+- Syntax.
+- Important parameters.
+- Executable example.
+- Expected result.
+- Practical tip or common mistake.
+- Environment-support note where relevant.
+
+All examples must execute on the pinned Matplotlib version.
+
+## 10. Live demonstrations
+
+Build demonstrations that teach different performance and workflow decisions.
+
+Potential demonstrations:
+
+1. Full dense data versus simple decimation.
+2. Decimation versus a min-max envelope that preserves spikes.
+3. A controlled benchmark with explicit measurement boundaries.
+4. Individual line objects compared with a suitable collection.
+5. A dense scatter collection in a selectively rasterized vector figure.
+6. Rasterized and vector output inspection.
+7. Headless rendering with Agg.
+8. Rendering to an in-memory buffer.
+9. Figure and axes object inspection.
+10. Repeated updates using existing artists.
+11. Figure and artist cleanup.
+
+Select demonstrations according to the actual authoring contract.
+
+Every demonstration must:
+- Run real Python.
+- Use deterministic data.
+- Use bounded resource requirements.
+- Produce genuine figures or inspectable outputs.
+- Explain what was measured or changed.
+- Avoid fabricated benchmark numbers.
+- Identify local-only functionality.
+- Distinguish rendering behavior from output delivery.
+
+Do not create repetitive figures just to increase the demonstration count.
+
+## 11. PlotViz and laboratory integration
+
+Inspect the actual PlotViz architecture and registry before extending it.
+
+The latest Part O handover recorded:
+- 17 PlotViz modes.
+- 25 lab presets.
+
+Verify the current counts.
+
+Do not assume Part P requires a new PlotViz mode.
+
+A possible educational extension is a **Performance and Rendering Explorer** that compares:
+- Raw and downsampled series.
+- Different sampling strategies.
+- Individual artists and collections.
+- Rasterized versus non-rasterized content.
+- Figure creation and cleanup counts.
+
+Implement it only if it can represent actual, verified calculations or rendering data.
+
+Do not build a decorative performance dashboard using fabricated speed values.
+
+Do not display invented memory usage or rendering times.
+
+If a new explorer cannot measure its displayed properties accurately, omit it and explain why.
+
+A laboratory preset may be appropriate for:
+- Large-data plotting.
+- Collections.
+- Rendering and lifecycle inspection.
+
+Add it only if it follows the current architecture and serves a meaningful educational goal.
+
+Preserve all existing PlotViz modes and laboratory presets.
+
+## 12. Try It activities
+
+Implement one meaningful executable Try It activity per lesson.
+
+Every activity must:
+- Use actual Python and Matplotlib.
+- Use the pinned environment.
+- Produce a genuine figure.
+- Allow a meaningful change to data or a plotting decision.
+- Show a real result.
+- Explain the observed trade-off.
+- Avoid excessive resource use.
+- Handle errors clearly.
+
+Minimum requirements:
+
+**mp-66 — Downsampling**
+- Let the learner compare raw data with a selected downsampling strategy.
+- Show how important spikes or extrema are retained or lost.
+
+**mp-67 — Collections and Rasterization**
+- Let the learner select or change a collection or rasterization property.
+- Generate an actual output that can be inspected.
+
+**mp-68 — Backends and Headless Rendering**
+- Let the learner inspect the active backend and produce a headless rendering through a verified path.
+- Clearly distinguish the Python rendering result from browser display.
+
+**mp-69 — Lifecycle and Artist Management**
+- Let the learner update, remove, or reuse existing artists.
+- Expose a meaningful count or object-state change.
+
+Test every activity in the real browser/Pyodide environment.
+
+Do not use huge input arrays in Try It activities. Use bounded sizes appropriate for the sandbox.
+
+## 13. Exercises and assessment
+
+Confirm the exact Part P contract in the authoring brief.
+
+If the established contract remains unchanged, implement exactly:
+- 12 exercises.
+- 8 assessment questions.
+- 1 mini-project.
+
+Exercises should progress from beginner to advanced.
+
+Ensure they collectively cover:
+
+- Large dataset characteristics.
+- Downsampling.
+- Spike and extrema preservation.
+- Performance measurement.
+- Path simplification.
+- Collections.
+- Selective rasterization.
+- Vector output behavior.
+- Backend selection.
+- Headless rendering.
+- Figure and axes lifecycle.
+- Artist reuse and cleanup.
+
+Each exercise must include:
+- Prompt.
+- Learning objective.
+- Starter code.
+- Hints.
+- Complete worked solution.
+- Verified expected output.
+- Auto-grading requirements.
+
+Use the current identifier convention. Check for collisions before registration.
+
+Assessment questions must:
+- Have exactly one correct answer unless the platform explicitly supports another format.
+- Include plausible distractors.
+- Give feedback for every answer.
+- Cover all four lessons.
+- Test technical reasoning and practical decision-making.
+
+Run all exercises using the actual grading system.
+
+Execute the complete solutions and verify their actual outputs.
+
+## 14. Mini-project
+
+Create a practical project that combines the four Part P lessons.
+
+Suggested project:
+
+**The Large-Scale Monitoring Visualization Pipeline**
+
+Use a deterministic synthetic dataset representing a monitoring or sensor system.
+
+The dataset should be large enough to demonstrate the need for efficient visualization, but not so large that it threatens the browser sandbox.
+
+The learner should:
+
+1. Inspect the dataset dimensions and numerical characteristics.
+2. Identify the relevant signal patterns and spikes.
+3. Compare raw plotting with a suitable downsampling method.
+4. Explain what information each method preserves or loses.
+5. Use a suitable collection to represent repeated visual elements.
+6. Apply selective rasterization where appropriate.
+7. Generate an output using a headless rendering path.
+8. Inspect the generated output.
+9. Reuse existing artists for a bounded sequence of updates.
+10. Clean up figures and artists correctly.
+11. Explain the chosen trade-offs and limitations.
+
+Include:
+- Project brief.
+- Learning objectives.
+- Dataset documentation.
+- Starter code.
+- Guided steps.
+- Hints.
+- Complete worked solution.
+- Verified figures and outputs.
+- Runtime certification.
+
+### Certification requirements
+
+Verify meaningful properties, such as:
+- Dataset shape.
+- Reproducibility.
+- Source data preservation.
+- Downsampled output size.
+- Known spike preservation.
+- Collection object creation.
+- Rasterization state.
+- Valid headless output bytes.
+- Correct output structure where applicable.
+- Figure count before and after cleanup.
+- Artist counts before and after updates.
+- Reuse of intended artist objects.
+
+Certification must inspect actual data and output.
+
+Do not fabricate performance improvements or memory reductions.
+
+Do not use timing thresholds as pass/fail criteria unless the test environment and variance justify them.
+
+## 15. Performance and scientific honesty
+
+Apply these rules throughout Part P:
+
+- Preserve raw data.
+- Never overwrite source datasets with downsampled data.
+- Clearly identify every sampling or aggregation transformation.
+- Do not hide spikes without explaining the method.
+- Do not claim a downsampled representation contains all original information.
+- Do not present a visually smooth line as proof of the original data's smoothness.
+- Do not invent benchmark numbers.
+- Do not compare timings measured under different conditions as if they were equivalent.
+- Do not claim collections are universally faster.
+- Do not claim rasterization automatically improves quality.
+- Do not confuse image resolution with vector geometry.
+- Do not claim a browser backend is interactive when it is not.
+- Do not equate figure closing with guaranteed immediate release of all Python or native memory.
+- Do not claim a memory leak based only on one noisy measurement.
+
+Every performance statement must be traceable to a measured result or clearly identified as a technical explanation.
+
+## 16. Automated verification
+
+Use the actual repository verification infrastructure.
+
+Run:
+
+1. Part P syllabus and title verification.
+2. Lesson identifier validation.
+3. Part P output verification.
+4. All exercise checks.
+5. Assessment checks.
+6. Mini-project certification.
+7. PlotDoc reference-card validation.
+8. Downsampling algorithm tests.
+9. Spike-preservation tests.
+10. Benchmark methodology checks.
+11. Collection construction and rendering tests.
+12. Rasterization output inspection.
+13. Backend and headless-rendering tests.
+14. In-memory rendering tests.
+15. Figure lifecycle tests.
+16. Artist removal and reuse tests.
+17. Try It browser execution.
+18. PlotViz tests, if modified.
+19. Full Parts A–P regression.
+20. All lab preset checks.
+21. Unit tests.
+22. TypeScript validation.
+23. ESLint on changed files.
+24. Production build.
+25. Browser QA.
+
+Test in both:
+- Local pinned Python.
+- Actual browser/Pyodide runtime.
+
+For large-data tests:
+- Use bounded datasets in the browser.
+- Use controlled larger datasets locally.
+- Record actual dimensions.
+- Keep timing methodology explicit.
+- Avoid fragile absolute performance assertions.
+
+For rasterization:
+- Inspect real SVG/PDF output when those formats are taught.
+- Verify the expected rasterized content.
+- Confirm that important vector elements remain represented appropriately.
+
+For backend tests:
+- Confirm the backend actually used.
+- Verify that a real figure was rendered.
+- Do not treat a successful import as proof of successful rendering.
+
+For lifecycle tests:
+- Verify figure-manager state.
+- Verify artist counts.
+- Verify repeat execution.
+- Verify cleanup.
+- Verify that artist identity remains stable where reuse is claimed.
+
+Report all results accurately.
+
+If a test cannot run, mark it as not run.
+
+When failures occur:
+- Identify the root cause.
+- Determine whether it is newly introduced or pre-existing.
+- Fix Part P regressions.
+- Avoid unrelated refactoring.
+- Rerun the relevant tests.
+
+## 17. Browser QA
+
+Use the reliable production or browser-QA environment.
+
+Inspect all four new lessons in:
+- Light theme.
+- Dark theme.
+- Desktop.
+- Mobile.
+
+Also inspect:
+- Reference cards.
+- Live demonstrations.
+- Downsampling comparisons.
+- Collections and rasterization.
+- Headless rendering examples.
+- Figure lifecycle exercises.
+- Try It activities.
+- Exercises and auto-grading.
+- Assessment interactions.
+- Mini-project.
+- PlotViz changes, if any.
+- New laboratory preset, if any.
+- Course navigation.
+- Progress display.
+
+Verify:
+- Large-data examples remain bounded.
+- Figures render correctly.
+- Downsampling comparisons are truthful.
+- Important spikes are visible where expected.
+- Collection outputs are not blank.
+- Vector and raster output inspection works.
+- Headless rendering generates actual output.
+- Figure cleanup works after repeated execution.
+- No stale or duplicated figures remain.
+- Mobile layouts remain readable.
+- No console or runtime errors occur.
+- Parts A–O continue to work.
+
+Record the actual number of browser captures.
+
+## 18. Authentication and security regression
+
+Google OAuth is already implemented.
+
+Do not modify authentication unnecessarily.
+
+Run the established regression checks:
+- OAuth initiation.
+- State/CSRF validation.
+- Forged-state rejection.
+- Session behavior.
+- Existing login behavior.
+
+Keep `.env` and `cookies.txt` ignored and untracked.
+
+Never print credentials or stage secrets.
+
+Inspect the complete staged diff for sensitive information before committing.
+
+The genuine Google consent click remains the account owner's responsibility.
+
+## 19. Worklog and Git publication
+
+Update `/home/z/my-project/worklog.md` with a complete Round 28 handover.
+
+Record:
+- Initial Git baseline.
+- Exact lesson titles and durations.
+- Authoring brief contract.
+- Package and environment details.
+- APIs probed.
+- Important discoveries and corrections.
+- Downsampling methods and measured results.
+- Collection examples.
+- Rasterization behavior.
+- Backend and headless-rendering findings.
+- Figure lifecycle behavior.
+- Reference cards.
+- Demonstrations.
+- Try It activities.
+- Exercises and assessment counts.
+- Mini-project and certification results.
+- PlotViz and laboratory changes.
+- Verification commands and exact results.
+- Browser QA details.
+- Authentication regression.
+- Files created and modified.
+- Commit hashes.
+- Remote verification.
+- Deployment evidence.
+- Remaining limitations.
+
+Clearly distinguish:
+
+- Implemented.
+- Verified locally.
+- Verified in browser.
+- Committed.
+- Pushed.
+- Deployed.
+
+Do not treat these statuses as equivalent.
+
+### Before committing
+
+1. Inspect the complete diff.
+2. Verify Parts A–O remain intact.
+3. Check for empty, truncated, or deleted files.
+4. Verify lesson and exercise identifier uniqueness.
+5. Confirm all new content is registered.
+6. Check that temporary probes are not staged.
+7. Check that secrets are not staged.
+8. Confirm that the required tests have run.
+9. Verify the benchmark output is not fabricated.
+10. Verify project certification uses real measurements and outputs.
+
+Use a descriptive commit message, for example:
+
+`feat(matplotlib): add performance and advanced techniques Part P (mp-66..mp-69)`
+
+Then:
+- Verify the local commit hash.
+- Push to `origin/main`.
+- Verify the remote hash.
+- Confirm deployment with actual evidence.
+- Check the live application serves all four Part P lessons.
+- Verify deployed content matches the locally tested version.
+
+Do not claim a performance feature works merely because the commit was pushed.
+
+## 20. Definition of done
+
+Round 28 is complete only when:
+
+- All four exact syllabus lessons mp-66–mp-69 are implemented.
+- Titles and durations match the locked syllabus.
+- The complete Part P authoring contract is satisfied.
+- Required exercises and assessments are implemented and verified.
+- The mini-project is complete and certified.
+- Downsampling methods are explained and tested.
+- Important spikes and extrema are handled transparently.
+- Collections are demonstrated with actual Matplotlib objects.
+- Selective rasterization is verified using real output.
+- Backend and headless rendering behavior is verified.
+- Figure lifecycle and artist management work correctly.
+- Try It activities execute in the browser.
+- Benchmark claims are backed by reproducible measurements.
+- Full A–P regression passes or pre-existing limitations are documented.
+- TypeScript, ESLint, unit tests, production build, and browser QA results are recorded.
+- Authentication regression remains intact.
+- Worklog is updated.
+- Changes are committed and pushed.
+- Deployment is verified.
+
+Do not stop after writing lesson files. Complete the content, cards, demonstrations, Try It activities, exercises, assessments, project, verification, worklog, Git publication, and deployment.
+
+At the end, provide a structured Round 28 completion report with exact evidence and recommend the next part from the actual locked syllabus.
+
+**Critical educational standard:** performance optimization must be measured, reproducible, and honest. A plot that renders faster by silently removing meaningful information is not a successful optimization.

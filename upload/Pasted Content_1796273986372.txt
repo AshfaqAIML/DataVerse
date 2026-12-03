@@ -1,0 +1,932 @@
+# ROUND 26 — MATPLOTLIB PART N: INTERACTIVE MATPLOTLIB (mp-59–mp-61)
+
+Act as the senior Python curriculum author, Matplotlib interactivity specialist, browser-runtime engineer, assessment designer, and quality-assurance engineer for DataVerse Academy.
+
+Your task is to author, implement, integrate, verify, and publish **Matplotlib Part N — Interactive Matplotlib**, covering the three locked lessons:
+
+- mp-59 — Event Handling and Picking (35 minutes)
+- mp-60 — Widgets: Sliders and Buttons (40 minutes)
+- mp-61 — Dynamic Data Updates (35 minutes)
+
+These titles and durations come from the Round 25 handover. Verify their exact wording, ordering, and durations against the actual `syllabus.ts`. Do not invent or change curriculum titles.
+
+Parts A–M are published. Extend the existing course architecture. Do not replace or redesign the platform.
+
+---
+
+## 1. Mandatory repository audit
+
+Before modifying source files:
+
+1. Navigate to `/home/z/my-project`.
+2. Read `/home/z/my-project/worklog.md` completely, including the Round 25 handover.
+3. Inspect the current Git branch, HEAD, remotes, working tree, and recent commit history.
+4. Fetch the remote and verify:
+   - Part M commit `8b60b85`.
+   - Worklog evidence commit `bc8f66a`.
+   - Their actual relationship to `origin/main`.
+5. Confirm all Parts A–M source files exist and are intact.
+6. Check for zero-byte, truncated, missing, or unexpectedly modified files.
+7. Inspect:
+   - The authoritative `MPL-AUTHORING-BRIEF.md` and its actual location.
+   - `syllabus.ts` and Part N's exact lesson definitions.
+   - Course registration and navigation.
+   - Part M's animation implementation and `__anim_frames__` channel.
+   - Existing Python execution and Pyodide worker architecture.
+   - Figure output rendering and browser interaction infrastructure.
+   - PlotDoc reference-card registry.
+   - PlotViz architecture and mathematical helpers.
+   - Laboratory preset registry.
+   - Existing event, callback, and interactive-control components.
+   - Exercise, assessment, and mini-project infrastructure.
+   - Output verification and browser-QA scripts.
+8. Verify the exact Python version and package versions.
+
+Expected checkpoints from the previous report:
+
+| Item | Last reported result |
+|---|---:|
+| Published lessons | 58 of 78 |
+| Verified outputs | 760/760 |
+| Unit tests | 377/377 |
+| Lab presets | 23 |
+| Matplotlib | 3.8.4 |
+| NumPy | 2.0.2 |
+| Pandas | 2.2.3 |
+| Python | 3.12.16 |
+
+Treat these as historical checkpoints. Verify the real current repository.
+
+Before implementation, document:
+- Exact lesson titles and durations.
+- The actual Part N authoring contract.
+- Existing interactive features.
+- Browser/Pyodide backend and event limitations.
+- Existing reusable interaction components.
+- Existing reference cards that overlap with Part N.
+- Baseline verification results.
+- Any environment or repository repairs.
+
+**Do not start authoring until this audit is complete.**
+
+## 2. Locked curriculum constraints
+
+Preserve the locked 18-part, 78-lesson curriculum.
+
+- Course: Matplotlib.
+- Part: N — Interactive Matplotlib.
+- Lessons: mp-59, mp-60, mp-61.
+- Three lessons only.
+- Follow the exact syllabus titles, durations, and ordering.
+- Do not modify the syllabus.
+
+Confirm the complete authoring contract in the current brief. The established course contract has included:
+
+- 12 exercises.
+- 8 assessment questions.
+- 1 mini-project.
+
+Implement the exact requirements in the current brief.
+
+The final course examination remains deferred until Part R:
+- 20 questions.
+- 45 minutes.
+- 80% passing threshold.
+
+Do not author the final examination in this round.
+
+### Preserve these project constraints
+
+- All published Parts A–M.
+- Existing lesson identifiers and content.
+- Existing PlotDoc cards.
+- Existing PlotViz functionality.
+- Existing laboratory presets.
+- Part M's frame output channel.
+- Existing Python execution infrastructure.
+- Google OAuth and authentication behavior.
+- Responsive design and completed global UI/UX transformation.
+- Existing data artifacts and provenance.
+- Exact package pins.
+
+Required environment:
+
+| Package | Version |
+|---|---:|
+| Matplotlib | 3.8.4 |
+| NumPy | 2.0.2 |
+| Pandas | 2.2.3 |
+
+Do not upgrade or downgrade packages.
+
+Do not perform another global UI/UX redesign.
+
+## 3. Critical architecture requirement: real interaction
+
+Part N is a significant technical step because the learner must interact with a visualization rather than merely inspect a sequence of generated frames.
+
+However, do not assume that the current browser/Pyodide Matplotlib backend supports full desktop-style GUI interaction.
+
+**Probe the actual execution environment before selecting an implementation approach.**
+
+Investigate whether the current backend supports:
+- Matplotlib canvas events.
+- Mouse press and release events.
+- Mouse movement.
+- Key press events.
+- Picking.
+- `mpl_connect`.
+- Matplotlib widgets.
+- Slider callbacks.
+- Button callbacks.
+- Artist updates.
+- Re-rendering after interaction.
+- Persistent Python state across browser actions.
+
+Determine whether the existing worker creates a fresh Python execution context for each run or can preserve interactive objects and callbacks.
+
+Inspect Part M's additive `__anim_frames__` implementation. Learn from it, but do not assume an animation frame channel is sufficient for interactive widgets.
+
+### Three interaction models to distinguish
+
+**Model A — Native Matplotlib interaction**
+
+Use this where the actual browser backend supports it and the interactions genuinely work.
+
+A real browser mouse or keyboard event must reach Matplotlib's event system and invoke the appropriate callback.
+
+**Model B — Browser-to-Python event bridge**
+
+If the backend lacks native browser event delivery, investigate a minimal additive bridge.
+
+The bridge may translate real user actions into Matplotlib event objects or invoke the actual Matplotlib widget's supported value/callback behavior.
+
+For example:
+- A browser click is translated to a Matplotlib mouse event.
+- A slider movement changes an actual `matplotlib.widgets.Slider` value.
+- A button interaction triggers the callback associated with an actual Matplotlib `Button`.
+- The Python update function changes the real Matplotlib artists.
+- The resulting figure is rendered and returned through the existing output channel.
+
+This is acceptable only when the actual Python interaction and callback logic execute.
+
+Clearly identify any platform bridge so that learners understand which part comes from Matplotlib and which part is supplied by DataVerse Academy.
+
+**Model C — Local desktop-only interaction**
+
+Some interactive backend behavior may remain local desktop Python functionality.
+
+Teach it accurately, but do not claim it works in the browser if it does not.
+
+Where a local-only example is included, label it clearly and provide a separate working browser activity for the concepts the platform can support.
+
+### Non-negotiable rules
+
+- Do not replace Matplotlib callbacks with JavaScript-only chart updates and call them Matplotlib interactions.
+- Do not display decorative controls that do not affect real Python calculations.
+- Do not claim native widget interaction when a browser control is merely sending a new parameter to a fresh Python execution.
+- Do not pretend Python state persists if the worker reconstructs it on every run.
+- Do not change the shared worker unnecessarily.
+- Do not regress Part M's frame inspector.
+- Preserve Parts A–M behavior.
+
+The user must be able to distinguish native Matplotlib behavior, browser integration behavior, and local-only features.
+
+## 4. Lesson mp-59 — Event Handling and Picking
+
+Use the exact syllabus title.
+
+Teach how Matplotlib responds to interaction events and how a learner can identify or select plotted objects.
+
+### Event fundamentals
+
+Explain:
+- What an event is.
+- How a mouse or keyboard action becomes an event.
+- What a callback does.
+- How an event callback connects to a figure or canvas.
+- The difference between an event and the code that handles it.
+- How events can trigger changes to a visualization.
+
+### Core event API
+
+Probe and teach the appropriate APIs:
+
+- `fig.canvas.mpl_connect`
+- `fig.canvas.mpl_disconnect`
+- `MouseEvent`
+- `KeyEvent`
+- `PickEvent`
+- `button_press_event`
+- `button_release_event`
+- `motion_notify_event`
+- `key_press_event`
+- `pick_event`
+
+Do not assume every event is available in the browser backend. Test it.
+
+### Mouse events
+
+Demonstrate:
+- Clicking inside an axes.
+- Reading event coordinates.
+- Understanding `event.x` and `event.y`.
+- Understanding `event.xdata` and `event.ydata`.
+- Handling events outside the axes where data coordinates may be unavailable.
+- Distinguishing data coordinates from display coordinates.
+
+Explain how to avoid assuming every click has a valid data-coordinate position.
+
+### Picking
+
+Investigate:
+- The artist's `picker` property.
+- Picker tolerance.
+- The `pick_event`.
+- `event.artist`.
+- `event.ind` for selected data points where supported.
+- Accessing relevant information from the selected artist.
+
+Create a working example in which a learner can select a plotted point and inspect its associated data.
+
+Use a small dataset so the relationship between point positions and the underlying data remains understandable.
+
+### Callback lifecycle
+
+Teach:
+- Connecting callbacks.
+- Storing callback identifiers.
+- Disconnecting callbacks.
+- Avoiding duplicate callbacks.
+- Avoiding stale state.
+- Why callback lifecycle matters when the figure is rebuilt or an activity is rerun.
+
+### Browser implementation
+
+If a real browser event bridge is implemented, prove that an actual user click or selection leads to the corresponding Python event-handling logic.
+
+Do not claim that the browser supports native Matplotlib picking unless the actual backend event path was verified.
+
+Include one meaningful Try It activity.
+
+## 5. Lesson mp-60 — Widgets: Sliders and Buttons
+
+Use the exact syllabus title.
+
+Teach Matplotlib's interactive widget concepts and their role in changing the state of a visualization.
+
+### Slider fundamentals
+
+Investigate and demonstrate `matplotlib.widgets.Slider`.
+
+Teach:
+- Creating a slider axes.
+- Minimum and maximum values.
+- Initial value.
+- Step size.
+- `valstep`.
+- `valinit`.
+- `on_changed`.
+- `set_val`.
+- The callback value.
+- Retaining the slider object.
+- Updating plotted artists after a slider change.
+
+Explain the relationship between:
+- The widget.
+- Its value.
+- The callback.
+- The modified plot.
+- The rendered output.
+
+Use an example where a slider changes a meaningful calculation, such as:
+- Signal frequency.
+- Curve amplitude.
+- Smoothing-window size.
+- A threshold applied to data.
+
+### Button fundamentals
+
+Investigate and demonstrate `matplotlib.widgets.Button`.
+
+Teach:
+- Creating a button axes.
+- Registering a callback with `on_clicked`.
+- Responding to clicks.
+- Resetting a parameter.
+- Changing visualization state.
+- Retaining the button object.
+
+Use a button that performs a real action, such as:
+- Resetting a slider-driven parameter.
+- Switching a dataset.
+- Toggling a data series.
+- Regenerating a deterministic example.
+
+Avoid decorative buttons that do nothing.
+
+### Object retention
+
+Explain why slider and button objects must remain referenced for their event handlers to remain functional.
+
+Test this behavior rather than relying only on memory.
+
+### Browser integration
+
+Test actual Matplotlib widget interaction under the pinned browser backend.
+
+If native widgets are unavailable:
+- Use the interaction model established in the repository audit.
+- Keep real Python widget objects where possible.
+- Route genuine browser input into their value or event mechanisms.
+- Execute the actual registered Python callbacks.
+- Render the changed Matplotlib figure.
+- Explain the browser adapter honestly.
+
+Do not label a plain web slider as a native Matplotlib Slider.
+
+If browser controls are used to drive Matplotlib's Slider object through a bridge, explicitly explain the distinction to learners.
+
+Include one meaningful Try It activity in which changing a parameter visibly changes the actual Python-rendered result.
+
+## 6. Lesson mp-61 — Dynamic Data Updates
+
+Use the exact syllabus title.
+
+Teach how to update an existing visualization when the underlying data changes.
+
+This lesson should combine event handling, widgets, and the update-function discipline established in Part M.
+
+### Updating plotted artists
+
+Investigate and demonstrate:
+- `Line2D.set_data`
+- `Line2D.set_xdata`
+- `Line2D.set_ydata`
+- `Collection.set_offsets` where appropriate.
+- `Artist.set_visible`
+- `Axes.relim`
+- `Axes.autoscale_view`
+- Axis limit controls.
+- `draw_idle`.
+- `canvas.draw_idle` where supported.
+
+Verify exact availability and behavior on Matplotlib 3.8.4.
+
+Teach:
+- Updating an existing artist.
+- Changing data without recreating the entire axes.
+- Updating multiple artists.
+- Updating labels or titles.
+- Handling limits after the data changes.
+- Avoiding stale plots.
+- Choosing between fixed and automatic limits.
+
+### Dynamic data examples
+
+Develop examples such as:
+- A live-style sensor measurement display using deterministic synthetic readings.
+- A changing scatter dataset.
+- A signal whose parameters are changed by a slider.
+- A button that changes the currently displayed dataset.
+- A rolling statistic that updates as new observations become available.
+
+These examples must be deterministic and bounded.
+
+Do not introduce genuine background streaming or network polling unless the existing platform supports it and it is explicitly part of the syllabus.
+
+### Fixed versus automatic axes
+
+Demonstrate how the same data update can look different under:
+- Fixed axes.
+- Automatic axes.
+- Explicit rescaling.
+
+Explain when automatically changing axes can obscure the magnitude of a change.
+
+### Efficient update patterns
+
+Teach why modifying existing Matplotlib artists is generally preferable to repeatedly creating new axes and figures for every update.
+
+Do not invent numerical performance claims.
+
+Explain the difference between:
+- Updating data.
+- Updating an artist.
+- Redrawing a figure.
+- Recreating a figure.
+
+### Final integrated example
+
+Build a meaningful interactive visualization that combines:
+- A changing dataset.
+- A user-controlled parameter.
+- An actual Python update function.
+- At least one meaningful visualization change.
+- Clear state and axis handling.
+
+The example must work in the actual browser environment.
+
+## 7. Lesson content standards
+
+All three lessons must follow the existing Matplotlib teaching structure and the authoritative authoring brief.
+
+Each lesson must include:
+- Clear introduction.
+- The practical problem being solved.
+- Prerequisite concepts.
+- Learning objectives.
+- Simple explanations.
+- Technical terms defined before use.
+- Executable examples.
+- Line-by-line code explanations.
+- Expected output.
+- Interaction behavior and its explanation.
+- Common errors and corrections.
+- Practical applications.
+- One meaningful Try It activity.
+- Knowledge checks with complete feedback.
+- Lesson summary.
+- Bridge to the next lesson.
+
+Teach concepts progressively.
+
+Do not write three API reference pages.
+
+Explain why the interaction matters and how it changes the visualization.
+
+Be particularly careful to distinguish:
+- Matplotlib's native event system.
+- Matplotlib widget callbacks.
+- DataVerse Academy's browser input controls.
+- Local desktop-only behavior.
+
+## 8. PlotDoc reference cards
+
+Inspect the entire reference-card registry before creating cards.
+
+Potential new topics include:
+- `mpl_connect`.
+- `mpl_disconnect`.
+- Mouse events.
+- Pick events.
+- Picker tolerance.
+- `Slider`.
+- `Slider.on_changed`.
+- `Button`.
+- `Button.on_clicked`.
+- `Line2D.set_data`.
+- `Axes.relim`.
+- `Axes.autoscale_view`.
+
+Do not create a card for every listed API automatically.
+
+Add only useful cards that do not duplicate existing documentation.
+
+Each card should contain:
+- API or concept.
+- Simple explanation.
+- Syntax.
+- Important parameters.
+- Executable example where supported.
+- Expected result.
+- Common error or practical tip.
+- Browser/local support note where necessary.
+
+All examples must be verified on Matplotlib 3.8.4.
+
+## 9. Live plot demonstrations
+
+Create demonstrations that teach different types of interaction.
+
+Possible demonstrations:
+
+1. A click-event coordinate inspector.
+2. A point-picking demonstration.
+3. A slider controlling a mathematical curve.
+4. A button resetting a visualization.
+5. A dynamic line updated through Python.
+6. A scatter plot whose data changes.
+7. A slider controlling a rolling statistic.
+
+Select the final demonstrations according to the locked lesson scope and authoring brief.
+
+Each demonstration must:
+- Execute actual Python code.
+- Use real Matplotlib artists.
+- Have meaningful titles and labels.
+- Use deterministic data.
+- Explain the action that triggers each change.
+- Explain the resulting plot.
+- Work in the environment where it is advertised as working.
+
+Do not simulate interaction through hardcoded screenshots.
+
+## 10. Browser interaction architecture
+
+Inspect the existing Pyodide worker, output protocol, and Part M frame implementation.
+
+Before introducing new channels or modifying the worker, document:
+- How code execution is triggered.
+- Whether the interpreter persists.
+- How Python objects are stored.
+- How figures are collected.
+- How output data is sent to the browser.
+- How errors are handled.
+- How the previous output is cleaned up.
+- Whether a user interaction can call back into the same Python runtime.
+
+### Possible additive browser interaction channel
+
+If necessary, design a minimal interaction channel compatible with existing worker architecture.
+
+It could support:
+- Event type.
+- Event coordinates or selected value.
+- Associated figure or control identity.
+- Callback execution.
+- Updated figure output.
+- Error reporting.
+
+Use stable identifiers and bounded data.
+
+Do not invent an architecture before reading the implementation.
+
+If the interpreter does not persist, do not pretend that callbacks or widget objects survive between executions. Either implement a safe, minimal persistence strategy or reconstruct the genuine Python widget and trigger its callback through a clearly documented bridge.
+
+If interaction is handled through re-execution, describe it honestly. Do not claim a persistent native Matplotlib GUI.
+
+### Security and correctness
+
+- Validate interaction payloads.
+- Do not accept arbitrary executable JavaScript from Python output.
+- Avoid evaluating user-supplied source in an uncontrolled context.
+- Keep Python execution within the existing sandbox.
+- Prevent interaction events from leaking between lessons.
+- Clean up callback and figure state.
+- Avoid unbounded event queues.
+- Preserve Part M's frame channel.
+
+## 11. PlotViz and laboratory integration
+
+Inspect the existing PlotViz architecture and the actual number of modes and presets.
+
+Do not assume a new PlotViz mode is automatically necessary.
+
+A possible addition is an **Interactive Data Explorer** that demonstrates:
+- Selecting a point.
+- Changing a numerical parameter.
+- Resetting a plot.
+- Updating a line or scatter dataset.
+- Changing axis limits.
+- Inspecting the underlying data.
+
+Implement it only if it provides genuine learning value and uses actual calculations.
+
+Do not create a second plotting system or duplicate the existing laboratory.
+
+If a browser interaction bridge is already sufficient, use it rather than adding redundant infrastructure.
+
+Preserve every existing mode and preset.
+
+Add a laboratory preset only when it has a clear educational purpose and follows the existing conventions.
+
+## 12. Try It activities
+
+Implement one meaningful executable Try It per lesson.
+
+Requirements:
+- Uses actual Matplotlib code.
+- Uses actual Python calculations.
+- Allows the learner to change an input or cause an event.
+- Produces a visible change.
+- Explains why the visualization changed.
+- Works in the real browser/Pyodide environment.
+- Handles invalid input gracefully.
+- Does not leak state across repeated executions.
+
+Minimum coverage:
+
+- mp-59: click or pick a plotted data point and inspect its underlying data.
+- mp-60: change a slider value and activate a button to perform a real action.
+- mp-61: update an existing plot when the data or a parameter changes.
+
+Test actual browser behavior, not just local Python execution.
+
+Do not claim a Try It is interactive if its controls do not change the real result.
+
+## 13. Exercises and assessment
+
+Confirm the exact Part N contract from the authoring brief.
+
+The established contract has included:
+- 12 exercises.
+- 8 assessment questions.
+- 1 mini-project.
+
+If this contract is confirmed, implement exactly those counts.
+
+Exercises must progress from beginner to advanced.
+
+They should collectively assess:
+- Event basics.
+- Connecting and disconnecting callbacks.
+- Mouse coordinates.
+- Picking.
+- Accessing selected artist data.
+- Slider values and callbacks.
+- Button callbacks.
+- Widget retention.
+- Updating existing artists.
+- Data changes.
+- Axis scaling.
+- Combined interactive visualization behavior.
+
+Each exercise must include:
+- Exercise prompt.
+- Learning objective.
+- Starter code.
+- Hints.
+- Complete worked solution.
+- Expected output.
+- Auto-grading requirements.
+
+Use the existing identifier conventions. Check for collisions before registration.
+
+Assessment questions must:
+- Have exactly one correct answer unless the platform explicitly supports another format.
+- Include plausible distractors.
+- Explain every option.
+- Cover all three lessons.
+- Test understanding of event flow, callback behavior, widget state, and dynamic updates.
+
+Run all exercises through the actual grading system. Execute the worked solutions and verify their expected outputs independently.
+
+## 14. Mini-project
+
+Create one realistic project that brings together event handling, widgets, and dynamic data updates.
+
+Suggested project:
+
+**Interactive Sensor Monitoring Dashboard**
+
+Use an explicitly synthetic dataset representing a small monitoring system.
+
+The learner should:
+
+1. Inspect a small synthetic dataset.
+2. Create a meaningful initial Matplotlib visualization.
+3. Select an observation or sensor using a picking interaction.
+4. Display the selected observation's data.
+5. Use a slider to control a threshold or another justified parameter.
+6. Use a button to reset or change the displayed state.
+7. Update existing plotted artists rather than rebuilding the entire figure unnecessarily.
+8. Control or explain axis limits.
+9. Interpret the changing visualization.
+10. Explain the limitations of the synthetic data and interaction model.
+
+Include:
+- Project brief.
+- Learning objectives.
+- Dataset documentation.
+- Starter code.
+- Guided steps.
+- Hints.
+- Complete solution.
+- Verified outputs.
+- Runtime certification.
+
+Certification must verify meaningful properties:
+- The input dataset is deterministic.
+- The initial artists exist.
+- The selected point maps to the correct row.
+- The slider changes the expected calculation.
+- The button triggers the expected state change.
+- The update function changes the intended artists.
+- The axes and output remain valid.
+
+If the browser interaction bridge uses a special adapter, certify that it delivers the correct input to the Python interaction logic.
+
+Do not certify visual quality through invented Boolean checks.
+
+Clearly label the monitoring data as synthetic.
+
+## 15. Performance and state management
+
+Interactive applications can accumulate stale figures, duplicate callbacks, and unnecessary redraws.
+
+Teach and test:
+- Callback lifecycle.
+- Object retention.
+- Figure lifecycle.
+- Repeated execution.
+- Artist reuse.
+- State reset.
+- Bounded event queues.
+- Output cleanup.
+- Redrawing behavior.
+
+Do not create uncontrolled loops, polling systems, or background processes.
+
+Do not add a streaming backend that the project does not need.
+
+Test repeated interactions and repeated Try It execution.
+
+Ensure that an interaction from one lesson cannot affect another lesson's figure.
+
+Do not invent performance claims.
+
+## 16. Automated verification
+
+Use the existing verification infrastructure.
+
+Run:
+
+1. Part N syllabus and title verification.
+2. Lesson identifier validation.
+3. Part N output verification.
+4. All exercise checks.
+5. Assessment checks.
+6. Mini-project runtime certification.
+7. PlotDoc example verification.
+8. Python event callback tests.
+9. Picking tests.
+10. Slider callback tests.
+11. Button callback tests.
+12. Dynamic artist update tests.
+13. Browser interaction channel tests, if introduced.
+14. Repeated execution and state cleanup tests.
+15. Full Parts A–N regression.
+16. All lab preset checks.
+17. Unit tests.
+18. TypeScript checks.
+19. ESLint on changed files.
+20. Production build.
+21. Browser QA.
+
+Test both:
+- Local pinned Python.
+- Actual browser/Pyodide environment.
+
+For each advertised browser interaction:
+- Trigger the actual user action.
+- Verify the corresponding Python handler or widget callback executes.
+- Verify the expected Python state or artist changes.
+- Verify the rendered figure reflects the change.
+- Verify repeated interaction behaves correctly.
+
+If a feature is local-only, test it locally and label it accurately.
+
+Do not claim a browser feature passed if only its local equivalent was tested.
+
+Report skipped checks honestly.
+
+## 17. Browser QA
+
+Use the reliable production or browser-QA environment.
+
+Inspect all three new lessons in:
+- Light theme.
+- Dark theme.
+- Desktop.
+- Mobile.
+
+Also inspect:
+- PlotDoc cards.
+- Live demonstrations.
+- Event interaction.
+- Picking.
+- Sliders and buttons.
+- Dynamic updates.
+- Try It activities.
+- Exercises and auto-grading.
+- Assessment interactions.
+- Mini-project.
+- PlotViz changes, if any.
+- Laboratory preset, if added.
+- Course navigation and progress.
+
+Verify:
+- Controls actually work.
+- Selected points map to correct underlying data.
+- Slider values match Python values.
+- Buttons perform their advertised actions.
+- Updated artists show the correct result.
+- No stale figures are displayed.
+- Repeated execution does not duplicate callbacks.
+- Mobile controls remain usable.
+- No page or console errors occur.
+- Parts A–M remain functional.
+
+Record the actual number of browser captures.
+
+## 18. Authentication and security regression
+
+Google OAuth is already implemented.
+
+Do not modify authentication unnecessarily.
+
+Run the established regression tests:
+- OAuth initiation.
+- State/CSRF validation.
+- Forged-state rejection.
+- Session behavior.
+- Existing login behavior.
+
+Keep `.env` and `cookies.txt` ignored and untracked.
+
+Never print credentials or place secrets in logs, staged files, or commits.
+
+Inspect the complete staged diff for sensitive information.
+
+The genuine Google consent click remains the account owner's responsibility.
+
+## 19. Worklog and Git publication
+
+Update `/home/z/my-project/worklog.md` with a complete Round 26 handover.
+
+Record:
+- Initial Git baseline.
+- Exact lesson titles and durations.
+- Authoring brief requirements.
+- Backend and event support investigation.
+- Browser interaction architecture.
+- APIs probed.
+- Important discoveries and corrections.
+- Reference cards added.
+- Demonstrations.
+- Try It activities.
+- Browser bridge changes, if any.
+- PlotViz and laboratory changes.
+- Exercise and assessment counts.
+- Mini-project and certification results.
+- Verification commands and actual outputs.
+- Browser QA evidence.
+- Authentication regression.
+- Files created and modified.
+- Commit hash.
+- Remote verification.
+- Deployment evidence.
+- Remaining limitations.
+
+Distinguish:
+- Implemented.
+- Verified locally.
+- Verified in browser.
+- Committed.
+- Pushed.
+- Deployed.
+
+Before committing:
+
+1. Inspect the complete diff.
+2. Verify Parts A–M remain intact.
+3. Check for zero-byte or truncated files.
+4. Check lesson and exercise identifiers for collisions.
+5. Verify all new content is registered.
+6. Check temporary probe scripts are not staged.
+7. Check secrets are not staged.
+8. Confirm the test suite has run.
+
+Use a descriptive commit message, for example:
+
+`feat(matplotlib): add interactive Matplotlib Part N (mp-59..mp-61)`
+
+Then:
+- Verify the local commit.
+- Push to `origin/main`.
+- Verify the remote commit hash.
+- Confirm deployment with actual evidence.
+- Verify that the live application serves all three Part N lessons.
+- Verify that the deployed worker contains any new interaction support.
+
+Do not claim deployment or browser interactivity based only on a successful Git push.
+
+## 20. Definition of done
+
+Round 26 is complete only when:
+
+- All three exact syllabus lessons mp-59–mp-61 are implemented.
+- Their lesson durations and titles match the locked syllabus.
+- The complete authoring brief contract is satisfied.
+- Required exercises and assessments are implemented and verified.
+- The mini-project is implemented and certified.
+- Reference cards and live demonstrations work.
+- Try It activities execute in the browser.
+- Event handling and picking are genuinely demonstrated.
+- Sliders and buttons cause real Python-driven changes.
+- Dynamic data updates work correctly.
+- Native Matplotlib interaction is distinguished from browser integration and local-only behavior.
+- No JavaScript-only interaction is falsely presented as a Matplotlib feature.
+- Full A–N regression passes or pre-existing limitations are documented.
+- TypeScript, ESLint, unit tests, production build, and browser QA results are recorded.
+- Authentication remains intact.
+- Worklog is updated.
+- Changes are committed and pushed.
+- Deployment is verified.
+
+Do not stop after creating lesson files. Complete content, cards, demonstrations, browser interaction, exercises, assessments, project, verification, worklog, Git publication, and deployment.
+
+At the end, provide a structured Round 26 completion report with exact evidence and recommend the next part from the actual locked syllabus.
+
+**Critical educational standard:** Part N must teach real interaction with data and plots. A slider that merely changes a decorative label, a button that does nothing, or a JavaScript-only chart update presented as a Matplotlib callback is not an acceptable result.
