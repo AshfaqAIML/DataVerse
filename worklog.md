@@ -2780,3 +2780,29 @@ R (78/78). No milestone decision is due at 55 published lessons.
   first). A platform-level fix is out of the round's scope.
 - The genuine Google consent click remains the account owner's to
   perform on the live site (unchanged honest gap).
+
+### 9. Publication and deployment (Round 25)
+
+- Commit `8b60b85` ("feat(matplotlib): add animation Part M
+  (mp-56..mp-58)"): 52 files, +6,708/-9 lines; staged diff reviewed
+  (Parts A–L blob-identical and untouched; no secrets — scanned; no
+  zero-byte files; the only untracked leftover is the user's upload/
+  task file, never committed).
+- Pushed to `origin/main` and verified: `git rev-parse` on the fetched
+  remote returns `8b60b8565889bfb788e878b673012bf47d9e4ba0` = local
+  HEAD.
+- **Deployment verified with evidence**: the Vercel project
+  (data-verse-azure.vercel.app, auto-deploy from GitHub) picked up the
+  push within ~70 seconds; the live site now serves the content-hashed
+  chunk `62246c96b61eece3.js` (HTTP 200, contains "FuncAnimation
+  Fundamentals") and the lazily-loaded course chunk
+  `d7c2caa6de082bab.js` — **byte-identical (md5 d15935b5...) to the
+  locally verified production build's chunk of the same name** — which
+  contains "Timing, Blitting and Saving", "Animating Statistical
+  Processes" and "The Changing Data Observatory" (mp-58's
+  mini-project). The deployed worker `/workers/pyodide-runner.js`
+  serves the new `collectAnimationFrames` frames channel (2
+  occurrences, HTTP-fetched from the live site). Deployed home page:
+  HTTP 200.
+- The genuine Google consent click remains the account owner's to
+  perform on the live site (unchanged honest gap).
