@@ -794,6 +794,74 @@ print("quads  :", len(surf.get_paths()))
 print("levels :", [round(float(v), 2) for v in floor.levels])
 print("camera : elev", ax.elev, "azim", ax.azim)`,
   },
+  {
+    id: "animation-frames",
+    title: "Animation: frames you can inspect",
+    blurb:
+      "The Part M workbench: a real FuncAnimation over a seeded synthetic sensor stream, stepped with the same drawing loop anim.save() uses — no writer, no video. Every frame below was drawn by the update function you can edit.",
+    tryThis:
+      "Change frames=n to frames=12 and watch the reveal stop halfway; change interval=100 to interval=25 (display pacing only — the data time never changes); make the update show only the last 6 points (k = max(1, frame - 5)); swap the running mean for a rolling 4-point mean.",
+    code: `import matplotlib
+matplotlib.use("agg")
+import base64, io
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.animation import FuncAnimation
+
+# Seeded synthetic sensor stream (deterministic, not real data)
+rng = np.random.default_rng(42)
+n = 24
+t = np.arange(n) * 0.5
+signal = 20 + 2 * np.sin(t / 3) + rng.normal(0, 0.4, n)
+
+fig, ax = plt.subplots(figsize=(6.4, 4.0))
+line, = ax.plot([], [], "o-", color="teal")
+mean_line, = ax.plot([], [], color="crimson", lw=2,
+                     label="running mean")
+ax.set_xlim(0, t.max())
+ax.set_ylim(18.5, 23.5)
+ax.set_xlabel("time (s)")
+ax.set_title("Synthetic sensor stream (seeded)")
+ax.legend(loc="lower right")
+
+def init():
+    line.set_data([], [])
+    mean_line.set_data([], [])
+    return (line, mean_line)
+
+def update(frame):
+    k = frame + 1
+    line.set_data(t[:k], signal[:k])
+    mean_line.set_data(t[:k], np.cumsum(signal[:k]) / k)
+    return (line, mean_line)
+
+anim = FuncAnimation(fig, update, init_func=init,
+                     frames=n, interval=100)
+
+# Step the frames exactly as Animation.save does internally —
+# no writer required, so this runs in the browser too.
+# Wake the animation's one-time start hook now: the draw_event it
+# waits for fires once and disconnects. Woken early, its re-init
+# cannot clear frame 0's artists mid-loop.
+fig.canvas.draw()
+
+anim._init_draw()
+images, labels = [], []
+for data in anim.new_saved_frame_seq():
+    anim._draw_next_frame(data, blit=False)
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=80)
+    images.append(base64.b64encode(buf.getvalue()).decode())
+    labels.append("%d pts, running mean %.2f"
+                  % (data + 1, signal[:data + 1].mean()))
+
+plt.close(fig)
+__anim_frames__ = {"images": images, "labels": labels,
+                   "title": "sensor reveal"}
+
+print("frames captured:", len(images))
+print("final running mean: %.2f" % signal.mean())`,
+  },
 ];
 
 export function MplLabView() {

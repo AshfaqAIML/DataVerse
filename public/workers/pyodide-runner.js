@@ -64,6 +64,43 @@ function collectFigures(py) {
   }
 }
 
+/** Animation frame channel (Part M): when learner code leaves a global dict
+ * named __anim_frames__ (built by stepping a real FuncAnimation through the
+ * same drawing loop Animation.save uses), return it as
+ * { images, labels?, title? } for the frame-viewer UI. The dict is deleted
+ * after collection so a rerun can never show stale frames. Purely additive:
+ * lessons that never set the variable see no change at all. */
+function collectAnimationFrames(py) {
+  try {
+    const hasMpl = py.runPython('import sys\n"matplotlib" in sys.modules');
+    if (hasMpl !== true) return null;
+    const json = py.runPython(
+      [
+        "import json",
+        "out = None",
+        "if '__anim_frames__' in globals():",
+        "    d = __anim_frames__",
+        "    if isinstance(d, dict) and isinstance(d.get('images'), list):",
+        "        imgs = [s for s in d['images'] if isinstance(s, str) and s]",
+        "        labels = d.get('labels')",
+        "        if labels is None or (isinstance(labels, list) and len(labels) == len(imgs)):",
+        "            out = {'images': imgs, 'labels': labels, 'title': d.get('title')}",
+        "        else:",
+        "            labels = [f'frame {i+1} of {len(imgs)}' for i in range(len(imgs))]",
+        "            out = {'images': imgs, 'labels': labels, 'title': d.get('title')}",
+        "    del __anim_frames__",
+        "json.dumps(out)",
+      ].join("\n")
+    );
+    if (typeof json !== "string" || json.trim() === "" || json === "null") return null;
+    const parsed = JSON.parse(json);
+    if (!parsed || !Array.isArray(parsed.images) || parsed.images.length === 0) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 function ensurePyodide() {
   if (pyodide) return Promise.resolve(pyodide);
   if (!loadingPromise) {
@@ -125,6 +162,7 @@ self.onmessage = async (event) => {
   let stdout = "";
   let stderr = "";
   let images = [];
+  let frames = null;
 
   try {
     const py = await ensurePyodide();
@@ -154,14 +192,18 @@ self.onmessage = async (event) => {
 
     // capture any figures the program created (matplotlib labs)
     if (!error) images = collectFigures(py);
+    // capture animation frames when the program left __anim_frames__
+    // (Part M: real FuncAnimation frame sequences, base64 PNG per frame)
+    if (!error) frames = collectAnimationFrames(py);
 
-    self.postMessage({ id, stdout, stderr, error, images, ok: !error });
+    self.postMessage({ id, stdout, stderr, error, images, frames, ok: !error });
   } catch (fatal) {
     self.postMessage({
       id,
       stdout,
       stderr,
       images,
+      frames,
       error: String(fatal && fatal.message ? fatal.message : fatal),
       ok: false,
     });

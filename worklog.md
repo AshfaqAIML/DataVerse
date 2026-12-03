@@ -2514,3 +2514,269 @@ R (78/78). No milestone decision is due at 55 published lessons.
   evidence anyway.)
 - The genuine Google consent click remains the account owner's to
   perform on the live site (unchanged honest gap).
+
+---
+
+## Round 25 — Matplotlib Part M: Animation (mp-56..mp-58)
+
+### 1. Baseline and audit (before any content was written)
+
+- **Git recovery first**: the sandbox recycle left the local repo at an
+  old HEAD (65a3414, Round 18 era) while the disk held the true Round 24
+  final state. Every working-tree file hash-matched the published
+  `origin/main` blobs exactly (A–L parts, components, worker, tests,
+  worklog), so `git reset 18b1ac9` restored the branch cleanly with a
+  clean tree — no content was lost or rewritten.
+- Expected checkpoints verified against reality: `978e006` (Part L) and
+  `18b1ac9` (worklog) present on `origin/main`; working tree clean;
+  55/78 lessons published.
+- **`.venv-mpl` was destroyed again** by the recycle: rebuilt from
+  scratch with uv and re-pinned (Python 3.12.16, matplotlib 3.8.4,
+  numpy 2.0.2, pandas 2.2.3 — import + smoke-verified).
+- Baseline re-run after the rebuild: outputs **717/717** (A–L), lab
+  presets **22/22**, unit tests **367/367**.
+- Syllabus Part M (exact, from `syllabus.ts`): mp-56 "FuncAnimation
+  Fundamentals" (40 min), mp-57 "Timing, Blitting and Saving" (35),
+  mp-58 "Animating Statistical Processes" (35). Part N (next) is
+  "Interactive Matplotlib" (mp-59..mp-61).
+- Authoring brief confirmed at `agent-ctx/MPL-AUTHORING-BRIEF.md`; the
+  "no animation writers in the sandbox" browser-parity rule is exactly
+  what the Part M task required.
+
+### 2. API probes (all on the pinned build; scripts/tmp/probe-m1..m5)
+
+- `matplotlib.animation` imports cleanly; **FuncAnimation signature
+  (3.8.4)**: `(fig, func, frames=None, init_func=None, fargs=None,
+  save_count=None, *, cache_frame_data=True, **kwargs)` with
+  `interval=200, repeat_delay=0, repeat=True, blit=False` via
+  TimedAnimation.
+- **Construction runs NOTHING** (call log empty; event source is a
+  no-op TimerBase headless). The save path itself steps frames via
+  `anim._init_draw()` → `anim.new_saved_frame_seq()` →
+  `anim._draw_next_frame(data, blit=False)` — verified by reading
+  animation.py lines 1090-1109 and by driving it.
+- **THE critical discovery**: the first canvas draw fires
+  `draw_event` → `Animation._start` → `_init_draw()` — which, when it
+  fires mid-stepping-loop, RE-RUNS init and CLEARS the artists right
+  after frame 0's update drew them. Reproduced concretely (5 different
+  datasets rendered to pixel-identical "empty" frames; an exercise's
+  per-frame check crashed). **The fix, now used in every course
+  animation: a deliberate `fig.canvas.draw()` right after construction
+  consumes the one-time hook before stepping.** Stack traces in
+  probe-m3 prove the call chain; the fixed pattern verified with
+  per-frame pixel counts.
+- `init_func=None` → the init draw consumes and DRAWS the first frame
+  (verified: [7]); `blit=True` on agg engages (supports_blit True) and
+  runs init TWICE during construction, update zero times; the exact GC
+  warning text ("Animation was deleted without rendering
+  anything...") and the frames=None unbounded-cache warning captured
+  verbatim; writers registry `['pillow', 'ffmpeg', 'ffmpeg_file',
+  'html']`, rc default writer 'ffmpeg'; PillowWriter locally saves a
+  REAL GIF (inspected with PIL: format GIF, frames, size — after
+  fixing the autoscale trap that made frames identical);
+  `to_jshtml()` locally produces a real 56,630-char interactive HTML
+  player (probe-only; never a course dependency).
+- **Pyodide (the exact vendored browser engine, booted in Node,
+  probe-m4)**: matplotlib.animation imports (pillow 10.2.0 is a
+  declared dependency and vendored); the save-path stepping works;
+  frames render to PNGs; **the globals bridge works** — a variable set
+  by `runPythonAsync` remains visible to later `runPython` calls,
+  which is what lets the worker collect `__anim_frames__`; reruns
+  deterministic; `close('all')` clean.
+
+### 3. Architecture added (additive, backward-compatible)
+
+- **`public/workers/pyodide-runner.js`**: new
+  `collectAnimationFrames(py)` — after a clean run, if the program left
+  a global `__anim_frames__` dict (images: base64 PNGs, labels,
+  title), validate it, return it as `frames` in the run message, and
+  DELETE the global so reruns can never show stale frames. Existing
+  figure capture untouched; lessons that never set the variable see
+  zero change.
+- **`usePyodide.ts`**: `RunResult.frames?: AnimationFrames`
+  forwarded through the worker message handler.
+- **`src/components/mpl/frames.tsx`** (new): the **frame inspector** —
+  Previous/Next buttons, a slider, "Frame N / M" counter, the
+  per-frame label produced by the Python run, keyboard arrows (with
+  the one-time start hook conflict resolved: the global textbook
+  arrow-key navigation already honors `defaultPrevented`), reset to
+  frame 1 on every new run, and honest wording baked into the header:
+  "stepped by you, not auto-playing". No video, no timer, no writer.
+- **`PythonPlayground.tsx`**: renders the frame inspector whenever a
+  run produced frames (so tryIts, exercises and the lab get it too).
+- **`types.ts`**: new `AnimDemoBlock` (code + figureNote + output)
+  added to the MplBlock union.
+- **`blocks.tsx`**: `AnimDemoCard` + runner (Run/Run again, stdout,
+  error, engine states, honest status text — fixed during QA to never
+  claim frames when none arrived).
+- **`scripts/verify-mpl-outputs.ts`**: `checkAnimDemo` — runs the
+  code (must construct a figure, run cleanly), REJECTS any writer /
+  to_jshtml / anim.save usage in animDemo code, and appends an
+  `ANIMBRIDGE:` stderr tail that proves the run left a valid
+  `__anim_frames__` (images ≥ 1, labels aligned) — the frames contract
+  is machine-checked, not assumed. `base64` added to the tryIt import
+  allowlist (stdlib, vendored, needed by the bridge pattern).
+- **Lab**: 23rd preset "animation-frames" (the seeded sensor workbench
+  with the wake + bridge pattern).
+- **No new PlotViz mode** — deliberate: PlotViz modes render static
+  content data, but real frames only exist as run OUTPUT; a static
+  "frame explorer" would be a decorative substitute for the thing the
+  animDemo frame inspector already does genuinely. 18 modes unchanged.
+
+### 4. Content (src/content/matplotlib/part-m.ts, 2,993 lines)
+
+- **mp-56 FuncAnimation Fundamentals**: frames as complete drawings;
+  update-vs-redraw (artist mutation, Part B's set_offsets
+  cross-reference); the call-log proof that construction is silent;
+  the save-path stepping loop WITH the wake and its honest
+  explanation; init_func semantics (None → first frame as init);
+  frame sequences (int/list/generator, ordering verified);
+  the retention trap with the real GC warning caught on purpose;
+  the wave-reveal animDemo (12 frames, labels carry update() values).
+- **mp-57 Timing, Blitting and Saving**: the two clocks (interval vs
+  data time — the mapping table proof); repeat/repeat_delay and the
+  tee replay; blitting counted honestly (supports_blit True on agg,
+  2 inits at construction, 0 updates, then once per frame; NO invented
+  speed numbers); define/render/display/export table; the writers
+  registry and rc default; a LOCAL-DESKTOP-ONLY GIF export that
+  inspects the real file with PIL (verified output: GIF / 5 frames /
+  400x300); to_jshtml/to_html5_video described as desktop probe-only;
+  the browser-honesty callout; cache_frame_data with the real warning
+  text and save_count bounding.
+- **mp-58 Animating Statistical Processes**: the three honest
+  processes on seeded synthetic data — cumulative mean (wobbles,
+  approaches without reaching, labels "N obs, mean X (ref 20.00)"),
+  sampling distribution (experiments vs sample-size distinction, fixed
+  bins/axes, observed sd 1.530 vs theoretical 1.581), rolling mean
+  (honest window edge: no line before frame w; the level-shift trail),
+  the three-process comparison table, and the integrated observatory
+  (one update function, two panels, labels carrying all three states).
+  Every animDemo axes fixed BEFORE frame 0.
+- **6 plotDoc cards**: FuncAnimation, init_func, interval, blit,
+  cache_frame_data, Animation.save (the last clearly marked
+  local-only, its example verified against a real file).
+- **12 exercises** (mpm-b1..b4, i1..i4, a1..a4): construction silence,
+  init contract, frame order, the GC trap, two clocks, blit ledger,
+  cache bounds, the frame bridge, per-frame cumulative certification,
+  the window edge, artist identity across frames, the self-certifying
+  observatory. **8 assessment questions** (mpm-as-1..8). **1
+  mini-project "The Changing Data Observatory"** with a runtime
+  certification block (frame count, mapping, determinism via
+  np.array_equal, cumulative/rolling endpoints, empty-at-init, same
+  artists, 30 update calls, figure size, clean lifecycle, frames
+  bridged) — every boolean True, verified twice by the output
+  verifier.
+
+### 5. Bugs the verifier caught and the fixes (all content-side)
+
+- Four mp-56 + four mp-57 blocks were not self-contained (assumed
+  names from earlier blocks) — every block now imports and sets up its
+  own state.
+- `get_ydata().size` crashed on lists (set_data with lists returns
+  lists) — `len()` everywhere.
+- `Line2D.clear()` does not exist — the reset idiom is
+  `set_data([], [])`; card and explain fixed.
+- A nonsense `fig4.supports_blit` (Figure, not canvas) line removed.
+- The frame-0 clearing bug (see the start-hook discovery above) — the
+  wake pattern added to all 9 capture loops + the lab preset + the
+  affected exercises and project.
+- Wave demos used k = frame + 1 while labels said frame + 2 — code
+  fixed to k = frame + 2 (two points on frame 0, all points on the
+  last) so labels, notes and pictures agree.
+- Float summation-order trap: `cumsum()/arange` vs `np.mean` differ in
+  last bits — exercise/project certifications now compare within 1e-9
+  (and the hint teaches WHY bit-exact equality is luck).
+- The offset-fill cascade: crashed blocks skipped their AUTOFILL, so
+  the fixer attributed later outputs to the wrong fields — fixed by
+  repairing all crashes, resetting every output to AUTOFILL, and
+  refilling in one clean pass.
+
+### 6. Verification (all commands run after the final content fix)
+
+- `verify-mpl-outputs.ts --fix M`: **43/43, 0 failed**, 33 real
+  outputs filled; then run TWICE more: **43/43 both times** — "All
+  claimed outputs are real."
+- Full regression A..M: **760/760** (717 baseline + 43 Part M).
+- `verify-mpl-lab.ts`: **23/23** presets including "animation-frames".
+- `bun run test`: **377/377** (367 baseline + 10 new Part M content
+  tests: pinned titles, every animDemo uses the real API + fills the
+  bridge + wakes the hook + never touches writers, the local-only
+  writer examples inspect real files, the browser-honesty callout,
+  exercise/assessment/project contracts, browser-safe solutions,
+  seeded honest statistics, fixed-axes-before-frame-0, lesson
+  minimums). Integrity expectations updated: 13 parts / 156 exercises
+  / 104 assessment questions.
+- `bunx tsc --noEmit` clean; eslint on every changed file clean (the
+  one warning is the public/ ignore-pattern notice for the worker
+  file, unchanged from previous rounds).
+- Production build succeeded (after clearing a stale 1.9 GB dev
+  server; the container's dev-server supervisor kept respawning it —
+  built under a suppression watchdog), 51 pages, standalone output.
+- **Browser QA on the standalone production server** (three scripts —
+  round25.sh / -25b.sh / -25c.sh — 30 captures in
+  `scratch/mpl-qa-round25/`): home honestly shows **"58 of 78"**;
+  Part M page and all three lessons render light + dark + mobile with
+  h1s DOM-verified against the pinned titles; **the frame inspector
+  verified LIVE end-to-end**: the mp-56 wave animDemo ran on the real
+  Pyodide engine (viewer after ~14s), 12 frames, "Frame 1 / 12 |
+  frame 1: update(0) drew 2 points", Next-button stepping to "Frame 5
+  / 12 | frame 5: update(4) drew 6 points", the slider (native-setter
+  dispatch) to "Frame 10 / 12 | frame 10: update(9) drew 11 points",
+  rerun resets to frame 1, no stale frames; the keyboard arrows step
+  frames and do NOT navigate lessons (the textbook's global handler
+  honors defaultPrevented — verified; the QA's first synthetic event
+  wasn't cancelable, which was the script's artifact, not the
+  product's); the 23rd lab preset loads with the full animation
+  program in the editor, runs, and shows "Frame 1 / 24 | 1 pts,
+  running mean 20.12"; the mp-58 observatory animDemo renders (viewer
+  after ~20s); the mp-58 tryIt ran (~24s) with its stdout; the
+  **mpm-b1 exercise auto-graded END-TO-END** (solution revealed ->
+  typed -> RUN -> real output after ~18s -> Check -> "Output matches
+  — solved!"); the **assessment answered all 8 correctly, submitted,
+  scored 8/8** with the per-question explanations rendered;
+  Parts A-L regression lessons live; zero page errors across all
+  captures.
+- **Auth regression**: local session route 200 and forged-state ->
+  `?authError=google_state`; the initiation leg verified against the
+  LIVE production site (this sandbox's .env holds only DATABASE_URL —
+  an environment fact of this session, not a regression): 307 ->
+  accounts.google.com with client_id, state, access_type=online,
+  prompt=select_account; forged state on live -> ?authError=google_state;
+  live session 200. The genuine Google consent click remains the
+  account owner's to perform (unchanged honest gap).
+
+### 7. Files touched this round
+
+- Created: `src/content/matplotlib/part-m.ts` (2,993 lines),
+  `src/components/mpl/frames.tsx`,
+  `scripts/mpl-browser-qa-round25.sh`, `-25b.sh`, `-25c.sh`,
+  `scratch/mpl-qa-round25/` (30 captures),
+  `scripts/tmp/probe-m1..m5.py/.js`, `scripts/tmp/patch-m1.py`,
+  `patch-m2.py`.
+- Modified: `public/workers/pyodide-runner.js` (frames channel —
+  additive), `src/components/playground/usePyodide.ts`,
+  `src/components/playground/PythonPlayground.tsx`,
+  `src/lib/mplcourse/types.ts` (AnimDemoBlock),
+  `src/components/mpl/blocks.tsx` (animDemo card + honest status),
+  `src/components/mpl/lab-page.tsx` (23rd preset),
+  `src/content/matplotlib/index.ts` (PART_M registered),
+  `scripts/verify-mpl-outputs.ts` (animDemo case + bridge check +
+  base64 allowlist), `tests/unit/mpl-viz.test.ts` (+10 tests,
+  integrity for 13 parts), `worklog.md`.
+
+### 8. Remaining limitations (honest)
+
+- Continuous playback and file export do not exist in the browser
+  playground and are never claimed there: writers need binaries and a
+  filesystem the sandbox intentionally lacks. The frame inspector is
+  the platform's honest substitute, and mp-57 teaches the desktop
+  export path with a real, inspected file.
+- The lab preset's first frame renders 1 point (k = frame + 1 there);
+  the lesson wave demos start at 2 points (k = frame + 2) — both
+  labels state exactly what each frame shows.
+- The container's dev-server supervisor periodically respawns a 2.5 GB
+  `next dev` process; long browser-QA sessions and production builds
+  must run inside the freed windows (this round's QA scripts kill it
+  first). A platform-level fix is out of the round's scope.
+- The genuine Google consent click remains the account owner's to
+  perform on the live site (unchanged honest gap).

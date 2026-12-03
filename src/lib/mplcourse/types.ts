@@ -154,6 +154,38 @@ export interface PlotDemoBlock {
 }
 
 // ---------------------------------------------------------------------------
+// animDemo — an ANIMATION demo: a real FuncAnimation whose frames the
+// learner inspects one at a time through the honest frame inspector
+// ---------------------------------------------------------------------------
+
+export interface AnimDemoBlock {
+  kind: "animDemo";
+  title: string;
+  /**
+   * Complete, self-contained code that constructs a REAL
+   * matplotlib.animation.FuncAnimation, then steps its frames with the
+   * same drawing loop `Animation.save` uses internally
+   * (anim._init_draw() + anim.new_saved_frame_seq() +
+   * anim._draw_next_frame(data, blit=False)) and leaves the generated
+   * frames in the global dict `__anim_frames__` = {images: [...base64
+   * PNGs...], labels: [...], title: "..."} which the browser worker
+   * collects after the run. MUST NOT depend on any animation writer
+   * (no PillowWriter/FFmpeg/HTMLWriter, no file output) and MUST NOT
+   * call plt.show(). Runs headless in the verifier and on the
+   * in-browser Pyodide engine.
+   */
+  code: string;
+  /**
+   * What to look for as the learner steps through the frames — specific
+   * about what changes from frame to frame and what each frame means.
+   */
+  figureNote: string;
+  /** REAL printed output of the demo's inspection lines, if any. */
+  output?: string;
+  caption?: string;
+}
+
+// ---------------------------------------------------------------------------
 // plotViz — interactive structure visualizations
 // ---------------------------------------------------------------------------
 
@@ -306,7 +338,7 @@ export interface PlotVizBlock {
   threed?: ThreeDScene[];
 }
 
-export type MplBlock = Block | PlotDocBlock | PlotDemoBlock | PlotVizBlock;
+export type MplBlock = Block | PlotDocBlock | PlotDemoBlock | AnimDemoBlock | PlotVizBlock;
 
 // ---------------------------------------------------------------------------
 // Course shapes with Matplotlib blocks swapped in

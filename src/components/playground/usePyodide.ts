@@ -19,6 +19,18 @@ export interface RunResult {
   ok: boolean;
   /** matplotlib figures rendered by the run (raw base64 PNG payloads). */
   images?: string[];
+  /** FuncAnimation frame sequence the run left in __anim_frames__
+   * (Part M): one base64 PNG per stepped frame, plus optional labels. */
+  frames?: AnimationFrames | null;
+}
+
+export interface AnimationFrames {
+  /** Base64 PNG payloads, one per frame, in frame order. */
+  images: string[];
+  /** Per-frame labels (same length as images), e.g. "frame 4 (t=0.40 s)". */
+  labels?: (string | null)[] | null;
+  /** Optional viewer title from the animation code. */
+  title?: string | null;
 }
 
 export interface RunOptions {
@@ -57,13 +69,13 @@ export function usePyodide(): PyodideState {
     if (workerRef.current) return workerRef.current;
     const worker = new Worker("/workers/pyodide-runner.js");
     worker.onmessage = (event: MessageEvent) => {
-      const { id, stdout, stderr, error, ok, images } = event.data || {};
+      const { id, stdout, stderr, error, ok, images, frames } = event.data || {};
       const pending = pendingRef.current.get(id);
       if (!pending) return;
       clearTimeout(pending.timer);
       pendingRef.current.delete(id);
       if (pendingRef.current.size === 0) setRunning(false);
-      pending.resolve({ stdout, stderr, error, ok, images: images ?? [] });
+      pending.resolve({ stdout, stderr, error, ok, images: images ?? [], frames: frames ?? null });
     };
     worker.onerror = (event) => {
       setEngineError(event.message || "The Python engine failed to load.");

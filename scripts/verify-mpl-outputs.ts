@@ -64,6 +64,7 @@ const REAL_COLORMAPS = new Set(Object.keys(COLORMAP_BY_NAME));
 const TRYIT_IMPORT_ALLOWLIST = new Set([
   "matplotlib", "numpy", "pandas", "math", "io", "datetime", "random",
   "statistics", "itertools", "functools", "collections", "string", "time",
+  "base64", // Part M: the frame-inspection bridge encodes frame PNGs
 ]);
 
 interface Result {
@@ -317,6 +318,68 @@ function checkPlotDemo(part: MplPart, lesson: MplLesson, block: PlotDemoBlock, b
     ok();
   } else {
     fail(where, `demo output mismatch.\n--- claimed ---\n${normalize(block.output)}\n--- actual ---\n${normalize(res.stdout)}`);
+  }
+}
+
+/** Headless tail appended to animDemo code: proves the run left a valid
+ * __anim_frames__ bridge (one entry per generated frame, labels aligned)
+ * AND that no animation writer was used to produce them. */
+const ANIM_BRIDGE_TAIL = [
+  "import sys as _asys",
+  "_frames_ok = False",
+  "_detail = 'no __anim_frames__ global left by the code'",
+  "if '__anim_frames__' in globals():",
+  "    _d = __anim_frames__",
+  "    if isinstance(_d, dict) and isinstance(_d.get('images'), list) and len(_d['images']) >= 1:",
+  "        _labels = _d.get('labels')",
+  "        _frames_ok = _labels is None or (isinstance(_labels, list) and len(_labels) == len(_d['images']))",
+  "        if _frames_ok:",
+  "            _detail = 'frames=%d labels=%d' % (len(_d['images']), 0 if _labels is None else len(_labels))",
+  "        else:",
+  "            _detail = 'labels length %d does not match %d images' % (len(_labels), len(_d['images']))",
+  "    else:",
+  "        _detail = 'images missing or empty'",
+  "_asys.stderr.write('ANIMBRIDGE:%s|%s' % (_frames_ok, _detail))",
+].join("\n");
+
+function checkAnimDemo(part: MplPart, lesson: MplLesson, block: Extract<MplBlock, { kind: "animDemo" }>, bi: number) {
+  const where = `${part.letter}/${lesson.slug} animDemo:${block.title}`;
+  const file = partFile(part.letter);
+  counts.checked++;
+  if (!checkNoShow(where, block.code)) return;
+  // an animation demo must never depend on a writer (browser parity)
+  if (/\b(PillowWriter|FFMpegWriter|FFMpegFileWriter|HTMLWriter|to_jshtml|to_html5_video|\.save\s*\()/.test(block.code)) {
+    fail(where, "animDemo code must not use animation writers, to_jshtml/to_html5_video, or anim.save — the browser has no writers (drive frames via _init_draw/new_saved_frame_seq/_draw_next_frame)");
+    return;
+  }
+  const res = runPython(block.code + "\n" + ANIM_BRIDGE_TAIL, { figureCheck: true });
+  if (res.code !== 0) {
+    fail(where, `animDemo must run cleanly headless but crashes:\n${res.stderr.trim()}`);
+    return;
+  }
+  if ((res.figures ?? 0) < 1) {
+    fail(where, `animDemo must construct at least one Figure (constructed: ${res.figures})`);
+    return;
+  }
+  const m = res.stderr.match(/ANIMBRIDGE:([^\n]*)/);
+  const bridge = m ? m[1] : "ANIMBRIDGE marker missing";
+  if (!bridge.startsWith("True|")) {
+    fail(where, `animDemo must leave a valid __anim_frames__ bridge for the frame viewer — ${bridge}`);
+    return;
+  }
+  if (block.output !== undefined && normalize(block.output) === normalize(res.stdout)) {
+    ok();
+    return;
+  }
+  if (block.output === undefined) {
+    ok(); // frames-only demo: no output claimed, nothing to fill
+    return;
+  }
+  if (tryFix(where, file, "output", block.output, res)) {
+    counts.fixed++;
+    ok();
+  } else {
+    fail(where, `animDemo output mismatch.\n--- claimed ---\n${normalize(block.output)}\n--- actual ---\n${normalize(res.stdout)}`);
   }
 }
 
@@ -811,6 +874,9 @@ function checkLesson(part: MplPart, lesson: MplLesson) {
         break;
       case "plotDemo":
         checkPlotDemo(part, lesson, block, i);
+        break;
+      case "animDemo":
+        checkAnimDemo(part, lesson, block, i);
         break;
       case "tryIt":
         checkTryIt(part, lesson, block, i);

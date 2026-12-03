@@ -19,6 +19,7 @@ import { CheckCircle2, Download, Loader2, Play, RotateCcw, Terminal, XCircle } f
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { usePyodide, type RunResult } from "./usePyodide";
+import { AnimationFrameViewer } from "@/components/mpl/frames";
 
 export interface PlaygroundResult extends RunResult {
   /** Present only when checking against an expected output. */
@@ -183,6 +184,11 @@ export function PythonPlayground({
         </pre>
       );
     }
+    if (result?.frames && result.frames.images.length > 0) {
+      parts.push(
+        <AnimationFrameViewer key="animframes" frames={result.frames} />
+      );
+    }
     if (result?.error) {
       parts.push(
         <pre
@@ -193,7 +199,7 @@ export function PythonPlayground({
         </pre>
       );
     }
-    if (!result?.stdout && !result?.error && !(result?.images && result.images.length > 0)) {
+    if (!result?.stdout && !result?.error && !(result?.images && result.images.length > 0) && !(result?.frames && result.frames.images.length > 0)) {
       parts.push(
         <p key="empty" className="text-sm text-muted-foreground">
           Program finished with no output. (Nothing was printed — check that you called print().)

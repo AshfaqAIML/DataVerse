@@ -639,7 +639,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -661,8 +661,9 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[9].lessons.length).toBe(5);
     expect(MPL_COURSE.parts[10].lessons.length).toBe(5);
     expect(MPL_COURSE.parts[11].lessons.length).toBe(4);
-    expect(countMplExercises(MPL_COURSE)).toBe(144); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(96); // 8 per part
+    expect(MPL_COURSE.parts[12].lessons.length).toBe(3);
+    expect(countMplExercises(MPL_COURSE)).toBe(156); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(104); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
@@ -1965,5 +1966,200 @@ describe("Part L content", () => {
     expect(occl.output).toContain("717 px");
     expect(occl.output).toContain("two markers");
     expect(occl.output).toContain("one marker");
+  });
+});
+
+describe("Part M content", () => {
+  const partM = MPL_COURSE.parts.find((p) => p.letter === "M");
+
+  test("Part M exists with all three pinned lessons", () => {
+    expect(partM).toBeDefined();
+    const slugs = partM!.lessons.map((l) => l.slug);
+    expect(slugs).toEqual(["mp-56", "mp-57", "mp-58"]);
+    const titles = partM!.lessons.map((l) => l.title);
+    expect(titles).toEqual([
+      "FuncAnimation Fundamentals",
+      "Timing, Blitting and Saving",
+      "Animating Statistical Processes",
+    ]);
+  });
+
+  test("every animation demo uses the real API, no writers, and fills the frame bridge", () => {
+    const animBlocks = partM!.lessons
+      .flatMap((l) => l.blocks.filter((b) => b.kind === "animDemo"))
+      .map((b) => b as {
+        code: string;
+        figureNote: string;
+        title: string;
+      });
+    expect(animBlocks.length).toBe(5);
+    for (const b of animBlocks) {
+      expect(b.code).toContain("FuncAnimation(");
+      expect(b.code).toContain("init_func=");
+      expect(b.code).toContain("_init_draw()");
+      expect(b.code).toContain("new_saved_frame_seq()");
+      expect(b.code).toContain("_draw_next_frame(");
+      expect(b.code).toContain('__anim_frames__ = {"images": images');
+      // the honest frame bridge is never a writer path
+      expect(b.code).not.toMatch(/PillowWriter|FFMpeg|HTMLWriter|to_jshtml|to_html5_video|\.save\(/);
+      // the one-time start hook is woken BEFORE stepping (frame 0 integrity)
+      expect(b.code.indexOf("fig.canvas.draw()")).toBeLessThan(
+        b.code.indexOf("_init_draw()"),
+      );
+      // no plt.show() anywhere
+      expect(b.code).not.toContain("plt.show(");
+      expect(b.figureNote.length).toBeGreaterThan(40);
+    }
+  });
+
+  test("the writer examples are local-desktop only and inspect a real file", () => {
+    // the GIF export block and the Animation.save card must say LOCAL, run
+    // with PillowWriter, and read the file back with PIL
+    const mp57 = partM!.lessons.find((l) => l.slug === "mp-57");
+    const gifBlock = mp57!.blocks.find(
+      (b) => b.kind === "code" && (b as { title?: string }).title?.includes("real GIF"),
+    ) as { code: string; output?: string };
+    expect(gifBlock).toBeDefined();
+    expect(gifBlock.code).toContain("LOCAL DESKTOP WORKFLOW");
+    expect(gifBlock.code).toContain("PillowWriter");
+    expect(gifBlock.code).toContain("gif.n_frames");
+    expect(gifBlock.output).toContain("GIF");
+
+    const saveCard = mp57!.blocks.find(
+      (b) => b.kind === "plotDoc" && (b as { name: string }).name === "Animation.save",
+    ) as { notes?: string; example?: string; exampleOutput?: string };
+    expect(saveCard).toBeDefined();
+    expect(saveCard.notes).toContain("browser playground cannot run");
+    expect(saveCard.example).toContain("PillowWriter(fps=5)");
+    expect(saveCard.exampleOutput).toContain("GIF");
+  });
+
+  test("the honest browser contract is stated (frame inspector, not playback)", () => {
+    const mp57 = partM!.lessons.find((l) => l.slug === "mp-57");
+    const callout = mp57!.blocks.find(
+      (b) => b.kind === "callout" && (b as { title?: string }).title?.includes("browser playground cannot do"),
+    ) as { text: string };
+    expect(callout).toBeDefined();
+    expect(callout.text).toContain("no animation writers");
+    expect(callout.text).toContain("frame inspector");
+  });
+
+  test("Part M contract: 12 exercises in tier order, 8 assessment, 1 project", () => {
+    expect(partM!.exercises.length).toBe(12);
+    expect(partM!.assessment.length).toBe(8);
+    expect(partM!.project).toBeDefined();
+    const ids = partM!.exercises.map((e) => e.id);
+    expect(ids).toEqual([
+      "mpm-b1", "mpm-b2", "mpm-b3", "mpm-b4",
+      "mpm-i1", "mpm-i2", "mpm-i3", "mpm-i4",
+      "mpm-a1", "mpm-a2", "mpm-a3", "mpm-a4",
+    ]);
+    const asIds = partM!.assessment.map((q) => q.id);
+    expect(asIds).toEqual([
+      "mpm-as-1", "mpm-as-2", "mpm-as-3", "mpm-as-4",
+      "mpm-as-5", "mpm-as-6", "mpm-as-7", "mpm-as-8",
+    ]);
+  });
+
+  test("every exercise solution is browser-safe: no writers, no files, bridge only", () => {
+    for (const ex of partM!.exercises) {
+      const sol = ex.solution ?? "";
+      expect(sol).not.toMatch(/PillowWriter|FFMpeg|HTMLWriter|to_jshtml|to_html5_video|anim\.save\(|open\(|\.gif|\.mp4/);
+      expect(sol).not.toContain("plt.show(");
+      expect(ex.expectedOutput).toBeDefined();
+      expect(ex.expectedOutput).not.toBe("AUTOFILL");
+    }
+  });
+
+  test("the observatory project certifies itself with real runtime checks", () => {
+    const proj = partM!.project;
+    expect(proj.brief.length).toBeGreaterThanOrEqual(200);
+    expect(proj.requirements.length).toBeGreaterThanOrEqual(5);
+    expect(proj.requirements.length).toBeLessThanOrEqual(8);
+    expect(proj.steps.length).toBeGreaterThanOrEqual(5);
+    expect(proj.steps.length).toBeLessThanOrEqual(8);
+    const sol = proj.solution ?? "";
+    // synthetic dataset, documented
+    expect(sol).toContain("SYNTHETIC");
+    expect(sol).toContain("default_rng");
+    // the real animation machinery, no writers
+    expect(sol).toContain("FuncAnimation(");
+    expect(sol).not.toMatch(/PillowWriter|FFMpeg|to_jshtml|anim\.save\(/);
+    // the frame bridge for the browser inspector
+    expect(sol).toContain('__anim_frames__ = {"images": images');
+    // the one-time start hook woken before stepping
+    expect(sol.indexOf("fig.canvas.draw()")).toBeLessThan(
+      sol.indexOf("_init_draw()"),
+    );
+    // the certification block's booleans (all verified True by the output verifier)
+    const out = (proj as { solution?: string }).solution ?? "";
+    expect(out).toContain("empty_at_init");
+    expect(out).toContain("same_artists");
+    expect(out).toContain("mapping_ok");
+    expect(out).toContain("lifecycle_ok");
+    expect(out).toContain("np.array_equal");
+    // honest limits stated
+    expect(out).toContain("HONEST LIMITS");
+  });
+
+  test("the animation reference cards exist exactly once each", () => {
+    const names = partM!.lessons
+      .flatMap((l) => l.blocks.filter((b) => b.kind === "plotDoc"))
+      .map((b) => (b as { name: string }).name);
+    for (const expected of [
+      "FuncAnimation",
+      "init_func",
+      "interval",
+      "blit",
+      "cache_frame_data",
+      "Animation.save",
+    ]) {
+      expect(names.filter((n) => n === expected).length).toBe(1);
+    }
+  });
+
+  test("mp-58's statistical animations are seeded and honestly labelled", () => {
+    const mp58 = partM!.lessons.find((l) => l.slug === "mp-58");
+    const animBlocks = mp58!.blocks.filter((b) => b.kind === "animDemo") as Array<{
+      code: string;
+      caption?: string;
+      figureNote: string;
+    }>;
+    expect(animBlocks.length).toBe(4);
+    for (const b of animBlocks) {
+      expect(b.code).toContain("default_rng(");
+      expect(b.code).toContain("SYNTHETIC");
+      expect(b.code).toContain("__anim_frames__");
+    }
+    // fixed axes before frame 0: set_xlim appears before the FuncAnimation
+    for (const b of animBlocks) {
+      expect(b.code.indexOf("set_xlim")).toBeLessThan(
+        b.code.indexOf("FuncAnimation("),
+      );
+    }
+    // the three named processes all appear in the lesson
+    const prose = JSON.stringify(mp58);
+    expect(prose).toContain("cumulative mean");
+    expect(prose).toContain("sampling distribution");
+    expect(prose).toContain("rolling");
+  });
+
+  test("lesson minimums hold for every Part M lesson", () => {
+    for (const l of partM!.lessons) {
+      expect(l.blocks.length).toBeGreaterThanOrEqual(5);
+      expect(l.objectives.length).toBeGreaterThanOrEqual(3);
+      expect(l.terms.length).toBeGreaterThanOrEqual(3);
+      expect(l.mistakes.length).toBeGreaterThanOrEqual(2);
+      expect(l.takeaways.length).toBeGreaterThanOrEqual(3);
+      expect(l.quiz.length).toBeGreaterThanOrEqual(2);
+      expect(l.why.length).toBeGreaterThanOrEqual(200);
+      for (const q of l.quiz) {
+        expect(q.options.length).toBeGreaterThanOrEqual(3);
+        expect(q.options.filter((o) => o.correct).length).toBe(1);
+        for (const o of q.options) {
+          expect(o.feedback.length).toBeGreaterThan(10);
+        }
+      }
+    }
   });
 });
