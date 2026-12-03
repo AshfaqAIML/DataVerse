@@ -639,7 +639,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -665,8 +665,9 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[13].lessons.length).toBe(3);
     expect(MPL_COURSE.parts[14].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[15].lessons.length).toBe(4);
-    expect(countMplExercises(MPL_COURSE)).toBe(192); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(128); // 8 per part
+    expect(MPL_COURSE.parts[16].lessons.length).toBe(4);
+    expect(countMplExercises(MPL_COURSE)).toBe(204); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(136); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);

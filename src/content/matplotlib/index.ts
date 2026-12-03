@@ -31,6 +31,7 @@ import { PART_M } from "./part-m";
 import { PART_N } from "./part-n";
 import { PART_O } from "./part-o";
 import { PART_P } from "./part-p";
+import { PART_Q } from "./part-q";
 
 export const MPL_COURSE: MplCourse = {
   slug: "matplotlib-complete",
@@ -41,5 +42,5 @@ export const MPL_COURSE: MplCourse = {
   level: "Beginner to Advanced",
   audience:
     "Python learners who want to command the engine underneath nearly every Python chart — future analysts, scientists and engineers who refuse to copy-paste incantations",
-  parts: [PART_A, PART_B, PART_C, PART_D, PART_E, PART_F, PART_G, PART_H, PART_I, PART_J, PART_K, PART_L, PART_M, PART_N, PART_O, PART_P],
+  parts: [PART_A, PART_B, PART_C, PART_D, PART_E, PART_F, PART_G, PART_H, PART_I, PART_J, PART_K, PART_L, PART_M, PART_N, PART_O, PART_P, PART_Q],
 };
