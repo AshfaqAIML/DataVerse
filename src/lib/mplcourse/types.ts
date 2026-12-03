@@ -186,6 +186,44 @@ export interface AnimDemoBlock {
 }
 
 // ---------------------------------------------------------------------------
+// interactDemo — an INTERACTIVE demo: a real Matplotlib figure with real
+// widgets (Slider/Button) and mpl_connect callbacks, kept alive in the
+// browser engine so the learner's own clicks drive the learner's own code
+// ---------------------------------------------------------------------------
+
+export interface InteractDemoBlock {
+  kind: "interactDemo";
+  title: string;
+  /**
+   * Complete, self-contained code that builds a real matplotlib figure,
+   * registers real callbacks (fig.canvas.mpl_connect) and/or creates real
+   * matplotlib.widgets objects, draws once (fig.canvas.draw() — the
+   * transforms must be settled before any event is delivered), and ends
+   * by leaving the global dict `__dv_interact__ = {"sliders": [...],
+   * "buttons": [...]}` (actual Slider/Button objects; either list may be
+   * empty). The browser worker keeps the figure(s) and widgets alive in
+   * the persistent Python engine and returns them as an interactive
+   * session: clicks on the rendered figure become genuine
+   * MouseEvent("button_press_event", ...)._process() calls (the same
+   * delivery path a desktop GUI backend uses — which also fires pick
+   * events); the HTML slider controls feed their value to the actual
+   * Slider.set_val, which fires on_changed; the HTML buttons synthesize
+   * a press+release inside the real Button's axes, which fires
+   * on_clicked. MUST NOT call plt.show() and MUST run headless (agg) in
+   * the verifier.
+   */
+  code: string;
+  /**
+   * What the learner should DO (click where, move which slider) and what
+   * to watch change — specific and honest about the interaction.
+   */
+  figureNote: string;
+  /** REAL printed output of the demo's inspection lines, if any. */
+  output?: string;
+  caption?: string;
+}
+
+// ---------------------------------------------------------------------------
 // plotViz — interactive structure visualizations
 // ---------------------------------------------------------------------------
 
@@ -338,7 +376,7 @@ export interface PlotVizBlock {
   threed?: ThreeDScene[];
 }
 
-export type MplBlock = Block | PlotDocBlock | PlotDemoBlock | AnimDemoBlock | PlotVizBlock;
+export type MplBlock = Block | PlotDocBlock | PlotDemoBlock | AnimDemoBlock | InteractDemoBlock | PlotVizBlock;
 
 // ---------------------------------------------------------------------------
 // Course shapes with Matplotlib blocks swapped in

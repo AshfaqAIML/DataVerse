@@ -20,6 +20,21 @@
  *                                       at least one Figure (counted by
  *                                       instrumenting Figure.__init__);
  *                                       optional output must match
+ *   5b. animDemo blocks (Part M)     -> must run cleanly, construct >= 1
+ *                                       Figure, use NO animation writer,
+ *                                       and leave a valid __anim_frames__
+ *                                       bridge (ANIMBRIDGE stderr marker,
+ *                                       machine-checked)
+ *   5c. interactDemo blocks (Part N) -> must run cleanly, construct >= 1
+ *                                       Figure, call fig.canvas.draw()
+ *                                       BEFORE leaving the session (stale
+ *                                       transforms break event delivery),
+ *                                       and leave a valid __dv_interact__
+ *                                       bridge: a dict with REAL
+ *                                       matplotlib.widgets Slider/Button
+ *                                       objects (bounds: 1-4 sliders,
+ *                                       0-4 buttons, 1-3 open figures) —
+ *                                       machine-checked on stderr
  *   6. exercise solutions            -> run, compare against expectedOutput
  *   7. starterExpectError            -> starter must crash with that error
  *   8. project starter + solution    -> must run cleanly AND construct at
@@ -380,6 +395,82 @@ function checkAnimDemo(part: MplPart, lesson: MplLesson, block: Extract<MplBlock
     ok();
   } else {
     fail(where, `animDemo output mismatch.\n--- claimed ---\n${normalize(block.output)}\n--- actual ---\n${normalize(res.stdout)}`);
+  }
+}
+
+/** __dv_interact__ bridge tail (Part N): proves an interactDemo left a
+ * VALID interactive-session contract — a dict whose sliders list holds
+ * real matplotlib.widgets.Slider instances, whose buttons list holds real
+ * matplotlib.widgets.Button instances, within the platform's bounds, and
+ * that at least one figure is still open (the session needs it alive). */
+const INTERACT_BRIDGE_TAIL = [
+  "import sys as _isys",
+  "_inter_ok = False",
+  "_idetail = 'no __dv_interact__ global left by the code'",
+  "if '__dv_interact__' in globals():",
+  "    _d = __dv_interact__",
+  "    from matplotlib.widgets import Slider as _Sl, Button as _Bt",
+  "    _sl = _d.get('sliders', []) if isinstance(_d, dict) else []",
+  "    _bt = _d.get('buttons', []) if isinstance(_d, dict) else []",
+  "    if not isinstance(_d, dict) or not isinstance(_sl, list) or not isinstance(_bt, list):",
+  "        _idetail = 'contract must be a dict with sliders/buttons lists'",
+  "    elif not (0 <= len(_sl) <= 4 and 0 <= len(_bt) <= 4):",
+  "        _idetail = 'too many widgets (max 4 sliders, 4 buttons)'",
+  "    elif not all(isinstance(w, _Sl) for w in _sl):",
+  "        _idetail = 'sliders list must hold matplotlib.widgets.Slider objects'",
+  "    elif not all(isinstance(w, _Bt) for w in _bt):",
+  "        _idetail = 'buttons list must hold matplotlib.widgets.Button objects'",
+  "    else:",
+  "        import matplotlib.pyplot as _plt",
+  "        _figs = list(_plt.get_fignums())",
+  "        if not (1 <= len(_figs) <= 3):",
+  "            _idetail = 'session needs 1-3 open figures (found %d)' % len(_figs)",
+  "        else:",
+  "            _inter_ok = True",
+  "            _idetail = 'sliders=%d buttons=%d figs=%d' % (len(_sl), len(_bt), len(_figs))",
+  "_isys.stderr.write('INTERACTBRIDGE:%s|%s' % (_inter_ok, _idetail))",
+].join("\n");
+
+function checkInteractDemo(part: MplPart, lesson: MplLesson, block: Extract<MplBlock, { kind: "interactDemo" }>, bi: number) {
+  const where = `${part.letter}/${lesson.slug} interactDemo:${block.title}`;
+  const file = partFile(part.letter);
+  counts.checked++;
+  if (!checkNoShow(where, block.code)) return;
+  // the interactions contract: events are only trustworthy after the
+  // figure's first draw settles the transforms (stale viewLim -> wrong
+  // xdata, missed picks) — the same wake rule Part M discovered
+  if (!/\.draw\s*\(\s*\)/.test(block.code)) {
+    fail(where, "interactDemo must call fig.canvas.draw() before leaving the session — transforms must be settled before any event is delivered");
+    return;
+  }
+  const res = runPython(block.code + "\n" + INTERACT_BRIDGE_TAIL, { figureCheck: true });
+  if (res.code !== 0) {
+    fail(where, `interactDemo must run cleanly headless but crashes:\n${res.stderr.trim()}`);
+    return;
+  }
+  if ((res.figures ?? 0) < 1) {
+    fail(where, `interactDemo must construct at least one Figure (constructed: ${res.figures})`);
+    return;
+  }
+  const m = res.stderr.match(/INTERACTBRIDGE:([^\n]*)/);
+  const bridge = m ? m[1] : "INTERACTBRIDGE marker missing";
+  if (!bridge.startsWith("True|")) {
+    fail(where, `interactDemo must leave a valid __dv_interact__ bridge for the interactive session — ${bridge}`);
+    return;
+  }
+  if (block.output !== undefined && normalize(block.output) === normalize(res.stdout)) {
+    ok();
+    return;
+  }
+  if (block.output === undefined) {
+    ok(); // session-only demo: no output claimed, nothing to fill
+    return;
+  }
+  if (tryFix(where, file, "output", block.output, res)) {
+    counts.fixed++;
+    ok();
+  } else {
+    fail(where, `interactDemo output mismatch.\n--- claimed ---\n${normalize(block.output)}\n--- actual ---\n${normalize(res.stdout)}`);
   }
 }
 
@@ -877,6 +968,9 @@ function checkLesson(part: MplPart, lesson: MplLesson) {
         break;
       case "animDemo":
         checkAnimDemo(part, lesson, block, i);
+        break;
+      case "interactDemo":
+        checkInteractDemo(part, lesson, block, i);
         break;
       case "tryIt":
         checkTryIt(part, lesson, block, i);

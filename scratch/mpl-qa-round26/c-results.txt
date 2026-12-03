@@ -1,0 +1,16 @@
+server: 200
+"preset tab opened"
+"preset run clicked"
+lab session live: "live" (~220s)
+"S3 click"
+LAB PICK WORKS
+"next pressed"
+LAB APPEND WORKS: set_data + relim + autoscale ran in the engine
+--- exercises tab ---
+"exercises tab opened"
+--- mpn-b1: reveal + type the worked solution ---
+"NO CARD"
+"NO CARD WITH SOLUTION"
+"run clicked"
+exercise solution ran: "no" (~220s)
+"check clicked"

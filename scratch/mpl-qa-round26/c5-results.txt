@@ -1,0 +1,19 @@
+server: 200
+--- open the Assessment tab (scoped to the tab bar) ---
+"assessment tab opened"
+"q1 CARD NOT FOUND"
+"q2 CARD NOT FOUND"
+"q3 CARD NOT FOUND"
+"q4 CARD NOT FOUND"
+"q5 CARD NOT FOUND"
+"q6 CARD NOT FOUND"
+"q7 CARD NOT FOUND"
+"q8 CARD NOT FOUND"
+--- submit ---
+"submitted"
+assessment result: 
+--- the Mini project tab ---
+"project tab opened"
+MINI-PROJECT present: Interactive Sensor Monitoring Dashboard
+console errors:
+PART C5 DONE

@@ -1,0 +1,18 @@
+server: 200
+--- assessment: answer all 8 questions ---
+"q1 GROUP NOT FOUND"
+"q2 GROUP NOT FOUND"
+"q3 GROUP NOT FOUND"
+"q4 GROUP NOT FOUND"
+"q5 GROUP NOT FOUND"
+"q6 GROUP NOT FOUND"
+"q7 GROUP NOT FOUND"
+"q8 GROUP NOT FOUND"
+"NO SUBMIT"
+assessment score line: 
+--- mini-project (project tab) ---
+"project tab opened"
+PROJECT CHECK FAILED
+Part A lesson mp-01 renders
+console errors:
+PART C3 DONE

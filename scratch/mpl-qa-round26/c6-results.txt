@@ -1,0 +1,15 @@
+server: 200
+"assessment tab opened"
+"q1 answered (first option = correct)"
+"q2 answered (first option = correct)"
+"q3 answered (first option = correct)"
+"q4 answered (first option = correct)"
+"q5 answered (first option = correct)"
+"q6 answered (first option = correct)"
+"q7 answered (first option = correct)"
+"q8 answered (first option = correct)"
+--- submit ---
+"submitted"
+assessment result: 8/8 8/8 Passed — 80% or better 
+console errors:
+PART C6 DONE

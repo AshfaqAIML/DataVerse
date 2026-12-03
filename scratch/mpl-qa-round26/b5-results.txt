@@ -1,0 +1,17 @@
+server: 200
+--- tryIt: run ---
+"NO TRYIT CARD"
+tryIt session live: "no" (~180s)
+"NO FIGURE"
+TRYIT PICK CHECK FAILED
+"preset tab opened"
+"preset run clicked"
+lab session live: "live" (~200s)
+"S3 click delivered"
+LAB PICK WORKS: S3 selected by the pick callback
+"threshold 22"
+LAB THRESHOLD WORKS: real Slider fired on_changed
+"next pressed"
+LAB APPEND CHECK FAILED
+console errors:
+PART B5 DONE

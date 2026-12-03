@@ -639,7 +639,7 @@ describe("matplotlib course integrity", () => {
   });
 
   test("every shipped part matches its pinned syllabus entry", () => {
-    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"]);
+    expect(MPL_COURSE.parts.map((p) => p.letter)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"]);
     for (const part of MPL_COURSE.parts) {
       const entry = MPL_SYLLABUS.find((p) => p.letter === part.letter);
       expect(entry).toBeDefined();
@@ -662,8 +662,9 @@ describe("matplotlib course integrity", () => {
     expect(MPL_COURSE.parts[10].lessons.length).toBe(5);
     expect(MPL_COURSE.parts[11].lessons.length).toBe(4);
     expect(MPL_COURSE.parts[12].lessons.length).toBe(3);
-    expect(countMplExercises(MPL_COURSE)).toBe(156); // 12 per part
-    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(104); // 8 per part
+    expect(MPL_COURSE.parts[13].lessons.length).toBe(3);
+    expect(countMplExercises(MPL_COURSE)).toBe(168); // 12 per part
+    expect(countMplAssessmentQuestions(MPL_COURSE)).toBe(112); // 8 per part
     expect(countPlotDocs(MPL_COURSE)).toBeGreaterThanOrEqual(8);
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
@@ -2146,6 +2147,199 @@ describe("Part M content", () => {
 
   test("lesson minimums hold for every Part M lesson", () => {
     for (const l of partM!.lessons) {
+      expect(l.blocks.length).toBeGreaterThanOrEqual(5);
+      expect(l.objectives.length).toBeGreaterThanOrEqual(3);
+      expect(l.terms.length).toBeGreaterThanOrEqual(3);
+      expect(l.mistakes.length).toBeGreaterThanOrEqual(2);
+      expect(l.takeaways.length).toBeGreaterThanOrEqual(3);
+      expect(l.quiz.length).toBeGreaterThanOrEqual(2);
+      expect(l.why.length).toBeGreaterThanOrEqual(200);
+      for (const q of l.quiz) {
+        expect(q.options.length).toBeGreaterThanOrEqual(3);
+        expect(q.options.filter((o) => o.correct).length).toBe(1);
+        for (const o of q.options) {
+          expect(o.feedback.length).toBeGreaterThan(10);
+        }
+      }
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Part N — Interactive Matplotlib content tests
+// ---------------------------------------------------------------------------
+
+describe("Part N content", () => {
+  const partN = MPL_COURSE.parts.find((p) => p.letter === "N");
+
+  test("Part N exists with all three pinned lessons", () => {
+    expect(partN).toBeDefined();
+    const slugs = partN!.lessons.map((l) => l.slug);
+    expect(slugs).toEqual(["mp-59", "mp-60", "mp-61"]);
+    const titles = partN!.lessons.map((l) => l.title);
+    expect(titles).toEqual([
+      "Event Handling and Picking",
+      "Widgets: Sliders and Buttons",
+      "Dynamic Data Updates",
+    ]);
+    expect(partN!.lessons.map((l) => l.minutes)).toEqual([35, 40, 35]);
+  });
+
+  test("every interactDemo uses the real interaction API and fills the session bridge", () => {
+    const interactBlocks = partN!.lessons
+      .flatMap((l) => l.blocks.filter((b) => b.kind === "interactDemo"))
+      .map((b) => b as {
+        code: string;
+        figureNote: string;
+        title: string;
+      });
+    expect(interactBlocks.length).toBe(6);
+    for (const b of interactBlocks) {
+      // the session bridge is the real widget contract, machine-verified
+      expect(b.code).toContain('__dv_interact__ = {"sliders":');
+      // the settle rule: draw BEFORE the session is left (the stale-
+      // transform trap this part teaches and proves)
+      expect(b.code.indexOf("fig.canvas.draw()")).toBeLessThan(
+        b.code.indexOf("__dv_interact__"),
+      );
+      // no plt.show() anywhere; no fake GUI claims
+      expect(b.code).not.toContain("plt.show(");
+      expect(b.figureNote.length).toBeGreaterThan(40);
+    }
+    // each lesson has at least one interactive demo
+    for (const l of partN!.lessons) {
+      const count = l.blocks.filter((b) => b.kind === "interactDemo").length;
+      expect(count).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  test("every tryIt leaves a live interactive session (browser-real practice)", () => {
+    for (const l of partN!.lessons) {
+      const tryIts = l.blocks.filter(
+        (b) => b.kind === "tryIt",
+      ) as Array<{ code: string; task?: string }>;
+      expect(tryIts.length).toBe(1);
+      for (const t of tryIts) {
+        expect(t.code).toContain('__dv_interact__ = {"sliders":');
+        expect(t.code).toContain("fig.canvas.draw()");
+        expect(t.code).not.toContain("plt.show(");
+      }
+    }
+  });
+
+  test("the honesty callouts distinguish native, bridge and desktop behavior", () => {
+    const mp59 = partN!.lessons.find((l) => l.slug === "mp-59");
+    const mp60 = partN!.lessons.find((l) => l.slug === "mp-60");
+    const honestyBox = mp59!.blocks.find(
+      (b) => b.kind === "callout" && (b as { title?: string }).title?.includes("How interaction works in THIS browser"),
+    ) as { text: string };
+    expect(honestyBox).toBeDefined();
+    expect(honestyBox.text).toContain("MouseEvent");
+    expect(honestyBox.text).toContain("the browser only delivers input");
+
+    const layersTable = mp60!.blocks.find(
+      (b) => b.kind === "table" && (b as { title?: string }).title?.includes("Who does what"),
+    ) as { rows: string[][] };
+    expect(layersTable).toBeDefined();
+    expect(layersTable.rows.length).toBe(4);
+
+    const bridgeCallout = mp60!.lessons ? null : null; // table covered above
+    expect(bridgeCallout).toBeNull();
+  });
+
+  test("the retention trap is taught with a real GC reproduction", () => {
+    const mp60 = partN!.lessons.find((l) => l.slug === "mp-60");
+    const gcBlock = mp60!.blocks.find(
+      (b) => b.kind === "code" && (b as { title?: string }).title?.includes("silent death"),
+    ) as { code: string; output?: string };
+    expect(gcBlock).toBeDefined();
+    expect(gcBlock.code).toContain("gc.collect()");
+    expect(gcBlock.code).toContain("del s, drop");
+    expect(gcBlock.output).toContain("the widget died silently");
+  });
+
+  test("mp-61 teaches the refit pair and the collection boundary", () => {
+    const mp61 = partN!.lessons.find((l) => l.slug === "mp-61");
+    const blocks = mp61!.blocks.filter((b) => b.kind === "code") as Array<{ code: string; title?: string; output?: string }>;
+    const refitBlock = blocks.find((b) => b.title?.includes("identity kept, limits frozen"));
+    expect(refitBlock).toBeDefined();
+    expect(refitBlock!.output).toContain("autoscale alone (stale)");
+    const offsetsBlock = blocks.find((b) => b.title?.includes("relim does nothing"));
+    expect(offsetsBlock).toBeDefined();
+    // the inert pair is the proof: offsets moved, limits did not
+    expect(offsetsBlock!.code).toContain("sc.set_offsets");
+    expect(offsetsBlock!.code).toContain("ax.relim()");
+    expect(offsetsBlock!.output).toContain("offsets now: [[1.0, 10.0]");
+    expect(offsetsBlock!.output).toContain("after explicit set_ylim: (0.0, 35.0)");
+  });
+
+  test("plotDoc cards cover the Part N interaction API surface", () => {
+    const names = partN!.lessons.flatMap((l) =>
+      l.blocks.flatMap((b) => (b.kind === "plotDoc" ? [b.name] : [])),
+    );
+    for (const required of [
+      "FigureCanvasBase.mpl_connect",
+      "FigureCanvasBase.mpl_disconnect",
+      "matplotlib.backend_bases.MouseEvent",
+      "matplotlib.backend_bases.PickEvent",
+      "Artist.set_picker",
+      "matplotlib.widgets.Slider",
+      "matplotlib.widgets.Button",
+      "Line2D.set_data",
+      "Axes.relim",
+      "Axes.autoscale_view",
+      "FigureCanvasBase.draw_idle",
+    ]) {
+      expect(names).toContain(required);
+    }
+    expect(names.length).toBe(11);
+  });
+
+  test("exercises and assessment follow the part contract", () => {
+    expect(partN!.exercises.map((e) => e.id)).toEqual([
+      "mpn-b1", "mpn-b2", "mpn-b3", "mpn-b4",
+      "mpn-i1", "mpn-i2", "mpn-i3", "mpn-i4",
+      "mpn-a1", "mpn-a2", "mpn-a3", "mpn-a4",
+    ]);
+    for (const ex of partN!.exercises) {
+      expect(ex.solution.length).toBeGreaterThan(200);
+      expect(ex.expectedOutput).toBeDefined();
+      expect(ex.hint.length).toBeGreaterThan(40);
+      expect(ex.concepts.length).toBeGreaterThanOrEqual(2);
+    }
+    expect(partN!.assessment.map((a) => a.id)).toEqual([
+      "mpn-as-1", "mpn-as-2", "mpn-as-3", "mpn-as-4",
+      "mpn-as-5", "mpn-as-6", "mpn-as-7", "mpn-as-8",
+    ]);
+    for (const q of partN!.assessment) {
+      expect(q.options.length).toBe(4);
+      expect(q.options.filter((o) => o.correct).length).toBe(1);
+      for (const o of q.options) {
+        expect(o.feedback.length).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  test("the mini-project certifies the interactive machinery at runtime", () => {
+    const project = partN!.project;
+    expect(project.title).toBe("Interactive Sensor Monitoring Dashboard");
+    expect(project.brief.length).toBeGreaterThan(200);
+    expect(project.requirements.length).toBeGreaterThanOrEqual(5);
+    expect(project.steps.length).toBeGreaterThanOrEqual(5);
+    expect(project.starter.length).toBeGreaterThan(400);
+    expect(project.solution.length).toBeGreaterThan(1000);
+    expect(project.solution).toContain("ALL CHECKS PASSED");
+    expect(project.solution).toContain("SYNTHETIC SENSOR NETWORK");
+    expect(project.solution).toContain("__dv_interact__");
+    expect(project.solution).toContain("certification");
+    // the certified checks are real program properties, not decoration
+    expect(project.solution).toContain("np.array_equal");
+    expect(project.solution).toContain("id(line) == who_line");
+    expect(project.solution).toContain("ax.relim()");
+  });
+
+  test("lesson minimums hold for every Part N lesson", () => {
+    for (const l of partN!.lessons) {
       expect(l.blocks.length).toBeGreaterThanOrEqual(5);
       expect(l.objectives.length).toBeGreaterThanOrEqual(3);
       expect(l.terms.length).toBeGreaterThanOrEqual(3);

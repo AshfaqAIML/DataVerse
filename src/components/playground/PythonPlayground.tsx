@@ -18,8 +18,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Download, Loader2, Play, RotateCcw, Terminal, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { usePyodide, type RunResult } from "./usePyodide";
+import { usePyodide, type RunResult, type InteractAction, type InteractResult, type InteractSession } from "./usePyodide";
 import { AnimationFrameViewer } from "@/components/mpl/frames";
+import { InteractFigure } from "@/components/mpl/interactive";
 
 export interface PlaygroundResult extends RunResult {
   /** Present only when checking against an expected output. */
@@ -62,9 +63,10 @@ export function PythonPlayground({
   firstLoadNote,
   onResult,
 }: PythonPlaygroundProps) {
-  const { run, loadingEngine, running, engineError } = usePyodide();
+  const { run, interact, loadingEngine, running, engineError } = usePyodide();
   const [code, setCode] = useState(initialCode);
   const [result, setResult] = useState<PlaygroundResult | null>(null);
+  const [interactSession, setInteractSession] = useState<InteractSession | null>(null);
   const [ranOnce, setRanOnce] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const busy = running || loadingEngine;
@@ -72,6 +74,7 @@ export function PythonPlayground({
   const reset = useCallback(() => {
     setCode(initialCode);
     setResult(null);
+    setInteractSession(null);
     setRanOnce(false);
   }, [initialCode]);
 
@@ -79,6 +82,7 @@ export function PythonPlayground({
     const r = await run(code, { packages });
     const out: PlaygroundResult = r;
     setResult(out);
+    setInteractSession(r.interact ?? null);
     setRanOnce(true);
     onResult?.(out);
   }, [code, run, onResult, packages]);
@@ -93,9 +97,20 @@ export function PythonPlayground({
       checked: { passed, expected: expectedOutput ?? "", actual: r.stdout },
     };
     setResult(out);
+    setInteractSession(r.interact ?? null);
     setRanOnce(true);
     onResult?.(out);
   }, [code, run, expectedOutput, onResult, packages]);
+
+  const onInteractAction = useCallback(
+    async (action: InteractAction): Promise<InteractResult> => {
+      if (!interactSession) {
+        return { stdout: "", stderr: "", error: "No live session.", ok: false };
+      }
+      return interact(interactSession.session, action);
+    },
+    [interactSession, interact],
+  );
 
   // Keyboard: Cmd/Ctrl+Enter runs.
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -199,14 +214,32 @@ export function PythonPlayground({
         </pre>
       );
     }
-    if (!result?.stdout && !result?.error && !(result?.images && result.images.length > 0) && !(result?.frames && result.frames.images.length > 0)) {
+    if (interactSession) {
+      // A live interactive session (Part N): the figures and widgets stay
+      // alive in the engine — clicks/sliders/buttons route into the real
+      // Matplotlib event system, replacing the static image list.
+      parts.push(
+        <InteractFigure
+          key={`interact-${interactSession.session}`}
+          session={interactSession}
+          onAction={onInteractAction}
+        />
+      );
+    }
+    if (
+      !result?.stdout &&
+      !result?.error &&
+      !(result?.images && result.images.length > 0) &&
+      !(result?.frames && result.frames.images.length > 0) &&
+      !interactSession
+    ) {
       parts.push(
         <p key="empty" className="text-sm text-muted-foreground">
           Program finished with no output. (Nothing was printed — check that you called print().)
         </p>
       );
     }
-    if (result?.images && result.images.length > 0) {
+    if (result?.images && result.images.length > 0 && !interactSession) {
       parts.push(
         <div key="figures" className="space-y-3">
           {result.images.map((b64, i) => (
@@ -234,7 +267,7 @@ export function PythonPlayground({
       );
     }
     return parts;
-  }, [ranOnce, result]);
+  }, [ranOnce, result, interactSession, onInteractAction]);
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card shadow-e1">

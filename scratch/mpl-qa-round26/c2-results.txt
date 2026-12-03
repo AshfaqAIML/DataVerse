@@ -1,0 +1,11 @@
+server: 200
+"exercises tab opened"
+--- mpn-b1: reveal the worked solution ---
+"revealed"
+"solution typed (701 chars)"
+"run clicked"
+exercise solution ran: "ran" (~220s)
+"check clicked"
+exercise auto-graded SOLVED: true
+console errors:
+PART C2 DONE

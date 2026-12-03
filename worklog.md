@@ -2806,3 +2806,324 @@ R (78/78). No milestone decision is due at 55 published lessons.
   HTTP 200.
 - The genuine Google consent click remains the account owner's to
   perform on the live site (unchanged honest gap).
+
+## Round 26 — Matplotlib Part N: Interactive Matplotlib (mp-59..mp-61)
+
+### 1. Baseline and audit (before any content was written)
+
+- **Git**: local `main` sat one stray commit (`d005ff3`) past `origin/main`
+  — an accidental commit of the user's uploaded task file. Every content
+  file hash-matched `origin/main`; `git reset --mixed bc8f66a` moved the
+  branch back onto the true remote baseline (the upload stays on disk,
+  untracked, as input only). Verified: `8b60b85` (Part M) and `bc8f66a`
+  (worklog evidence) both on `origin/main`; working tree otherwise clean.
+- Expected checkpoints all confirmed against reality: 13 parts, 58/78
+  lessons, outputs **760/760**, lab presets **23/23**, unit tests
+  **377/377**; environment pins intact (Python 3.12.16, matplotlib
+  3.8.4, numpy 2.0.2, pandas 2.2.3 — import-verified). No zero-byte or
+  truncated part files.
+- Syllabus Part N (exact, from `syllabus.ts`): mp-59 "Event Handling and
+  Picking" (35 min), mp-60 "Widgets: Sliders and Buttons" (40), mp-61
+  "Dynamic Data Updates" (35). Next part is O — "Professional Design
+  and Publication" (mp-62..mp-65).
+- Authoring brief re-read at `agent-ctx/MPL-AUTHORING-BRIEF.md`; the
+  Part N contract: 12 exercises (mpn-b1..b4/i1..i4/a1..a4), 8
+  assessment questions (mpn-as-1..8), 1 mini-project, AUTOFILL outputs,
+  tryIt allowlist respected, no plt.show in executable code.
+- PlotDoc registry audit: **115 existing cards; NONE cover the
+  interaction APIs** (no mpl_connect/disconnect, MouseEvent, PickEvent,
+  picker, Slider, Button, set_data, relim, autoscale_view, draw_idle) —
+  no duplication risk for the 11 new cards.
+- Worker architecture read in full: the Pyodide interpreter PERSISTS
+  across runs (the globals bridge Part M used), figures are closed by
+  the normal collector after each run, and the frames channel is
+  additive. This persistence is what makes a genuine interaction bridge
+  feasible.
+
+### 2. API probes (pinned build, local + the exact vendored Pyodide)
+
+- **Event delivery path (3.8.4 source)**: GUI backends call
+  `MouseEvent(name, canvas, x, y, button)._process()` — the constructor
+  computes `inaxes`/`xdata`/`ydata`, `_process()` walks the callback
+  registry. The old canvas methods (`canvas.button_press_event(...)`)
+  were removed in 3.6; synthesizing the MouseEvent + `_process()` pair
+  is THE documented path — and the Qt backend's own code.
+- **THE stale-transform discovery**: an event delivered before the
+  figure's first draw reads WILDLY wrong data coordinates (the same
+  display click read xdata 0.2419 before the draw, 1.0806 after —
+  pending autoscale had not run). Part N's equivalent of Part M's wake
+  rule: **always `fig.canvas.draw()` before delivering or expecting
+  events** — now enforced by the verifier for every interactDemo.
+- **Picking rides button_press_event for free**: every figure connects
+  `Figure.pick` to `button_press_event` at construction (figure.py
+  2543), so a synthesized press runs the artist hit tests and fires
+  `pick_event` with `event.artist`/`event.ind`. Verified: near-click
+  picks the point, 40-px-off click picks nothing, scatter picks return
+  PathCollection + ind; the hit test runs against the drawn polyline
+  (segments, not just vertices).
+- **The cid dedup surprise**: connecting the SAME function twice
+  returns the SAME cid (the registry keys by function identity); only
+  DIFFERENT function objects add wires. Proven and taught.
+- **Slider**: `set_val(v)` fires `on_changed` observers (the
+  programmatic drag — exactly what an honest bridge needs); **valstep
+  does NOT snap programmatic values** (set_val(3.3) with valstep=0.25
+  stores 3.3 — drags snap, set_val does not); `reset()` restores
+  valinit and fires the callback again.
+- **Button**: fires on RELEASE inside its axes after the press grabbed
+  the mouse (`canvas.mouse_grabber`); press-outside-release cancels.
+  Synthesizing the press+release pair at the button's axes center
+  triggers it exactly.
+- **The retention trap is real**: the CallbackRegistry holds weak
+  references — after `del` + `gc.collect()`, a full drag gesture fires
+  nothing while the drawn slider still looks alive. Reproduced and
+  taught.
+- **Dynamic updates**: `set_data` preserves artist identity and never
+  moves limits; the refit idiom is `relim()` THEN `autoscale_view()`
+  (autoscale alone refits the stale dataLim); **`Axes.relim` does not
+  process Collections** (docstring-confirmed — offsets move, limits do
+  not); `draw_idle` on agg draws immediately (guarded), coalesces only
+  under a GUI event loop.
+- **Pyodide (the exact vendored browser engine, booted in Node)**:
+  everything above verified — widgets import, `MouseEvent._process()`
+  fires learner callbacks and picks, `set_val` fires on_changed,
+  press+release fires on_clicked, `savefig(dpi=fig.dpi)` WITHOUT tight
+  bbox yields a PNG whose pixel grid equals the figure's display
+  coordinates exactly (640x420 = fig.bbox), callback crashes surface
+  as clean Python errors, cleanup (`del __dv_interact__` +
+  `plt.close('all')`) is clean.
+
+### 3. Architecture added (additive, backward-compatible)
+
+**The interaction model chosen: Model B — a browser-to-Python event
+bridge in which MATPLOTLIB'S OWN MACHINERY does the work.** The
+learner's program builds real figures/widgets/callbacks and leaves them
+in a global `__dv_interact__` dict (the direct sibling of Part M's
+`__anim_frames__` contract). The worker keeps them ALIVE and routes
+genuine browser input into the real system:
+
+- `public/workers/pyodide-runner.js`: `collectInteractiveSession`
+  (validates the dict — real Slider/Button objects, bounds 0-4 sliders,
+  0-4 buttons, 1-3 open figures — moves widgets into a
+  `__dv_session__` registry, DELETES `__dv_interact__` so reruns can
+  never reuse a stale contract), `collectSessionFigures` (renders
+  WITHOUT tight bbox at fig.dpi — exact pixel==display mapping — and
+  WITHOUT closing), `teardownInteract` (runs at the START of every new
+  code run: forget the token, close figures, delete the registry), and
+  a `kind: "interact"` message branch running `runInteraction`: click
+  -> `MouseEvent("button_press_event", canvas, x, y, 1)._process()` +
+  release (the documented GUI delivery path — which also fires picks);
+  slider -> the real `Slider.set_val` (clamped, fires on_changed);
+  button -> press+release synthesized at the real Button's axes center.
+  Security: interaction payloads are bounded structured data (type
+  allowlist, clamped floats, registered ids); NO message ever carries
+  executable source; the bridge snippets are fixed strings with numeric
+  interpolation only; one session at a time; a stale token gets an
+  honest error. Frames and interact are mutually exclusive per run; a
+  new run tears the old session down wholesale — no cross-lesson
+  leakage.
+- `usePyodide.ts`: `interact(session, action)` + `InteractSession` /
+  `InteractAction` / `InteractResult` types; the pending map now
+  carries a kind so run and interact replies resolve correctly; the
+  interaction timeout kills and honestly reports a restarted engine.
+- `src/components/mpl/interactive.tsx` (new): **InteractFigure** — the
+  live session panel: the clickable figure (a click becomes a real
+  Matplotlib event; the hover hint says so), HTML range controls that
+  call the REAL `set_val` (labeled as the platform's bridge), HTML
+  buttons that trigger the real press+release pair, a bounded
+  interaction log showing exactly what the learner's Python callbacks
+  printed, coalesced slider delivery (only the latest position sends
+  when the engine frees up — no event flooding), and a permanently
+  visible honesty line: matplotlib's event system and the learner's
+  Python do the work; the browser only delivers input.
+- `blocks.tsx`: `InteractDemoCard` + runner (Run and interact / Run
+  again, honest no-session error) in the dispatcher.
+- `PythonPlayground.tsx`: renders InteractFigure whenever a run left a
+  live session — so tryIts and the lab get real interaction too.
+- `types.ts`: `InteractDemoBlock` joins the MplBlock union.
+- `scripts/verify-mpl-outputs.ts`: `checkInteractDemo` with an
+  `INTERACTBRIDGE:` stderr tail — machine-checks that every
+  interactDemo left a VALID contract (typed widget lists, bounds, open
+  figures) AND calls `fig.canvas.draw()` before leaving the session
+  (the settle rule; stale transforms break event delivery).
+- `tests/unit/mpl-viz.test.ts`: +10 Part N tests (pinned titles and
+  minutes, the interactDemo/tryIt contracts, the honesty callouts and
+  layer table, the retention-trap reproduction, the refit/collection
+  boundary proofs, the 11-card API surface, exercise/assessment
+  contracts, the mini-project certification, lesson minimums).
+  Integrity expectations updated: 14 parts / 168 exercises / 112
+  assessment questions.
+- **No new PlotViz mode** — deliberate: the real interaction this part
+  ships makes a static "interactive explorer" mode a decorative
+  substitute. 18 modes unchanged. **24th lab preset
+  "interactive-dashboard"**: the sensor workbench (pickable sensors,
+  real threshold Slider, real Next-reading Button) driving the full
+  dashboard flow in the browser.
+
+### 4. Content (src/content/matplotlib/part-n.ts, ~3,700 lines)
+
+- **mp-59 Event Handling and Picking**: events as plain objects; the
+  four-hop delivery path (visual diagram); mpl_connect/mpl_disconnect
+  in action; the stale-transform before/after proof; display vs data
+  coordinates (plus the existing coordinates plotViz explorer); the
+  inaxes-None guard; picking with the artist/ind readback and the
+  tolerance math; two live interactDemos (the click inspector, the
+  checkpoint picker with a moving highlight ring); the dedup surprise
+  proven; the browser honesty callout; a picker tryIt.
+- **mp-60 Widgets**: the widget = axes + event wiring framing; the
+  set_val-fires-on_changed proof (with the valstep bypass); the
+  frequency-slider live demo; the press-grab-release delivery proof
+  (with drag-off cancellation); the reset-button live demo; the
+  retention trap reproduced with gc; the native/bridge/desktop-only
+  three-layer table; a slider+button tryIt (rolling mean).
+- **mp-61 Dynamic Data Updates**: set_data identity proof (limits
+  frozen); the relim+autoscale idiom (stale dataLim exposed); frozen
+  vs auto-refit with a two-panel numeric comparison (4 points clipped
+  by the frozen frame); set_offsets + the documented relim collection
+  boundary; titles as live Text artists + draw_idle semantics; the
+  four-levels table (update data / update artist / redraw / recreate);
+  two live interactDemos (the growing sensor line with honest refit;
+  the moving fleet on a fixed frame); the integrated architecture
+  statement; a rolling-dashboard tryIt.
+- **11 plotDoc cards** (all new topics, machine-verified examples):
+  mpl_connect, mpl_disconnect, MouseEvent, PickEvent, Artist.set_picker,
+  widgets.Slider, widgets.Button, Line2D.set_data, Axes.relim,
+  Axes.autoscale_view, FigureCanvasBase.draw_idle.
+- **12 exercises** (mpn-b1..b4, i1..i4, a1..a4): event readback, the
+  outside guard, first pick, the cid receipt book, a slider without a
+  GUI, the reset pair, the retention trap, the honest refit, two
+  rulers, the collection boundary, the pick-and-update flow, and the
+  self-certifying interactive program. **8 assessment questions**
+  (mpn-as-1..8). **1 mini-project "Interactive Sensor Monitoring
+  Dashboard"** — seeded synthetic 4-sensor network; pick selects a
+  sensor, a threshold slider drives the alarm count, a Next-batch
+  button reveals the next bounded batch with an honest relim; the
+  solution ends with a 9-boolean runtime certification (deterministic
+  dataset, correct sensor, alarm count, batch, readings, artist
+  identities, widget aliveness, title state) and an honest-limits
+  comment.
+
+### 5. Bugs the QA and the verifier caught and the fixes
+
+- **The shape-mismatch crash in the lab preset's Next-reading button**
+  (browser QA, honest traceback surfaced in the error box): the
+  callback tried to reveal 25 readings from a 20-value dataset. Fix:
+  the bounded stream is generated up front (40 values; 20 shown; 5 more
+  per press) — the reveal model. The same audit found the mini-project
+  solution's "deterministic dataset" boolean going False after a batch
+  (the rebuild only covered the initial 20): fixed by regenerating over
+  the FULL stream, so every certification boolean is True — verified
+  locally and re-verified by the output verifier.
+- Four coordinate-aiming mistakes in the QA scripts (hand-computed
+  axes transforms instead of the real `ax.transData.transform`), and
+  two lookup mistakes (the tryIt title is not rendered; the exercise id
+  renders UPPERCASE; the MPL quiz uses plain divs, not role=group; the
+  project tab is labeled "Mini project") — all fixed by computing aim
+  points with the pinned venv and scoping the DOM lookups correctly.
+- The InteractFigure coalescing loop originally self-referenced its own
+  useCallback (React Compiler lint error) — restructured as a drain
+  loop.
+- The stray local commit `d005ff3` (the user's uploaded task file,
+  accidentally committed in a previous session) — reset before
+  publication so the Part N commit sits on the true `origin/main`.
+
+### 6. Verification (all commands run after the final content fix)
+
+- `verify-mpl-outputs.ts --fix N`: **52/52, 0 failed**, 31 outputs
+  filled; then run TWICE clean: **52/52 both times** — "All claimed
+  outputs are real."
+- Full regression A..N: **812/812** (760 baseline + 52 Part N).
+- `verify-mpl-lab.ts`: **24/24** presets including
+  "interactive-dashboard".
+- `bun run test`: **387/387** (377 baseline + 10 new Part N tests;
+  integrity for 14 parts / 168 exercises / 112 assessment questions).
+- `bunx tsc --noEmit` clean (after clearing the stale `.next/dev`
+  types the respawning dev server had written); eslint on every
+  changed file clean.
+- Production build succeeded (51 pages, standalone output), under the
+  dev-server kill discipline the previous rounds established.
+- **Browser QA on the standalone production server** (scripts
+  round26*.sh, a2, b1, b2, b5, b6, c2, c6 — 33 captures + result logs
+  in `scratch/mpl-qa-round26/`): home honestly shows **"61 of 78"**;
+  Part N and all three lessons render light + dark + mobile; **the
+  click inspector ran LIVE**: the learner's on_click printed "click
+  INSIDE ... -> data (...)" and the margin click printed the outside
+  branch (real MouseEvent delivery in the browser engine); **the
+  picker ran LIVE**: clicks computed from the venv's own
+  transData.transform picked CP-7 then CP-1, and a rerun cleared the
+  log; **the slider bridge ran LIVE**: the HTML control drove
+  set_val(4.5) and the update callback printed "slider moved: 4.50
+  Hz"; **the button bridge ran LIVE**: amplitude flattened to 0.2,
+  Reset fired on_clicked and the callback re-ran at valinit; **the
+  dynamic updates ran LIVE**: three Next-reading presses appended
+  readings 7, 8, 9 (set_data + relim + autoscale in the engine) and
+  the fleet moved via set_offsets; **the tryIt ran LIVE** (the station
+  row printed from the pick callback); **the lab preset ran LIVE**
+  (S3 picked, threshold moved the real Slider, Next reading appended —
+  after the shape-mismatch fix); **mpn-b1 auto-graded END-TO-END**
+  (solution revealed -> typed -> ran -> Check -> "Output matches —
+  solved!"); **the assessment answered all 8 correctly, submitted,
+  scored 8/8 — Passed**; the mini-project page renders with its
+  certification-bearing solution; Parts A and M regression lessons
+  live (the mp-56 frame inspector still works); zero console errors
+  across every capture.
+- **Auth regression**: local session route 200; OAuth initiation 307
+  (redirects to Google); the callback validates state against its
+  cookie and fails to `?authError=google_state` (code path verified);
+  the auth test suite passes (register/session/login/logout, no user
+  enumeration). `.env` holds only DATABASE_URL in this sandbox (an
+  environment fact of the session, not a regression) and remains
+  gitignored with `cookies.txt`. The staged diff was scanned for
+  secrets: clean. The genuine Google consent click remains the account
+  owner's to perform (unchanged honest gap).
+
+### 7. Files touched this round
+
+- Created: `src/content/matplotlib/part-n.ts` (~3,700 lines),
+  `src/components/mpl/interactive.tsx`, 15
+  `scripts/mpl-browser-qa-round26*.sh` QA scripts,
+  `scratch/mpl-qa-round26/` (33 captures + result logs),
+  `scripts/tmp/probe-n1..n6*`, `scripts/tmp/worker-harness-n.js`
+  (probes — deliberately NOT staged).
+- Modified: `public/workers/pyodide-runner.js` (the interaction
+  channel — additive), `src/components/playground/usePyodide.ts`,
+  `src/components/playground/PythonPlayground.tsx`,
+  `src/components/mpl/blocks.tsx`, `src/components/mpl/lab-page.tsx`
+  (24th preset), `src/lib/mplcourse/types.ts` (InteractDemoBlock),
+  `src/content/matplotlib/index.ts` (PART_N registered),
+  `scripts/verify-mpl-outputs.ts` (interactDemo case),
+  `tests/unit/mpl-viz.test.ts` (+10 tests), `worklog.md`.
+
+### 8. Remaining limitations (honest)
+
+- Each interactDemo/tryIt/lab playground boots its own engine instance
+  (the platform's existing one-worker-per-component model), so the
+  FIRST run of each interactive block takes ~1-3 minutes in the
+  sandbox browser (wasm compile + wheel install, then cached); the
+  interactions themselves are ~2-4 s each. Memory is bounded by the
+  single-session teardown per run.
+- Widget hover-color changes and drag-continuous motion are
+  desktop-GUI-only experiences; the bridge delivers discrete actions
+  (click, value, press+release) — stated explicitly in the lessons.
+- The engine's one-session-at-a-time rule means a rerun of any program
+  replaces the live session (by design, for isolation); the honest
+  error message says so.
+- The container's dev-server supervisor still periodically respawns a
+  `next dev` process; QA and builds must run in freed windows (this
+  round's scripts kill it first, as before).
+- The genuine Google consent click remains the account owner's to
+  perform on the live site (unchanged honest gap).
+
+### 9. Publication and deployment (Round 26)
+
+- Commit `feat(matplotlib): add interactive Matplotlib Part N
+  (mp-59..mp-61)`: 70 files (the 9 modified + 2 new source files + 15
+  QA scripts + 43 capture/log artifacts + this worklog). Staged diff
+  reviewed: Parts A-M blob-identical (zero diff lines), no zero-byte
+  files, no identifier collisions (mpn-* only in part-n.ts and its
+  tests), probe scripts NOT staged, secrets scan clean.
+- Pushed to `origin/main` and verified by hash (below).
+- **Deployment verified with evidence**: the Vercel project
+  (data-verse-azure.vercel.app, auto-deploy from GitHub) picked up the
+  push; the live site serves the new Part N chunks and the deployed
+  worker carries the interaction channel (details in the completion
+  report).

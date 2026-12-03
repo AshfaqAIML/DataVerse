@@ -862,6 +862,99 @@ __anim_frames__ = {"images": images, "labels": labels,
 print("frames captured:", len(images))
 print("final running mean: %.2f" % signal.mean())`,
   },
+  {
+    id: "interactive-dashboard",
+    title: "Interactivity: a session you drive",
+    blurb:
+      "The Part N workbench: a real interactive session — pickable sensor dots, a threshold slider wired to a real matplotlib Slider, and a Next-reading button wired to a real Button. Your clicks and controls run your own callbacks in the Python engine; nothing here is a JavaScript mock.",
+    tryThis:
+      "Click each of the four sensor dots and watch the line, the rolling mean and the title follow your pick; drag the threshold slider down until readings trip it (the title's alarm count climbs); press Next reading to append five more points with an honest relim; then edit the picker tolerance from 6 to 15 and try clicking farther from the dots.",
+    code: `import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.widgets import Slider, Button
+
+# Seeded synthetic ridge network (deterministic, not real data):
+# a bounded stream of 40 readings per sensor; 20 shown, 5 more
+# arrive with each Next-reading press
+rng = np.random.default_rng(42)
+levels = np.array([18.0, 21.0, 24.0, 20.0])
+names = ["S1", "S2", "S3", "S4"]
+n_total, n0 = 40, 20
+data = {s: np.round(levels[s] + 0.05 * np.arange(n_total)
+                    + rng.normal(0, 1.2, n_total), 2)
+        for s in range(4)}
+shown, selected, threshold = n0, 0, 30
+
+fig, ax = plt.subplots(figsize=(6.4, 4.4), dpi=100)
+plt.subplots_adjust(bottom=0.30)
+sc = ax.scatter([0, 1, 2, 3], levels, s=140, color="teal",
+                picker=6, zorder=3)
+hl, = ax.plot([], [], "o", ms=20, mfc="none", mec="crimson", mew=2.5)
+line, = ax.plot([], [], "o-", ms=3, lw=1.2, color="teal")
+thr = ax.axhline(threshold, color="crimson", ls="--", lw=1.5)
+roll, = ax.plot([], [], lw=2.2, color="darkorange",
+                label="rolling mean (w=5)")
+ax.set_xlim(-0.5, 3.5)
+ax.set_ylim(14, 34)
+ax.set_xticks([0, 1, 2, 3]); ax.set_xticklabels(names)
+ax.set_xlabel("sensor (synthetic network)")
+ax.set_ylabel("reading")
+ax.legend(loc="upper right")
+
+ax_s = fig.add_axes([0.10, 0.16, 0.45, 0.05])
+ax_b = fig.add_axes([0.62, 0.155, 0.22, 0.06])
+th = Slider(ax_s, "threshold", 15, 30, valinit=30, valstep=1,
+            valfmt="%d")
+nxt = Button(ax_b, "Next reading")
+
+def rolling(vals, w):
+    out = np.empty(len(vals))
+    for i in range(len(vals)):
+        out[i] = float(np.mean(vals[max(0, i - w + 1):i + 1]))
+    return out
+
+def refresh():
+    vals = data[selected][:shown]
+    line.set_data(np.arange(shown), vals)
+    roll.set_data(np.arange(shown), rolling(vals, 5))
+    n_alarm = int(np.sum(vals >= threshold))
+    ax.set_title("%s: %d readings, %d at/above %d"
+                 % (names[selected], shown, n_alarm, threshold))
+
+def on_pick(event):
+    global selected
+    selected = int(event.ind[0])
+    hl.set_data([selected], [levels[selected]])
+    refresh()
+    print("picked %s (sensor %d)" % (names[selected], selected))
+
+def on_threshold(val):
+    global threshold
+    threshold = int(round(val))
+    thr.set_ydata([threshold, threshold])
+    refresh()
+    print("threshold -> %d" % threshold)
+
+def on_next(event):
+    global shown
+    shown = min(shown + 5, n_total)
+    refresh()
+    ax.relim()
+    ax.autoscale_view()
+    print("next reading: %d shown" % shown)
+
+fig.canvas.mpl_connect("pick_event", on_pick)
+th.on_changed(on_threshold)
+nxt.on_clicked(on_next)
+refresh()             # the initial dashboard state, rendered once
+fig.canvas.draw()
+
+print("session live: click a sensor dot, move the threshold,")
+print("or press Next reading — every reaction below is your")
+print("own Python callback running in the browser engine.")
+__dv_interact__ = {"sliders": [th], "buttons": [nxt]}`,
+  },
 ];
 
 export function MplLabView() {

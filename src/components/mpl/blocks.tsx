@@ -39,6 +39,7 @@ import type { PlotDocBlock, MplBlock } from "@/lib/mplcourse/types";
 import { BlockView, InlineText } from "@/components/course/blocks";
 import { PlotViz } from "./PlotViz";
 import { AnimationFrameViewer } from "./frames";
+import { InteractFigure } from "./interactive";
 import { PythonPlayground } from "@/components/playground/PythonPlayground";
 import { useMplProgress } from "@/lib/mplcourse/progress";
 import { usePyodide } from "@/components/playground/usePyodide";
@@ -561,6 +562,150 @@ function AnimDemoCard({ block }: { block: Extract<MplBlock, { kind: "animDemo" }
 }
 
 // ---------------------------------------------------------------------------
+// interactDemo — a real interactive session: the learner's clicks drive
+// the learner's own mpl_connect callbacks and widgets (Part N)
+// ---------------------------------------------------------------------------
+
+function InteractDemoRunner({ code }: { code: string }) {
+  const { run, interact, loadingEngine, running, engineError } = usePyodide();
+  const [session, setSession] = useState<{
+    session: number;
+    sliders: { id: string; label: string; min: number; max: number; init: number; step?: number }[];
+    buttons: { id: string; label: string }[];
+    images: string[];
+  } | null>(null);
+  const [stdout, setStdout] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [ranOnce, setRanOnce] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const busy = running || loadingEngine;
+
+  const doRun = async () => {
+    setSession(null);
+    setStdout("");
+    setError(null);
+    setActionError(null);
+    const r = await run(code, { packages: ["matplotlib"] });
+    setStdout(r.stdout);
+    setError(r.error);
+    if (r.interact && r.interact.images.length > 0) {
+      setSession(r.interact);
+    } else if (!r.error) {
+      setError(
+        "The run finished but left no interactive session — the code must " +
+          "leave the `__dv_interact__` dict (with its Slider/Button objects) " +
+          "for the interactive controls to appear."
+      );
+    }
+    setRanOnce(true);
+  };
+
+  const onAction = async (action: Parameters<typeof interact>[1]) => {
+    if (!session) {
+      return { stdout: "", stderr: "", error: "No live session.", ok: false };
+    }
+    const r = await interact(session.session, action);
+    setActionError(r.error);
+    return r;
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void doRun()}
+          disabled={busy}
+          className="inline-flex items-center gap-2 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-amber-800 disabled:opacity-60"
+        >
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : ranOnce ? <RefreshCw className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+          {!ranOnce ? "Run and interact" : "Run again"}
+        </button>
+        <span className="text-xs text-muted-foreground">
+          {!ranOnce
+            ? "Builds the real figure and widgets in your browser's Python engine"
+            : busy
+              ? loadingEngine
+                ? "Downloading the engine once…"
+                : "Running…"
+              : session
+                ? "Session live — click the figure, move the sliders, press the buttons"
+                : "Run finished"}
+        </span>
+      </div>
+
+      {engineError && (
+        <div className="rounded-lg border border-warning-border bg-warning-bg px-4 py-2.5 text-sm font-medium text-warning-text">
+          {engineError} Reload the page and try again.
+        </div>
+      )}
+      {error && !engineError && (
+        <pre className="whitespace-pre-wrap break-words rounded-lg border border-l-2 border-l-danger-text bg-danger-bg/60 px-4 py-2.5 font-mono text-[13px] text-danger-text">
+          {error.replace(/\n$/, "")}
+        </pre>
+      )}
+      {stdout && (
+        <pre className="whitespace-pre-wrap break-words rounded-lg border bg-muted/40 px-4 py-2.5 font-mono text-[13px] text-foreground">{stdout.replace(/\n$/, "")}</pre>
+      )}
+
+      {session && (
+        <InteractFigure
+          key={session.session}
+          session={session}
+          onAction={(a) => onAction(a)}
+        />
+      )}
+      {ranOnce && !session && !error && !engineError && (
+        <p className="text-sm text-muted-foreground">
+          The run finished but produced no interactive session.
+        </p>
+      )}
+      {actionError && (
+        <pre className="whitespace-pre-wrap break-words rounded-lg border border-l-2 border-l-danger-text bg-danger-bg/60 px-4 py-2.5 font-mono text-[13px] text-danger-text">
+          {actionError.replace(/\n$/, "")}
+        </pre>
+      )}
+    </div>
+  );
+}
+
+function InteractDemoCard({ block }: { block: Extract<MplBlock, { kind: "interactDemo" }> }) {
+  return (
+    <section className="overflow-hidden rounded-xl border border-amber-200 bg-card dark:border-amber-900/60">
+      <header className="border-b border-amber-100 bg-amber-50/60 px-5 py-3.5 dark:border-amber-900/60 dark:bg-amber-950/30">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-amber-700 dark:text-amber-400">
+            Live interactive demo — you drive it
+          </span>
+        </div>
+        <h4 className="mt-1 text-base font-bold text-foreground">{block.title}</h4>
+      </header>
+      <div className="space-y-4 px-5 py-4">
+        <div className="overflow-hidden rounded-lg border border-editor-border bg-editor-bg">
+          <div className="flex items-center justify-between border-b border-editor-border bg-editor-chrome px-3 py-1">
+            <span className="font-mono text-[11px] uppercase tracking-wide text-editor-ink/60">Interactive program</span>
+            <CopyButton text={block.code} className="text-editor-ink/60 hover:bg-editor-chrome hover:text-editor-ink" />
+          </div>
+          <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">{block.code.trimEnd()}</pre>
+        </div>
+        <InteractDemoRunner code={block.code} />
+        <div className="rounded-lg border border-amber-200 bg-amber-50/50 px-4 py-3 dark:border-amber-900/60 dark:bg-amber-950/20">
+          <p className="text-sm leading-relaxed text-foreground/90">
+            <span className="font-bold text-amber-800 dark:text-amber-300">Your turn: </span>
+            <InlineText text={block.figureNote} />
+          </p>
+          {block.caption && (
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+              <InlineText text={block.caption} />
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // plotViz — interactive structure visualizations
 // ---------------------------------------------------------------------------
 
@@ -594,6 +739,8 @@ export function MplBlockView({ block, anchorId }: { block: MplBlock; anchorId?: 
       return <PlotDemoCard block={block} />;
     case "animDemo":
       return <AnimDemoCard block={block} />;
+    case "interactDemo":
+      return <InteractDemoCard block={block} />;
     case "plotViz":
       return <PlotVizCard block={block} />;
     case "tryIt":

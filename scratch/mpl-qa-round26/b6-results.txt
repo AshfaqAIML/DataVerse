@@ -1,0 +1,17 @@
+server: 200
+--- tryIt: run (lookup: 'five station dots') ---
+"tryIt run clicked"
+tryIt session live: "live" (~200s)
+"tryIt click delivered at station 4"
+TRYIT INTERACTIVE: the station row printed from the pick callback
+"preset tab opened"
+"preset run clicked"
+lab session live: "live" (~200s)
+--- click S3 then press Next reading (with disabled-state check) ---
+"S3 click delivered"
+LAB PICK WORKS
+"button disabled: false"
+"next pressed"
+LAB APPEND CHECK FAILED
+console errors:
+PART B6 DONE

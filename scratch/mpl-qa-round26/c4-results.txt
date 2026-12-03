@@ -1,0 +1,19 @@
+server: 200
+--- open the Assessment tab ---
+"assessment tab opened"
+"q1 CARD NOT FOUND"
+"q2 CARD NOT FOUND"
+"q3 CARD NOT FOUND"
+"q4 CARD NOT FOUND"
+"q5 CARD NOT FOUND"
+"q6 CARD NOT FOUND"
+"q7 CARD NOT FOUND"
+"q8 CARD NOT FOUND"
+--- submit ---
+"submitted"
+assessment score: 
+--- the Project tab (scoped to the part page, not the sidebar) ---
+"project tab opened"
+PROJECT CHECK FAILED
+console errors:
+PART C4 DONE
