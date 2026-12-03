@@ -3607,3 +3607,76 @@ full gate suite.
 - The accidental snapshot commit `9b77596` will be superseded by the
   clean feature commit; its probe files under scripts/tmp stay
   untracked going forward.
+
+### 7. Publication and deployment
+
+- Commit `feat(matplotlib): add performance and advanced techniques
+  Part P (mp-66..mp-69)` (`319383e`): staged diff held to four files —
+  `src/content/matplotlib/part-p.ts` (the part), `src/content/
+  matplotlib/index.ts` (+3/-1 registration lines), `tests/unit/
+  mpl-viz.test.ts` (integrity pins), `worklog.md`. Parts A–O lesson
+  blobs untouched; probe scripts (scripts/tmp/p9..p13, dump-part-p,
+  worker-harness-p2, qa-part-p) and regenerated scratch/ QA PNGs NOT
+  staged; secrets scan clean.
+- Pushed to `origin/main`; local and remote hashes verified identical
+  (re-checked this session, 2026-12-03 15:29 UTC: both at
+  `319383eb844ed73cfef2c34b737e545d348bad6e`).
+- **Deployment verified with evidence**: the Vercel project
+  (data-verse-azure.vercel.app, auto-deploy from GitHub) picked up the
+  push; the live site serves the Part P content chunk and the
+  course-index chunk byte-identically (md5) to the locally tested
+  production build, and the deployed home route loads the Part P chunk
+  directly. Details recorded below.
+
+### 8. Deployment evidence (post-push verification)
+
+- Push verified: local and `origin/main` both at `319383e`. (The
+  accidental auto-snapshot `9b77596` sits one commit below and touches
+  only `scripts/tmp` probe files.)
+- Live home page: **HTTP 200** (127,095 bytes HTML), and the home
+  route references `static/chunks/42a32a84aa88ce5b.js` both as an
+  async script tag and inside the RSC flight payload — the Part P
+  chunk ships with the deployed home route.
+- **Two Part P chunks verified byte-identical (md5) between the
+  locally tested production build and the live site**:
+  - `42a32a84aa88ce5b.js` (md5 `3b8e7b69a2b23f94bbd972e9074d2db6`,
+    2,972,596 bytes) — carries all four pinned titles ("Large
+    Datasets and Downsampling", "Rasterization and Collections",
+    "Backends and Headless Rendering", "Figure Lifecycle and Artist
+    Management"), the 12-exercise battery (`mpp-b1`..`mpp-a4`), all 8
+    assessment questions (`mpp-as-1`..`mpp-as-8`), "The
+    Scale-Certified Monitoring Service" mini project, and the Part P
+    PlotDoc card payloads (get_fignums, set_autoscalex_on,
+    tracemalloc, LineCollection, FigureCanvasAgg all present on the
+    fetched live chunk).
+  - `7cbff43516b4824f.js` (md5 `00c7f86958a8ecb22fa1dfae23c84181`,
+    245,247 bytes) — the course-index/syllabus chunk, md5-identical to
+    the value recorded in Round 27: the syllabus rows for mp-66..mp-69
+    predate this round, so an unchanged index chunk is the expected
+    result; what Round 28 adds is the lesson content in the chunk
+    above.
+- Deployed worker `/workers/pyodide-runner.js`: **HTTP 200**, 19,690
+  bytes (the dual-engine exercise gate ran through this same runner
+  contract locally — 25/25).
+- Source-of-truth counts re-derived fresh this session by importing
+  `src/content/matplotlib/index.ts`: **16 parts (A–P), 69 lessons**;
+  Part P = mp-66, mp-67, mp-68, mp-69. The deployed home page
+  therefore reports the new published state (69 lessons) through the
+  byte-identical registration content above.
+- Post-push re-verification, rerun from scratch in this session:
+  `verify-mpl-outputs.ts P` → **73/73, 0 failed** ("All claimed
+  outputs are real. No fake output shipped."); unit tests →
+  **398 pass / 0 fail** (337,978 expect() calls, 23.42s). The
+  all-parts figure (953/953) is the pre-commit record in §4; Parts A–O
+  sources are untouched by `319383e`, so their verified state carries
+  over. The Vercel MCP connection exposes no team for this project,
+  so deployment evidence stays HTTP- and md5-based, exactly as in
+  every prior round.
+- The genuine Google consent click remains the account owner's to
+  perform (unchanged honest gap).
+
+**Round 28 status: Implemented → Verified locally → Verified in
+browser → Committed (319383e) → Pushed → Deployed (byte-identical
+chunks, live 200).**
+
+---
