@@ -4415,4 +4415,29 @@ invented; no changes made.
 
 ### 8. Post-push deployment evidence
 
-(to be appended after the push)
+- Push verified: local == `origin/main` == `76d75d1`
+  (`fix(matplotlib): release validation — browser-parity grading repairs
+  and answer-position rebalance (Round 31)`, 23 files, +1,390/-603).
+- Vercel auto-deploy picked up the commit (~80 s). The live site now
+  serves the Round 31 lesson-content chunk **byte-identically**:
+  `e9e8d3b4b849f294.js` — live md5 `3bb776c470c8246483cedd6d81e45816`
+  == local production build (BUILD_ID `r86pjJJDara7OeGxVkDME`),
+  3,380,083 bytes. The fix markers are IN the live chunk
+  (`heights: [1021, 912, 634, 498]` present, x2 for mpa-i1/mpb-b3;
+  `draw order : [1, 0]` present; the broken `np.int64(1021)` expected
+  ABSENT).
+- Unchanged as designed: the course index + exam chunk
+  `413a0d1cc2897c51.js` (`d3215fd330927e86d00967e13c6a2cfe`) and the
+  worker `/workers/pyodide-runner.js` (19,690 bytes,
+  `7742219bfd14cd6d5b324c43cfed5e5e`) — the exam and engine contracts
+  were not modified this round.
+- **End-to-end grading proof on the live domain:** a fresh browser
+  navigated to `data-verse-azure.vercel.app`, opened Part A's MPA-I1
+  exercise, typed the official solution, ran it on the real in-browser
+  engine, and pressed Check — **"Output matches — solved!" with the
+  solved badge, zero page errors**. The exact flow that failed before
+  this round's repair now passes in production.
+- Release verdict recorded in docs/MPL_RELEASE_VALIDATION_R31.md:
+  **Accepted with limitations** (the documented P3 items: advisory exam
+  duration, native-repr lesson displays, muted-label contrast, the
+  numpy gate's runner, and the standing honest gaps).
