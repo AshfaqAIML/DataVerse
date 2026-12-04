@@ -67,3 +67,6 @@ tool-results/
 .env
 .env.local
 scratch/**/cookies.txt
+
+# gateway-mounted user uploads (FUSE; never commit)
+upload/

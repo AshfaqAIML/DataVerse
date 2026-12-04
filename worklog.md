@@ -5145,3 +5145,121 @@ no hiding of technical errors behind success messages.
 ### 6. Disposition
 
 Committed and pushed; Vercel auto-deploys from `origin/main`.
+
+## Round UX-08 — final website quality acceptance and release audit
+
+Final validation round after UX-01…UX-07. No redesign, no new features;
+acceptance evidence only, plus one repository-hygiene change (`.gitignore`)
+forced by a sandbox incident (documented below).
+
+### 1. Project review and route inventory
+
+- Git: `main` == `origin/main` at `5ce708f` (UX-07) before this round;
+  UX-01…UX-07 all committed and pushed (commits `7520c23` UX-01 audit,
+  `8400381` UX-02, `33dc7c8` UX-03, `b251ff4` UX-04, `248be51` UX-05,
+  `f950f09` UX-06, `5ce708f` UX-07).
+- Route-by-route matrix (`scratch/ux08/route-matrix.tsv`): **274 registered
+  hash routes** swept with a real browser session against the dev build —
+  272 render an `<h1>` with **0 px horizontal overflow everywhere**.
+- The only two routes without `<h1>` are deliberate error states:
+  `#/dap/project/a1` → "Project not found: a1" with a back-link, and
+  `#/study/1` → honest "Lesson not found" after a server-side 404
+  (`GET /api/lessons/1/content` → 404 in server.log). Both render recovery
+  actions; not defects.
+
+### 2. Functional acceptance (real browser, both local dev and production)
+
+- Theme toggle both directions (dark→light→dark) — class flips, no flash.
+- Search palette: opens, "histogram" → C1 Descriptive Statistics / H2
+  Statistical Charts; clicking a result navigates to
+  `#/subject/descriptive-statistics`.
+- Mobile drawer @390×844: opens, two-level expansion (Learning Schools →
+  Mathematics → B1…B11), subject click navigates to
+  `#/subject/arithmetic-foundations`, Escape closes.
+- Python playground: Run executes real CPython (Pyodide) starter code;
+  stdout rendered ("Hello, Python! … Watch me compute: 10755").
+- SQL Laboratory (production): UX-07 boot skeleton visible during engine
+  start (5 `dv-skel` blocks), then seeded database ready; query execution
+  returned **"10 rows × 4 columns, 0.6 ms"** with real customer rows.
+- Matplotlib Lab (production): Run renders **2 PNG figures** via the real
+  matplotlib 3.8.4 engine (~10 s incl. engine boot).
+- Final examination (production): page states 20 questions / 45 minutes /
+  80% pass mark and honest guest eligibility ("You have completed 0 of 78
+  published lessons").
+- Auth regression: `GET /api/auth/google` 307 (OAuth redirect),
+  `/api/auth/session` 200, method guards 405/422 — all correct. No
+  destructive actions against real learner records.
+
+### 3. Final Matplotlib regression (course contract unchanged)
+
+Executed with the course's own verifier against the locked venv
+(matplotlib 3.8.4 / numpy 2.0.2 / Python 3.12):
+
+- `bun scripts/verify-mpl-outputs.ts <a..r>` — all **18 parts: 1065/1065
+  checks pass, 0 fail** ("No fake output shipped"), per-part counts
+  a:40 b:40 c:61 d:63 e:70 f:61 g:61 h:69 i:54 j:71 k:68 l:59 m:43 n:52
+  o:68 p:73 q:57 r:55.
+- Structural census (official helpers): **18 parts · 78 lessons ·
+  216 exercises · 144 assessment questions · exam 20 questions /
+  45 minutes / 80% pass** — exactly the published contract.
+
+### 4. Technical quality gates
+
+- `npx tsc --noEmit` → **exit 0**.
+- ESLint (`src/components`): 25 problems = **13 errors / 12 warnings** —
+  identical to the UX-07 accepted baseline (10 ×
+  preserve-manual-memoization, 3 × set-state-in-effect advisories in
+  timing-sensitive animation/force-layout code; documented, not runtime
+  bugs). No new lint debt introduced.
+- Unit/integration tests: **405/405 pass, 0 fail, 338,289 assertions,
+  10.81 s** on the isolated test DB — same totals as the UX-07 gate.
+- Production build (`next build`, standalone output): **success**; full
+  route table emitted; BUILD_ID `typ2zF-ESlYsRijYcSrlD`; standalone server
+  booted on :3100 and answered `/`, `/api/auth/session`,
+  `/workers/pyodide-runner.js` with 200.
+
+### 5. Final visual QA and console sweep (production)
+
+- 24/24 layout checks clean: 4 representative routes (`/`, `/explore`,
+  `#/subject/matplotlib`, `#/matplotlib/lab`) × 3 widths (1440 / 768 /
+  390) × 2 forced themes — `<h1>` present, **0 px horizontal overflow**
+  in every combination.
+- Native browser-console capture across 10 production routes
+  (explore, dashboard, career, tutor, viz, sql/lab, matplotlib/exam,
+  projects, insights, placement): **0 errors, 0 warnings**.
+- Production liveness: root 200 (0.35 s), Pyodide worker 200; the
+  deployed site already runs UX-07 code (SQL boot skeleton + lab
+  behaviours verified live).
+
+### 6. Sandbox incident and the one repo change
+
+- The gateway-mounted `upload/` directory (FUSE/ossfs) lost its daemon
+  mid-session; `readdir`/`statx` on it hangs forever. This poisoned every
+  project-tree walker: `bun test` (discovery), `git status`/`ls-files`,
+  and `next build` (a postcss worker wedged in
+  `statx("/home/z/my-project/upload/.git")`).
+- Recovery: tests run with `bun test --path-ignore-patterns="upload/**"`
+  (identical 405/405 result); the production build ran in a hard-link
+  sandbox (`/tmp/dv-build`, clean empty `upload/`) and completed in <60 s.
+- Repo change (this round's only commit content): `.gitignore` now lists
+  `upload/` — gateway-mounted user files were never course content, and
+  ignoring them keeps git operations safe on any future FUSE stall.
+  The PDF prompt source was extracted to `/tmp/uxaudit.txt` before the
+  mount died; all 8 prompt rounds were executed from it.
+
+### 7. Remaining limitations (documented, not fixed here)
+
+- 13 accepted React-Compiler-era lint advisories (UX-07 triage stands).
+- Dev-mode only: on the 4 GB sandbox, first-compile of heavy lazy routes
+  (SQL lab) can trigger the OOM auto-restart cycle; production serves
+  prebuilt chunks and is unaffected (verified live).
+- `#/dap/project/a1` / `#/study/1` error states use `<p>` (semibold) not
+  `<h1>` — consistent platform error pattern; cosmetic only.
+- The local build's BUILD_ID differs from Vercel's (independent builds of
+  the same commit) — expected.
+
+### 8. Disposition
+
+Acceptance evidence complete: **ACCEPTED WITH DOCUMENTED LIMITATIONS**.
+UX-01…UX-08 closed; committing this worklog entry and the `.gitignore`
+guard, then pushing — Vercel auto-deploys `origin/main`.
