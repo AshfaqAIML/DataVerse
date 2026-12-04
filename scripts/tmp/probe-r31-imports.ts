@@ -1,0 +1,1 @@
+import { MPL_FINAL_EXAM } from "../../src/content/matplotlib/exam"; import { MPL_COURSE } from "../../src/content/matplotlib/index"; console.log("parts:", MPL_COURSE.parts.length, "exam qs:", MPL_FINAL_EXAM.questions.length, "minutes:", MPL_FINAL_EXAM.minutes, "passMark:", MPL_FINAL_EXAM.passMark);

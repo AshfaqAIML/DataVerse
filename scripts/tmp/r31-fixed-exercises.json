@@ -1,0 +1,42 @@
+[
+ {
+  "part": "A",
+  "id": "mpa-i1",
+  "tier": "intermediate",
+  "title": "Bars for the cities",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\n\ncities = [\"Colombo\", \"Kandy\", \"Galle\", \"Jaffna\"]\ntotals = [1021, 912, 634, 498]\n\nfig, ax = plt.subplots()\nbars = ax.bar(cities, totals, color=\"#0f766e\")\nax.set_title(\"Durian Delight — total orders by city\")\nax.set_xlabel(\"City\")\nax.set_ylabel(\"Orders\")\n\nheights = [int(b.get_height()) for b in bars]\nprint(\"heights:\", heights)\nprint(\"total:\", sum(heights))\n",
+  "expected": "heights: [1021, 912, 634, 498]\ntotal: 3065"
+ },
+ {
+  "part": "B",
+  "id": "mpb-b3",
+  "tier": "beginner",
+  "title": "A honest bar chart",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\n\ncities = [\"Colombo\", \"Kandy\", \"Galle\", \"Jaffna\"]\ntotals = [1021, 912, 634, 498]\n\ncolors = [\"#94a3b8\"] * len(cities)\ncolors[totals.index(max(totals))] = \"#0f766e\"\n\nfig, ax = plt.subplots()\nbars = ax.bar(cities, totals, color=colors)\nax.set_title(\"Total orders by city\")\nax.set_ylabel(\"Orders\")\n\nprint(\"heights:\", [int(b.get_height()) for b in bars])\n",
+  "expected": "heights: [1021, 912, 634, 498]"
+ },
+ {
+  "part": "B",
+  "id": "mpb-a2",
+  "tier": "advanced",
+  "title": "Line vs scatter, proven different",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nweeks = [1, 2, 3, 6, 7]\norders = [120, 145, 139, 205, 232]\n\nfig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 3.6))\n\nax1.plot(weeks, orders, marker=\"o\", color=\"#0f766e\")\nax1.set_title(\"Line: the gap stretches honestly\")\n\nax2.scatter(weeks, orders, color=\"#b45309\")\nax2.set_title(\"Scatter: positions only\")\n\nxdata = [int(x) for x in ax1.lines[0].get_xdata()]\nprint(\"line x data:\", xdata)\nprint(\"x span:\", xdata[-1] - xdata[0])\n",
+  "expected": "line x data: [1, 2, 3, 6, 7]\nx span: 6"
+ },
+ {
+  "part": "E",
+  "id": "mpe-a3",
+  "tier": "advanced",
+  "title": "The engine census: one grid, three philosophies",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\n\ndef build(**kw):\n    fig, axs = plt.subplots(2, 2, figsize=(6, 4), **kw)\n    for ax in axs.flat:\n        ax.set_title(\"t\")\n        ax.set_xlabel(\"x\")\n        ax.set_ylabel(\"y\")\n    return fig\n\ndef census(label, fig):\n    eng = fig.get_layout_engine()\n    name = type(eng).__name__ if eng is not None else \"None\"\n    p = fig.subplotpars\n    differs = (abs(p.left - 0.125) > 1e-12\n               or abs(p.wspace - 0.2) > 1e-12)\n    print(f\"{label:12} engine={name:26} \"\n          f\"left={p.left:.2f} wspace={p.wspace:.2f} \"\n          f\"differs={differs}\")\n    return differs\n\nf_plain = build()\nd_plain = census(\"plain\", f_plain)\n\nf_tight = build()\nf_tight.tight_layout()\nd_tight = census(\"tight\", f_tight)\n\nf_cons = build(layout=\"constrained\")\nf_cons.canvas.draw()\nd_cons = census(\"constrained\", f_cons)\n\nprint(\"tight rewrote the numbers  :\", d_tight and not d_plain)\nprint(\"constrained kept the numbers:\", not d_cons)",
+  "expected": "plain        engine=None                       left=0.12 wspace=0.20 differs=False\ntight        engine=PlaceHolderLayoutEngine    left=0.11 wspace=0.36 differs=True\nconstrained  engine=ConstrainedLayoutEngine    left=0.12 wspace=0.20 differs=False\ntight rewrote the numbers  : True\nconstrained kept the numbers: True"
+ },
+ {
+  "part": "L",
+  "id": "mpl-a1",
+  "tier": "advanced",
+  "title": "Occlusion on one line of sight",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nfig = plt.figure(figsize=(6.4, 4.8))\nax = fig.add_subplot(projection=\"3d\")\nax.set_xlim(-1, 1); ax.set_ylim(-1, 1); ax.set_zlim(-1, 1)\nax.set_box_aspect((1, 1, 1))\nax.view_init(elev=0, azim=-90)          # looking along +y\n\nsc = ax.scatter([0, 0], [-0.8, 0.8], [0, 0], s=200,\n                color=\"tab:red\", depthshade=False)\nfig.canvas.draw()\n\noff = np.asarray(sc.get_offsets())\nvzs = np.asarray(sc._vzs)\nprint(\"offsets    :\", [[round(float(v), 5) for v in r] for r in off])\nprint(\"coincide   :\", bool(np.allclose(off[0], off[1], atol=1e-6)))\nprint(\"depths     :\", [round(float(v), 4) for v in vzs])\nprint(\"draw order :\", [int(i) for i in np.argsort(vzs)[::-1]])\n# The two points differ by 1.6 units in DATA (y: -0.8 vs +0.8)\n# yet project to the same screen position -- at this camera\n# the difference is EXACTLY along the line of sight, so the\n# near marker covers the far one completely (mp-55's 717-pixel\n# proof). Rotating the camera re-projects both markers; the\n# stored coordinates never move -- occlusion relocates with\n# the viewpoint, it never disappears.\n",
+  "expected": "offsets    : [[-0.0, 0.0], [0.0, 0.0]]\ncoincide   : True\ndepths     : [-1.0441, -0.9595]\ndraw order : [1, 0]"
+ }
+]

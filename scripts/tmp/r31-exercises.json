@@ -1,0 +1,146 @@
+[
+ {
+  "part": "A",
+  "id": "mpa-b1",
+  "tier": "beginner",
+  "title": "Create and inspect your first figure",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\n\nfig, ax = plt.subplots()\n\nprint(\"figure:\", type(fig).__name__)\nprint(\"axes:  \", type(ax).__name__)\nprint(\"panels:\", len(fig.axes))\nprint(\"size:  \", fig.get_size_inches())\n",
+  "expected": "figure: Figure\naxes:   Axes\npanels: 1\nsize:   [6.4 4.8]"
+ },
+ {
+  "part": "B",
+  "id": "mpb-i1",
+  "tier": "intermediate",
+  "title": "Scatter with a color channel and colorbar",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\n\nprices = [3.0, 4.5, 6.0, 7.5, 9.0, 3.5, 5.0, 6.5, 8.0, 4.0]\nsales = [510, 480, 300, 210, 150, 460, 350, 280, 190, 420]\nmargins = [12, 18, 27, 34, 41, 15, 22, 29, 37, 17]\n\nfig, ax = plt.subplots()\nsc = ax.scatter(prices, sales, c=margins, cmap=\"plasma\", s=60,\n                alpha=0.8, edgecolors=\"black\", linewidth=0.5)\nfig.colorbar(sc, ax=ax, label=\"Margin %\")\nax.set_xlabel(\"Price ($)\")\nax.set_ylabel(\"Weekly sales\")\n\npts = sc.get_offsets()\nprint(\"points:\", len(pts))\nprint(\"first:\", pts[0].tolist())\n",
+  "expected": "points: 10\nfirst: [3.0, 510.0]"
+ },
+ {
+  "part": "C",
+  "id": "mpc-a1",
+  "tier": "advanced",
+  "title": "A four-series identity system, audited",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\n\nweeks = [1, 2, 3, 4, 5, 6]\ndurian = [120, 145, 139, 180, 205, 232]\nmango = [95, 110, 132, 128, 141, 150]\npineapple = [60, 58, 71, 66, 74, 69]\ntotal = [d + m + p for d, m, p in zip(durian, mango, pineapple)]\n\nfig, ax = plt.subplots(figsize=(7.5, 4.4))\nax.plot(weeks, total, color=\"#444444\", ls=\"-.\", label=\"total\")\nax.plot(weeks, durian, color=\"#0f766e\", ls=\"-\", marker=\"o\", label=\"durian\")\nax.plot(weeks, mango, color=\"#b45309\", ls=\"--\", marker=\"s\", label=\"mango\")\nax.plot(weeks, pineapple, color=\"#4338ca\", ls=\":\", marker=\"^\",\n        label=\"pineapple\")\nax.set_title(\"Every product grew; the total nearly doubled\", loc=\"left\")\nax.set_xlabel(\"Week\")\nax.set_ylabel(\"Orders (count per week)\")\nax.legend(frameon=False, fontsize=9)\n\nspecs = [(l.get_label(), l.get_color(), l.get_linestyle(), l.get_marker())\n         for l in ax.lines]\nfor label, color, ls, marker in specs:\n    print(f\"{label:10} color={color} ls={ls} marker={marker}\")\nlss = [ls for _, _, ls, _ in specs]\nmarkers = [m for label, _, _, m in specs if label != \"total\"]\nprint(\"linestyles all distinct:\", len(set(lss)) == 4)\nprint(\"product markers distinct:\", len(set(markers)) == 3)\n",
+  "expected": "total      color=#444444 ls=-. marker=None\ndurian     color=#0f766e ls=- marker=o\nmango      color=#b45309 ls=-- marker=s\npineapple  color=#4338ca ls=: marker=^\nlinestyles all distinct: True\nproduct markers distinct: True"
+ },
+ {
+  "part": "D",
+  "id": "mpd-b1",
+  "tier": "beginner",
+  "title": "Decode a hex code by hand, prove it with matplotlib",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.colors as mcolors\n\nhexcode = \"#1a9850\"\n\npairs = [hexcode[i:i + 2] for i in (1, 3, 5)]\nbytes_ = [int(p, 16) for p in pairs]\nmanual = [b / 255 for b in bytes_]\nverified = mcolors.to_rgb(hexcode)\n\nprint(\"pairs    :\", pairs, \"=\", bytes_, \"of 255\")\nprint(\"manual   :\", [round(v, 4) for v in manual])\nprint(\"verified :\", [round(v, 4) for v in verified])\nprint(\"match    :\", all(abs(a - b) < 1e-9 for a, b in zip(manual, verified)))\nprint(\"roundtrip:\", mcolors.to_hex(tuple(manual)))",
+  "expected": "pairs    : ['1a', '98', '50'] = [26, 152, 80] of 255\nmanual   : [0.102, 0.5961, 0.3137]\nverified : [0.102, 0.5961, 0.3137]\nmatch    : True\nroundtrip: #1a9850"
+ },
+ {
+  "part": "E",
+  "id": "mpe-i1",
+  "tier": "intermediate",
+  "title": "Prove the sharing graph with limits",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\n\nfig, axs = plt.subplots(2, 2, sharex=\"col\", sharey=\"row\")\nfor ax in axs.flat:\n    ax.plot([1, 2, 3], [1, 2, 3])\n\naxs[0, 0].set_xlim(10, 20)\naxs[1, 1].set_ylim(50, 60)\n\nfor (r, c) in [(0, 0), (1, 0), (0, 1), (1, 1)]:\n    print(f\"[{r},{c}] xlim={tuple(axs[r, c].get_xlim())} \"\n          f\"ylim={tuple(axs[r, c].get_ylim())}\")\n\nxg = axs[0, 0].get_shared_x_axes()\nyg = axs[0, 0].get_shared_y_axes()\nprint(\"x-joined (0,0)-(1,0):\", xg.joined(axs[0, 0], axs[1, 0]))\nprint(\"y-joined (1,1)-(1,0):\", yg.joined(axs[1, 1], axs[1, 0]))\nprint(\"(0,0) dragged (1,0) in x; (1,1) dragged (1,0) in y\")",
+  "expected": "[0,0] xlim=(np.float64(10.0), np.float64(20.0)) ylim=(np.float64(0.9), np.float64(3.1))\n[1,0] xlim=(np.float64(10.0), np.float64(20.0)) ylim=(np.float64(50.0), np.float64(60.0))\n[0,1] xlim=(np.float64(0.9), np.float64(3.1)) ylim=(np.float64(0.9), np.float64(3.1))\n[1,1] xlim=(np.float64(0.9), np.float64(3.1)) ylim=(np.float64(50.0), np.float64(60.0))\nx-joined (0,0)-(1,0): True\ny-joined (1,1)-(1,0): True\n(0,0) dragged (1,0) in x; (1,1) dragged (1,0) in y"
+ },
+ {
+  "part": "F",
+  "id": "mpf-a1",
+  "tier": "advanced",
+  "title": "Bimodality forensics: catch the sieve hiding two crowds",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nsample = np.array([12, 15, 18, 14, 20, 16, 22, 13, 19, 17,\n                   45, 48, 52, 46, 55, 49, 51, 47, 53, 50])\n\nfig, (ax_a, ax_b, ax_v) = plt.subplots(\n    1, 3, figsize=(11, 4), sharey=True)\nh5, e5, _ = ax_a.hist(sample, bins=5, density=True,\n                      color=\"#b45309\", edgecolor=\"white\")\nax_a.set_title(\"bins=5\")\nh12, e12, _ = ax_b.hist(sample, bins=12, density=True,\n                        color=\"#0f766e\",\n                        edgecolor=\"white\")\nax_b.set_title(\"bins=12\")\nvp = ax_v.violinplot([sample], showmedians=True)\nax_v.set_title(\"violin\")\n\nfor name, h, e in [(\"bins=5 \", h5, e5),\n                   (\"bins=12\", h12, e12)]:\n    i = int(np.argmax(h))\n    print(name, \"tallest bin\",\n          round(float(e[i]), 1), \"to\",\n          round(float(e[i + 1]), 1),\n          \"height\", round(float(h[i]), 4))\n\nverts = vp[\"bodies\"][0].get_paths()[0].vertices\nvs, vy = verts[:, 0], verts[:, 1]\ncenter = vs.mean()\nwidths = np.abs(vs - center)\nq1, q3 = np.percentile(sample, [25, 75])\nmid = (vy > q1) & (vy < q3)\nprint(\"widest violin y :\", round(float(vy[np.argmax(widths)]), 2))\nprint(\"pinched middle y :\",\n      round(float(vy[mid][np.argmin(widths[mid])]), 2))\nprint(\"verdict: bimodal\")\nprint(\"evidence 1: bins=12 shows two separate humps\")\nprint(\"evidence 2: violin pinches near the middle\"\n      \" while both ends bulge\")",
+  "expected": "bins=5  tallest bin 12.0 to 20.6 height 0.0523\nbins=12 tallest bin 12.0 to 15.6 height 0.0558\nwidest violin y : 49.35\npinched middle y : 33.28\nverdict: bimodal\nevidence 1: bins=12 shows two separate humps\nevidence 2: violin pinches near the middle while both ends bulge"
+ },
+ {
+  "part": "G",
+  "id": "mpg-b1",
+  "tier": "beginner",
+  "title": "Label the record week, at the record week",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nweeks = np.arange(1, 13)\ndurian = np.array([132, 141, 138, 149, 152, 155, 232, 218,\n                   207, 213, 226, 238])\n\nfig, ax = plt.subplots(figsize=(6.5, 4))\nax.plot(weeks, durian, marker=\"o\", color=\"#0f766e\")\n\nt = ax.text(12, 238, \"best week: 238\", ha=\"center\",\n            va=\"bottom\", fontsize=9)\nfig.text(0.99, 0.01, \"source: 12 weeks of stand records\",\n         ha=\"right\", fontsize=8, color=\"#404040\")\n\nprint(\"ax.text position :\", t.get_position())\nprint(\"ax.text string   :\", t.get_text())\nprint(\"texts on axes    :\", len(ax.texts))\nprint(\"texts on figure  :\", len(fig.texts))",
+  "expected": "ax.text position : (12, 238)\nax.text string   : best week: 238\ntexts on axes    : 1\ntexts on figure  : 1"
+ },
+ {
+  "part": "H",
+  "id": "mph-i1",
+  "tier": "intermediate",
+  "title": "Mean against median, and the outlier test",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nrng = np.random.default_rng(19680801)\nx = np.concatenate([rng.normal(-0.8, 0.45, 700),\n                    rng.normal(0.9, 0.50, 500)])\ny = np.concatenate([rng.normal(-0.6, 0.50, 700),\n                    rng.normal(0.5, 0.45, 500)])\nprice = np.concatenate(\n    [np.abs(rng.normal(610, 70, 700)),\n     np.abs(rng.normal(690, 75, 500))])\n\ndef hmap(fn):\n    fig, ax = plt.subplots()\n    v = np.asarray(ax.hexbin(x, y, C=price,\n        reduce_C_function=fn, gridsize=15,\n        mincnt=2).get_array())\n    plt.close(fig)\n    return v\n\nm0, med0 = hmap(np.mean), hmap(np.median)\nprint(\"cells differing > 20 rupees :\",\n      int(np.nansum(np.abs(m0 - med0) > 20)))\n\nprice[0] += 900\nm1, med1 = hmap(np.mean), hmap(np.median)\nprint(\"mean map cells moved > 5    :\",\n      int(np.nansum(np.abs(m1 - m0) > 5)))\nprint(\"median map cells moved > 5  :\",\n      int(np.nansum(np.abs(med1 - med0) > 5)))",
+  "expected": "cells differing > 20 rupees : 16\nmean map cells moved > 5    : 1\nmedian map cells moved > 5  : 0"
+ },
+ {
+  "part": "I",
+  "id": "mpi-a1",
+  "tier": "advanced",
+  "title": "The blend, predicted and proven",
+  "solution": "import io\nimport matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.image as mimage\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nbase = np.array([[0.0, 1.0]])\ntop = np.array([[0.6, 0.1]])\n\nfig = plt.figure(figsize=(1, 1), dpi=20, facecolor=\"white\")\nax = fig.add_axes([0, 0, 1, 1]); ax.set_axis_off()\nax.imshow(base, cmap=\"gray\", vmin=0, vmax=1, interpolation=\"nearest\")\nax.imshow(top, cmap=\"gray\", vmin=0, vmax=1, alpha=0.5,\n          interpolation=\"nearest\")\nax.set_position([0, 0, 1, 1])\nbuf = io.BytesIO()\nfig.savefig(buf, format=\"png\", dpi=20, facecolor=\"white\")\nplt.close(fig)\nbuf.seek(0)\nimg = mimage.imread(buf)\n\na = 0.5\nfor name, px, top_v, base_v in [(\"left\", 5, 0.6, 0.0), (\"right\", 15, 0.1, 1.0)]:\n    got = float(img[10, px][0])\n    want = a * top_v + (1 - a) * base_v\n    print(\"%s: rendered %.3f  predicted %.3f  match %s\"\n          % (name, got, want, abs(got - want) < 0.01))",
+  "expected": "left: rendered 0.298  predicted 0.300  match True\nright: rendered 0.549  predicted 0.550  match True"
+ },
+ {
+  "part": "J",
+  "id": "mpj-b1",
+  "tier": "beginner",
+  "title": "The index becomes x — prove it",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\nimport pandas as pd\n\ndurian = pd.Series([120, 145, 139, 180], index=[1, 2, 3, 4],\n                   name=\"durian\")\n\nax = durian.plot(style=\"o-\")\n\nprint(\"xydata :\", ax.lines[0].get_xydata().tolist())\nprint(\"xlim   :\", [round(float(v), 2) for v in ax.get_xlim()])\n# x starts at 1 because the numeric index supplies the coordinates\n# (mp-42); use_index=False would fall back to positions 0..3.",
+  "expected": "xydata : [[1.0, 120.0], [2.0, 145.0], [3.0, 139.0], [4.0, 180.0]]\nxlim   : [0.85, 4.15]"
+ },
+ {
+  "part": "K",
+  "id": "mpk-i1",
+  "tier": "intermediate",
+  "title": "Two units, shared dates, separate panels",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.dates as mdates\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\n\ndays = pd.date_range(\"2026-03-01\", periods=31, freq=\"D\")\nrng = np.random.default_rng(4)\nmarch = pd.DataFrame({\n    \"orders\": 100 + rng.normal(0, 9, 31).cumsum(),\n    \"temp C\": 29.5 + rng.normal(0, 1.1, 31),\n}, index=days)\n\nfig, (axt, axb) = plt.subplots(2, 1, sharex=True, figsize=(6.8, 4.4))\naxt.plot(march.index, march[\"orders\"], color=\"tab:blue\", label=\"orders\")\naxb.plot(march.index, march[\"temp C\"], color=\"tab:red\", label=\"temp C\")\naxt.set_ylabel(\"orders\")\naxb.set_ylabel(\"degrees C\")\naxt.legend(loc=\"upper left\", fontsize=8)\naxb.legend(loc=\"upper left\", fontsize=8)\n\nlocator = mdates.AutoDateLocator()\naxb.xaxis.set_major_locator(locator)\naxb.xaxis.set_major_formatter(mdates.ConciseDateFormatter(locator))\nfig.canvas.draw()\n\nprint(\"x limits equal :\", axt.get_xlim() == axb.get_xlim())\nprint(\"top labels     :\",\n      [t.get_text() for t in axt.get_xticklabels()][:3])\nprint(\"bottom labels  :\",\n      [t.get_text() for t in axb.get_xticklabels()][:3])\n# One shared value axis would squash temperature into ~3.8% of the\n# axis height (mp-48's measurement); separate panels with one shared\n# date axis let both series use full panel height while staying\n# aligned in time.",
+  "expected": "x limits equal : True\ntop labels     : []\nbottom labels  : ['Mar', '05', '09']"
+ },
+ {
+  "part": "L",
+  "id": "mpl-a1",
+  "tier": "advanced",
+  "title": "Occlusion on one line of sight",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nfig = plt.figure(figsize=(6.4, 4.8))\nax = fig.add_subplot(projection=\"3d\")\nax.set_xlim(-1, 1); ax.set_ylim(-1, 1); ax.set_zlim(-1, 1)\nax.set_box_aspect((1, 1, 1))\nax.view_init(elev=0, azim=-90)          # looking along +y\n\nsc = ax.scatter([0, 0], [-0.8, 0.8], [0, 0], s=200,\n                color=\"tab:red\", depthshade=False)\nfig.canvas.draw()\n\noff = np.asarray(sc.get_offsets())\nvzs = np.asarray(sc._vzs)\nprint(\"offsets    :\", [[round(float(v), 5) for v in r] for r in off])\nprint(\"coincide   :\", bool(np.allclose(off[0], off[1], atol=1e-6)))\nprint(\"depths     :\", [round(float(v), 4) for v in vzs])\nprint(\"draw order :\", [int(i) for i in np.argsort(vzs)[::-1]])\n# The two points differ by 1.6 units in DATA (y: -0.8 vs +0.8)\n# yet project to the same screen position -- at this camera\n# the difference is EXACTLY along the line of sight, so the\n# near marker covers the far one completely (mp-55's 717-pixel\n# proof). Rotating the camera re-projects both markers; the\n# stored coordinates never move -- occlusion relocates with\n# the viewpoint, it never disappears.\n",
+  "expected": "offsets    : [[-0.0, 0.0], [0.0, 0.0]]\ncoincide   : True\ndepths     : [-1.0441, -0.9595]\ndraw order : [1, 0]"
+ },
+ {
+  "part": "M",
+  "id": "mpm-b1",
+  "tier": "beginner",
+  "title": "The silent constructor, proven",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\nfrom matplotlib.animation import FuncAnimation\n\nfig, ax = plt.subplots()\nline, = ax.plot([], [])\nax.set_xlim(0, 6)\nax.set_ylim(0, 6)\nlog = []\n\ndef init():\n    line.set_data([], [])\n    return (line,)\n\ndef update(frame):\n    log.append((\"update\", frame))\n    line.set_data([0, frame], [0, frame])\n    return (line,)\n\nanim = FuncAnimation(fig, update, init_func=init,\n                     frames=6, interval=100)\n\nprint(\"log after construction :\", log)\nprint(\"frames inferred        :\", anim._save_count)\nprint(\"event source           :\", type(anim.event_source).__name__)\n\nanim._init_draw()\nfor data in anim.new_saved_frame_seq():\n    anim._draw_next_frame(data, blit=False)\n\nprint(\"update calls           :\", [c[1] for c in log])",
+  "expected": "log after construction : []\nframes inferred        : 6\nevent source           : TimerBase\nupdate calls           : [0, 1, 2, 3, 4, 5]"
+ },
+ {
+  "part": "N",
+  "id": "mpn-i1",
+  "tier": "intermediate",
+  "title": "A slider driven without a GUI",
+  "solution": "import matplotlib\nmatplotlib.use(\"agg\")\nimport matplotlib.pyplot as plt\nimport numpy as np\nfrom matplotlib.widgets import Slider\n\nt = np.linspace(0, 1, 400)\nfig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=100)\nplt.subplots_adjust(bottom=0.24)\nline, = ax.plot(t, np.sin(2 * np.pi * 2 * t), lw=2)\nax.set_ylim(-1.2, 1.2)\nax_s = fig.add_axes([0.15, 0.08, 0.70, 0.05])\nfreq = Slider(ax_s, \"freq [Hz]\", 0.5, 6.0, valinit=2.0, valstep=0.25)\n\ncalls = []\ndef update(val):\n    calls.append(round(float(val), 3))\n    line.set_ydata(np.sin(2 * np.pi * val * t))\n\nfreq.on_changed(update)\n\nfreq.set_val(4.5)\nprint(\"callback values:\", calls)\nprint(\"line peak after 4.5 Hz:\", round(float(np.abs(line.get_ydata()).max()), 4))\nfreq.set_val(3.3)\nprint(\"slider value after set_val(3.3):\", freq.val)\nfreq.reset()\nprint(\"after reset:\", freq.val, \"| total callbacks:\", len(calls))",
+  "expected": "callback values: [4.5]\nline peak after 4.5 Hz: 0.9999\nslider value after set_val(3.3): 3.3\nafter reset: 2.0 | total callbacks: 3"
+ },
+ {
+  "part": "O",
+  "id": "mpo-a1",
+  "tier": "advanced",
+  "title": "Prove rc_context restores — with witnesses",
+  "solution": "import matplotlib\nimport matplotlib.pyplot as plt\n\nrc = matplotlib.rcParams\nWATCHED = (\"font.size\", \"lines.linewidth\", \"axes.grid\")\nHOUSE = {\"font.size\": 12.0, \"lines.linewidth\": 2.5, \"axes.grid\": True}\n\ndef styled_figure(style):\n    with matplotlib.rc_context(style):\n        fig, ax = plt.subplots(figsize=(5.0, 3.4), dpi=100)\n        line, = ax.plot([1, 2, 3], [1, 4, 9])\n        ax.set_title(\"Styled\")\n        line_lw = line.get_linewidth()\n    return fig, line_lw\n\nfor call in (1, 2):\n    before = tuple(rc[k] for k in WATCHED)\n    fig, line_lw = styled_figure(HOUSE)\n    after = tuple(rc[k] for k in WATCHED)\n    print(f\"call {call}: line lw {line_lw}, style in force:\",\n          line_lw == 2.5)\n    print(f\"call {call}: globals restored:\", before == after)\n    plt.close(fig)\n\nfig3, ax3 = plt.subplots()\nline3, = ax3.plot([1, 2, 3], [9, 4, 1])\nprint(\"unstyled figure keeps factory defaults:\",\n      line3.get_linewidth() == rc[\"lines.linewidth\"] == 1.5)\nplt.close(fig3)\n",
+  "expected": "call 1: line lw 2.5, style in force: True\ncall 1: globals restored: True\ncall 2: line lw 2.5, style in force: True\ncall 2: globals restored: True\nunstyled figure keeps factory defaults: True"
+ },
+ {
+  "part": "P",
+  "id": "mpp-b1",
+  "tier": "beginner",
+  "title": "Decimate, then tell the truth about the spike",
+  "solution": "import numpy as np\n\nrng = np.random.default_rng(7)\nsignal = 20.0 + rng.normal(0, 0.5, 600)\nsignal[401:405] = 28.0     # a 4-sample compressor fault\n\ndecimated = signal[::10]\n\nprint(\"raw length:\", signal.size)\nprint(\"decimated length:\", decimated.size)\nprint(\"raw max:\", round(float(signal.max()), 2))\nprint(\"decimated max:\", round(float(decimated.max()), 2))\nprint(\"spike survived decimation:\", float(decimated.max()) > 27.0)\n",
+  "expected": "raw length: 600\ndecimated length: 60\nraw max: 28.0\ndecimated max: 20.76\nspike survived decimation: False"
+ },
+ {
+  "part": "Q",
+  "id": "mpq-i1",
+  "tier": "intermediate",
+  "title": "Style forwarding, read back from the artist",
+  "solution": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nWEEKS = np.arange(1, 9)\nORDERS = {\"Galle\": [98, 104, 101, 112, 118, 115, 124, 129]}\n\ndef plot_city_orders(weeks, orders, city, ax=None, color=\"#0ea5e9\", **style):\n    if ax is None:\n        fig, ax = plt.subplots(figsize=(6, 4))\n    else:\n        fig = ax.figure\n    line, = ax.plot(weeks, orders, marker=\"o\", color=color, label=city, **style)\n    ax.set_xlabel(\"Week\")\n    ax.set_ylabel(\"Orders\")\n    return fig, line\n\nfig, ax = plt.subplots()\nfig, thin = plot_city_orders(WEEKS, ORDERS[\"Galle\"], \"Galle\", ax=ax,\n                             color=\"#0ea5e9\", linewidth=0.8, markersize=4,\n                             alpha=0.6)\nfig, bold = plot_city_orders([w + 0.15 for w in WEEKS],\n                             [v + 6 for v in ORDERS[\"Galle\"]], \"Galle shifted\",\n                             ax=ax, color=\"#b45309\", linewidth=3.0,\n                             markersize=9)\n\nprint(\"thin : lw\", thin.get_linewidth(), \"| ms\", thin.get_markersize(),\n      \"| alpha\", thin.get_alpha())\nprint(\"bold : lw\", bold.get_linewidth(), \"| ms\", bold.get_markersize(),\n      \"| alpha\", bold.get_alpha())\nprint(\"function default marker survived:\", thin.get_marker() == \"o\")\nplt.close(fig)",
+  "expected": "thin : lw 0.8 | ms 4.0 | alpha 0.6\nbold : lw 3.0 | ms 9.0 | alpha None\nfunction default marker survived: True"
+ },
+ {
+  "part": "R",
+  "id": "mpr-a1",
+  "tier": "advanced",
+  "title": "Allocation under a hostile brief",
+  "solution": "import matplotlib\nimport matplotlib.pyplot as plt\n\nfig = plt.figure(figsize=(9.5, 6.0), layout=\"constrained\")\ngs = fig.add_gridspec(3, 3, width_ratios=[2, 1, 1],\n                      height_ratios=[1, 1, 0.35])\nhero = fig.add_subplot(gs[0:2, 0:2])\nright_top = fig.add_subplot(gs[0, 2])\nright_bottom = fig.add_subplot(gs[1, 2])\nfooter = fig.add_subplot(gs[2, :])\nfor ax in (hero, right_top, right_bottom, footer):\n    ax.set_xticks([]); ax.set_yticks([])\n\nhb = hero.get_position()\nrt = right_top.get_position()\nrb = right_bottom.get_position()\nfb = footer.get_position()\n\nprint(\"hero width / right width:\", round(hb.width / rt.width, 2))\nprint(\"right panels disjoint:\",\n      rb.y1 <= rt.y0 or rt.y1 <= rb.y0,\n      \"| gap:\", round(abs(rt.y0 - rb.y1), 4))\nprint(\"footer height / panel height:\",\n      round(fb.height / rt.height, 3))\nprint(\"footer spans full width:\", round(fb.width, 2))\nprint(\"panels:\", len(fig.axes))\nplt.close(fig)",
+  "expected": "hero width / right width: 3.27\nright panels disjoint: True | gap: 0.0453\nfooter height / panel height: 0.35\nfooter spans full width: 0.77\npanels: 4"
+ }
+]

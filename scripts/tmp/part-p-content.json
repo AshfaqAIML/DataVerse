@@ -1,0 +1,206 @@
+[
+ {
+  "id": "mpp-b1",
+  "kind": "exercise-solution",
+  "code": "import numpy as np\n\nrng = np.random.default_rng(7)\nsignal = 20.0 + rng.normal(0, 0.5, 600)\nsignal[401:405] = 28.0     # a 4-sample compressor fault\n\ndecimated = signal[::10]\n\nprint(\"raw length:\", signal.size)\nprint(\"decimated length:\", decimated.size)\nprint(\"raw max:\", round(float(signal.max()), 2))\nprint(\"decimated max:\", round(float(decimated.max()), 2))\nprint(\"spike survived decimation:\", float(decimated.max()) > 27.0)\n",
+  "expected": "raw length: 600\ndecimated length: 60\nraw max: 28.0\ndecimated max: 20.76\nspike survived decimation: False"
+ },
+ {
+  "id": "mpp-b2",
+  "kind": "exercise-solution",
+  "code": "import numpy as np\n\nrng = np.random.default_rng(7)\nsignal = 20.0 + rng.normal(0, 0.5, 600)\nsignal[401:405] = 28.0\n\nw = 50\nn = signal.size // w\nlo = np.array([signal[i * w:(i + 1) * w].min() for i in range(n)])\nhi = np.array([signal[i * w:(i + 1) * w].max() for i in range(n)])\n\nprint(\"windows:\", n, \"| envelope points:\", lo.size + hi.size)\nprint(\"global max kept:\", float(hi.max()) == float(signal.max()))\nprint(\"global min kept:\", float(lo.min()) == float(signal.min()))\nprint(\"spike survives the envelope:\", float(hi.max()) > 27.0)\n",
+  "expected": "windows: 12 | envelope points: 24\nglobal max kept: True\nglobal min kept: True\nspike survives the envelope: True"
+ },
+ {
+  "id": "mpp-b3",
+  "kind": "exercise-solution",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\nfrom matplotlib.collections import LineCollection\n\nrng = np.random.default_rng(3)\nsegments = []\nfor s in range(12):\n    x = np.arange(40)\n    y = 20 + s * 0.4 + rng.normal(0, 0.3, 40)\n    segments.append(np.column_stack([x, y]))\n\nlc = LineCollection(segments, linewidths=1.2, colors=\"#0ea5e9\")\nfig, ax = plt.subplots()\nax.add_collection(lc)\nax.autoscale_view()\n\nprint(\"type:\", type(lc).__name__)\nprint(\"segments held:\", len(lc.get_segments()))\nprint(\"lines on axes:\", len(ax.lines))\nprint(\"collections on axes:\", len(ax.collections))\nprint(\"points in segment 0:\", len(lc.get_segments()[0]))\nplt.close(fig)\n",
+  "expected": "type: LineCollection\nsegments held: 12\nlines on axes: 0\ncollections on axes: 1\npoints in segment 0: 40"
+ },
+ {
+  "id": "mpp-b4",
+  "kind": "exercise-solution",
+  "code": "import io\nimport matplotlib\nimport matplotlib.pyplot as plt\n\nfig, ax = plt.subplots(figsize=(4.8, 3.2), dpi=100)\nax.plot([1, 2, 3], [1, 4, 9])\nax.set_title(\"headless export\")\n\nbuf = io.BytesIO()\nfig.savefig(buf, format=\"png\", dpi=150)\ndata = buf.getvalue()\n\nwidth = int.from_bytes(data[16:20], \"big\")\nheight = int.from_bytes(data[20:24], \"big\")\nprint(\"width x height:\", width, \"x\", height)\nprint(\"inches x dpi verified:\", (width, height) == (720, 480))\nprint(\"PNG signature:\", data[:8] == b\"\\x89PNG\\r\\n\\x1a\\n\")\nprint(\"color type:\", data[25], \"(6 = RGBA)\")\nplt.close(fig)\n",
+  "expected": "width x height: 720 x 480\ninches x dpi verified: True\nPNG signature: True\ncolor type: 6 (6 = RGBA)"
+ },
+ {
+  "id": "mpp-i1",
+  "kind": "exercise-solution",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nx = np.linspace(0, 9, 96)\nfig, ax = plt.subplots()\nln, = ax.plot(x, np.sin(x), marker=\"o\", markevery=8)\n\nprint(\"line data points:\", len(ln.get_xdata()))\nprint(\"marker rule:\", ln.get_markevery())\nprint(\"data unchanged by markevery:\", len(ln.get_xdata()) == 96)\nprint(\"decimation to every 3rd would give:\", x[::3].size)\nplt.close(fig)\n",
+  "expected": "line data points: 96\nmarker rule: 8\ndata unchanged by markevery: True\ndecimation to every 3rd would give: 32"
+ },
+ {
+  "id": "mpp-i2",
+  "kind": "exercise-solution",
+  "code": "import io\nimport matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nrng = np.random.default_rng(5)\nxs = rng.normal(0, 1, 4000)\nys = rng.normal(0, 1, 4000)\n\nfig, ax = plt.subplots(figsize=(6.0, 4.0), dpi=100)\nax.scatter(xs, ys, s=4, rasterized=True)\nax.set_title(\"dense layer, vector frame\")\nbuf = io.BytesIO()\nfig.savefig(buf, format=\"svg\")\nsvg = buf.getvalue()\nprint(\"is svg:\", svg[:5] == b\"<?xml\")\nprint(\"embedded images:\", svg.count(b\"<image\"))\nplt.close(fig)\n\nfig2, ax2 = plt.subplots(figsize=(6.0, 4.0), dpi=100)\nax2.scatter(xs, ys, s=4)\nbuf2 = io.BytesIO()\nfig2.savefig(buf2, format=\"svg\")\nsvg2 = buf2.getvalue()\nprint(\"twin without rasterized, images:\", svg2.count(b\"<image\"))\nplt.close(fig2)\n",
+  "expected": "is svg: True\nembedded images: 1\ntwin without rasterized, images: 0"
+ },
+ {
+  "id": "mpp-i3",
+  "kind": "exercise-solution",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nfig, ax = plt.subplots()\nln, = ax.plot([0, 1], [0, 1])\nax.set_xlim(0, 1)\nprint(\"frozen:\", ax.get_autoscalex_on())\n\nx = np.linspace(0, 20, 6)\nln.set_data(x, np.cos(x))\nax.relim()\nax.autoscale_view()\nprint(\"naive refit xlim:\", tuple(round(float(v), 2) for v in ax.get_xlim()))\n\nax.set_autoscalex_on(True)\nax.autoscale_view()\nprint(\"unfrozen xlim:\", tuple(round(float(v), 2) for v in ax.get_xlim()))\nplt.close(fig)\n",
+  "expected": "frozen: False\nnaive refit xlim: (0.0, 1.0)\nunfrozen xlim: (-1.0, 21.0)"
+ },
+ {
+  "id": "mpp-i4",
+  "kind": "exercise-solution",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nrng = np.random.default_rng(5)\nxs = rng.normal(0, 1, 60)\nys = rng.normal(0, 1, 60)\nvalues = np.linspace(0, 1, 60)\n\nfig, ax = plt.subplots()\nsc = ax.scatter(xs, ys, c=values, cmap=\"viridis\", vmin=0, vmax=1)\n\nbefore = len(sc.get_offsets())\nsc.set_array(np.linspace(1, 0, 60))\n\nprint(\"type:\", type(sc).__name__)\nprint(\"positions kept:\", len(sc.get_offsets()) == before)\nprint(\"collections on axes:\", len(ax.collections))\nprint(\"new first value:\", round(float(sc.get_array()[0]), 2))\nprint(\"values reversed:\", float(sc.get_array()[0]) > float(sc.get_array()[-1]))\nplt.close(fig)\n",
+  "expected": "type: PathCollection\npositions kept: True\ncollections on axes: 1\nnew first value: 1.0\nvalues reversed: True"
+ },
+ {
+  "id": "mpp-a1",
+  "kind": "exercise-solution",
+  "code": "import numpy as np\n\nrng = np.random.default_rng(2024)\nsignal = 21.5 + rng.normal(0, 1.2, 50_000)\nsignal[30_000:30_040] = 30.0    # compressor fault\nsignal[44_000:44_025] = 12.0    # door-open dip\n\nw = 2_500\nn = signal.size // w\nlo = np.array([signal[i * w:(i + 1) * w].min() for i in range(n)])\nhi = np.array([signal[i * w:(i + 1) * w].max() for i in range(n)])\n\nprint(\"raw observations:\", signal.size)\nprint(\"envelope points:\", lo.size + hi.size, f\"({n} windows x 2)\")\nprint(\"reduction ratio:\", round(signal.size / (lo.size + hi.size), 1))\nprint(\"fault survives:\", float(hi.max()) >= 30.0)\nprint(\"dip survives:\", float(lo.min()) <= 12.0)\nprint(\"raw untouched:\", signal.size == 50_000 and signal[30_000] == 30.0)\nprint(\"every window exact:\", all(lo[i] == signal[i * w:(i + 1) * w].min()\n      and hi[i] == signal[i * w:(i + 1) * w].max() for i in range(n)))\n",
+  "expected": "raw observations: 50000\nenvelope points: 40 (20 windows x 2)\nreduction ratio: 1250.0\nfault survives: True\ndip survives: True\nraw untouched: True\nevery window exact: True"
+ },
+ {
+  "id": "mpp-a2",
+  "kind": "exercise-solution",
+  "code": "import io\nimport matplotlib\nimport matplotlib.pyplot as plt\n\nmade = {\"figs\": 0}\n_orig = plt.figure\ndef counting_figure(*a, **k):\n    made[\"figs\"] += 1\n    return _orig(*a, **k)\nplt.figure = counting_figure\n\nexported = []\nfor batch in range(25):\n    fig, ax = plt.subplots(figsize=(4.0, 2.5), dpi=100)\n    ax.plot([0, 1, 2], [batch, batch + 1, batch + 2])\n    ax.set_title(f\"batch {batch}\")\n    buf = io.BytesIO()\n    fig.savefig(buf, format=\"png\", dpi=100)\n    exported.append(buf.getvalue())\n    plt.close(fig)\nplt.figure = _orig\n\ndata = exported[7]\nw = int.from_bytes(data[16:20], \"big\")\nh = int.from_bytes(data[20:24], \"big\")\nprint(\"batches:\", len(exported))\nprint(\"figures created:\", made[\"figs\"])\nprint(\"registry after the run:\", plt.get_fignums())\nprint(\"every export parses:\", all(int.from_bytes(d[16:20], \"big\") == 400 for d in exported))\nprint(\"one header check:\", (w, h) == (400, 250))\n",
+  "expected": "batches: 25\nfigures created: 25\nregistry after the run: []\nevery export parses: True\none header check: True"
+ },
+ {
+  "id": "mpp-a3",
+  "kind": "exercise-solution",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nmade = {\"figs\": 0}\n_orig = plt.figure\ndef counting_figure(*a, **k):\n    made[\"figs\"] += 1\n    return _orig(*a, **k)\nplt.figure = counting_figure\n\nfig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=100)\nln, = ax.plot([], [], color=\"#0ea5e9\", lw=1.4)\nfill = ax.fill_between([], [], [], color=\"#0ea5e9\", alpha=0.2)\nax.set_xlim(0, 9)\nax.set_ylim(15, 30)\nfor batch in range(1, 9):\n    x = np.arange(1, batch + 1)\n    means = 21.5 + 0.4 * np.sin(x / 2.0)\n    ln.set_data(x, means)\n    fill.remove()\n    fill = ax.fill_between(x, means - 1.8, means + 1.8,\n                           color=\"#0ea5e9\", alpha=0.2)\nfig.canvas.draw()\nplt.figure = _orig\n\nprint(\"batches served:\", 8)\nprint(\"figures created:\", made[\"figs\"])\nprint(\"lines on axes:\", len(ax.lines))\nprint(\"collections on axes:\", len(ax.collections))\nprint(\"registry holds:\", plt.get_fignums())\nplt.close(fig)\nprint(\"registry after close:\", plt.get_fignums())\n",
+  "expected": "batches served: 8\nfigures created: 1\nlines on axes: 1\ncollections on axes: 1\nregistry holds: [1]\nregistry after close: []"
+ },
+ {
+  "id": "mpp-a4",
+  "kind": "exercise-solution",
+  "code": "import io\nimport matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\nfrom matplotlib.collections import LineCollection\n\nrng = np.random.default_rng(2024)\nsignal = 21.5 + rng.normal(0, 1.2, 50_000)\nsignal[30_000:30_040] = 30.0    # compressor fault\n\nw = 2_500\nn = signal.size // w\nlo = np.array([signal[i * w:(i + 1) * w].min() for i in range(n)])\nhi = np.array([signal[i * w:(i + 1) * w].max() for i in range(n)])\nmids = (lo + hi) / 2\n\nfig, ax = plt.subplots(figsize=(7.0, 4.0), dpi=100)\nx = (np.arange(n) + 0.5) * w\nax.scatter(np.arange(0, signal.size, 25), signal[::25],\n           s=2, color=\"#94a3b8\", alpha=0.35, rasterized=True)\nmean_line, = ax.plot(x, mids, color=\"#b45309\", lw=1.6, label=\"window mean\")\nenv = LineCollection([np.column_stack([x, lo]), np.column_stack([x, hi])],\n                     colors=\"#0ea5e9\", linewidths=1.0, alpha=0.8, label=\"min-max\")\nax.add_collection(env)\nax.set_ylim(float(lo.min()) - 1, float(hi.max()) + 1)\nax.set_title(\"Coolroom overnight: 50,000 readings\")\nax.legend(loc=\"upper right\", fontsize=9)\n\nbuf = io.BytesIO()\nfig.savefig(buf, format=\"svg\")\nsvg = buf.getvalue()\n\nprint(\"underlay points drawn:\", signal[::25].size)\nprint(\"envelope windows:\", n, \"| drawn points:\", 2 * n)\nprint(\"fault survived the reduction:\", float(hi.max()) >= 30.0)\nprint(\"artists: lines\", len(ax.lines), \"collections\", len(ax.collections))\nprint(\"svg embedded images:\", svg.count(b\"<image\"))\nprint(\"registry before close:\", plt.get_fignums())\nplt.close(fig)\nprint(\"registry after close:\", plt.get_fignums())\n",
+  "expected": "underlay points drawn: 2000\nenvelope windows: 20 | drawn points: 40\nfault survived the reduction: True\nartists: lines 1 collections 2\nsvg embedded images: 1\nregistry before close: [1]\nregistry after close: []"
+ },
+ {
+  "id": "mp-66:plotDemo:The raw 50,000-reading stream, rendered live",
+  "kind": "plotDemo",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nrng = np.random.default_rng(2024)\nn = 50_000\nt = np.arange(n)\ntemp = 21.5 + 0.9 * np.sin(2 * np.pi * t / 8640.0) + rng.normal(0, 0.15, n)\ntemp[31043:31083] += 6.5\ntemp[12571:12596] -= 4.0\n\nfig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=100)\nax.plot(t, temp, lw=0.4, color=\"#0ea5e9\")\nax.axvspan(31043, 31083, color=\"#b91c1c\", alpha=0.12)\nax.axvspan(12571, 12596, color=\"#1d4ed8\", alpha=0.12)\nax.set_title(\"Coolroom monitor: 50,000 raw readings\")\nax.set_xlabel(\"Reading index\")\nax.set_ylabel(\"Temperature (C)\")\n",
+  "expected": ""
+ },
+ {
+  "id": "mp-66:plotDemo:Spike preservation: decimation vs window mean vs envelope",
+  "kind": "plotDemo",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nrng = np.random.default_rng(2024)\nn = 50_000\nt = np.arange(n)\ntemp = 21.5 + 0.9 * np.sin(2 * np.pi * t / 8640.0) + rng.normal(0, 0.15, n)\ntemp[31043:31083] += 6.5\ntemp[12571:12596] -= 4.0\n\nw = 300\nn_win = n // w\nmins = temp[: n_win * w].reshape(n_win, w).min(axis=1)\nmaxs = temp[: n_win * w].reshape(n_win, w).max(axis=1)\nenv_y = np.empty(2 * n_win)\nenv_y[0::2] = mins\nenv_y[1::2] = maxs\nenv_t = (np.arange(2 * n_win) // 2) * w + w // 2\n\nfig, axes = plt.subplots(1, 3, figsize=(9.6, 3.6), dpi=100,\n                         sharey=True)\naxes[0].plot(t[::w], temp[::w], color=\"#ef4444\", lw=0.9)\naxes[0].set_title(\"Decimation (every 300th)\")\naxes[1].plot(np.arange(n_win) * w + w // 2,\n             temp[: n_win * w].reshape(n_win, w).mean(axis=1),\n             color=\"#f59e0b\", lw=1.2)\naxes[1].set_title(\"Window mean (w=300)\")\naxes[2].plot(env_t, env_y, color=\"#0ea5e9\", lw=0.9)\naxes[2].set_title(\"Min-max envelope (w=300)\")\nfor a in axes:\n    a.set_xlabel(\"Reading index\")\n    a.set_ylim(17, 32)\naxes[0].set_ylabel(\"Temperature (C)\")\nfig.suptitle(\"Same source, three reductions — only the envelope keeps the events\",\n             fontsize=11)\n",
+  "expected": ""
+ },
+ {
+  "id": "mp-66:plotDemo:Raw versus LTTB versus envelope at 500 display points",
+  "kind": "plotDemo",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nrng = np.random.default_rng(2024)\nn = 50_000\nt = np.arange(n)\ntemp = 21.5 + 0.9 * np.sin(2 * np.pi * t / 8640.0) + rng.normal(0, 0.15, n)\ntemp[31043:31083] += 6.5\ntemp[12571:12596] -= 4.0\n\ndef lttb(x, y, threshold):\n    npts = len(x)\n    out = np.empty((threshold, 2))\n    out[0] = (x[0], y[0]); out[-1] = (x[-1], y[-1])\n    every = (npts - 2) / (threshold - 2)\n    for i in range(1, threshold - 1):\n        a = np.array([x[i - 1], y[i - 1]])\n        nxt = int(np.floor(i * every)) + 1\n        nxt_stop = min(int(np.floor((i + 1) * every)) + 1, npts)\n        c = np.array([x[nxt:nxt_stop].mean(), y[nxt:nxt_stop].mean()])\n        start = int(np.floor((i - 1) * every)) + 1\n        stop = min(int(np.floor(i * every)) + 1, npts)\n        best, best_area = start, -1.0\n        for j in range(start, stop):\n            b = np.array([x[j], y[j]])\n            area = abs((b[0] - a[0]) * (c[1] - a[1])\n                       - (b[0] - c[0]) * (b[1] - a[1]))\n            if area > best_area:\n                best, best_area = j, area\n        out[i] = (x[best], y[best])\n    return out\n\nsel = lttb(t, temp, 500)\nw = 300\nn_win = n // w\nmins = temp[: n_win * w].reshape(n_win, w).min(axis=1)\nmaxs = temp[: n_win * w].reshape(n_win, w).max(axis=1)\nenv_y = np.empty(2 * n_win)\nenv_y[0::2] = mins; env_y[1::2] = maxs\nenv_t = (np.arange(2 * n_win) // 2) * w + w // 2\n\nfig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=100)\nax.plot(t, temp, lw=0.3, color=\"#94a3b8\", label=\"raw (50,000)\")\nax.plot(sel[:, 0], sel[:, 1], lw=0.8, color=\"#b45309\", alpha=0.9,\n        label=\"LTTB (500)\")\nax.plot(env_t, env_y, lw=0.6, color=\"#0ea5e9\", alpha=0.7,\n        label=\"envelope (332)\")\nax.legend(loc=\"upper right\", fontsize=8)\nax.set_title(\"Three reductions over the raw stream\")\nax.set_xlabel(\"Reading index\")\nax.set_ylabel(\"Temperature (C)\")\nprint(\"LTTB max:\", round(float(sel[:, 1].max()), 3),\n      \"| LTTB min:\", round(float(sel[:, 1].min()), 3))\n",
+  "expected": ""
+ },
+ {
+  "id": "mp-66:plotDoc:markevery",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\n\nx = list(range(50))\nfig, ax = plt.subplots()\nln, = ax.plot(x, [v * v for v in x], marker=\"o\", markevery=5)\nprint(\"xdata length:\", len(ln.get_xdata()))\nprint(\"markevery rule:\", ln.get_markevery())\nplt.close(\"all\")\n",
+  "expected": "xdata length: 50\nmarkevery rule: 5"
+ },
+ {
+  "id": "mp-66:plotDoc:path.simplify (rcParams)",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nrc = matplotlib.rcParams\nprint(\"simplify:\", rc[\"path.simplify\"],\n      \"| threshold:\", round(rc[\"path.simplify_threshold\"], 6),\n      \"| chunksize:\", rc[\"agg.path.chunksize\"])\n\nxs = np.linspace(0, 10, 20_000)\nfig, ax = plt.subplots()\nln, = ax.plot(xs, np.sin(xs))\nfig.canvas.draw()\nprint(\"vertices on the artist's Path:\", len(ln.get_path().vertices))\nwith matplotlib.rc_context({\"path.simplify\": False}):\n    print(\"inside context, simplify:\", rc[\"path.simplify\"])\nprint(\"after context, simplify:\", rc[\"path.simplify\"])\nplt.close(\"all\")\n",
+  "expected": "simplify: True | threshold: 0.111111 | chunksize: 0\nvertices on the artist's Path: 20000\ninside context, simplify: False\nafter context, simplify: True"
+ },
+ {
+  "id": "mp-67:plotDemo:The same picture, two object models",
+  "kind": "plotDemo",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\nfrom matplotlib.collections import LineCollection\n\nrng = np.random.default_rng(2024)\nsegs = []\nfor i in range(400):\n    y0 = rng.uniform(0, 10)\n    xs = np.linspace(0, 10, 12)\n    segs.append(np.column_stack([xs, y0 + 0.6 * np.sin(xs + i)]))\n\nfig, axes = plt.subplots(1, 2, figsize=(9.6, 4.0), dpi=100,\n                         sharey=True)\nlc = LineCollection(segs, colors=\"#0ea5e9\", lw=0.9)\naxes[0].add_collection(lc)\naxes[0].set_xlim(0, 10)\naxes[0].set_ylim(-1, 12)\naxes[0].set_title(\"1 LineCollection (400 segments)\")\nfor seg in segs:\n    axes[1].plot(seg[:, 0], seg[:, 1], color=\"#0ea5e9\", lw=0.9)\naxes[1].set_xlim(0, 10)\naxes[1].set_title(\"400 Line2D artists\")\nfig.suptitle(\"Identical pixels, different object models\", fontsize=11)\n",
+  "expected": ""
+ },
+ {
+  "id": "mp-67:plotDoc:matplotlib.collections.LineCollection",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\nfrom matplotlib.collections import LineCollection\n\nxs = np.linspace(0, 10, 12)\nsegs = [np.column_stack([xs, y0 + 0.6 * np.sin(xs + i)])\n        for i, y0 in enumerate((1.0, 5.0, 9.0))]\n\nfig, ax = plt.subplots()\nlc = LineCollection(segs, colors=\"#0ea5e9\", lw=1.2)\nax.add_collection(lc)\nax.set_xlim(0, 10)\nax.set_ylim(0, 12)\nprint(\"segments:\", len(lc.get_paths()),\n      \"| ax.lines:\", len(ax.lines),\n      \"| ax.collections:\", len(ax.collections))\nprint(\"linewidth readback:\", lc.get_linewidth())\nplt.close(\"all\")\n",
+  "expected": "segments: 3 | ax.lines: 0 | ax.collections: 1\nlinewidth readback: [1.2]"
+ },
+ {
+  "id": "mp-67:plotDoc:Axes.add_collection",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nfrom matplotlib.collections import LineCollection\n\nsegs = [[(1, 1), (2, 5)], [(3, 2), (4, 9)]]\n\nfig, ax = plt.subplots()\nlc = LineCollection(segs)\nax.add_collection(lc)\nprint(\"datalim:\", tuple(round(float(v), 1) for v in ax.dataLim.bounds))\nprint(\"view xlim:\", tuple(float(v) for v in ax.get_xlim()))\nax.autoscale_view()\nprint(\"after autoscale_view:\", tuple(round(float(v), 2) for v in ax.get_xlim()))\nplt.close(\"all\")\n",
+  "expected": "datalim: (1.0, 1.0, 3.0, 8.0)\nview xlim: (0.0, 1.0)\nafter autoscale_view: (0.85, 4.15)"
+ },
+ {
+  "id": "mp-67:plotDoc:matplotlib.collections.PolyCollection",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\nfrom matplotlib.collections import PolyCollection\n\npolys = [[(0, 0), (0.8, 0.2), (0.4, 1)],\n         [(1.2, 0), (2.0, 0.2), (1.6, 1)]]\nfig, ax = plt.subplots()\npc = PolyCollection(polys, array=np.array([1.0, 2.0]),\n                    cmap=\"plasma\", edgecolor=\"white\", lw=0.8)\nax.add_collection(pc)\nax.autoscale_view()\nprint(\"polygons:\", len(pc.get_paths()), \"| values:\", pc.get_array().tolist())\nplt.close(\"all\")\n",
+  "expected": "polygons: 2 | values: [1.0, 2.0]"
+ },
+ {
+  "id": "mp-67:plotDoc:matplotlib.collections.PatchCollection",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\nfrom matplotlib.collections import PatchCollection\nfrom matplotlib.patches import Circle\n\npatches = [Circle((i * 1.1, 0.5), 0.42) for i in range(6)]\nfig, ax = plt.subplots()\npac = PatchCollection(patches, array=np.arange(6.0), cmap=\"viridis\")\nax.add_collection(pac)\nax.set_xlim(-0.8, 6.8)\nax.set_ylim(-0.8, 1.8)\nprint(\"wrapped patches:\", len(pac.get_paths()),\n      \"| values:\", pac.get_array().tolist())\nplt.close(fig)\n",
+  "expected": "wrapped patches: 6 | values: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]"
+ },
+ {
+  "id": "mp-67:plotDoc:Collection.set_array",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nrng = np.random.default_rng(2024)\nx = rng.uniform(0, 10, 60)\ny = 21.5 + rng.normal(0, 0.6, 60)\n\nfig, ax = plt.subplots()\nsc = ax.scatter(x, y, c=np.abs(y - 21.5), cmap=\"viridis\", s=30)\nprint(\"first array min/max:\",\n      round(float(sc.get_array().min()), 3),\n      round(float(sc.get_array().max()), 3))\nsc.set_array(np.abs(x - 5))\nfig.canvas.draw()\nprint(\"second array min/max:\",\n      round(float(sc.get_array().min()), 3),\n      round(float(sc.get_array().max()), 3))\nprint(\"same artist, same offsets:\", len(sc.get_offsets()) == 60)\nplt.close(fig)\n",
+  "expected": "first array min/max: 0.013 1.501\nsecond array min/max: 0.052 4.958\nsame artist, same offsets: True"
+ },
+ {
+  "id": "mp-67:plotDemo:A dense scatter cloud with array-based color",
+  "kind": "plotDemo",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nrng = np.random.default_rng(2024)\nn = 20_000\nx = rng.uniform(0, 10, n)\ny = 21.5 + 0.9 * np.sin(x / 1.5) + rng.normal(0, 0.35, n)\nv = np.abs(y - 21.5)\n\nfig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=100)\nsc = ax.scatter(x, y, c=v, cmap=\"viridis\", s=5, lw=0)\nfig.colorbar(sc, ax=ax, label=\"deviation from 21.5 C\")\nax.set_title(\"20,000 points, one PathCollection\")\nax.set_xlabel(\"Sensor position\")\nax.set_ylabel(\"Temperature (C)\")\nprint(\"points:\", len(sc.get_offsets()), \"| artists:\", len(ax.collections))\n",
+  "expected": ""
+ },
+ {
+  "id": "mp-67:plotDemo:The mixed vector/raster figure, rendered live",
+  "kind": "plotDemo",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\nfrom matplotlib.collections import LineCollection\n\nrng = np.random.default_rng(2024)\nn = 15_000\nx = rng.uniform(0, 10, n)\ny = 21.5 + 0.9 * np.sin(x / 1.5) + rng.normal(0, 0.35, n)\n\nsegs = []\nfor i in range(240):\n    y0 = rng.uniform(17.5, 25.5)\n    xs = np.linspace(0, 10, 10)\n    segs.append(np.column_stack([xs, y0 + 0.4 * np.sin(xs + i)]))\n\nfig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=100)\nsc = ax.scatter(x, y, c=np.abs(y - 21.5), cmap=\"viridis\", s=4, lw=0,\n                rasterized=True, zorder=-20)\nlc = LineCollection(segs, colors=\"#0ea5e9\", lw=0.6, alpha=0.5,\n                    zorder=-20, rasterized=True)\nax.add_collection(lc)\ntrend, = ax.plot(np.linspace(0, 10, 200),\n                 21.5 + 0.9 * np.sin(np.linspace(0, 10, 200) / 1.5),\n                 color=\"#b91c1c\", lw=2.4)\nax.set_xlim(0, 10)\nax.set_ylim(16, 27)\nax.set_title(\"Dense layers rasterized; trend, axes and text vector\")\nax.set_xlabel(\"Sensor position\")\nax.set_ylabel(\"Temperature (C)\")\nfig.colorbar(sc, ax=ax, label=\"|y - 21.5|\")\n",
+  "expected": ""
+ },
+ {
+  "id": "mp-68:plotDoc:matplotlib.get_backend",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\n\nprint(\"backend:\", matplotlib.get_backend())\nprint(\"interactive mode:\", plt.isinteractive())\nfig, ax = plt.subplots()\nprint(\"canvas class:\", type(fig.canvas).__name__)\nplt.close(fig)\n",
+  "expected": "backend: agg\ninteractive mode: False\ncanvas class: FigureCanvasAgg"
+ },
+ {
+  "id": "mp-68:plotDoc:matplotlib.use",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\n\nprint(\"backend at start:\", matplotlib.get_backend())\nmatplotlib.use(\"agg\")\nprint(\"after use('agg'):\", matplotlib.get_backend())\nfig, ax = plt.subplots()\nax.plot([1, 2], [1, 2])\nprint(\"figure renders on:\", type(fig.canvas).__name__)\nplt.close(fig)\n",
+  "expected": "backend at start: agg\nafter use('agg'): agg\nfigure renders on: FigureCanvasAgg"
+ },
+ {
+  "id": "mp-68:plotDoc:FigureCanvasAgg",
+  "kind": "plotDoc",
+  "code": "import io\nfrom matplotlib.figure import Figure\nfrom matplotlib.backends.backend_agg import FigureCanvasAgg\n\nfig = Figure(figsize=(4.0, 3.0), dpi=100)\ncanvas = FigureCanvasAgg(fig)\nax = fig.subplots()\nax.plot([0, 1, 2], [3, 1, 4])\ncanvas.draw()\nprint(\"pixel size:\", canvas.get_width_height())\nbuf = io.BytesIO()\nfig.savefig(buf, format=\"png\")\ndata = buf.getvalue()\nprint(\"PNG signature:\", data[:8] == b\"\\x89PNG\\r\\n\\x1a\\n\",\n      \"| IHDR w:\", int.from_bytes(data[16:20], \"big\"))\nprint(\"manager is None:\", fig.canvas.manager is None)\n",
+  "expected": "pixel size: (400, 300)\nPNG signature: True | IHDR w: 400\nmanager is None: True"
+ },
+ {
+  "id": "mp-68:plotDemo:A headless render, delivered through the preview",
+  "kind": "plotDemo",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nrng = np.random.default_rng(2024)\nx = np.linspace(0, 10, 400)\ny = 21.5 + 0.9 * np.sin(x / 1.5) + rng.normal(0, 0.15, 400)\n\nfig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=100)\nax.plot(x, y, color=\"#0ea5e9\", lw=1.2)\nax.plot(x, 21.5 + 0.9 * np.sin(x / 1.5), color=\"#b91c1c\", lw=2.0)\nax.set_title(\"Headless render, pyplot delivery\")\nax.set_xlabel(\"Sensor position\")\nax.set_ylabel(\"Temperature (C)\")\nprint(\"backend:\", matplotlib.get_backend(),\n      \"| canvas:\", type(fig.canvas).__name__)\nprint(\"registry knows this figure:\", fig.number in plt.get_fignums())\n",
+  "expected": ""
+ },
+ {
+  "id": "mp-69:plotDoc:plt.get_fignums",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\n\nprint(\"open at start:\", plt.get_fignums())\nfig1 = plt.figure()\nfig2 = plt.figure()\nprint(\"two open:\", plt.get_fignums())\nprint(\"current:\", plt.gcf().number)\nplt.close(fig1)\nprint(\"after close(fig1):\", plt.get_fignums())\nplt.close(\"all\")\nprint(\"after close('all'):\", plt.get_fignums())\n",
+  "expected": "open at start: []\ntwo open: [1, 2]\ncurrent: 2\nafter close(fig1): [2]\nafter close('all'): []"
+ },
+ {
+  "id": "mp-69:plotDoc:Figure.clear",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\n\nfig, ax = plt.subplots()\nax.plot([1, 2, 3], [1, 4, 9])\nprint(\"before: axes\", len(fig.axes), \"| lines on ax:\", len(ax.lines))\nfig.clear()\nprint(\"after : axes\", len(fig.axes), \"| registered:\",\n      fig.number in plt.get_fignums())\nfig.add_subplot()\nfig.suptitle(\"rebuilt\")\nprint(\"rebuild works: axes\", len(fig.axes))\nplt.close(fig)\nprint(\"after close:\", fig.number in plt.get_fignums())\n",
+  "expected": "before: axes 1 | lines on ax: 1\nafter : axes 0 | registered: True\nrebuild works: axes 1\nafter close: False"
+ },
+ {
+  "id": "mp-69:plotDoc:Axes.set_autoscalex_on",
+  "kind": "plotDoc",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\n\nfig, ax = plt.subplots()\nax.plot([0, 1], [0, 1])\nprint(\"default autoscalex:\", ax.get_autoscalex_on())\nax.set_xlim(0, 5)\nprint(\"after set_xlim    :\", ax.get_autoscalex_on())\nax.set_autoscalex_on(True)\nprint(\"forced back on    :\", ax.get_autoscalex_on())\nax.plot([0, 10], [0, 10])\nax.relim()\nax.autoscale_view()\nprint(\"view follows now  :\", tuple(float(v) for v in ax.get_xlim()))\nax.set_autoscaley_on(False)\nprint(\"y frozen, x free  :\", ax.get_autoscalex_on(),\n      ax.get_autoscaley_on())\nplt.close(fig)\n",
+  "expected": "default autoscalex: True\nafter set_xlim    : False\nforced back on    : True\nview follows now  : (-0.5, 10.5)\ny frozen, x free  : True False"
+ },
+ {
+  "id": "mp-69:plotDemo:A bounded update loop, live",
+  "kind": "plotDemo",
+  "code": "import matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nfig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=100)\nln, = ax.plot([], [], color=\"#0ea5e9\", lw=1.4, label=\"live batch mean\")\nfill = ax.fill_between([], [], [], color=\"#0ea5e9\", alpha=0.2,\n                       label=\"min-max band\")\nax.set_xlim(0, 9)\nax.set_ylim(15, 30)\nax.legend(loc=\"upper left\", fontsize=9)\nax.set_title(\"One figure, eight batches, two artists\")\nax.set_xlabel(\"Batch\")\nax.set_ylabel(\"Temperature (C)\")\n\nfor batch in range(1, 9):\n    running_x = np.arange(1, batch + 1)\n    means = 21.5 + 0.4 * np.sin(running_x / 2.0)\n    ln.set_data(running_x, means)\n    fill.remove()\n    fill = ax.fill_between(running_x, means - 1.8, means + 1.8,\n                           color=\"#0ea5e9\", alpha=0.2)\nfig.canvas.draw()\nprint(\"figures created: 1 | lines:\", len(ax.lines),\n      \"| collections:\", len(ax.collections))\n",
+  "expected": ""
+ },
+ {
+  "id": "project-solution",
+  "kind": "project",
+  "code": "# THE SCALE-CERTIFIED MONITORING SERVICE — worked solution\n#\n# Dataset provenance (document, never modify):\n#   Durian Delight coolroom temperature stream, synthetic,\n#   seeded rng(2024): 50,000 readings around 21.5 C, one\n#   40-sample compressor fault at 30.0 (indices 30000-30039),\n#   one 25-sample door-open dip at 12.0 (indices 44000-44024).\n\nimport io\nimport matplotlib\nimport matplotlib.pyplot as plt\nimport numpy as np\nfrom matplotlib.collections import LineCollection\n\nrng = np.random.default_rng(2024)\nsignal = 21.5 + rng.normal(0, 1.2, 50_000)\nsignal[30_000:30_040] = 30.0    # compressor fault\nsignal[44_000:44_025] = 12.0    # door-open dip\n\nw = 2_500\nn = signal.size // w\nlo = np.array([signal[i * w:(i + 1) * w].min() for i in range(n)])\nhi = np.array([signal[i * w:(i + 1) * w].max() for i in range(n)])\nmids = (lo + hi) / 2\n\nmade = {\"figs\": 0}\n_orig = plt.figure\ndef counting_figure(*a, **k):\n    made[\"figs\"] += 1\n    return _orig(*a, **k)\nplt.figure = counting_figure\n\nfig, ax = plt.subplots(figsize=(7.0, 4.0), dpi=100)\nx = (np.arange(n) + 0.5) * w\nmean_line, = ax.plot([], [], color=\"#b45309\", lw=1.6, label=\"window mean\")\nenv = None\nax.legend(loc=\"upper right\", fontsize=9)\nexports = {}\nfor batch in (1, 2, 3):\n    upto = n * batch // 3\n    mean_line.set_data(x[:upto], mids[:upto])\n    if env is not None:\n        env.remove()\n    env = LineCollection([np.column_stack([x[:upto], lo[:upto]]),\n                          np.column_stack([x[:upto], hi[:upto]])],\n                         colors=\"#0ea5e9\", linewidths=1.0, alpha=0.8,\n                         label=\"min-max\")\n    ax.add_collection(env)\n    ax.set_ylim(float(lo.min()) - 1, float(hi.max()) + 1)\n    ax.set_xlim(0, signal.size)\n    ax.set_title(f\"Coolroom overnight — batches served: {batch}\")\n    buf = io.BytesIO()\n    fig.savefig(buf, format=\"svg\")\n    exports[batch] = buf.getvalue()\nplt.figure = _orig\nsvg_final = exports[3]\nplt.close(fig)\n\nprint(\"reduction: raw\", signal.size, \"-> envelope\", 2 * n, \"points\")\nprint(\"certified: fault kept:\", float(hi.max()) >= 30.0,\n      \"| dip kept:\", float(lo.min()) <= 12.0)\nprint(\"figures constructed for 3 batches:\", made[\"figs\"])\nprint(\"artists on the served axes: lines\", len(ax.lines),\n      \"collections\", len(ax.collections))\nprint(\"final export is svg:\", svg_final[:5] == b\"<?xml\",\n      \"| images embedded:\", svg_final.count(b\"<image\"))\nprint(\"early batch was smaller than final:\", len(exports[1]) < len(exports[3]))\nprint(\"registry after close:\", plt.get_fignums())\n",
+  "expected": ""
+ }
+]
