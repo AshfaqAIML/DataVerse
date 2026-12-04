@@ -4441,3 +4441,140 @@ invented; no changes made.
   **Accepted with limitations** (the documented P3 items: advisory exam
   duration, native-repr lesson displays, muted-label contrast, the
   numpy gate's runner, and the standing honest gaps).
+
+---
+
+## Round UX-01 — whole-website experience and quality assessment
+
+**Round type:** assessment only — no application code changed (the round's
+brief: assessment-first, no redesign; fix only what blocks testing or
+navigation). Defects are registered and routed to UX-02…UX-08.
+
+### 1. Inputs and mandatory review
+
+- Prompts source: the user supplied the eight-round UI/UX audit programme
+  as a 35-page PDF (`upload/DATAVERSE ACADEMY — FINAL UIUX AUDIT.pdf`,
+  text extracted to /tmp and read in full). This entry executes Prompt 1
+  (Round UX-01).
+- Git: local `main` HEAD `517709f` (platform auto-snapshot; QA artifacts
+  only) with **zero production-file drift from `origin/main` (`0a2a9ba`)** —
+  `git diff origin/main -- src public` is empty; worklog, configs match.
+  Round 31's release stands (live release re-verified below).
+- Read `worklog.md` (4,443 lines through Round 31), the route registry
+  (`src/app/page.tsx` — hash-routed SPA, 16 lazy course-family routers,
+  ~60 distinct user-visible hash route shapes), the shell
+  (`src/components/academy/shell.tsx` — header/footer chrome, NavMenu
+  hover+toggle dropdowns, mobile "Site navigation" drawer), the design
+  system (`src/components/ui/` — 50 shadcn primitives; `globals.css`
+  token sets; Fraunces/Inter/Newsreader/JetBrains Mono type system) and
+  the curriculum registry (`src/lib/curriculum/`).
+- **Preview Centre:** no dedicated "Preview Centre" route exists; the
+  platform's previews are the hash-routed views themselves (the term
+  appears only inside course-home components). Audited the real views.
+- UI/UX transformation history: prior visual rounds documented in the
+  worklog (hero/registry/institution sections, reader rails, chips).
+- Runtime: dev server proved unstable under audit load (Turbopack OOM
+  kill → serve.sh respawn → frozen hydration), so the audit ran against
+  the **local production standalone build** (BUILD_ID
+  `r86pjJJDara7OeGxVkDME`), the same build family the live deployment
+  serves. This is also closer to what learners see.
+
+### 2. Browser audit — page families (all pass, zero console errors)
+
+Audited ~60 unique hash routes: home; explore; roadmap; labs hub + all 7
+lab workspaces; career; projects; school (A, B); subject (python, pandas,
+matplotlib, python-foundations→unknown-slug error state); all 14 course
+homes (python, sql, math, stats, numpy, matplotlib, git, jupyter,
+progfund, viz, classical, data, dap + course index); part views (python A,
+mpl A); lesson readers across 8 course families (a-01 × python/sql/git/
+numpy/math/viz/classical, mp-01); playgrounds (python, numpy); SQL
+lab/cases; math & stats diagnostics; mpl exam; PlotViz lab; libviz; mllab;
+graphlab; mathlab; insights; visuals; placement; assessments; dashboard;
+tutor; study; docs/terms/privacy; an unknown hash route (falls home).
+Every route rendered its correct h1, `scrollWidth == clientWidth`
+(no horizontal overflow) and **zero console errors**.
+
+### 3. Functional audit (verified in the real browser)
+
+- Header nav: Home/Explore/Learning Paths clicks navigate; Schools mega-
+  menu (10 schools + utilities) opens and its items navigate (School B
+  verified); Projects/Resources menus open via keyboard (Enter →
+  `aria-expanded=true`, Escape closes); mobile drawer ("Site navigation"
+  dialog: search, guest notice, sign-in, grouped sections) opens/closes.
+- Search palette: Ctrl+K/click opens; "dataframe" → result list → click
+  navigates to `#/subject/pandas` with correct h1.
+- Theme toggle: light→dark→light verified via `documentElement.className`.
+- Sign-in dialog: opens (email/password + Continue with Google); empty
+  submit surfaces required-field validation; closed cleanly.
+- Python playground: Run executes the starter on the real in-browser
+  engine (Pyodide) — output "Hello, Python! … 10755 …" exact.
+- SQL Lab: aggregate query (JOIN/GROUP BY/ORDER BY) returns the real
+  city/orders table; honest empty-state feedback for a print-less script.
+- Lab exercise flow: starter run → "no output" feedback; typed solution →
+  Check → "Tests passed — solved" + WHY-IT-WORKS explanation; Hint control
+  present; exercise counter works.
+- Assessment Center: guest gating honest ("Sign in … to attempt
+  assessments"); SQL challenge card deep-links to `#/lab/sql?ex=0`.
+- mpl exam: eligibility copy honest ("completed 0 of 78 published
+  lessons; the exam is open…"); 45 min / 20 questions / pass 80% shown.
+- Routing: deep links (fresh load with hash) work; browser back/forward
+  work; unknown route falls home; unknown subject and lesson render clean
+  error states with recovery links.
+- Two earlier "failures" during the audit were diagnosed as environment
+  artifacts, NOT app defects: (a) the frozen dev-server page (OOM respawn)
+  — production build exhibits none of it; (b) NavMenu click "not opening"
+  — hover opens / click toggles by design; keyboard path verified.
+
+### 4. Responsive audit (all viewports, both themes)
+
+1440/1280/1024/768/390/375/320 × representative families (home, explore,
+subject, course, two lesson readers, playground, SQL lab, dashboard,
+insights, exam, career, PlotViz, labs, roadmap): **no horizontal overflow
+anywhere**; mobile drawer provides navigation at 390px. 93 screenshots
+captured to `scratch/ux01/` (not committed, per doctrine).
+
+### 5. Accessibility audit (axe-core, vendored, WCAG 2.0 A/AA)
+
+32 audits (16 routes × light/dark): 27 clean, **5 files with violations —
+all `color-contrast`, all "serious"**:
+- roadmap tab pills "N stages" (11px, `opacity-70` on primary) + duration
+  chips (26 nodes light / 7 dark);
+- matplotlib lesson `tb-accent` kicker/terms + `tb-chip` (18 dark / 3 light);
+- python lab "1/5" counter (1 light).
+Manual review adds: Placement h1 carries an unlabelled icon; mobile
+lesson-toolbar tap targets are small (~28-32px). Details with selectors in
+`scratch/ux01/a11y/*.json` and the register.
+
+### 6. Visual audit (vision model on 93 screenshots)
+
+Strengths: coherent premium type system (Fraunces/Inter/Newsreader),
+consistent card language, honest empty/error states, real charts.
+Registered (full detail in the register): hero feature-strip wrapping,
+explore row dead-space, dashboard guest-page sparse CTA competition,
+SQL-lab startup emptiness, exam-page duplicated intro framing,
+playground duplicated hint text. All viewport-edge "clipping" reports
+were verified as screenshot artifacts, not page defects.
+
+### 7. Technical gates
+
+- `bunx tsc --noEmit` — exit 0.
+- `bun test tests/` — **405/405 pass**, 338,289 expect() calls, 11.25s.
+- `bunx eslint src` — **19 errors** (2 × `rules-of-hooks` conditional
+  hooks in `classicalai/lab/lab-logic.tsx:1225` and
+  `dataviz/charts.tsx:552-553`; remainder React-Compiler-era
+  `set-state-in-effect` / `preserve-manual-memoization`). Full-repo lint
+  also flags `scratch/`, `scripts/tmp/`, `.venv-mpl/` — excluded from the
+  gate by doctrine. Registered as D5 for UX-07/UX-08.
+
+### 8. Deliverables and disposition
+
+- **Defect register:** `docs/UX01_DEFECT_REGISTER.md` (committed) —
+  0 × P0, 0 × P1, 5 × P2 (D1-D5), 8 × P3, plus a verified non-defect
+  list so later rounds do not chase automation artifacts.
+- **No application code changed** — no defect blocked testing or
+  navigation. Screenshots/a11y JSONs/audit scripts live in
+  `scratch/ux01/` and `scripts/tmp/ux01/` (uncommitted by doctrine).
+- Fix ownership: D1-D3 → UX-02 (tokens) + UX-06 (contrast verify);
+  D4 → UX-04 (content clarity); D5 → UX-07/UX-08 (lint gate); P3 polish
+  → UX-02/UX-04/UX-07 where they intersect those rounds' briefs.
+- Worklog entry (this section) + register committed together.
