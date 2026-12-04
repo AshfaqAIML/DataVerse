@@ -1215,6 +1215,11 @@ function ResolutionProver({ arg }: { arg: { name: string; premises: string[]; co
       return { ok: false as const, error: (e as Error).message };
     }
   }, [arg]);
+  /* Hooks before any early return (UX-07, D5): useStepper must run on
+     every render — a conditional call changes the hook order between the
+     parse-error and success paths. Empty steps are inert (index clamps to
+     -1, playback never arms); the error path below never reads .step. */
+  const stepper = useStepper(run.ok ? run.steps : []);
   if (!run.ok) {
     return (
       <Canvas>
@@ -1222,7 +1227,6 @@ function ResolutionProver({ arg }: { arg: { name: string; premises: string[]; co
       </Canvas>
     );
   }
-  const stepper = useStepper(run.steps);
   const step = stepper.step;
   const stepClauses = step.clauses;
 

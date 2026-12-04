@@ -479,6 +479,51 @@ export function MatrixVectorLab({ title = "Matrices as transformations", subtitl
 // 12 · MatrixMultiplyLab — cell anatomy of C = A·B
 // ---------------------------------------------------------------------------
 
+/** One labelled matrix of cells. Hoisted out of MatrixMultiplyLab (UX-07,
+ *  D5): a component defined during render remounts on every parent render
+ *  (react-hooks/static-components); a module-level component is stable. */
+function MatrixView({
+  M,
+  color,
+  highlightRow,
+  highlightCol,
+  onCell,
+  onLeave,
+  label: _label,
+}: {
+  M: number[][];
+  color: string;
+  highlightRow?: number | null;
+  highlightCol?: number | null;
+  onCell?: (i: number, j: number) => void;
+  onLeave?: () => void;
+  label: string;
+}) {
+  return (
+    <g>
+      {M.map((row, i) =>
+        row.map((v, j) => {
+          const on = highlightRow === i || highlightCol === j;
+          return (
+            <g
+              key={`${i}${j}`}
+              transform={`translate(${j * 48},${i * 42})`}
+              style={{ cursor: onCell ? "pointer" : "default" }}
+              onPointerEnter={onCell ? () => onCell(i, j) : undefined}
+              onPointerLeave={onLeave}
+            >
+              <rect width={44} height={38} rx={5} fill={`color-mix(in srgb, ${color} ${on ? 30 : 12}%, #10131D)`} stroke={color} strokeWidth={on ? 1.8 : 0.9} />
+              <text x={22} y={24} textAnchor="middle" className="fill-current font-mono text-[12px] font-semibold tabular" style={{ fill: "#E7E9F2" }}>
+                {nfmt(v, 1)}
+              </text>
+            </g>
+          );
+        }),
+      )}
+    </g>
+  );
+}
+
 export function MatrixMultiplyLab({ title = "Matrix multiplication", subtitle }: { title?: string; subtitle?: string }) {
   const mode = useGkSurface();
   const [A, setA] = useState<number[][]>([
@@ -493,43 +538,6 @@ export function MatrixMultiplyLab({ title = "Matrix multiplication", subtitle }:
   const [hover, setHover] = useState<{ i: number; j: number } | null>(null);
 
   const Cm = useMemo(() => A.map((row, i) => B[0].map((_, j) => row.reduce((s, v, k) => s + v * B[k][j], 0))), [A, B]);
-  const MatrixView = ({
-    M,
-    color,
-    highlightRow,
-    highlightCol,
-    onCell,
-    label,
-  }: {
-    M: number[][];
-    color: string;
-    highlightRow?: number | null;
-    highlightCol?: number | null;
-    onCell?: (i: number, j: number) => void;
-    label: string;
-  }) => (
-    <g>
-      {M.map((row, i) =>
-        row.map((v, j) => {
-          const on = highlightRow === i || highlightCol === j;
-          return (
-            <g
-              key={`${i}${j}`}
-              transform={`translate(${j * 48},${i * 42})`}
-              style={{ cursor: onCell ? "pointer" : "default" }}
-              onPointerEnter={onCell ? () => onCell(i, j) : undefined}
-              onPointerLeave={onCell ? () => setHover(null) : undefined}
-            >
-              <rect width={44} height={38} rx={5} fill={`color-mix(in srgb, ${color} ${on ? 30 : 12}%, #10131D)`} stroke={color} strokeWidth={on ? 1.8 : 0.9} />
-              <text x={22} y={24} textAnchor="middle" className="fill-current font-mono text-[12px] font-semibold tabular" style={{ fill: "#E7E9F2" }}>
-                {nfmt(v, 1)}
-              </text>
-            </g>
-          );
-        }),
-      )}
-    </g>
-  );
 
   return (
     <GkFrame
@@ -550,15 +558,15 @@ export function MatrixMultiplyLab({ title = "Matrix multiplication", subtitle }:
         <svg viewBox="0 0 680 300" role="img" aria-label="Matrix multiplication anatomy" style={{ width: "100%", height: "auto", display: "block" }}>
           <text x={40} y={28} className="fill-current font-mono text-[13px] font-bold" style={{ fill: "#9AA3B5" }}>A</text>
           <g transform="translate(40, 44)">
-            <MatrixView M={A} color={C.a} highlightRow={hover?.i ?? null} onCell={(i) => setHover({ i, j: hover?.j ?? 0 })} label="A" />
+            <MatrixView M={A} color={C.a} highlightRow={hover?.i ?? null} onCell={(i) => setHover({ i, j: hover?.j ?? 0 })} onLeave={() => setHover(null)} label="A" />
           </g>
           <text x={250} y={28} className="fill-current font-mono text-[13px] font-bold" style={{ fill: "#9AA3B5" }}>B</text>
           <g transform="translate(250, 44)">
-            <MatrixView M={B} color={C.b} highlightCol={hover?.j ?? null} onCell={(_, j) => setHover({ i: hover?.i ?? 0, j })} label="B" />
+            <MatrixView M={B} color={C.b} highlightCol={hover?.j ?? null} onCell={(_, j) => setHover({ i: hover?.i ?? 0, j })} onLeave={() => setHover(null)} label="B" />
           </g>
           <text x={430} y={28} className="fill-current font-mono text-[13px] font-bold" style={{ fill: "#9AA3B5" }}>C = A·B</text>
           <g transform="translate(430, 44)">
-            <MatrixView M={Cm} color={C.sum} highlightRow={-1} onCell={(i, j) => setHover({ i, j })} label="C" />
+            <MatrixView M={Cm} color={C.sum} highlightRow={-1} onCell={(i, j) => setHover({ i, j })} onLeave={() => setHover(null)} label="C" />
           </g>
           {/* cell highlight overlay for C */}
           {hover && (

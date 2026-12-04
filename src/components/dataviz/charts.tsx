@@ -532,6 +532,22 @@ function BoxPlot({ spec }: { spec: ChartSpec }) {
 /* ------------------------------------------------------------------ heatmap */
 
 function Heatmap({ spec }: { spec: ChartSpec }) {
+  /* Hooks before the early return (UX-07, D5): a conditional useState/useEffect
+     changes the hook order when spec.matrix comes and goes. */
+  const [isDark, setIsDark] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const el = document.documentElement;
+    const sync = () => setIsDark(el.classList.contains("dark") || mq.matches);
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(el, { attributes: true, attributeFilter: ["class"] });
+    mq.addEventListener("change", sync);
+    return () => {
+      obs.disconnect();
+      mq.removeEventListener("change", sync);
+    };
+  }, []);
   const m = spec.matrix;
   if (!m) return null;
   const palette = paletteColors(spec);
@@ -547,22 +563,6 @@ function Heatmap({ spec }: { spec: ChartSpec }) {
   const lo = Math.min(...flat);
   const hi = Math.max(...flat);
   const t = (v: number) => (hi === lo ? 0.5 : (v - lo) / (hi - lo));
-  /* the blend base follows the theme: near-white on light surfaces, a deep
-     ink-tinted dark on dark — so the ramp never looks washed out */
-  const [isDark, setIsDark] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const el = document.documentElement;
-    const sync = () => setIsDark(el.classList.contains("dark") || mq.matches);
-    sync();
-    const obs = new MutationObserver(sync);
-    obs.observe(el, { attributes: true, attributeFilter: ["class"] });
-    mq.addEventListener("change", sync);
-    return () => {
-      obs.disconnect();
-      mq.removeEventListener("change", sync);
-    };
-  }, []);
   const shade = (v: number) => mixColor(isDark ? "#151921" : "#f8fafc", base, 0.12 + 0.82 * t(v));
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={spec.title ?? "heatmap"}>

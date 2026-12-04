@@ -282,6 +282,26 @@ export function SqlLab({ initialDataset }: { initialDataset?: DatasetId }) {
               </p>
             </div>
           )}
+          {/* boot skeleton (UX-07, P5): the right column keeps its shape while
+              the engine downloads and seeds — no empty void beside the editor. */}
+          {!outcome && (engine.status.phase === "boot" || engine.status.phase === "seed") && (
+            <div className="rounded-xl border bg-card p-4" aria-hidden="true">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-muted-foreground/40 border-t-transparent" />
+                <p className="text-sm font-medium text-muted-foreground">
+                  {engine.status.phase === "boot" ? "Starting the engine" : "Loading the sample database"}
+                </p>
+                <span className="text-xs text-muted-foreground/70">results appear here when it is ready</span>
+              </div>
+              <div className="dv-skel h-6 w-40 rounded-md" />
+              <div className="mt-2.5 space-y-2">
+                <div className="dv-skel h-4 w-full rounded" />
+                <div className="dv-skel h-4 w-[92%] rounded" />
+                <div className="dv-skel h-4 w-[96%] rounded" />
+                <div className="dv-skel h-4 w-[78%] rounded" />
+              </div>
+            </div>
+          )}
 
           {/* table viewer */}
           {previewTable && (

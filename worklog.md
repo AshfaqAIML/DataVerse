@@ -5060,3 +5060,88 @@ verified passing (e.g. footer links 8.43:1, UX-03).
 ### 7. Disposition
 
 Committed and pushed; Vercel auto-deploys from `origin/main`.
+
+---
+
+## Round UX-07 — performance and interaction polish
+
+**Round type:** measurement + defect repair. Executes Prompt 7 of the
+eight-round programme: measure (never invent) performance, improve
+loading experience, repair the lint gate's real bugs (D5), add the SQL
+lab startup skeleton (P5). No decorative animations added; the
+lazy-route architecture untouched.
+
+### 1. Performance measurements (production build `4bYyI7W3FLh_pHo1REiXi`, localhost)
+
+- **Initial load** (fresh navigation, PerformanceNavigationTiming):
+  DOMContentLoaded **1035 ms**, load event 1038 ms; 33 resources,
+  **285 KB transferred** (HTML 21 KB, initial JS 11 KB, CSS 45 KB,
+  fonts/images 228 KB). The first-screen JS is tiny because course
+  families are lazy routers; the full static tree (23 MB) loads on
+  demand per family.
+- **Route transitions to h1** (incl. lazy chunk fetch): explore
+  **154 ms**, matplotlib course home **404 ms** (first chunk), mpl
+  lesson mp-40 **180 ms** (chunk cached), mathlab **749 ms** (largest
+  studio page), SQL lab **538 ms**, dashboard **208 ms** — all
+  sub-second.
+- **Python engine (Pyodide)**: page reload + Run → output measured
+  **1451 ms** (wasm init from HTTP cache, MutationObserver timestamp);
+  warm re-run is effectively instant (engine resident, <100 ms class).
+  The first-visitor cold download (~13 MB) is network-dependent and
+  was documented in R31; the UI states it honestly ("first run
+  downloads the Python engine once").
+- **SQL engine (PGlite ~9 MB)**: boot window measured at ~2.0–2.5 s
+  on localhost with cache — the honest progress banner plus the new
+  skeleton (below) carry the wait.
+- **Test suite**: 405/405 in 11–15 s (no regressions).
+
+### 2. D5 — lint gate: real bugs fixed, remainder triaged
+
+- **rules-of-hooks ×2 (real latent hook-order bugs) — FIXED:**
+  - `classicalai/lab/lab-logic.tsx`: `useStepper` was called after the
+    parse-error early return — hook order changed between error and
+    success renders. The hook now runs unconditionally
+    (`run.ok ? run.steps : []` is inert on the error path).
+  - `dataviz/charts.tsx` `Heatmap`: `useState`/`useEffect` ran after
+    the `if (!m) return null` guard — hoisted above it.
+- **static-components ×3 (render-time component creation) — FIXED:**
+  `mathkit/linalg.tsx` defined `MatrixView` inside
+  `MatrixMultiplyLab`'s render (remounted every render); hoisted to
+  module level with `setHover` passed as an `onLeave` prop.
+- **Remainder (13) — triaged as accepted, with rationale:** 10 ×
+  `preserve-manual-memoization` and 3 × `set-state-in-effect`
+  (graphkit flow/graphs) are React-Compiler-era advisories in
+  timing-sensitive animation, force-layout and drag code; refactoring
+  them risks behavioural regressions for no user-visible gain. They
+  are style advisories, not runtime bugs. Repo errors: 19 → **13**
+  (all remaining are documented advisories).
+
+### 3. P5 — SQL lab startup skeleton (fixed)
+
+`#/sql/lab` during engine boot showed the banner but an empty right
+column. A results-panel skeleton now renders during `boot`/`seed`
+(header row with spinner + "Starting the engine / Loading the sample
+database" + four shimmer lines on the platform's `dv-skel`), matching
+the results card's shape. Verified by rapid DOM probes after reload:
+5 `dv-skel` blocks + "Starting PostgreSQL" visible through the boot
+window, then cleanly replaced by the ready state. Screenshot:
+`scratch/ux07/sql-lab-boot.png`.
+
+### 4. Interaction feedback, error and empty states
+
+Re-verified on this build (no defects found; states are honest and
+consistent — UX-01's audit stands): playground/figure runners show
+engine-download, running and error states with real output; SQL lab
+errors carry a caret-positioned panel and "Restart the engine";
+explore empty-search state; assessment guest gating; unknown
+subject/lesson error states. No fake percentage indicators anywhere;
+no hiding of technical errors behind success messages.
+
+### 5. Gates
+
+- `bunx tsc --noEmit` exit 0; ESLint on the 4 changed files exit 0;
+  `npm test` **405/405 pass**, 338,289 assertions.
+
+### 6. Disposition
+
+Committed and pushed; Vercel auto-deploys from `origin/main`.
