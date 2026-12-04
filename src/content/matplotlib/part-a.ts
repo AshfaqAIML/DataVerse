@@ -333,9 +333,9 @@ print("best durian week:", best_week)`,
           prompt: "What is the core idea of data visualization?",
           options: [
             {
-              text: "Mapping numbers to visual properties like position, length and color, so the visual system compares them effortlessly",
-              correct: true,
-              feedback: "Exactly — the encoding does the work: your eyes process the comparison before conscious thought.",
+              text: "Compressing many numbers into summary statistics like the mean",
+              correct: false,
+              feedback: "That is summarization — and Anscombe's quartet shows exactly how summary statistics can hide the story.",
             },
             {
               text: "Making reports more attractive so readers stay engaged longer",
@@ -348,9 +348,9 @@ print("best durian week:", best_week)`,
               feedback: "Tables remain the right tool for exact values and small datasets; the two serve different questions.",
             },
             {
-              text: "Compressing many numbers into summary statistics like the mean",
-              correct: false,
-              feedback: "That is summarization — and Anscombe's quartet shows exactly how summary statistics can hide the story.",
+              text: "Mapping numbers to visual properties like position, length and color, so the visual system compares them effortlessly",
+              correct: true,
+              feedback: "Exactly — the encoding does the work: your eyes process the comparison before conscious thought.",
             },
           ],
           explanation:
@@ -362,9 +362,9 @@ print("best durian week:", best_week)`,
             "A colleague sums each product's yearly sales and wants readers to compare totals across five products. Which chart fits best, and why?",
           options: [
             {
-              text: "Bar chart — comparing totals across categories is exactly what bar length does well",
-              correct: true,
-              feedback: "Right: five categories, one number each — bar lengths in separate lanes compare cleanly.",
+              text: "Histogram — it shows the distribution of the totals",
+              correct: false,
+              feedback: "Five values have no meaningful distribution; a histogram bins many numerical values, it does not compare five categories.",
             },
             {
               text: "Line chart — lines show how values change",
@@ -372,9 +372,9 @@ print("best durian week:", best_week)`,
               feedback: "Lines connect ordered positions (usually time). Five unordered products connected by a line would imply a trend that does not exist.",
             },
             {
-              text: "Histogram — it shows the distribution of the totals",
-              correct: false,
-              feedback: "Five values have no meaningful distribution; a histogram bins many numerical values, it does not compare five categories.",
+              text: "Bar chart — comparing totals across categories is exactly what bar length does well",
+              correct: true,
+              feedback: "Right: five categories, one number each — bar lengths in separate lanes compare cleanly.",
             },
             {
               text: "Scatter plot — every product becomes a point",
@@ -390,14 +390,14 @@ print("best durian week:", best_week)`,
           prompt: "What does Anscombe's quartet demonstrate?",
           options: [
             {
-              text: "Four datasets can share nearly identical summary statistics yet have completely different shapes",
-              correct: true,
-              feedback: "That is the sting: mean, variance, correlation and fitted line all match — the pictures do not.",
-            },
-            {
               text: "That correlation implies causation when the sample is small",
               correct: false,
               feedback: "Unrelated — and correlation never implies causation, at any sample size.",
+            },
+            {
+              text: "Four datasets can share nearly identical summary statistics yet have completely different shapes",
+              correct: true,
+              feedback: "That is the sting: mean, variance, correlation and fitted line all match — the pictures do not.",
             },
             {
               text: "That scatter plots are always better than line charts",
@@ -773,9 +773,9 @@ mango line linestyle: --`,
           prompt: "Which statement about matplotlib's place in the ecosystem is accurate?",
           options: [
             {
-              text: "It is the rendering engine that pandas plotting and seaborn are built on top of",
-              correct: true,
-              feedback: "Correct — pandas' .plot() and seaborn both produce matplotlib figures; learning the engine makes every layer readable.",
+              text: "It was designed to replace NumPy for fast array math",
+              correct: false,
+              feedback: "Different jobs: NumPy computes on arrays; matplotlib draws them. They are collaborators, not rivals.",
             },
             {
               text: "It is a browser-only interactive library, an alternative to plotly",
@@ -788,9 +788,9 @@ mango line linestyle: --`,
               feedback: "Unrelated — matplotlib is a standalone Python library with a twenty-year history predating such integrations.",
             },
             {
-              text: "It was designed to replace NumPy for fast array math",
-              correct: false,
-              feedback: "Different jobs: NumPy computes on arrays; matplotlib draws them. They are collaborators, not rivals.",
+              text: "It is the rendering engine that pandas plotting and seaborn are built on top of",
+              correct: true,
+              feedback: "Correct — pandas' .plot() and seaborn both produce matplotlib figures; learning the engine makes every layer readable.",
             },
           ],
           explanation:
@@ -801,9 +801,9 @@ mango line linestyle: --`,
           prompt: "A script on a headless server renders no chart and eventually prints a message mentioning a non-interactive canvas. What is happening?",
           options: [
             {
-              text: "The script used an interactive plt.show() with the Agg backend, which renders to memory instead of opening a window",
-              correct: true,
-              feedback: "Exactly — headless environments have no window; the figure exists and must be saved with fig.savefig() to be seen.",
+              text: "The data arrays were empty, so nothing was drawn",
+              correct: false,
+              feedback: "Empty data produces an empty (but valid) figure; it does not trigger a non-interactive-canvas message.",
             },
             {
               text: "Matplotlib is not installed on the server",
@@ -811,9 +811,9 @@ mango line linestyle: --`,
               feedback: "A missing install fails at import with ModuleNotFoundError, not a canvas message.",
             },
             {
-              text: "The data arrays were empty, so nothing was drawn",
-              correct: false,
-              feedback: "Empty data produces an empty (but valid) figure; it does not trigger a non-interactive-canvas message.",
+              text: "The script used an interactive plt.show() with the Agg backend, which renders to memory instead of opening a window",
+              correct: true,
+              feedback: "Exactly — headless environments have no window; the figure exists and must be saved with fig.savefig() to be seen.",
             },
             {
               text: "The figure was drawn but the server lacks a graphics card",
@@ -829,14 +829,14 @@ mango line linestyle: --`,
           prompt: "Why does this course never call plt.show() in its example code?",
           options: [
             {
-              text: "Course code runs headless; the browser engine renders open figures the way savefig would, so show() is a no-op that adds nothing",
-              correct: true,
-              feedback: "Right — and the same discipline is what makes examples reproducible on servers and in tests.",
-            },
-            {
               text: "plt.show() is deprecated and will be removed",
               correct: false,
               feedback: "Not deprecated at all — it is the right call at the end of an interactive script on your own machine.",
+            },
+            {
+              text: "Course code runs headless; the browser engine renders open figures the way savefig would, so show() is a no-op that adds nothing",
+              correct: true,
+              feedback: "Right — and the same discipline is what makes examples reproducible on servers and in tests.",
             },
             {
               text: "show() only works for 3D plots",
@@ -1244,9 +1244,9 @@ print("bottom right title:", axs[1, 1].get_title())`,
           prompt: "After fig, axs = plt.subplots(3, 1), how do you draw on the middle panel?",
           options: [
             {
-              text: "axs[1].plot(...) — a single column squeezes to a 1-D array",
-              correct: true,
-              feedback: "Right: 3 rows x 1 column squeezes to shape (3,), so index once. (axs[1, 0] would only work with squeeze=False.)",
+              text: "axs.plot(1, ...) — pass the panel number to plot",
+              correct: false,
+              feedback: "plot has no panel argument; you must call the method on the right Axes object.",
             },
             {
               text: "axs[1, 0].plot(...) — grids are always 2-D",
@@ -1254,9 +1254,9 @@ print("bottom right title:", axs[1, 1].get_title())`,
               feedback: "Not with default squeeze=True: single row or column comes back 1-D. Pass squeeze=False if you want always-2-D.",
             },
             {
-              text: "axs.plot(1, ...) — pass the panel number to plot",
-              correct: false,
-              feedback: "plot has no panel argument; you must call the method on the right Axes object.",
+              text: "axs[1].plot(...) — a single column squeezes to a 1-D array",
+              correct: true,
+              feedback: "Right: 3 rows x 1 column squeezes to shape (3,), so index once. (axs[1, 0] would only work with squeeze=False.)",
             },
             {
               text: "plt.plot(...) — pyplot routes to the middle panel",
@@ -1707,14 +1707,14 @@ print("checklist:", checks)`,
           prompt: "A figure saved for a printed report has its y-axis tick labels cut off at the left edge. What is the standard fix?",
           options: [
             {
-              text: "Pass bbox_inches='tight' to savefig so the crop hugs the drawn content",
-              correct: true,
-              feedback: "Correct — 'tight' recomputes the bounding box around the artists (with pad_inches of room).",
-            },
-            {
               text: "Increase dpi to 300",
               correct: false,
               feedback: "More dots per inch makes the same layout sharper, not less cropped.",
+            },
+            {
+              text: "Pass bbox_inches='tight' to savefig so the crop hugs the drawn content",
+              correct: true,
+              feedback: "Correct — 'tight' recomputes the bounding box around the artists (with pad_inches of room).",
             },
             {
               text: "Save as SVG instead of PNG",
@@ -1734,9 +1734,9 @@ print("checklist:", checks)`,
           prompt: "Why does the workflow end with plt.close(fig) rather than just ending the script?",
           options: [
             {
-              text: "Because in loops and long sessions, unclosed figures accumulate in memory and slow everything down",
-              correct: true,
-              feedback: "Exactly — the single-script case gets cleaned at exit, but the habit exists for the loop case.",
+              text: "It is required for savefig to work at all",
+              correct: false,
+              feedback: "savefig works fine without close; the order is save-THEN-close for a different reason (memory).",
             },
             {
               text: "close() converts the figure to PNG",
@@ -1749,9 +1749,9 @@ print("checklist:", checks)`,
               feedback: "Files persist; close() touches only the in-memory figure.",
             },
             {
-              text: "It is required for savefig to work at all",
-              correct: false,
-              feedback: "savefig works fine without close; the order is save-THEN-close for a different reason (memory).",
+              text: "Because in loops and long sessions, unclosed figures accumulate in memory and slow everything down",
+              correct: true,
+              feedback: "Exactly — the single-script case gets cleaned at exit, but the habit exists for the loop case.",
             },
           ],
           explanation: "Save, then close: the delivery step's fixed order, motivated by the loop case where leaks hurt.",
@@ -1947,11 +1947,11 @@ ax.set_title("Durian Delight — total orders by city")
 ax.set_xlabel("City")
 ax.set_ylabel("Orders")
 
-heights = [b.get_height() for b in bars]
+heights = [int(b.get_height()) for b in bars]
 print("heights:", heights)
 print("total:", sum(heights))
 `,
-      expectedOutput: `heights: [np.int64(1021), np.int64(912), np.int64(634), np.int64(498)]
+      expectedOutput: `heights: [1021, 912, 634, 498]
 total: 3065`,
       concepts: ["ax.bar", "patches", "verification"],
     },
@@ -2263,10 +2263,10 @@ titles: ['Weekly durian orders', 'Total orders by city']`,
       id: "mpa-as-1",
       prompt: "Which sentence correctly describes the relationship between a Figure, an Axes and an Axis?",
       options: [
-        { text: "A Figure owns Axes; each Axes owns an x Axis and a y Axis plus the artists drawn in that panel", correct: true, feedback: "The containment chain in one line — this is the map for every method name you will learn." },
+        { text: "An Axis owns multiple Figures in a grid", correct: false, feedback: "A single ruler owning canvases is not a thing in this library." },
         { text: "An Axes owns Figures; a Figure owns one Axis", correct: false, feedback: "Reversed: Figures own Axes, never the other way around." },
         { text: "Figure, Axes and Axis are three names for the same drawable object", correct: false, feedback: "They are three different levels: canvas, panel, ruler." },
-        { text: "An Axis owns multiple Figures in a grid", correct: false, feedback: "A single ruler owning canvases is not a thing in this library." },
+        { text: "A Figure owns Axes; each Axes owns an x Axis and a y Axis plus the artists drawn in that panel", correct: true, feedback: "The containment chain in one line — this is the map for every method name you will learn." },
       ],
       explanation: "Figure (canvas) > Axes (panel) > Axis (one ruler) + Artists (the marks). Every call you learn targets one of these levels.",
     },
@@ -2274,8 +2274,8 @@ titles: ['Weekly durian orders', 'Total orders by city']`,
       id: "mpa-as-2",
       prompt: "What does fig, ax = plt.subplots() hand you, exactly?",
       options: [
-        { text: "The Figure and its single Axes — canvas and panel, ready to draw", correct: true, feedback: "That is the canonical start: two objects, no hidden state." },
         { text: "Only the Axes; the Figure is created but discarded", correct: false, feedback: "You get both — you will need the Figure for savefig and suptitle." },
+        { text: "The Figure and its single Axes — canvas and panel, ready to draw", correct: true, feedback: "That is the canonical start: two objects, no hidden state." },
         { text: "A pyplot state machine token", correct: false, feedback: "Quite the opposite: subplots() is how you AVOID the state machine by holding objects." },
         { text: "A list of every panel in the session", correct: false, feedback: "It returns this figure's panel(s), not a session-wide registry." },
       ],
@@ -2285,9 +2285,9 @@ titles: ['Weekly durian orders', 'Total orders by city']`,
       id: "mpa-as-3",
       prompt: "After fig, axs = plt.subplots(1, 3), which line draws on the LAST panel?",
       options: [
-        { text: "axs[2].plot(x, y)", correct: true, feedback: "A single row squeezes to a 1-D array of shape (3,); the last element is axs[2]." },
-        { text: "axs[0, 2].plot(x, y)", correct: false, feedback: "This raises IndexError: the 1x3 grid squeezed to 1-D, so the two-index lookup does not exist. Use axs[2] (or squeeze=False)." },
         { text: "axs.plot(x, y, panel=2)", correct: false, feedback: "plot takes no panel argument; you call the method on the panel itself." },
+        { text: "axs[0, 2].plot(x, y)", correct: false, feedback: "This raises IndexError: the 1x3 grid squeezed to 1-D, so the two-index lookup does not exist. Use axs[2] (or squeeze=False)." },
+        { text: "axs[2].plot(x, y)", correct: true, feedback: "A single row squeezes to a 1-D array of shape (3,); the last element is axs[2]." },
         { text: "plt.plot(x, y, axes=2)", correct: false, feedback: "pyplot draws on the current axes; there is no axes= selector." },
       ],
       explanation: "Squeeze rule: one row or one column -> 1-D array indexed once. axs[0, 2] would only exist with squeeze=False.",
@@ -2318,8 +2318,8 @@ titles: ['Weekly durian orders', 'Total orders by city']`,
       id: "mpa-as-6",
       prompt: "Which format should a line chart destined for a printed report use, and why?",
       options: [
-        { text: "PDF or SVG — vector formats store shapes, so text and lines stay crisp at any print size", correct: true, feedback: "Charts are lines and glyphs: vector is the natural medium for print." },
         { text: "JPG — it compresses hard, keeping files small", correct: false, feedback: "JPG's lossy compression smears sharp edges; it is for photographs, not charts." },
+        { text: "PDF or SVG — vector formats store shapes, so text and lines stay crisp at any print size", correct: true, feedback: "Charts are lines and glyphs: vector is the natural medium for print." },
         { text: "PNG at dpi=30 — smaller is faster to print", correct: false, feedback: "30 dpi is far below print quality; text will be a blurry mess." },
         { text: "Any format — printers convert everything identically", correct: false, feedback: "Rasterizing first caps the quality; vector preserves it end to end." },
       ],
@@ -2329,9 +2329,9 @@ titles: ['Weekly durian orders', 'Total orders by city']`,
       id: "mpa-as-7",
       prompt: "Your loop draws and saves 300 figures. Which ending keeps memory flat across iterations?",
       options: [
-        { text: "fig.savefig(name); plt.close(fig) — save, then release, every iteration", correct: true, feedback: "The two-line habit that separates pipelines from leaks." },
-        { text: "fig.close() only at the very end of the loop", correct: false, feedback: "It would be plt.close, and waiting until the end still accumulates 300 live figures during the loop." },
         { text: "Nothing — figures free themselves after each plot call", correct: false, feedback: "They do not: pyplot keeps every figure registered until closed or process exit." },
+        { text: "fig.close() only at the very end of the loop", correct: false, feedback: "It would be plt.close, and waiting until the end still accumulates 300 live figures during the loop." },
+        { text: "fig.savefig(name); plt.close(fig) — save, then release, every iteration", correct: true, feedback: "The two-line habit that separates pipelines from leaks." },
         { text: "Call plt.show() inside the loop to flush", correct: false, feedback: "show() displays (on an interactive machine) and blocks; it frees nothing." },
       ],
       explanation: "Figures live until closed. Save-then-close inside the loop is the production pattern.",
@@ -2340,10 +2340,10 @@ titles: ['Weekly durian orders', 'Total orders by city']`,
       id: "mpa-as-8",
       prompt: "Which review item does NOT belong on the pre-delivery checklist from this part?",
       options: [
-        { text: "Make the chart as colorful as possible so it stands out", correct: true, feedback: "Not on the list — decoration is not communication. Color choices arrive in Part D, driven by the data, not by attention-seeking." },
+        { text: "Nothing clipped in the saved file", correct: false, feedback: "Checklist item — bbox_inches='tight' exists precisely for this." },
         { text: "Title states what is shown, for whom, over what period", correct: false, feedback: "First item on the checklist — the chart's claim in one line." },
         { text: "Both axes labeled with units", correct: false, feedback: "Core checklist item: 'Orders (units)', never bare numbers." },
-        { text: "Nothing clipped in the saved file", correct: false, feedback: "Checklist item — bbox_inches='tight' exists precisely for this." },
+        { text: "Make the chart as colorful as possible so it stands out", correct: true, feedback: "Not on the list — decoration is not communication. Color choices arrive in Part D, driven by the data, not by attention-seeking." },
       ],
       explanation: "The checklist is about clarity and honesty: title, units, legend, no clipping, right size and format. Attention-grabbing color is not a goal.",
     },

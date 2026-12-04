@@ -676,6 +676,58 @@ describe("matplotlib course integrity", () => {
     expect(countPlotDemos(MPL_COURSE)).toBeGreaterThanOrEqual(6);
     expect(countPlotViz(MPL_COURSE)).toBeGreaterThanOrEqual(4);
   });
+
+  // Round 31 regression guard: exercise expectedOutputs are graded in the
+  // BROWSER (Pyodide/wasm32: numpy default int dtype int32) against outputs
+  // verified NATIVELY (x86-64: int64). Any printed numpy integer repr
+  // (e.g. [np.int64(...)] from a list of bar heights) makes a correct
+  // solution grade as wrong. The doctrine (from the NumPy course): pin or
+  // convert dtypes so browser output == native output. Caught in Round 31:
+  // mpa-i1, mpb-b3, mpb-a2, mpl-a1 — plus mpe-a3's 4-decimal layout-solver
+  // drift, fixed by quantizing to 2 decimals. The full cross-platform
+  // execution gate is scripts/check-mpl-browser-parity.ts.
+  test("no exercise expectedOutput contains platform-dependent numpy integer reprs", () => {
+    const offenders: string[] = [];
+    for (const part of MPL_COURSE.parts) {
+      for (const ex of part.exercises) {
+        if (/np\.(u?int(8|16|32|64|p))\(/.test(ex.expectedOutput ?? "")) {
+          offenders.push(`${ex.id}: ${part.letter}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  // Round 31 regression guard: before the rebalance, 139/144 assessments
+  // and 224/240 lesson quizzes had the correct option FIRST — a learner
+  // clicking the first option passed ~95% without reading. Rebalanced to
+  // 36/36/36/36 (assessments) and 65/63/58/54 (quizzes) by swapping whole
+  // option objects (feedback travels with its option). This guard trips if
+  // any answer position ever exceeds 60% again.
+  test("answer positions are not systematically predictable (no position above 60%)", () => {
+    const asPos = [0, 0, 0, 0];
+    const qzPos = [0, 0, 0, 0];
+    let asTotal = 0;
+    let qzTotal = 0;
+    for (const part of MPL_COURSE.parts) {
+      for (const q of part.assessment) {
+        asPos[q.options.findIndex((o) => o.correct)]++;
+        asTotal++;
+      }
+      for (const l of part.lessons) {
+        for (const q of l.quiz) {
+          qzPos[q.options.findIndex((o) => o.correct)]++;
+          qzTotal++;
+        }
+      }
+    }
+    expect(asTotal).toBe(144);
+    expect(qzTotal).toBe(240);
+    for (let i = 0; i < 4; i++) {
+      expect(asPos[i]).toBeLessThan(asTotal * 0.6);
+      expect(qzPos[i]).toBeLessThan(qzTotal * 0.6);
+    }
+  });
 });
 
 describe("Matplotlib Final examination", () => {

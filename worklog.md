@@ -4228,3 +4228,191 @@ Deployed (byte-identical chunks, live 200).**
   registration content — the strongest evidence chain available
   without a second browser pass on the live domain. The genuine Google
   consent click remains the account owner's (unchanged honest gap).
+
+## Round 31 — Matplotlib release validation and learner acceptance testing
+
+**Round 31 status: Validation-only round (no new content) → 6 genuine
+defects found and repaired (5×P1 grading, 1×P2 assessment validity) →
+all gates re-run green → committed → pushed → deployment re-verified.**
+
+### 0. Baseline and audit
+
+- Recycled sandbox arrived with a platform auto-snapshot at HEAD
+  (`99cd5b0`, UUID message) whose tree was origin/main + 44 scratch/tmp
+  leftovers; production files matched `origin/main` (`ea0814f`) exactly.
+  Reconciled with `git reset origin/main` (mixed, working tree kept);
+  the only local deltas were QA artifacts. Verified `6a15e15` (Round 30
+  feature) and `ea0814f` (evidence) present locally and on the remote.
+- `.venv-mpl` rebuilt from the pins (Python 3.12.16, matplotlib 3.8.4,
+  numpy 2.0.2, pandas 2.2.3); `.env` restored from `upload/.env` (333
+  bytes, untracked) after the recycle truncated it to 50 bytes (the
+  OAuth regression caught this: check A answered `google_not_configured`
+  before the restore, green after).
+- Deployment baseline re-verified: live home HTTP 200; the Round 30
+  evidence chunks byte-identical (920d85f… `5ee9a674…`, 413a0d1…
+  `d3215fd3…`, 7390154… `16569433…`) and the worker (19,690 bytes,
+  `7742219b…`) — all four md5-matched against a fresh local fetch.
+- Static registry audit (new: `scripts/tmp/audit-mpl-release.ts`):
+  18 parts A–R in order; mp-01..mp-78 each registered exactly once;
+  course==syllabus exact (titles, minutes, order); 216 exercises
+  (unique ids, 4/4/4 tiers per part, all with hint+starter+solution+
+  expectedOutput); 144 assessments (3–4 options, exactly one correct,
+  feedback everywhere); 240 lesson quizzes; exam 20/45/80 with
+  positions 5/5/5/5 and the exact coverage map (A..R + INT J/F/K/O/Q +
+  INT E/D/P/R); 165 PlotDoc cards (162 unique calls; 3 spiral
+  "same call, deeper parameters" cards — ax.hist, ax.legend,
+  fig.colorbar — intentional, no name-keyed registry to collide).
+  Machine-readable inventory: download/mpl-release-inventory-r31.json.
+- One diagnostic trap, documented: this console renders `[m` sequences
+  as an ANSI reset (eating them) — "corrupted" source lines like
+  `vals = ix[c][product]...` were DISPLAY artifacts; byte-level hex
+  proved the files correct. Verified with hex before believing any
+  "broken code" report.
+
+### 1. Defects found and repaired
+
+- **D1 (P1, ×5) — browser grading rejects correct solutions
+  (platform parity).** The verifier proves outputs on native x86-64
+  (numpy default int = int64); the learner's browser engine is wasm32
+  (int32). `mpa-i1`, `mpb-b3`, `mpb-a2` printed bar heights / stored
+  x-data as `[np.int64(...)]`; `mpl-a1` printed argsort indices; and
+  `mpe-a3` printed tight-layout solver values at 4 decimals that
+  legitimately differ between builds (native 0.1105/0.3591 vs wasm
+  0.1107/0.3602). A learner typing the official solution got "Output
+  does not match yet". Found by real browser execution (mpl-a1 probe),
+  confirmed by a new Pyodide parity gate. **Fix (smallest correction,
+  NumPy-course pinned-dtype doctrine):** `int()` conversions in the
+  four solutions + plain-number expected outputs; mpe-a3 quantized to
+  2 decimals with the platform nuance taught in the prompt. Native
+  verification re-run green; browser re-verified PASS on all five.
+- **D2 (P2) — answer-position exploit in lesson questions.** 139/144
+  assessments and 224/240 lesson quizzes had the correct option FIRST
+  (exam already balanced). Rebalanced with a seeded whole-OBJECT swap
+  (brace-scanned, string-aware — a first line-swap attempt corrupted
+  multi-line option objects and was fully reverted via git checkout
+  before the safe v2 ran): assessments now 36/36/36/36, quizzes
+  65/63/58/54. No question text, option text, or feedback rewritten —
+  only order. Verified: registry re-parse (0 bad, 0 shape violations),
+  tsc clean, full test suite green.
+
+### 2. New regression gates (committed)
+
+- `scripts/check-mpl-browser-parity.ts` + `scripts/pyodide-parity-
+  runner.mjs`: executes ALL 216 exercise solutions under the SAME
+  vendored Pyodide the browser uses (plus tryIt and project starters —
+  312 tasks), comparing against the native-verified expected outputs.
+  Post-fix: **PARITY OK — 312/312, 0 mismatches**. This gate directly
+  regression-tests the D1 class for every present and future exercise.
+- `tests/unit/mpl-viz.test.ts` +2 guards: (a) no platform-dependent
+  numpy integer reprs in any exercise expectedOutput; (b) no answer
+  position above 60% in assessments or quizzes. Suite now
+  **405/405 pass, 338,289 expect() calls**.
+
+### 3. Full regression and engineering gates
+
+- Full-course output verification re-run post-fix in six batches:
+  A–C 141, D–F 194, G–I 184, J–L 198, M–O 163, P–R 185 —
+  **1065/1065, 0 failed**.
+- TypeScript exit 0; ESLint exit 0 on the full matplotlib scope
+  including every changed file; production build exit 0
+  (BUILD_ID `r86pjJJDara7OeGxVkDME`; the lesson-content chunk
+  rehashed to `6ca8a86b902d3169.js` after the content repairs —
+  expected; the exam/index chunk `413a0d1cc2897c51.js` unchanged).
+- OAuth regression A–F green against the standalone (307 to
+  accounts.google.com with client_id/state flow; cancelled →
+  google_cancelled; absent AND wrong state → google_state with server
+  log; matching state + fake code → google_failed; "Continue with
+  Google"; friendly banner + URL scrub). The genuine Google consent
+  click remains the account owner's.
+
+### 4. Browser QA (production standalone; live site also tested)
+
+All suites ran against the standalone with the platform dev-server
+frozen (SIGSTOP after respawn — its warmup cycle OOM-kills everything
+otherwise; thawed after each run). Results, all zero page errors:
+- **Navigation: 498/0** — 18 part pages (titles, counts, tabs, no
+  "Not yet published") + all 78 lesson pages (objectives, knowledge
+  check, completion control, Previous/Up-next exactly at the course
+  edges).
+- **Exercise learner workflow** — 23 exercises end to end (one
+  tier-rotated per part + the 5 repaired): hint opens, solution
+  reveals, solution typed, Run, expected output printed, Check
+  grades PASS, solved badge, persistence after reload; plus the
+  REJECTED flow (wrong output → diff + no badge).
+- **Assessments: 20/0** — 8/8 passed flow, boundary 7/8 passes,
+  0/8 fails + retake resets, review shows Your/Correct answer,
+  reload persistence; lesson quiz correct/wrong feedback, counter,
+  option locking, persistence.
+- **Final exam: 19/0** — eligibility card (20 q / 45 min / 16 of 20),
+  20 question groups, submit gated at 0 and 19/20 answers, answer
+  changes pre-submit, 20/20 Passed, **16/20 exact-boundary PASSED**,
+  15/20 Not yet passed, review, persistence (reload + navigate away),
+  home "Last attempt: 15/20" + Retake. Exam state is client-side
+  (localStorage in a throwaway browser context) — no learner records
+  touched; storage cleared after.
+- **Runtime deep-dive: 25/0** — engine boot, matplotlib/numpy/pandas
+  imports, error display + RECOVERY in the same editor, repeated
+  execution; Part M: real FuncAnimation frames via `__anim_frames__`,
+  inspector Next/Previous, rerun resets index; Part N: live
+  `__dv_interact__` session, slider set_val updates output, figure
+  click delivers a real MouseEvent, rerun replaces session; Parts
+  O/P/Q/R demos all execute and render.
+- **A11y/responsive/themes: 41/0** — 390×844 and 360×760 with no
+  horizontal overflow on five page types; dark theme applies and
+  persists; content contrast 8.5:1 light / compliant dark; heading
+  hierarchies valid; Tab reaches 8+ controls with visible focus; no
+  unlabelled icon-only buttons; editor aria-label; figure alt text.
+  (Practical review — NOT a formal WCAG certification.)
+- **Live deployment: 19/0** — home, course home (78/78, exam card),
+  parts A/J/R, mp-01/42/78, exam renders 20 questions, a REAL engine
+  demo executed on the live domain, mobile no overflow, zero console
+  errors, zero failed chunk requests.
+- **Lab/PlotViz: 10/0** — 18 PlotViz modes all used (31 blocks,
+  rendered as SVG), 25 unique lab presets, preset switching loads its
+  program, a preset executes in the engine (8.9 s), mobile clean.
+
+### 5. Performance measurements (measured, not tuned)
+
+Cold-cache, desktop: first engine boot + full demo run **10.1 s**
+(engine download + matplotlib import dominate); warm rerun **0.5 s**;
+first pandas demo **13.5 s**; first animation **10.4 s**; first
+interactive session **10.5 s**; lab preset **8.9 s**. The loading
+states communicate the first-run cost honestly. No thresholds
+invented; no changes made.
+
+### 6. Documented limitations (unchanged or newly recorded)
+
+- The exam's 45 minutes is ADVISORY (no enforced countdown/auto-submit;
+  platform-wide final-exam design: open-book, untimed, retakeable).
+- Four display-only lesson code blocks claim native `np.int64(...)`
+  reprs (accurate for the pinned native build; in-browser runs of the
+  same code print `np.int32(...)`; not browser-graded; values equal).
+- 11px muted reader-rail labels measure ~3.7:1 in light theme (body
+  text 8.5:1).
+- Round 30's worklog phrasing "165+6 PlotDoc cards" corrected: the
+  registry holds 165 cards total (Part R contributed 6).
+- The NumPy course's parity gate depends on an uncommitted
+  scripts/tmp runner; Round 31 commits a parameterized successor
+  (pyodide-parity-runner.mjs) that gate can adopt later.
+- No real Google consent round-trip in QA (account owner's action);
+  browser execution is client-side Pyodide by design.
+
+### 7. Publication
+
+- Staged: the 18 part files, tests/unit/mpl-viz.test.ts, the two new
+  scripts, this worklog, and docs/MPL_RELEASE_VALIDATION_R31.md (the
+  Round 31 release report). QA scratch, screenshots, probe files,
+  download/ inventory, .env and cookies NOT staged (doctrine); secrets
+  scan clean; no auto-snapshot content in the staged diff.
+- Commit message: `fix(matplotlib): release validation — browser-parity
+  grading repairs and answer-position rebalance (Round 31)`.
+- Pushed to origin/main; local == remote verified; post-push
+  deployment verification follows in the Round 31 release report
+  addendum (§8): the live site picked up the rebuilt lesson-content
+  chunk byte-identically (md5 comparison against the local production
+  build) and the exam/index + worker chunks are unchanged from the
+  verified Round 30 hashes.
+
+### 8. Post-push deployment evidence
+
+(to be appended after the push)

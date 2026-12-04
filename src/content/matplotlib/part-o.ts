@@ -639,8 +639,8 @@ print("title is designed:", ax.title.get_fontsize() >= 13)
           id: "mp-62-q3",
           prompt: "Three noisy series with 500 points each overlap heavily. Which treatment keeps ALL series readable where they cross?",
           options: [
-            { text: "Increase every line's width to 3.0 so each is more visible.", correct: false, feedback: "Thicker lines collide harder — the crossing turns into a dark rope and identity is lost." },
             { text: "Reduce width to ~1.0 and set alpha around 0.65 on all three.", correct: true, feedback: "Correct — crossings darken predictably and every series stays identifiable; the overlap itself becomes readable information." },
+            { text: "Increase every line's width to 3.0 so each is more visible.", correct: false, feedback: "Thicker lines collide harder — the crossing turns into a dark rope and identity is lost." },
             { text: "Add markers of size 8 to every point so each series is distinct.", correct: false, feedback: "500 markers per series multiply the collision; marker soup is the other classic failure mode." },
             { text: "Plot only the first series and describe the others in the caption.", correct: false, feedback: "Hiding data to fix readability is the honesty line crossed — design must not delete series." },
           ],
@@ -1310,8 +1310,8 @@ print("SVG header:", tag[:70])
           id: "mp-63-q1",
           prompt: "A 6.4 x 4.4-inch figure is saved as PNG at dpi=150. What pixel dimensions does the PNG header actually contain?",
           options: [
-            { text: "960 x 660 — inches times dpi, verified by reading the header bytes.", correct: true, feedback: "Correct: 6.4 x 150 = 960 and 4.4 x 150 = 660, and the IHDR width/height at offsets 16-24 confirm it from the file itself." },
             { text: "640 x 440 — the figure's dpi (100) wins over the save-time dpi.", correct: false, feedback: "The savefig dpi argument overrides the figure's display dpi; the rcParam savefig.dpi='figure' only applies when dpi is not passed." },
+            { text: "960 x 660 — inches times dpi, verified by reading the header bytes.", correct: true, feedback: "Correct: 6.4 x 150 = 960 and 4.4 x 150 = 660, and the IHDR width/height at offsets 16-24 confirm it from the file itself." },
             { text: "460.8 x 316.8 — PNG dimensions are stored in points like SVG.", correct: false, feedback: "Points are the vector convention; PNG stores a pixel grid, and pixels come from inches x dpi." },
             { text: "It depends on the screen it will be shown on.", correct: false, feedback: "The file's pixel grid is fixed at save time; screens only affect how it is displayed." },
           ],
@@ -1323,8 +1323,8 @@ print("SVG header:", tag[:70])
           prompt: "You save a figure as SVG after setting rasterized=True on a 100,000-point scatter. What is the honest description of the file?",
           options: [
             { text: "A fully vector file, because the format is SVG.", correct: false, feedback: "The format is a container; the rasterized layer inside it is an embedded bitmap." },
-            { text: "A vector container whose scatter layer is an embedded raster image (sharp only up to the save-time dpi), while other artists remain vector.", correct: true, feedback: "Correct — count the <image elements to see it; the raster layer's resolution was fixed by the dpi passed at save time." },
             { text: "An invalid SVG that readers will reject.", correct: false, feedback: "Embedded images are legal SVG; the file opens everywhere — the limitation only appears when enlarging." },
+            { text: "A vector container whose scatter layer is an embedded raster image (sharp only up to the save-time dpi), while other artists remain vector.", correct: true, feedback: "Correct — count the <image elements to see it; the raster layer's resolution was fixed by the dpi passed at save time." },
             { text: "A raster file with vector text.", correct: false, feedback: "That inverts it: the container is vector; only the flagged layer is raster." },
           ],
           explanation:
@@ -1336,8 +1336,8 @@ print("SVG header:", tag[:70])
           options: [
             { text: "savefig.transparent was True, which converts text to graphics.", correct: false, feedback: "The transparent flag only changes background alpha; it touches nothing about text encoding." },
             { text: "svg.fonttype was left at 'path'.", correct: false, feedback: "Close family, wrong format — svg.fonttype governs SVG exports; this file is a PDF." },
-            { text: "The text was converted to outlines/geometry, which trades editability and searchability for identical rendering everywhere (no font dependencies).", correct: true, feedback: "Correct in spirit and mechanism: outline conversion (fonttype 42 in the PDF path, or the same idea in SVG 'path') makes glyphs into drawings — perfectly portable, no longer text." },
             { text: "dpi was too low, so the text rasterized.", correct: false, feedback: "dpi affects raster output and embedded raster layers, not how text is encoded in a vector file." },
+            { text: "The text was converted to outlines/geometry, which trades editability and searchability for identical rendering everywhere (no font dependencies).", correct: true, feedback: "Correct in spirit and mechanism: outline conversion (fonttype 42 in the PDF path, or the same idea in SVG 'path') makes glyphs into drawings — perfectly portable, no longer text." },
           ],
           explanation:
             "Text-as-outlines is often the *right* choice for a final print handoff (zero font risk) and the wrong one for an archival or editable document — which is why the fonttype rcParams are a decision, not trivia.",
@@ -1347,9 +1347,9 @@ print("SVG header:", tag[:70])
           prompt: "In the browser engine used by this course, what does fig.savefig('/tmp/chart.png') actually do?",
           options: [
             { text: "It fails, because browsers have no file system.", correct: false, feedback: "The engine runs a real Python with a virtual filesystem mounted at /tmp." },
-            { text: "It writes real bytes to the engine's virtual filesystem — a file that exists, is size-checkable and readable inside the session, but is not delivered to your Downloads folder and disappears with the session.", correct: true, feedback: "Correct — a genuine file in the sandbox, honestly distinct from a user-downloadable artifact." },
-            { text: "It triggers the browser's save dialog.", correct: false, feedback: "No dialog is involved; only the platform's own preview link hands you bytes." },
             { text: "It silently does nothing.", correct: false, feedback: "The write and the readback both work — this lesson's virtual-FS probe proved it with os.path.getsize." },
+            { text: "It triggers the browser's save dialog.", correct: false, feedback: "No dialog is involved; only the platform's own preview link hands you bytes." },
+            { text: "It writes real bytes to the engine's virtual filesystem — a file that exists, is size-checkable and readable inside the session, but is not delivered to your Downloads folder and disappears with the session.", correct: true, feedback: "Correct — a genuine file in the sandbox, honestly distinct from a user-downloadable artifact." },
           ],
           explanation:
             "The three environments have three different truths (buffer, sandbox file, desktop disk file), and every export claim in a professional workflow names which one it means.",
@@ -1886,8 +1886,8 @@ print("physical inches:", round(w / 300, 2), "x", round(h / 300, 2))
           id: "mp-64-q1",
           prompt: "You need a PNG exactly 1050 pixels wide for a 3.5-inch journal column at 300 dpi. Which workflow is guaranteed to deliver it?",
           options: [
-            { text: "Create a 3.5-inch-wide figure, save with dpi=300 and no bbox_inches, then read the width from the PNG header to confirm 1050.", correct: true, feedback: "Correct — full-canvas export makes inches x dpi exact, and reading the header confirms it rather than assuming it." },
             { text: "Create any figure and save with bbox_inches='tight', dpi=300 — tight guarantees the requested size.", correct: false, feedback: "The tight box is the CONTENT box plus padding: it can be wider or narrower than the canvas. Requested sizes are exactly what it does not guarantee." },
+            { text: "Create a 3.5-inch-wide figure, save with dpi=300 and no bbox_inches, then read the width from the PNG header to confirm 1050.", correct: true, feedback: "Correct — full-canvas export makes inches x dpi exact, and reading the header confirms it rather than assuming it." },
             { text: "Create a 6.4-inch figure and save at dpi=164 — close enough.", correct: false, feedback: "6.4 x 164 = 1050 pixels, but the PHYSICAL figure is then 6.4 inches: at 300 dpi in print it becomes 3.5 inches only if the venue scales it, and the fonts were sized for 6.4 inches. Size the canvas to the destination, not the pixels." },
             { text: "Save at dpi=300 and resize the PNG afterwards in an image editor.", correct: false, feedback: "Post-hoc resampling degrades text sharpness and re-introduces every assumption you meant to eliminate." },
           ],
@@ -1899,8 +1899,8 @@ print("physical inches:", round(w / 300, 2), "x", round(h / 300, 2))
           prompt: "A 6.4 x 4.4-inch report figure with a 12.5 pt title is displayed in a 320-pixel-wide dashboard card. What actually happens to the title?",
           options: [
             { text: "It stays 12.5 pt — CSS preserves font size.", correct: false, feedback: "The whole raster (or SVG) is scaled by the container: 320/640 = 0.5, so the title's effective size halves." },
-            { text: "It renders at an effective ~6.2 pt — the container scales the entire figure, text included, below comfortable reading size.", correct: true, feedback: "Correct: 12.5 x 0.5 = 6.25 effective points. The font floor does not scale, so the design must." },
             { text: "It reflows to two lines to fit.", correct: false, feedback: "Nothing inside an exported figure reflows; the pixels/geometry scale as a unit." },
+            { text: "It renders at an effective ~6.2 pt — the container scales the entire figure, text included, below comfortable reading size.", correct: true, feedback: "Correct: 12.5 x 0.5 = 6.25 effective points. The font floor does not scale, so the design must." },
             { text: "The title is cropped, not scaled.", correct: false, feedback: "Aspect-preserving containers scale; cropping would require a deliberate crop (and would be worse)."},
           ],
           explanation:
@@ -1911,9 +1911,9 @@ print("physical inches:", round(w / 300, 2), "x", round(h / 300, 2))
           prompt: "What does fig.savefig(buf, format='png', bbox_inches='tight', pad_inches=0.5) change relative to a plain full-canvas save?",
           options: [
             { text: "Nothing — those arguments only affect vector formats.", correct: false, feedback: "The tight bounding box applies to every format; it changes the exported rectangle itself." },
-            { text: "It exports the drawn content's bounding box plus 0.5 inches of padding on each side — so the output dimensions can be smaller OR larger than figsize, and must be measured.", correct: true, feedback: "Correct: whitespace is cropped, overhanging decorations are absorbed, and the pad adds breathing room — the final rectangle is the content's, not the canvas's." },
-            { text: "It adds 0.5 inches to the figure's physical size, then exports the full canvas.", correct: false, feedback: "The figure's figsize is untouched; only the exported rectangle is recomputed." },
             { text: "It crops exactly 0.5 inches from every edge.", correct: false, feedback: "The pad ADDS space; the crop amount depends on where the content actually is." },
+            { text: "It adds 0.5 inches to the figure's physical size, then exports the full canvas.", correct: false, feedback: "The figure's figsize is untouched; only the exported rectangle is recomputed." },
+            { text: "It exports the drawn content's bounding box plus 0.5 inches of padding on each side — so the output dimensions can be smaller OR larger than figsize, and must be measured.", correct: true, feedback: "Correct: whitespace is cropped, overhanging decorations are absorbed, and the pad adds breathing room — the final rectangle is the content's, not the canvas's." },
           ],
           explanation:
             "The tight box is content-driven: two figures with the same figsize can export at different sizes after tight, which is the entire reason this lesson measures exports rather than trusting the requested dimensions.",
@@ -2751,9 +2751,9 @@ print("restored exactly:", before == after)
           id: "mp-65-q1",
           prompt: "What is the guaranteed effect of `with mpl.rc_context({'lines.linewidth': 8}):` on the global rcParams?",
           options: [
-            { text: "lines.linewidth becomes 8 on entry and the previous value is restored on exit — verified by printing the value before, inside and after the block.", correct: true, feedback: "Correct — the context manager's contract, and the proof pattern this lesson uses in every example." },
-            { text: "lines.linewidth becomes 8 permanently; you must reset it manually.", correct: false, feedback: "That is the raw-assignment behavior (rc[...] = 8); the context exists precisely to automate the restore." },
             { text: "Nothing — rc_context only affects figures created inside the block, not rcParams itself.", correct: false, feedback: "It affects rcParams directly; the artists inherit because they read rcParams at creation, not because the context tracks figures." },
+            { text: "lines.linewidth becomes 8 permanently; you must reset it manually.", correct: false, feedback: "That is the raw-assignment behavior (rc[...] = 8); the context exists precisely to automate the restore." },
+            { text: "lines.linewidth becomes 8 on entry and the previous value is restored on exit — verified by printing the value before, inside and after the block.", correct: true, feedback: "Correct — the context manager's contract, and the proof pattern this lesson uses in every example." },
             { text: "It applies to figures created inside the block and also to any created after exit.", correct: false, feedback: "Artists created after exit read the RESTORED values — the after-proof in this lesson prints the original linewidth for a later figure." },
           ],
           explanation:
@@ -2775,8 +2775,8 @@ print("restored exactly:", before == after)
           id: "mp-65-q3",
           prompt: "Your report needs twelve figures with one visual identity, generated by a shared function other people will import. Which pattern is correct?",
           options: [
-            { text: "Set rcParams globally at import time of your module so all figures in every script share the look.", correct: false, feedback: "Mutating a caller's environment at import is the classic library sin: their unrelated figures change too, with no warning and no restoration." },
             { text: "Wrap each figure's drawing code in mpl.rc_context(HOUSE_STYLE) — the style applies inside the function and the caller's configuration is restored on exit.", correct: true, feedback: "Correct — the house-style functions in this lesson: scoped, provable, side-effect-free for the caller." },
+            { text: "Set rcParams globally at import time of your module so all figures in every script share the look.", correct: false, feedback: "Mutating a caller's environment at import is the classic library sin: their unrelated figures change too, with no warning and no restoration." },
             { text: "Call mpl.rcdefaults() at the end of each function to undo the style.", correct: false, feedback: "rcdefaults resets to FACTORY values — wiping whatever style the CALLER had deliberately set, not restoring it." },
             { text: "Pass every fontsize and color as explicit arguments to all twelve figures.", correct: false, feedback: "It works, but it is the hand-typed-numbers-twelve-times problem styling exists to solve — and it drifts the moment one figure is updated alone." },
           ],
@@ -3551,9 +3551,9 @@ globals unchanged: True`,
       prompt:
         "Which statement best describes a publication-quality figure, as this part defines it?",
       options: [
-        { text: "It is readable at its real viewing size, accurate (design never distorts data), appropriately sized for its destination, portable, and reproducible — all five, measurably.", correct: true, feedback: "Correct — the five-part definition from mp-62, each property checkable rather than a matter of taste." },
-        { text: "It uses a professional color palette and a style sheet like ggplot.", correct: false, feedback: "A styled figure can still be unreadable at its destination or misrepresent its data — styling is one input, not the definition." },
         { text: "It renders without warnings and exports without errors.", correct: false, feedback: "That is the definition of working code, which mp-62 opens by saying every figure so far already satisfies." },
+        { text: "It uses a professional color palette and a style sheet like ggplot.", correct: false, feedback: "A styled figure can still be unreadable at its destination or misrepresent its data — styling is one input, not the definition." },
+        { text: "It is readable at its real viewing size, accurate (design never distorts data), appropriately sized for its destination, portable, and reproducible — all five, measurably.", correct: true, feedback: "Correct — the five-part definition from mp-62, each property checkable rather than a matter of taste." },
         { text: "It uses vector formats at high dpi for maximum sharpness.", correct: false, feedback: "Format and dpi are delivery decisions (mp-63/mp-64) — a wrongly-sized or misleading figure is not fixed by SVG at 300 dpi." },
       ],
       explanation:
@@ -3565,9 +3565,9 @@ globals unchanged: True`,
         "During a redesign, which change crosses the honesty line this part draws?",
       options: [
         { text: "Making the message line thicker and giving support lines a quieter color.", correct: false, feedback: "Purely visual emphasis — the data, limits and conclusion are untouched." },
-        { text: "Setting the y-axis to start at 300 so the growth looks more dramatic.", correct: true, feedback: "Correct — axis limits are analytical decisions; changing them to amplify the message is exactly the distortion the honesty line forbids." },
-        { text: "Removing the top and right spines and switching to a y-only grid.", correct: false, feedback: "Cleanup of decorative furniture; the frame that remains carries the units." },
         { text: "Moving the legend to empty space in the upper-left corner.", correct: false, feedback: "Placement only — nothing about the shown values changes." },
+        { text: "Removing the top and right spines and switching to a y-only grid.", correct: false, feedback: "Cleanup of decorative furniture; the frame that remains carries the units." },
+        { text: "Setting the y-axis to start at 300 so the growth looks more dramatic.", correct: true, feedback: "Correct — axis limits are analytical decisions; changing them to amplify the message is exactly the distortion the honesty line forbids." },
       ],
       explanation:
         "The test for every design change: data, axis limits, aggregation and shown range are frozen. Emphasis, color, typography, spacing and legend placement are free.",
@@ -3616,9 +3616,9 @@ globals unchanged: True`,
       prompt:
         "A figure with a long annotation hanging off the left edge is exported twice: once plain (full canvas), once with bbox_inches='tight', pad_inches=0. What changes?",
       options: [
-        { text: "The plain export clips the annotation; the tight export absorbs it — producing a file WIDER than the requested figsize.", correct: true, feedback: "Correct: tight recomputes the rectangle to the drawn content (get_tightbbox), which extends past the canvas — so the export grows and figsize x dpi no longer predicts the dimensions." },
-        { text: "Both exports contain the full annotation; tight only crops whitespace.", correct: false, feedback: "The full-canvas export draws only inside the figsize rectangle — anything outside is clipped." },
         { text: "The plain export contains the annotation and the tight one loses it.", correct: false, feedback: "Inverted: tight exists precisely to include overhanging decorations." },
+        { text: "Both exports contain the full annotation; tight only crops whitespace.", correct: false, feedback: "The full-canvas export draws only inside the figsize rectangle — anything outside is clipped." },
+        { text: "The plain export clips the annotation; the tight export absorbs it — producing a file WIDER than the requested figsize.", correct: true, feedback: "Correct: tight recomputes the rectangle to the drawn content (get_tightbbox), which extends past the canvas — so the export grows and figsize x dpi no longer predicts the dimensions." },
         { text: "tight resizes the figure itself, so both files have identical dimensions.", correct: false, feedback: "figsize never moves; only the exported rectangle is recomputed." },
       ],
       explanation:
@@ -3629,8 +3629,8 @@ globals unchanged: True`,
       prompt:
         "What does mpl.rc_context({'font.size': 14}) guarantee about the global configuration?",
       options: [
-        { text: "font.size is 14 inside the block and the previous value is restored on exit — even if the block raises an exception.", correct: true, feedback: "Correct — the context manager's contract, verified in this part by printing the dictionary before, inside and after." },
         { text: "font.size becomes 14 globally until rcdefaults() is called.", correct: false, feedback: "That is raw rcParams assignment — the exact leak rc_context exists to prevent." },
+        { text: "font.size is 14 inside the block and the previous value is restored on exit — even if the block raises an exception.", correct: true, feedback: "Correct — the context manager's contract, verified in this part by printing the dictionary before, inside and after." },
         { text: "All figures in the process are restyled, including ones drawn before the block.", correct: false, feedback: "Artists read rcParams at creation; figures built earlier never see the context, and figures built later see the restored values." },
         { text: "The change applies only to figures created inside the block; the global dictionary is never modified.", correct: false, feedback: "The dictionary IS modified — that is how the artists inherit it. The guarantee is the restoration on exit, not non-mutation during the block." },
       ],
@@ -3643,9 +3643,9 @@ globals unchanged: True`,
         "A team claims their figure pipeline is 'fully reproducible' because every figure is drawn under the same rcParams dict. What is missing from the claim?",
       options: [
         { text: "Nothing — identical rcParams guarantee identical figures.", correct: false, feedback: "The settings cover one of several dependencies." },
-        { text: "The environment record: matplotlib version, resolvable fonts, backend, figure size and dpi, data version, and random seeds — any of which can change the output with the rcParams identical.", correct: true, feedback: "Correct — the reproducibility record from mp-65: version + fonts + backend + dpi + data + seed, stated alongside the style." },
-        { text: "Only the matplotlib version; everything else is fixed by the rcParams.", correct: false, feedback: "Fonts (the fallback trap), unseeded randomness and backend differences each independently change the rendered figure." },
         { text: "A .mplstyle file; dict-based styling is not real reproducibility.", correct: false, feedback: "A dict and a style file are the same mechanism (rcParams assignments) — the file is not what makes the difference." },
+        { text: "Only the matplotlib version; everything else is fixed by the rcParams.", correct: false, feedback: "Fonts (the fallback trap), unseeded randomness and backend differences each independently change the rendered figure." },
+        { text: "The environment record: matplotlib version, resolvable fonts, backend, figure size and dpi, data version, and random seeds — any of which can change the output with the rcParams identical.", correct: true, feedback: "Correct — the reproducibility record from mp-65: version + fonts + backend + dpi + data + seed, stated alongside the style." },
       ],
       explanation:
         "Reproducibility is a sentence about the environment, not a settings switch: same rcParams on a different version or a machine missing the font still renders differently — which is why the publication record pins all six dependencies.",

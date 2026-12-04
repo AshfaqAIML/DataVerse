@@ -832,10 +832,10 @@ __dv_interact__ = {"sliders": [], "buttons": []}`,
           prompt:
             "A learner's callback does `print(event.xdata + 1)`. The user clicks in the white margin between two subplots. What happens?",
           options: [
-            { text: "TypeError inside the callback: xdata is None outside every axes", correct: true, feedback: "Correct — outside the axes there are no data coordinates; guard on event.inaxes before arithmetic." },
+            { text: "It crashes matplotlib itself and closes the figure", correct: false, feedback: "The exception surfaces from your callback through the delivery path, but the figure object is fine." },
             { text: "It prints the display x plus 1", correct: false, feedback: "event.x is the display coordinate, but the code reads event.xdata, which is None here." },
             { text: "Nothing: clicks outside axes are not delivered at all", correct: false, feedback: "The event IS delivered — the callback runs; it is the data coordinates that are missing." },
-            { text: "It crashes matplotlib itself and closes the figure", correct: false, feedback: "The exception surfaces from your callback through the delivery path, but the figure object is fine." },
+            { text: "TypeError inside the callback: xdata is None outside every axes", correct: true, feedback: "Correct — outside the axes there are no data coordinates; guard on event.inaxes before arithmetic." },
           ],
           explanation:
             "Outside-axes clicks are normal events: inaxes is None and the data pair is None. The guard `if event.inaxes is None: return` is boilerplate for a reason.",
@@ -1437,10 +1437,10 @@ __dv_interact__ = {"sliders": [smooth], "buttons": [clear]}`,
           prompt:
             "In this playground, you drag the HTML slider under a live demo's figure. Which call actually runs in the Python engine?",
           options: [
-            { text: "The real Slider object's set_val(v), which fires its on_changed observers — your registered update function runs", correct: true, feedback: "Correct — the bridge sets the real widget's value; the callback chain from there is entirely native matplotlib." },
+            { text: "Slider.reset(), because HTML inputs cannot set values directly", correct: false, feedback: "reset is one specific action; the bridge delivers the actual value you chose." },
             { text: "A JavaScript redraw of the figure with new data computed in the browser", correct: false, feedback: "No figure bytes are produced in JavaScript; the Python callback mutates artists and matplotlib re-renders." },
             { text: "A fresh execution of the whole demo program with the new value injected", correct: false, feedback: "The session keeps your live figure and widgets; only the event/value delivery happens." },
-            { text: "Slider.reset(), because HTML inputs cannot set values directly", correct: false, feedback: "reset is one specific action; the bridge delivers the actual value you chose." },
+            { text: "The real Slider object's set_val(v), which fires its on_changed observers — your registered update function runs", correct: true, feedback: "Correct — the bridge sets the real widget's value; the callback chain from there is entirely native matplotlib." },
           ],
           explanation:
             "The honest bridge is deliberately thin: it set_vals the real widget. Everything after that — observers, your callback, artist mutation, the re-render — is matplotlib.",
@@ -1450,9 +1450,9 @@ __dv_interact__ = {"sliders": [smooth], "buttons": [clear]}`,
           prompt:
             "A slider 'mysteriously' stopped responding in a long script: the track still draws, drags do nothing, no error appears. The most likely cause?",
           options: [
-            { text: "The last strong reference to the widget was dropped, so garbage collection removed it and its weakly-held handlers", correct: true, feedback: "Correct — the classic retention trap, reproduced in this lesson: visible, silent, dead." },
-            { text: "matplotlib disabled the widget after too many callbacks", correct: false, feedback: "There is no such limit; observers accumulate but are not disabled." },
             { text: "The slider's axes was resized by a layout engine", correct: false, feedback: "Layout changes move the drawn track; they do not disconnect the event wiring." },
+            { text: "matplotlib disabled the widget after too many callbacks", correct: false, feedback: "There is no such limit; observers accumulate but are not disabled." },
+            { text: "The last strong reference to the widget was dropped, so garbage collection removed it and its weakly-held handlers", correct: true, feedback: "Correct — the classic retention trap, reproduced in this lesson: visible, silent, dead." },
             { text: "on_changed must be re-registered before every drag", correct: false, feedback: "Registrations persist until disconnected or the widget is collected." },
           ],
           explanation:
@@ -1462,9 +1462,9 @@ __dv_interact__ = {"sliders": [smooth], "buttons": [clear]}`,
           id: "mp-60-q3",
           prompt: "You press a real matplotlib Button on your desktop. In what order do things happen?",
           options: [
-            { text: "Press event grabs the mouse for the button's axes; release inside the axes fires the on_clicked observers", correct: true, feedback: "Correct — press grabs, release fires; a release outside cancels the click." },
-            { text: "on_clicked fires on the press; the release is ignored", correct: false, feedback: "The press only claims the gesture; the observers fire at the release (proven by the drag-off cancellation in this lesson)." },
             { text: "The button fires twice, once per press and release", correct: false, feedback: "One activation per completed press+release pair — the drag-off case fires zero." },
+            { text: "on_clicked fires on the press; the release is ignored", correct: false, feedback: "The press only claims the gesture; the observers fire at the release (proven by the drag-off cancellation in this lesson)." },
+            { text: "Press event grabs the mouse for the button's axes; release inside the axes fires the on_clicked observers", correct: true, feedback: "Correct — press grabs, release fires; a release outside cancels the click." },
             { text: "Nothing fires until plt.show() is called again", correct: false, feedback: "The event loop is already running while the window is shown; no re-call is needed." },
           ],
           explanation:
@@ -2195,8 +2195,8 @@ __dv_interact__ = {"sliders": [win], "buttons": [nxt]}`,
           prompt:
             "A dashboard scatter updates with set_offsets and you want the axes to refit to the new points. What actually works?",
           options: [
-            { text: "Set the limits explicitly (set_xlim/set_ylim, or fixed geography) — relim does not process collections", correct: true, feedback: "Correct — the Axes.relim docstring says collections are not supported; own your limits." },
             { text: "relim() then autoscale_view(), same as for lines", correct: false, feedback: "That pair was proven inert for collections in this lesson: the offsets moved, the limits did not." },
+            { text: "Set the limits explicitly (set_xlim/set_ylim, or fixed geography) — relim does not process collections", correct: true, feedback: "Correct — the Axes.relim docstring says collections are not supported; own your limits." },
             { text: "Call draw_idle() twice to force a rescan", correct: false, feedback: "Drawing regenerates pixels from live artists and limits; it does not recompute collection-based limits." },
             { text: "Rebuild the scatter with ax.scatter(...) on every update", correct: false, feedback: "That recreates artists and loses identity — the anti-pattern this whole lesson exists to avoid." },
           ],
@@ -2208,8 +2208,8 @@ __dv_interact__ = {"sliders": [win], "buttons": [nxt]}`,
           prompt:
             "A monitoring dashboard auto-refits its y-axis after every reading. What is the honest risk the lesson warns about?",
           options: [
-            { text: "A rising signal can look flat because the ceiling rises with it — the ruler changed under the viewer", correct: true, feedback: "Correct — auto-refit maximizes visibility but silently changes the scale of comparison." },
             { text: "Auto-refit leaks memory by creating new axes each time", correct: false, feedback: "autoscale_view changes limits; it constructs nothing." },
+            { text: "A rising signal can look flat because the ceiling rises with it — the ruler changed under the viewer", correct: true, feedback: "Correct — auto-refit maximizes visibility but silently changes the scale of comparison." },
             { text: "Frozen limits are always the safer professional choice", correct: false, feedback: "Frozen limits CLIP data that leaves the frame — this lesson's two-panel demo showed both failure modes." },
             { text: "The title must be rewritten manually after every refit", correct: false, feedback: "Titles persist; the lesson's 'fixed range' title suggestion is honesty, not a technical requirement." },
           ],
@@ -3020,8 +3020,8 @@ ALL CHECKS PASSED`,
       prompt:
         "Which sentence describes what `cid = fig.canvas.mpl_connect('button_press_event', on_click)` actually does?",
       options: [
-        { text: "It registers on_click in the canvas's callback registry and stores a receipt (cid); on_click runs only when a matching event is later delivered.", correct: true, feedback: "Correct — registration and delivery are separate moments, and the cid is the disconnect receipt." },
         { text: "It calls on_click immediately with a synthetic event to verify the wiring.", correct: false, feedback: "Nothing runs at connect time — a call log right after connecting is empty (the mp-59 proof)." },
+        { text: "It registers on_click in the canvas's callback registry and stores a receipt (cid); on_click runs only when a matching event is later delivered.", correct: true, feedback: "Correct — registration and delivery are separate moments, and the cid is the disconnect receipt." },
         { text: "It opens a window and starts listening for mouse input.", correct: false, feedback: "Windows and event loops come from plt.show() on GUI backends; mpl_connect only registers." },
         { text: "It binds the click position into the function via closure.", correct: false, feedback: "The position arrives later, as attributes on the event object passed at delivery time." },
       ],
@@ -3033,8 +3033,8 @@ ALL CHECKS PASSED`,
       prompt:
         "A click lands in the figure's white margin, outside every axes. What does the delivered MouseEvent carry?",
       options: [
-        { text: "inaxes is None, and xdata and ydata are None — display x and y are still valid.", correct: true, feedback: "Correct — the display pair always exists; the data pair needs an axes to invert through." },
         { text: "The event is not delivered at all, so no callback runs.", correct: false, feedback: "Margin clicks are normal events; your callback runs and must handle the None fields." },
+        { text: "inaxes is None, and xdata and ydata are None — display x and y are still valid.", correct: true, feedback: "Correct — the display pair always exists; the data pair needs an axes to invert through." },
         { text: "xdata and ydata hold the nearest axes' coordinates.", correct: false, feedback: "No snapping exists — outside the axes there is simply no data answer." },
         { text: "matplotlib raises an error to the callback.", correct: false, feedback: "Delivery succeeds; only code that assumes non-None and does arithmetic would raise, from your own callback." },
       ],
@@ -3059,10 +3059,10 @@ ALL CHECKS PASSED`,
       prompt:
         "In this playground, an interactive demo's HTML slider moves. What runs in the Python engine?",
       options: [
-        { text: "The real Slider object's set_val(v), firing its on_changed observers — your registered update function runs and mutates artists.", correct: true, feedback: "Correct — the bridge is thin: it sets the real widget's value; everything after is native matplotlib." },
+        { text: "A plt.show() call that renders the new state.", correct: false, feedback: "This playground never calls plt.show(); rendering goes through the session's re-render after your callback runs." },
         { text: "A JavaScript re-render of the figure with browser-computed data.", correct: false, feedback: "No figure bytes are produced outside matplotlib; the Python callback does the work." },
         { text: "A complete re-execution of the demo program with the value injected.", correct: false, feedback: "The session keeps the live figure, widgets and callbacks; only the value delivery happens." },
-        { text: "A plt.show() call that renders the new state.", correct: false, feedback: "This playground never calls plt.show(); rendering goes through the session's re-render after your callback runs." },
+        { text: "The real Slider object's set_val(v), firing its on_changed observers — your registered update function runs and mutates artists.", correct: true, feedback: "Correct — the bridge is thin: it sets the real widget's value; everything after is native matplotlib." },
       ],
       explanation:
         "This is Model B done honestly: the browser input becomes a real set_val on a real widget, and the observable consequence (the log, the changed figure) comes from your Python callback.",
@@ -3085,10 +3085,10 @@ ALL CHECKS PASSED`,
       prompt:
         "After `line.set_data(x, bigger_y)`, the data exceeds the y-limits but nothing rescaled. What is the honest next move?",
       options: [
-        { text: "Decide the strategy: ax.relim() then ax.autoscale_view() to refit, or ax.set_ylim(...) to freeze — set_data deliberately touches neither.", correct: true, feedback: "Correct — limit policy is a separate, deliberate decision after an in-place update." },
+        { text: "Call canvas.draw() — drawing refits the limits.", correct: false, feedback: "Drawing regenerates pixels from the live artists AND the current limits; it does not refit them." },
         { text: "Call set_data again with the same arrays to trigger the rescale.", correct: false, feedback: "set_data never touches limits; repeating it changes nothing." },
         { text: "Rebuild the figure with ax.cla() and re-plot — that is the documented fix.", correct: false, feedback: "Rebuilding 'works' by accident at the cost of artist identity and state — the anti-pattern this part exists to avoid." },
-        { text: "Call canvas.draw() — drawing refits the limits.", correct: false, feedback: "Drawing regenerates pixels from the live artists AND the current limits; it does not refit them." },
+        { text: "Decide the strategy: ax.relim() then ax.autoscale_view() to refit, or ax.set_ylim(...) to freeze — set_data deliberately touches neither.", correct: true, feedback: "Correct — limit policy is a separate, deliberate decision after an in-place update." },
       ],
       explanation:
         "The refit idiom is the relim + autoscale_view pair (relim refreshes the dataLim), and freezing is the equally valid monitoring strategy — but both are decisions.",
@@ -3098,9 +3098,9 @@ ALL CHECKS PASSED`,
       prompt:
         "A dynamic scatter calls set_offsets with new positions, then relim() and autoscale_view() — and the limits do not move. Why?",
       options: [
-        { text: "Axes.relim does not process Collection instances — a documented limitation; scatter limits must be set explicitly.", correct: true, feedback: "Correct — the docstring says so, and this part verified the inert pair against a moving offsets readback." },
-        { text: "set_offsets requires the offsets as a list, and an array silently fails.", correct: false, feedback: "Arrays are the canonical input; the offsets really moved (get_offsets proves it)." },
         { text: "autoscale_view needs tight=True to notice collections.", correct: false, feedback: "tight only removes margin padding; it does not change what feeds the dataLim." },
+        { text: "set_offsets requires the offsets as a list, and an array silently fails.", correct: false, feedback: "Arrays are the canonical input; the offsets really moved (get_offsets proves it)." },
+        { text: "Axes.relim does not process Collection instances — a documented limitation; scatter limits must be set explicitly.", correct: true, feedback: "Correct — the docstring says so, and this part verified the inert pair against a moving offsets readback." },
         { text: "The scatter was recreated internally and the axes lost track of it.", correct: false, feedback: "The same PathCollection object survives set_offsets — identity is exactly what it preserves." },
       ],
       explanation:
@@ -3111,9 +3111,9 @@ ALL CHECKS PASSED`,
       prompt:
         "Which of these correctly separates what is native matplotlib, what is the playground's bridge, and what is desktop-only?",
       options: [
-        { text: "Native: widgets, events, observers, artist updates. Bridge: input delivery (set_val and the press/release pair). Desktop-only: a always-on GUI event loop via plt.show().", correct: true, feedback: "Correct — the three-layer table from mp-60, and the boundary this part insists you can draw." },
-        { text: "Native: nothing — all interaction in the browser is JavaScript.", correct: false, feedback: "Your callbacks run in the Python engine and mutate real matplotlib artists; JavaScript only delivers input." },
         { text: "Bridge: the widgets themselves, which the browser simulates; native: only the static rendering.", correct: false, feedback: "The Slider and Button objects are real matplotlib.widgets instances in the engine — the bridge drives them, it does not fake them." },
+        { text: "Native: nothing — all interaction in the browser is JavaScript.", correct: false, feedback: "Your callbacks run in the Python engine and mutate real matplotlib artists; JavaScript only delivers input." },
+        { text: "Native: widgets, events, observers, artist updates. Bridge: input delivery (set_val and the press/release pair). Desktop-only: a always-on GUI event loop via plt.show().", correct: true, feedback: "Correct — the three-layer table from mp-60, and the boundary this part insists you can draw." },
         { text: "Desktop-only: picking and mpl_connect, which need a windowing system.", correct: false, feedback: "You drove both headless by constructing MouseEvent(...)._process() — the delivery path is backend-independent." },
       ],
       explanation:

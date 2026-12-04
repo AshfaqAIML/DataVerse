@@ -335,9 +335,9 @@ print("color:    ", line.get_color())`,
           prompt: "Which dataset belongs on a line chart?",
           options: [
             {
-              text: "Hourly temperature over a day — x is ordered and continuous",
-              correct: true,
-              feedback: "Exactly: between 2pm and 3pm there really was a temperature, so connecting the points interpolates honestly.",
+              text: "Population of each of five cities",
+              correct: false,
+              feedback: "No journey between cities exists; connecting them fabricates one.",
             },
             {
               text: "Total sales per product category",
@@ -345,9 +345,9 @@ print("color:    ", line.get_color())`,
               feedback: "Categories have no order or in-between; bars are the honest choice.",
             },
             {
-              text: "Population of each of five cities",
-              correct: false,
-              feedback: "No journey between cities exists; connecting them fabricates one.",
+              text: "Hourly temperature over a day — x is ordered and continuous",
+              correct: true,
+              feedback: "Exactly: between 2pm and 3pm there really was a temperature, so connecting the points interpolates honestly.",
             },
             {
               text: "Favorite color of each student in a class",
@@ -362,9 +362,9 @@ print("color:    ", line.get_color())`,
           prompt: "ax.plot(y_values) was used for sensor readings taken at irregular times (some gaps). What is the risk?",
           options: [
             {
-              text: "Points get index spacing (0, 1, 2, ...), so time gaps vanish and slopes look evenly earned",
-              correct: true,
-              feedback: "Right — the missing hours leave no trace, and the eye reads constant sampling.",
+              text: "Nothing — lines ignore x spacing entirely",
+              correct: false,
+              feedback: "Lines are built ON x spacing; that is exactly why passing the true x matters.",
             },
             {
               text: "matplotlib refuses to plot without x",
@@ -377,9 +377,9 @@ print("color:    ", line.get_color())`,
               feedback: "Gaps in TIME are not missing values in the array; nothing becomes NaN.",
             },
             {
-              text: "Nothing — lines ignore x spacing entirely",
-              correct: false,
-              feedback: "Lines are built ON x spacing; that is exactly why passing the true x matters.",
+              text: "Points get index spacing (0, 1, 2, ...), so time gaps vanish and slopes look evenly earned",
+              correct: true,
+              feedback: "Right — the missing hours leave no trace, and the eye reads constant sampling.",
             },
           ],
           explanation: "Index spacing is a silent fabrication. Pass the real timestamps and the gaps stretch the segments honestly.",
@@ -688,14 +688,14 @@ print("points:", 0)`,
           prompt: "In ax.scatter(x, y, s=values), what does s represent?",
           options: [
             {
-              text: "Marker AREA in points squared, one value per point",
-              correct: true,
-              feedback: "Right — area, not diameter: s=100 means a 10-point-diameter circle.",
-            },
-            {
               text: "Marker diameter in points",
               correct: false,
               feedback: "Diameter would be the square root relationship; s is area.",
+            },
+            {
+              text: "Marker AREA in points squared, one value per point",
+              correct: true,
+              feedback: "Right — area, not diameter: s=100 means a 10-point-diameter circle.",
             },
             {
               text: "The number of points to draw",
@@ -715,14 +715,14 @@ print("points:", 0)`,
           prompt: "A scatter of 5,000 points renders as a solid black blob. The standard first fix is:",
           options: [
             {
-              text: "alpha around 0.1-0.3 with smaller markers, so overlaps become visible density",
-              correct: true,
-              feedback: "Correct — transparency turns stacking into information.",
-            },
-            {
               text: "Increase the figure size until points separate",
               correct: false,
               feedback: "Most clouds stay dense at any practical size; you only make a bigger blob.",
+            },
+            {
+              text: "alpha around 0.1-0.3 with smaller markers, so overlaps become visible density",
+              correct: true,
+              feedback: "Correct — transparency turns stacking into information.",
             },
             {
               text: "Connect the points with lines to show the trend",
@@ -742,9 +742,9 @@ print("points:", 0)`,
           prompt: "Ice cream sales and drowning deaths rise together across months. What does the scatter establish?",
           options: [
             {
-              text: "An association — most likely both driven by summer — with no causal link between the two",
-              correct: true,
-              feedback: "Exactly: a confounder (hot weather) drives both; the cloud is real, the causal story is the season's.",
+              text: "Nothing at all — scatter plots cannot show relationships",
+              correct: false,
+              feedback: "It shows the association clearly; it just does not explain it.",
             },
             {
               text: "That ice cream causes drowning",
@@ -757,9 +757,9 @@ print("points:", 0)`,
               feedback: "Same fallacy, mirrored.",
             },
             {
-              text: "Nothing at all — scatter plots cannot show relationships",
-              correct: false,
-              feedback: "It shows the association clearly; it just does not explain it.",
+              text: "An association — most likely both driven by summer — with no causal link between the two",
+              correct: true,
+              feedback: "Exactly: a confounder (hot weather) drives both; the cloud is real, the causal story is the season's.",
             },
           ],
           explanation: "Correlation describes; confounders explain; causation needs design. The chart is the beginning of the question, not the end.",
@@ -1079,14 +1079,14 @@ print("heights:", [])`,
           prompt: "Why is a nonzero y-axis baseline acceptable for line charts but not bar charts?",
           options: [
             {
-              text: "Lines encode by POSITION along a scale, but bars encode by LENGTH from the baseline — cutting the base cuts the data",
-              correct: true,
-              feedback: "Exactly: position survives axis cuts; length does not.",
-            },
-            {
               text: "It is never acceptable for either chart type",
               correct: false,
               feedback: "For lines, zooming the axis is a legitimate way to see variation — the position encoding stays honest.",
+            },
+            {
+              text: "Lines encode by POSITION along a scale, but bars encode by LENGTH from the baseline — cutting the base cuts the data",
+              correct: true,
+              feedback: "Exactly: position survives axis cuts; length does not.",
             },
             {
               text: "Because matplotlib forbids it for bars",
@@ -1133,9 +1133,9 @@ print("heights:", [])`,
           prompt: "What does the bottom= parameter of ax.bar do?",
           options: [
             {
-              text: "Sets where each bar starts, enabling stacking when given the previous series",
-              correct: true,
-              feedback: "Correct — the second series rides on top: ax.bar(x, b, bottom=a).",
+              text: "Nothing — it is a legacy alias for align",
+              correct: false,
+              feedback: "It is the stacking primitive, actively used in every stacked bar chart.",
             },
             {
               text: "Sets the y-axis minimum (like ylim)",
@@ -1148,9 +1148,9 @@ print("heights:", [])`,
               feedback: "Margins come from layout settings, not bar geometry.",
             },
             {
-              text: "Nothing — it is a legacy alias for align",
-              correct: false,
-              feedback: "It is the stacking primitive, actively used in every stacked bar chart.",
+              text: "Sets where each bar starts, enabling stacking when given the previous series",
+              correct: true,
+              feedback: "Correct — the second series rides on top: ax.bar(x, b, bottom=a).",
             },
           ],
           explanation: "bottom= is stacking: series two grows from the top of series one.",
@@ -1467,9 +1467,9 @@ print("bars:", len(patches))`,
           prompt: "What does ax.hist return, and why does it matter?",
           options: [
             {
-              text: "(counts, bin_edges, patches) — the numbers behind the picture, so you can verify and reuse the binning",
-              correct: true,
-              feedback: "Right: the counts sum to your sample size, the edges define the bins — proof, not vibes.",
+              text: "Nothing; it draws for the side effect",
+              correct: false,
+              feedback: "It returns three useful things — ignore them and you re-derive them with np.histogram.",
             },
             {
               text: "Only the BarContainer, like ax.bar",
@@ -1477,9 +1477,9 @@ print("bars:", len(patches))`,
               feedback: "It returns the binning results TOO — that is hist's whole extra gift.",
             },
             {
-              text: "Nothing; it draws for the side effect",
-              correct: false,
-              feedback: "It returns three useful things — ignore them and you re-derive them with np.histogram.",
+              text: "(counts, bin_edges, patches) — the numbers behind the picture, so you can verify and reuse the binning",
+              correct: true,
+              feedback: "Right: the counts sum to your sample size, the edges define the bins — proof, not vibes.",
             },
             {
               text: "The figure and axes, like plt.subplots",
@@ -1494,9 +1494,9 @@ print("bars:", len(patches))`,
           prompt: "You must compare the shapes of wait-time distributions from a 300-visit day and a 3,000-visit day. What is the fair approach?",
           options: [
             {
-              text: "Histogram both with density=True so total area is 1 in each — shapes compare regardless of size",
-              correct: true,
-              feedback: "Correct: density removes the sample-size confound that otherwise dominates the picture.",
+              text: "Use fewer bins for the smaller day to equalize heights",
+              correct: false,
+              feedback: "Bin count changes the resolution, not the scale; the comparison stays unfair.",
             },
             {
               text: "Histogram both with counts; the bigger day will be taller, which is the point",
@@ -1504,9 +1504,9 @@ print("bars:", len(patches))`,
               feedback: "That compares sizes, not shapes — exactly the confound to remove.",
             },
             {
-              text: "Use fewer bins for the smaller day to equalize heights",
-              correct: false,
-              feedback: "Bin count changes the resolution, not the scale; the comparison stays unfair.",
+              text: "Histogram both with density=True so total area is 1 in each — shapes compare regardless of size",
+              correct: true,
+              feedback: "Correct: density removes the sample-size confound that otherwise dominates the picture.",
             },
             {
               text: "Only plot the bigger sample; the smaller is unreliable",
@@ -1662,9 +1662,9 @@ bars = ax.bar(cities, totals, color=colors)
 ax.set_title("Total orders by city")
 ax.set_ylabel("Orders")
 
-print("heights:", [b.get_height() for b in bars])
+print("heights:", [int(b.get_height()) for b in bars])
 `,
-      expectedOutput: `heights: [np.int64(1021), np.int64(912), np.int64(634), np.int64(498)]`,
+      expectedOutput: `heights: [1021, 912, 634, 498]`,
       concepts: ["ax.bar", "per-bar colors", "patches", "zero baseline"],
     },
     {
@@ -1976,11 +1976,11 @@ ax1.set_title("Line: the gap stretches honestly")
 ax2.scatter(weeks, orders, color="#b45309")
 ax2.set_title("Scatter: positions only")
 
-xdata = list(ax1.lines[0].get_xdata())
+xdata = [int(x) for x in ax1.lines[0].get_xdata()]
 print("line x data:", xdata)
 print("x span:", xdata[-1] - xdata[0])
 `,
-      expectedOutput: `line x data: [np.int64(1), np.int64(2), np.int64(3), np.int64(6), np.int64(7)]
+      expectedOutput: `line x data: [1, 2, 3, 6, 7]
 x span: 6`,
       concepts: ["value spacing", "line vs scatter", "get_xdata"],
     },
@@ -2116,8 +2116,8 @@ hist bars: 10`,
       id: "mpb-as-1",
       prompt: "Which statement about ax.plot's connecting segments is correct?",
       options: [
-        { text: "Segments assert that values between plotted points follow the drawn path — honest for ordered x, fabricated for categories", correct: true, feedback: "That is the continuity claim; it is the whole reason lines suit time and mislead for products." },
         { text: "Segments are purely cosmetic and carry no meaning", correct: false, feedback: "They carry the interpolation claim — the strongest meaning on the chart." },
+        { text: "Segments assert that values between plotted points follow the drawn path — honest for ordered x, fabricated for categories", correct: true, feedback: "That is the continuity claim; it is the whole reason lines suit time and mislead for products." },
         { text: "Segments always represent measured data", correct: false, feedback: "Nothing between your observations was measured; the line is an assertion." },
         { text: "Segments are required by matplotlib", correct: false, feedback: "linestyle='None' draws markers only; segments are a choice." },
       ],
@@ -2127,9 +2127,9 @@ hist bars: 10`,
       id: "mpb-as-2",
       prompt: "In ax.scatter(x, y, s=sizes, c=values, cmap='viridis'), how many variables can the reader see at once?",
       options: [
-        { text: "Four: x, y, point size and point color", correct: true, feedback: "Right — scatter's two extra channels (s and c) make it a four-variable chart." },
-        { text: "Two: x and y only", correct: false, feedback: "That ignores the size and color encodings you passed." },
         { text: "Three: x, y and color", correct: false, feedback: "Almost — size (s) is a fourth, independent channel." },
+        { text: "Two: x and y only", correct: false, feedback: "That ignores the size and color encodings you passed." },
+        { text: "Four: x, y, point size and point color", correct: true, feedback: "Right — scatter's two extra channels (s and c) make it a four-variable chart." },
         { text: "One: the color variable", correct: false, feedback: "Color is one of four simultaneous encodings." },
       ],
       explanation: "x, y, s, c: four channels, but remember a colorbar for c and restraint with s.",
@@ -2149,9 +2149,9 @@ hist bars: 10`,
       id: "mpb-as-4",
       prompt: "You pass bins=[0, 10, 20, 30, 60] to ax.hist. What must you be careful about?",
       options: [
-        { text: "Bin widths are unequal (10, 10, 10, 30), so bar HEIGHTS are not directly comparable — density=True restores honesty", correct: true, feedback: "Right: area stays honest when widths differ; raw counts overrate the wide bin." },
-        { text: "Nothing — matplotlib equalizes the widths automatically", correct: false, feedback: "It respects your edges exactly; nothing is equalized." },
         { text: "The list must have exactly 10 entries", correct: false, feedback: "Any edge sequence works; only int bins ask for a count." },
+        { text: "Nothing — matplotlib equalizes the widths automatically", correct: false, feedback: "It respects your edges exactly; nothing is equalized." },
+        { text: "Bin widths are unequal (10, 10, 10, 30), so bar HEIGHTS are not directly comparable — density=True restores honesty", correct: true, feedback: "Right: area stays honest when widths differ; raw counts overrate the wide bin." },
         { text: "Values outside [0, 60] are drawn in an extra bin", correct: false, feedback: "They are excluded from the histogram entirely (range governs inclusion)." },
       ],
       explanation: "Unequal bins change the meaning of height; density (area) is the comparable scale.",
@@ -2171,10 +2171,10 @@ hist bars: 10`,
       id: "mpb-as-6",
       prompt: "Which arrangement optimizes comparing durian vs mango WITHIN each city, and why?",
       options: [
-        { text: "Grouped bars — both series sit side by side in each lane on a shared zero baseline", correct: true, feedback: "Side-by-side bars on one baseline: the cleanest within-lane comparison." },
+        { text: "A line chart with cities on x", correct: false, feedback: "Cities are categories — the connecting segments fabricate a journey." },
         { text: "Stacked bars — segments pile in each lane", correct: false, feedback: "Stacking optimizes totals; the upper segment floats, weakening part comparison." },
         { text: "A pie chart per city", correct: false, feedback: "Pies show shares of a total; comparing two shares across pies is poor." },
-        { text: "A line chart with cities on x", correct: false, feedback: "Cities are categories — the connecting segments fabricate a journey." },
+        { text: "Grouped bars — both series sit side by side in each lane on a shared zero baseline", correct: true, feedback: "Side-by-side bars on one baseline: the cleanest within-lane comparison." },
       ],
       explanation: "Group for parts, stack for totals — decided by the question, not aesthetics.",
     },
@@ -2182,8 +2182,8 @@ hist bars: 10`,
       id: "mpb-as-7",
       prompt: "ax.plot(orders) was called with no x, for readings taken at uneven times. What did matplotlib do?",
       options: [
-        { text: "Invented x = 0..N-1, so unequal time gaps are drawn as equal steps", correct: true, feedback: "Index spacing: the silent default that erases gaps and fabricates constant slope." },
         { text: "Refused to draw until x is provided", correct: false, feedback: "It draws happily; that is the trap." },
+        { text: "Invented x = 0..N-1, so unequal time gaps are drawn as equal steps", correct: true, feedback: "Index spacing: the silent default that erases gaps and fabricates constant slope." },
         { text: "Used timestamps from the system clock", correct: false, feedback: "No clock is involved; the invented x is positional." },
         { text: "Drew points only, without segments", correct: false, feedback: "Segments are drawn exactly as with any x." },
       ],
@@ -2193,10 +2193,10 @@ hist bars: 10`,
       id: "mpb-as-8",
       prompt: "A histogram shows a single peak with a long tail toward larger values. The honest description is:",
       options: [
-        { text: "Right-skewed and unimodal — most values cluster low, a few run much higher", correct: true, feedback: "Correct words, correct reading: tail direction names the skew." },
+        { text: "Uniformly distributed", correct: false, feedback: "Uniform means flat — the opposite of one tall peak plus a tail." },
         { text: "Left-skewed and bimodal", correct: false, feedback: "The tail runs right (that names the skew) and there is one peak, not two." },
         { text: "Symmetric with an outlier at the peak", correct: false, feedback: "A long tail is asymmetry, not symmetry; the peak is the mode, not an outlier." },
-        { text: "Uniformly distributed", correct: false, feedback: "Uniform means flat — the opposite of one tall peak plus a tail." },
+        { text: "Right-skewed and unimodal — most values cluster low, a few run much higher", correct: true, feedback: "Correct words, correct reading: tail direction names the skew." },
       ],
       explanation: "Mode count, then tail direction: unimodal, right-skewed. The mean will sit above the bulk — say so.",
     },

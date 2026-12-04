@@ -500,9 +500,9 @@ print("legend entries:",
           prompt: "Which title follows this course's convention?",
           options: [
             {
-              text: "Durian orders grew every week but one",
-              correct: true,
-              feedback: "Yes — it states the finding the chart supports, which is the title's whole job.",
+              text: "matplotlib output",
+              correct: false,
+              feedback: "Names the tool. The reader cares about the data, not the library.",
             },
             {
               text: "Line chart of weekly orders",
@@ -515,9 +515,9 @@ print("legend entries:",
               feedback: "A number is a reference, not a finding; fine as a caption prefix, not as the headline.",
             },
             {
-              text: "matplotlib output",
-              correct: false,
-              feedback: "Names the tool. The reader cares about the data, not the library.",
+              text: "Durian orders grew every week but one",
+              correct: true,
+              feedback: "Yes — it states the finding the chart supports, which is the title's whole job.",
             },
           ],
           explanation: "Titles state findings; chart types, figure numbers and tool names belong elsewhere.",
@@ -527,9 +527,9 @@ print("legend entries:",
           prompt: "A legend keeps sitting on top of your dense scatter. Which change does NOT help?",
           options: [
             {
-              text: "Increasing the marker size of the scatter points",
-              correct: true,
-              feedback: "Right — bigger markers make the collision worse, not better. Every other option moves or shrinks the legend.",
+              text: "ax.legend(frameon=False) so overlapped points stay visible",
+              correct: false,
+              feedback: "It helps readability when overlap is unavoidable — but it does not remove the overlap itself.",
             },
             {
               text: "ax.legend(bbox_to_anchor=(1.02, 1), loc='upper left') to move it outside",
@@ -542,9 +542,9 @@ print("legend entries:",
               feedback: "A compact two-column legend often fits a corner a tall one cannot.",
             },
             {
-              text: "ax.legend(frameon=False) so overlapped points stay visible",
-              correct: false,
-              feedback: "It helps readability when overlap is unavoidable — but it does not remove the overlap itself.",
+              text: "Increasing the marker size of the scatter points",
+              correct: true,
+              feedback: "Right — bigger markers make the collision worse, not better. Every other option moves or shrinks the legend.",
             },
           ],
           explanation: "Placement (bbox_to_anchor, loc), spreading (ncols) and shrinking (fontsize) are the levers; the data's size is not.",
@@ -1004,9 +1004,9 @@ print("xlabels:", [t.get_text() for t in ax.get_xticklabels()])
           prompt: "ax.set_ylim(0, None) does what?",
           options: [
             {
-              text: "Pins the bottom at 0 and lets the top stay automatic",
-              correct: true,
-              feedback: "Exactly — None means 'leave this side to autoscale', so you enforce the zero baseline without guessing the top.",
+              text: "Disables the y axis",
+              correct: false,
+              feedback: "Hiding an axis is ax.yaxis.set_visible(False); limits only choose the window.",
             },
             {
               text: "Sets both limits to zero",
@@ -1014,9 +1014,9 @@ print("xlabels:", [t.get_text() for t in ax.get_xticklabels()])
               feedback: "That would collapse the window to a point; None is 'automatic', not 'zero'.",
             },
             {
-              text: "Disables the y axis",
-              correct: false,
-              feedback: "Hiding an axis is ax.yaxis.set_visible(False); limits only choose the window.",
+              text: "Pins the bottom at 0 and lets the top stay automatic",
+              correct: true,
+              feedback: "Exactly — None means 'leave this side to autoscale', so you enforce the zero baseline without guessing the top.",
             },
             {
               text: "Raises an error because None is not a number",
@@ -1031,14 +1031,14 @@ print("xlabels:", [t.get_text() for t in ax.get_xticklabels()])
           prompt: "Your weekly counts include a zero, and on a log y axis the whole line disappears. Why?",
           options: [
             {
-              text: "log(0) is undefined, so matplotlib masks that point at draw time",
-              correct: true,
-              feedback: "Right — no error, just a silent mask. Shift the data (+1 for counts) or use symlog.",
-            },
-            {
               text: "Log scale only works with more than ten points",
               correct: false,
               feedback: "Point count is irrelevant; the domain rule is the problem.",
+            },
+            {
+              text: "log(0) is undefined, so matplotlib masks that point at draw time",
+              correct: true,
+              feedback: "Right — no error, just a silent mask. Shift the data (+1 for counts) or use symlog.",
             },
             {
               text: "The line color matched the background",
@@ -1058,14 +1058,14 @@ print("xlabels:", [t.get_text() for t in ax.get_xticklabels()])
           prompt: "Which pair of calls reliably renames bar positions 0-3 to city names?",
           options: [
             {
-              text: "ax.set_xticks(range(4)) then ax.set_xticklabels(cities)",
-              correct: true,
-              feedback: "Correct — fix the positions first, then name them; equal lengths, deterministic mapping.",
-            },
-            {
               text: "ax.set_xticklabels(cities) alone",
               correct: false,
               feedback: "Works only by luck against autopilot's tick count; 3.8.4 explicitly warns against it.",
+            },
+            {
+              text: "ax.set_xticks(range(4)) then ax.set_xticklabels(cities)",
+              correct: true,
+              feedback: "Correct — fix the positions first, then name them; equal lengths, deterministic mapping.",
             },
             {
               text: "ax.set_xticks(cities)",
@@ -1557,14 +1557,14 @@ print("y grid visible:", any(l.get_visible() for l in ax.yaxis.get_gridlines()))
           prompt: "You add ax.grid(True) to a bar chart and the chart gets busier but no easier to read. Best fix?",
           options: [
             {
-              text: "ax.grid(True, axis='y', alpha=0.3, ls='--') — grid only the value axis, quietly",
-              correct: true,
-              feedback: "Yes — bars are read against the y axis; a faint y-only grid is all the measurement help they need.",
-            },
-            {
               text: "Keep both axes but make the grid thicker and darker",
               correct: false,
               feedback: "Louder furniture is the opposite of the fix; the grid must recede behind the data.",
+            },
+            {
+              text: "ax.grid(True, axis='y', alpha=0.3, ls='--') — grid only the value axis, quietly",
+              correct: true,
+              feedback: "Yes — bars are read against the y axis; a faint y-only grid is all the measurement help they need.",
             },
             {
               text: "Remove the grid and label the exact value on every bar instead",
@@ -1906,9 +1906,9 @@ print("distinct markers:   ", len({m for _, m in specs}) == 2)
           prompt: "You draw 11 series with default styling. What happens to the eleventh?",
           options: [
             {
-              text: "It reuses the first slot of the cycle — same color as series 1",
-              correct: true,
-              feedback: "Right: the cycle wraps after 10 (tab10). The reader — and the legend — can no longer tell series 1 from 11.",
+              text: "The eleventh series is drawn in gray",
+              correct: false,
+              feedback: "No special eleventh color exists; the wraparound is the whole story.",
             },
             {
               text: "matplotlib picks a new random color",
@@ -1916,9 +1916,9 @@ print("distinct markers:   ", len({m for _, m in specs}) == 2)
               feedback: "Nothing random: the cycle is a fixed list that repeats deterministically.",
             },
             {
-              text: "The eleventh series is drawn in gray",
-              correct: false,
-              feedback: "No special eleventh color exists; the wraparound is the whole story.",
+              text: "It reuses the first slot of the cycle — same color as series 1",
+              correct: true,
+              feedback: "Right: the cycle wraps after 10 (tab10). The reader — and the legend — can no longer tell series 1 from 11.",
             },
             {
               text: "It raises an error telling you to restyle",
@@ -1933,14 +1933,14 @@ print("distinct markers:   ", len({m for _, m in specs}) == 2)
           prompt: "Which call draws POINTS ONLY — circles with no connecting line?",
           options: [
             {
-              text: "ax.plot(x, y, ls='None', marker='o')",
-              correct: true,
-              feedback: "Correct — the explicit suppression of the line channel; 'None' is the linestyle vocabulary for 'no stroke'.",
-            },
-            {
               text: "ax.plot(x, y, 'o')",
               correct: false,
               feedback: "Tricky and common: the marker letter sets circles but leaves the DEFAULT solid line. You get connected circles.",
+            },
+            {
+              text: "ax.plot(x, y, ls='None', marker='o')",
+              correct: true,
+              feedback: "Correct — the explicit suppression of the line channel; 'None' is the linestyle vocabulary for 'no stroke'.",
             },
             {
               text: "ax.plot(x, y, marker=False)",
@@ -2339,9 +2339,9 @@ fig, ax = None, None
           prompt: "Your labels are cramped on a 4x3 figure. What is the professionally correct first move?",
           options: [
             {
-              text: "Increase figsize so the same fonts get more room",
-              correct: true,
-              feedback: "Yes — the canvas is the constraint. Layout re-flows in inches while text keeps readable point sizes.",
+              text: "Raise dpi to 300",
+              correct: false,
+              feedback: "More pixels per inch, same layout: the same crowding, just sharper.",
             },
             {
               text: "Shrink all fonts until nothing overlaps",
@@ -2349,9 +2349,9 @@ fig, ax = None, None
               feedback: "Readable point sizes sacrificed to a small canvas; the figure becomes unreadable at final size.",
             },
             {
-              text: "Raise dpi to 300",
-              correct: false,
-              feedback: "More pixels per inch, same layout: the same crowding, just sharper.",
+              text: "Increase figsize so the same fonts get more room",
+              correct: true,
+              feedback: "Yes — the canvas is the constraint. Layout re-flows in inches while text keeps readable point sizes.",
             },
             {
               text: "Export as SVG so it scales",
@@ -2366,9 +2366,9 @@ fig, ax = None, None
           prompt: "A unit circle drawn on a 6x6 figure still looks like an ellipse. Why?",
           options: [
             {
-              text: "Square canvas is not square DATA BOX — margins for ticks and labels leave a non-square plot area, and aspect is still 'auto'",
-              correct: true,
-              feedback: "Exactly. Only set_aspect('equal') pins data units to equal screen distance; canvas inches do not.",
+              text: "The circle needs more sample points",
+              correct: false,
+              feedback: "100 points is plenty smooth; distortion from unequal aspect is a geometry problem, not resolution.",
             },
             {
               text: "6x6 is too small; a 10x10 figure would fix it",
@@ -2381,9 +2381,9 @@ fig, ax = None, None
               feedback: "Any artist distorts identically under auto aspect; the drawing call is not the issue.",
             },
             {
-              text: "The circle needs more sample points",
-              correct: false,
-              feedback: "100 points is plenty smooth; distortion from unequal aspect is a geometry problem, not resolution.",
+              text: "Square canvas is not square DATA BOX — margins for ticks and labels leave a non-square plot area, and aspect is still 'auto'",
+              correct: true,
+              feedback: "Exactly. Only set_aspect('equal') pins data units to equal screen distance; canvas inches do not.",
             },
           ],
           explanation: "aspect='equal' makes one data unit one screen distance on both axes; a square figsize alone never guarantees that.",
@@ -2717,9 +2717,9 @@ print("ticks:   ", ax.get_xticklabels()[0].get_fontsize())
           prompt: "With rcParams['font.size'] = 10 (default), how large is a title using the default 'large' titlesize?",
           options: [
             {
-              text: "12 points — 'large' is a relative word multiplied by the base size (1.2 x 10)",
-              correct: true,
-              feedback: "Correct: relative sizes scale with font.size, which is why moving the base moves the whole ladder proportionally.",
+              text: "10 pixels",
+              correct: false,
+              feedback: "Type is measured in POINTS (1/72 inch), and pixels depend on dpi.",
             },
             {
               text: "10 points — same as everything else",
@@ -2732,9 +2732,9 @@ print("ticks:   ", ax.get_xticklabels()[0].get_fontsize())
               feedback: "Nothing about the relative words is absolute; they multiply the current font.size.",
             },
             {
-              text: "10 pixels",
-              correct: false,
-              feedback: "Type is measured in POINTS (1/72 inch), and pixels depend on dpi.",
+              text: "12 points — 'large' is a relative word multiplied by the base size (1.2 x 10)",
+              correct: true,
+              feedback: "Correct: relative sizes scale with font.size, which is why moving the base moves the whole ladder proportionally.",
             },
           ],
           explanation: "Relative size words multiply font.size: 'large' = 1.2 x 10 = 12pt titles by default.",
@@ -2744,14 +2744,14 @@ print("ticks:   ", ax.get_xticklabels()[0].get_fontsize())
           prompt: "You want a 'data: weekly reports, 2026' note pinned to the chart's lower-left corner, stable across zooms. Which placement is right?",
           options: [
             {
-              text: "ax.text(0.02, 0.04, 'data: ...', transform=ax.transAxes)",
-              correct: true,
-              feedback: "Yes — axes fractions are frame coordinates: (0, 0) is the plot box corner, immune to limits and data.",
-            },
-            {
               text: "ax.text(0.02, 0.04, 'data: ...') with no transform",
               correct: false,
               feedback: "Without transform, those are DATA coordinates — a note at (0.02, 0.04) that zooming will relocate.",
+            },
+            {
+              text: "ax.text(0.02, 0.04, 'data: ...', transform=ax.transAxes)",
+              correct: true,
+              feedback: "Yes — axes fractions are frame coordinates: (0, 0) is the plot box corner, immune to limits and data.",
             },
             {
               text: "ax.set_title('data: ...', loc='left')",
@@ -2771,9 +2771,9 @@ print("ticks:   ", ax.get_xticklabels()[0].get_fontsize())
           prompt: "ax.text(5, 100, 'peak') places text whose left-baseline sits at (5, 100). What single change centers the text ON that point?",
           options: [
             {
-              text: "Add ha='center', va='center'",
-              correct: true,
-              feedback: "Right — alignment declares which part of the text the anchor holds; center/center makes the point the text's middle.",
+              text: "Add fontsize=9",
+              correct: false,
+              feedback: "Size does not affect where the anchor sits on the text.",
             },
             {
               text: "Add transform=ax.transAxes",
@@ -2781,9 +2781,9 @@ print("ticks:   ", ax.get_xticklabels()[0].get_fontsize())
               feedback: "That changes the coordinate SYSTEM of (5, 100) — which would move the note entirely — not the alignment.",
             },
             {
-              text: "Add fontsize=9",
-              correct: false,
-              feedback: "Size does not affect where the anchor sits on the text.",
+              text: "Add ha='center', va='center'",
+              correct: true,
+              feedback: "Right — alignment declares which part of the text the anchor holds; center/center makes the point the text's middle.",
             },
             {
               text: "Use ax.annotate instead",
@@ -3515,10 +3515,10 @@ certified: True`,
       id: "mpc-as-1",
       prompt: "Why does this course insist titles state findings rather than chart types?",
       options: [
-        { text: "The title is the chart's one guaranteed read; a finding ('Orders doubled') tells the reader what to see, while a type name ('Bar chart') repeats what the eyes already report", correct: true, feedback: "Exactly — the title is prime reading real estate; spending it on the chart type wastes it." },
+        { text: "Because search engines index titles better that way", correct: false, feedback: "Possibly true of web pages, irrelevant to figure design." },
         { text: "Because matplotlib renders finding-style titles in a larger font", correct: false, feedback: "Font size is unrelated to wording; any title can be any size." },
         { text: "Because chart-type names can crash older matplotlib versions", correct: false, feedback: "Titles are plain strings; no string has ever crashed a renderer." },
-        { text: "Because search engines index titles better that way", correct: false, feedback: "Possibly true of web pages, irrelevant to figure design." },
+        { text: "The title is the chart's one guaranteed read; a finding ('Orders doubled') tells the reader what to see, while a type name ('Bar chart') repeats what the eyes already report", correct: true, feedback: "Exactly — the title is prime reading real estate; spending it on the chart type wastes it." },
       ],
       explanation: "The title is the one sentence every reader reads; make it the conclusion the chart supports.",
     },
@@ -3526,10 +3526,10 @@ certified: True`,
       id: "mpc-as-2",
       prompt: "ax.legend() shows an empty box and stderr warns 'No artists with labels found'. The correct fix?",
       options: [
-        { text: "Add label='name' to each artist at draw time, then call ax.legend() again", correct: true, feedback: "Right — the legend collects label= values at call time; that is the documented and maintainable pattern." },
+        { text: "Upgrade matplotlib", correct: false, feedback: "Every version behaves this way by design; it is not a bug." },
         { text: "Pass the names as a list: ax.legend(['a', 'b'])", correct: false, feedback: "The list form maps by position and silently lies when the drawing order changes — the brittle escape hatch, not the fix." },
         { text: "Call ax.legend() before the plot calls", correct: false, feedback: "Backwards: there would be even less to collect at that moment." },
-        { text: "Upgrade matplotlib", correct: false, feedback: "Every version behaves this way by design; it is not a bug." },
+        { text: "Add label='name' to each artist at draw time, then call ax.legend() again", correct: true, feedback: "Right — the legend collects label= values at call time; that is the documented and maintainable pattern." },
       ],
       explanation: "Legends are built from labels collected from artists at call time: label= first, legend() second.",
     },
@@ -3537,8 +3537,8 @@ certified: True`,
       id: "mpc-as-3",
       prompt: "Two bar charts side by side claim to compare cities. Panel A's y window is (0, 500), panel B's is (400, 500). What is wrong?",
       options: [
-        { text: "Panel B truncates the zero baseline, so its bar lengths encode nothing comparable — the two panels cannot be honestly compared", correct: true, feedback: "Correct: bar length is measured from zero; a cut baseline multiplies meaning and defeats cross-panel comparison." },
         { text: "Nothing: each panel is internally consistent", correct: false, feedback: "Internally maybe, but the comparison the pair invites is geometrically dishonest." },
+        { text: "Panel B truncates the zero baseline, so its bar lengths encode nothing comparable — the two panels cannot be honestly compared", correct: true, feedback: "Correct: bar length is measured from zero; a cut baseline multiplies meaning and defeats cross-panel comparison." },
         { text: "The windows must be identical, including the top", correct: false, feedback: "A shared bottom (zero) is the law; matching tops is a courtesy, not the requirement." },
         { text: "Bar charts should never set limits manually", correct: false, feedback: "The opposite: bars are exactly the chart type where you MUST pin the bottom to zero." },
       ],
@@ -3548,9 +3548,9 @@ certified: True`,
       id: "mpc-as-4",
       prompt: "On a log y axis, equal screen distance between tick marks means what?",
       options: [
-        { text: "Equal RATIOS — 10-to-100 occupies the same distance as 100-to-1000", correct: true, feedback: "Right: log spends distance on multiplication, which is why constant-factor growth draws straight." },
-        { text: "Equal value differences — same as linear", correct: false, feedback: "That is the linear scale's contract; log breaks it deliberately." },
         { text: "Equal percentages of the axis range", correct: false, feedback: "Close in spirit but not the mechanism: log is ratio-based per step, not range-based." },
+        { text: "Equal value differences — same as linear", correct: false, feedback: "That is the linear scale's contract; log breaks it deliberately." },
+        { text: "Equal RATIOS — 10-to-100 occupies the same distance as 100-to-1000", correct: true, feedback: "Right: log spends distance on multiplication, which is why constant-factor growth draws straight." },
         { text: "Nothing measurable without a colorbar", correct: false, feedback: "Colorbars encode a third variable; axis geometry needs none." },
       ],
       explanation: "Log axes convert ratios to distances: read them by factors, not differences.",
@@ -3570,8 +3570,8 @@ certified: True`,
       id: "mpc-as-6",
       prompt: "You need the eleventh series on one Axes. Why is riding the default property cycle no longer safe?",
       options: [
-        { text: "The cycle has ten slots and wraps, so series 11 silently duplicates series 1's color", correct: true, feedback: "Exactly: tab10 wraps at ten, and the legend cannot tell the pair apart." },
         { text: "matplotlib refuses to draw more than ten artists per Axes", correct: false, feedback: "No such limit; the failure is visual duplication, not a crash." },
+        { text: "The cycle has ten slots and wraps, so series 11 silently duplicates series 1's color", correct: true, feedback: "Exactly: tab10 wraps at ten, and the legend cannot tell the pair apart." },
         { text: "The eleventh color is always white and invisible", correct: false, feedback: "There is no eleventh color — the first one comes around again." },
         { text: "The cycle slows down past ten series", correct: false, feedback: "Performance is not the issue; identity is." },
       ],
@@ -3581,9 +3581,9 @@ certified: True`,
       id: "mpc-as-7",
       prompt: "A colleague reports their 6x4 figure exported at dpi=300 'looks the same but the file is huge'. What actually happened?",
       options: [
-        { text: "The export is 1800x1200 pixels — same layout, three times the sampling density, hence the size; inches set layout, dpi sets density", correct: true, feedback: "Right: pixels = inches x dpi. The picture is identical in composition, sampled more finely." },
-        { text: "The figure grew to 18x12 inches", correct: false, feedback: "Inches never changed; dpi multiplies into pixels, not into figsize." },
         { text: "savefig dpi always overrides fig.dpi, corrupting the layout", correct: false, feedback: "It overrides for the file only, and layout (in points and inches) is untouched." },
+        { text: "The figure grew to 18x12 inches", correct: false, feedback: "Inches never changed; dpi multiplies into pixels, not into figsize." },
+        { text: "The export is 1800x1200 pixels — same layout, three times the sampling density, hence the size; inches set layout, dpi sets density", correct: true, feedback: "Right: pixels = inches x dpi. The picture is identical in composition, sampled more finely." },
         { text: "PNG cannot handle 300 dpi and fell back", correct: false, feedback: "PNG handles arbitrary densities; the header literally stores 1800x1200." },
       ],
       explanation: "Inches own layout, dpi owns sampling: 6x4 at 300 dpi is 1800x1200 pixels of the same figure.",

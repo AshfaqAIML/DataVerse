@@ -862,10 +862,10 @@ print("points drawn:", len(y2), "of", n)
           prompt:
             "A 50,000-reading stream has a 40-sample hot spike at index 31043. You decimate with stride 300 and the spike vanishes. What is the honest description of what happened?",
           options: [
-            { text: "31043 % 300 is nonzero, so no fault sample landed on a kept stride — decimation deleted the event systematically and silently.", correct: true, feedback: "Correct — the failure is arithmetic and predictable, which is why an event check belongs in every decimation report." },
+            { text: "Decimation preserves the average, so the spike statistically remains.", correct: false, feedback: "Decimation keeps selected samples, not statistics — nothing 'statistically remains' in a subsample." },
             { text: "matplotlib's path simplification removed the spike vertices at draw time.", correct: false, feedback: "Path simplification drops near-duplicate vertices at sub-pixel deviations; a 6.5 C spike is never 'near-duplicate' and survives the renderer." },
             { text: "The spike was too narrow to render, so no display could show it.", correct: false, feedback: "The raw draw shows the spike clearly — a 40-sample event is visible at full data; only the reduction removed it." },
-            { text: "Decimation preserves the average, so the spike statistically remains.", correct: false, feedback: "Decimation keeps selected samples, not statistics — nothing 'statistically remains' in a subsample." },
+            { text: "31043 % 300 is nonzero, so no fault sample landed on a kept stride — decimation deleted the event systematically and silently.", correct: true, feedback: "Correct — the failure is arithmetic and predictable, which is why an event check belongs in every decimation report." },
           ],
           explanation:
             "Decimation's failure mode is silent by construction. The mitigation is cheap: check the event indices against the stride (or use an envelope) before publishing the view.",
@@ -875,10 +875,10 @@ print("points drawn:", len(y2), "of", n)
           prompt:
             "Which reduction PROVABLY preserves the exact global minimum and maximum of the raw series?",
           options: [
-            { text: "The min-max envelope: its global max equals the raw max and its global min equals the raw min, exactly, for any window size.", correct: true, feedback: "Correct — the envelope transfers each interval's extremes rather than estimating them; the equality checks in this lesson printed True." },
+            { text: "markevery with a stride that hits the extrema's indices.", correct: false, feedback: "markevery thins markers only — the line data is never reduced, so this is not a downsampling method at all." },
             { text: "LTTB with a large enough threshold.", correct: false, feedback: "LTTB keeps visually dominant points and usually catches spikes, but a wide shallow extremum can lose its bucket to a sharper smaller one — no guarantee." },
             { text: "Window means with a small window.", correct: false, feedback: "Means are the spike-eraser: a 40-sample event in a 300-sample window shifts one average by a fraction of its amplitude." },
-            { text: "markevery with a stride that hits the extrema's indices.", correct: false, feedback: "markevery thins markers only — the line data is never reduced, so this is not a downsampling method at all." },
+            { text: "The min-max envelope: its global max equals the raw max and its global min equals the raw min, exactly, for any window size.", correct: true, feedback: "Correct — the envelope transfers each interval's extremes rather than estimating them; the equality checks in this lesson printed True." },
           ],
           explanation:
             "'Provably' is the key word: only the envelope's guarantee is an equality you can assert in code. Every other method's retention of extrema is a tendency, checkable per dataset but not promised in general.",
@@ -1724,8 +1724,8 @@ print("scatter artist is one collection:",
           prompt:
             "You call ax.add_collection(lc) on fresh axes and the figure appears empty. What actually happened on this build?",
           options: [
-            { text: "The collection registered and the datalim updated, but the view limits stayed at their defaults — the collection draws outside the visible 0-1 box until autoscale_view() or explicit limits are set.", correct: true, feedback: "Correct — the trap from this lesson, verified: datalim moves, view does not, even after a full draw." },
             { text: "LineCollection objects are not drawable until fig.canvas.draw() is called.", correct: false, feedback: "A draw does not help — the verified sequence showed the view unchanged after a full draw." },
+            { text: "The collection registered and the datalim updated, but the view limits stayed at their defaults — the collection draws outside the visible 0-1 box until autoscale_view() or explicit limits are set.", correct: true, feedback: "Correct — the trap from this lesson, verified: datalim moves, view does not, even after a full draw." },
             { text: "The collection was silently dropped because autolim defaulted to False.", correct: false, feedback: "autolim defaults to True on this build; with False not even the datalim updates, but the default is not the issue here." },
             { text: "Collections require a colormap before they can render.", correct: false, feedback: "Collections render fine with plain colors; the array/cmap wiring is optional per-primitive coloring." },
           ],
@@ -1737,10 +1737,10 @@ print("scatter artist is one collection:",
           prompt:
             "A colleague claims: 'I switched 400 ax.plot calls to one LineCollection, so the figure renders about 400 times faster.' What is the honest correction?",
           options: [
-            { text: "The collection reduces Python-side object count and bookkeeping, but the renderer still draws all 400 segments — pixel work is essentially unchanged, so the speedup is far smaller and must be measured, not asserted.", correct: true, feedback: "Correct — structure changes by 400x, rendering does not; this lesson's measured comparison showed a much smaller, though real, gap." },
+            { text: "Speed cannot be discussed without a benchmark, but the file will definitely be 400 times smaller.", correct: false, feedback: "File size does shrink meaningfully (fewer elements/objects) but '400 times' is another unmeasured number — the verified comparison in this lesson is the model for honest claims." },
             { text: "The claim is right: each plot call is one full render, so 400 calls means 400 renders.", correct: false, feedback: "One draw renders the whole axes once; the 400 artists are drawn in that single pass." },
             { text: "Collections are slower because they must be converted back to individual lines internally.", correct: false, feedback: "The opposite: collections exist to be drawn efficiently as a unit; nothing converts them back." },
-            { text: "Speed cannot be discussed without a benchmark, but the file will definitely be 400 times smaller.", correct: false, feedback: "File size does shrink meaningfully (fewer elements/objects) but '400 times' is another unmeasured number — the verified comparison in this lesson is the model for honest claims." },
+            { text: "The collection reduces Python-side object count and bookkeeping, but the renderer still draws all 400 segments — pixel work is essentially unchanged, so the speedup is far smaller and must be measured, not asserted.", correct: true, feedback: "Correct — structure changes by 400x, rendering does not; this lesson's measured comparison showed a much smaller, though real, gap." },
           ],
           explanation:
             "Object-model cost and pixel cost are different costs. Collections attack the first; the second is attacked by downsampling (mp-66) and rasterization (this lesson's second half).",
@@ -1750,8 +1750,8 @@ print("scatter artist is one collection:",
           prompt:
             "In an SVG exported from a figure with a 20,000-point rasterized scatter and a vector trend line, what do you expect to find in the file bytes?",
           options: [
-            { text: "Exactly one <image> element (the whole cloud as one bitmap) plus vector <path> elements for the trend, axes and colorbar.", correct: true, feedback: "Correct — the verified dense-layer pattern: one embedded image, hundreds of vector paths, flags read back as True/False." },
             { text: "20,000 <image> elements, one per point.", correct: false, feedback: "The rasterized layer is composited into a single bitmap at save time — that is the entire point of the optimization." },
+            { text: "Exactly one <image> element (the whole cloud as one bitmap) plus vector <path> elements for the trend, axes and colorbar.", correct: true, feedback: "Correct — the verified dense-layer pattern: one embedded image, hundreds of vector paths, flags read back as True/False." },
             { text: "No images and no paths — SVG uses pixel data only.", correct: false, feedback: "SVG is a vector container; rasterized artists embed as images inside it, everything else stays geometry." },
             { text: "One <image> element, and the trend line is also inside it.", correct: false, feedback: "The trend was not rasterized — it remains a vector path, which is the editability half of the pattern." },
           ],
@@ -2263,9 +2263,9 @@ print("dimensions match figsize x dpi:",
           prompt:
             "On this build, what does matplotlib.use('tkagg') do in a process without Tcl/Tk installed?",
           options: [
-            { text: "Raises ImportError at selection time (before any figure exists), and the active backend remains unchanged.", correct: true, feedback: "Correct — the verified behavior: 'Failed to load Tcl_SetVar', raised early, environment intact." },
-            { text: "Silently falls back to the agg backend with no error.", correct: false, feedback: "Fallback-to-default happens for unresolved backend strings in some contexts, but a registered backend with missing native libraries raises instead." },
             { text: "Succeeds and queues windows for when a display appears.", correct: false, feedback: "There is no deferred-window machinery; a GUI backend needs its toolkit at load time." },
+            { text: "Silently falls back to the agg backend with no error.", correct: false, feedback: "Fallback-to-default happens for unresolved backend strings in some contexts, but a registered backend with missing native libraries raises instead." },
+            { text: "Raises ImportError at selection time (before any figure exists), and the active backend remains unchanged.", correct: true, feedback: "Correct — the verified behavior: 'Failed to load Tcl_SetVar', raised early, environment intact." },
             { text: "Crashes the interpreter.", correct: false, feedback: "It raises a catchable ImportError — a normal Python exception, which is precisely why early selection is safe." },
           ],
           explanation:
@@ -2289,8 +2289,8 @@ print("dimensions match figsize x dpi:",
           prompt:
             "Which statement about plt.ion() and plt.ioff() is accurate on the Agg backend?",
           options: [
-            { text: "They toggle interactive mode — whether pyplot redraws after each command — which changes redraw policy, not the backend, and is harmless on Agg.", correct: true, feedback: "Correct — the verified flip of isinteractive() on a non-interactive backend: policy only, no windows appear." },
             { text: "plt.ion() opens a window even on Agg.", correct: false, feedback: "Agg has no window machinery to open; ion changes when redraws happen, not whether displays exist." },
+            { text: "They toggle interactive mode — whether pyplot redraws after each command — which changes redraw policy, not the backend, and is harmless on Agg.", correct: true, feedback: "Correct — the verified flip of isinteractive() on a non-interactive backend: policy only, no windows appear." },
             { text: "They are GUI-only calls that raise on Agg.", correct: false, feedback: "Both calls ran cleanly on Agg in this lesson's verified block." },
             { text: "plt.ioff() disables rendering entirely.", correct: false, feedback: "Rendering continues on demand — ioff removes per-command auto-redraw, which is what batch scripts want." },
           ],
@@ -2932,9 +2932,9 @@ print("final registry:", plt.get_fignums())
           prompt:
             "After plt.close(fig), which statement is TRUE on this build?",
           options: [
-            { text: "The figure is deregistered from pyplot, but the Figure object, its axes and its artists remain alive and usable through any reference you still hold.", correct: true, feedback: "Correct — the verified contract: close removes exactly the registry entry; the object graph survives." },
-            { text: "The figure's memory is immediately returned to the operating system.", correct: false, feedback: "close is not a free() call; reclamation is garbage collection's decision once references drop — and native buffers have their own schedule." },
             { text: "The figure's axes are cleared so the object is empty.", correct: false, feedback: "That is fig.clear()'s contract, not close's — the verified block showed axes surviving close intact." },
+            { text: "The figure's memory is immediately returned to the operating system.", correct: false, feedback: "close is not a free() call; reclamation is garbage collection's decision once references drop — and native buffers have their own schedule." },
+            { text: "The figure is deregistered from pyplot, but the Figure object, its axes and its artists remain alive and usable through any reference you still hold.", correct: true, feedback: "Correct — the verified contract: close removes exactly the registry entry; the object graph survives." },
             { text: "Any later savefig on the figure raises.", correct: false, feedback: "A closed-but-referenced figure can still be exported; deregistration only removes pyplot's bookkeeping." },
           ],
           explanation:
@@ -2958,9 +2958,9 @@ print("final registry:", plt.get_fignums())
           prompt:
             "Which statement about the two accumulation behaviors verified in this lesson is correct?",
           options: [
-            { text: "ax.legend() calls replace the previous legend, while ax.text() calls stack — so text-in-a-loop accumulates artists and legend-in-a-loop does not.", correct: true, feedback: "Correct — one Legend on the axes after two calls; four Text artists after four calls, both verified." },
-            { text: "Both stack, so both must be guarded in loops.", correct: false, feedback: "Legend self-replaces — the guard is only needed for creators like text and annotate." },
             { text: "Both replace, so neither accumulates.", correct: false, feedback: "The four stacked texts are the counterexample, counted from the real axes." },
+            { text: "Both stack, so both must be guarded in loops.", correct: false, feedback: "Legend self-replaces — the guard is only needed for creators like text and annotate." },
+            { text: "ax.legend() calls replace the previous legend, while ax.text() calls stack — so text-in-a-loop accumulates artists and legend-in-a-loop does not.", correct: true, feedback: "Correct — one Legend on the axes after two calls; four Text artists after four calls, both verified." },
             { text: "Text replaces only if it has the same coordinates.", correct: false, feedback: "Coordinates do not matter: every text call appends a new artist, wherever it lands." },
           ],
           explanation:
@@ -3651,8 +3651,8 @@ registry after close: []`,
       prompt:
         "A colleague says: 'Our plot is slow, so the dataset must be large.' What does this part insist you ask first?",
       options: [
-        { text: "Large in WHICH of the three sizes — observations, artists, or rendered pixels — because they grow at different rates and hurt different things.", correct: true, feedback: "Correct — the part's opening distinction: 50,000 observations can be one artist and draw instantly; 400 artists can be the actual problem; pixels constrain legibility rather than speed." },
         { text: "How large, in gigabytes — dataset size on disk predicts plotting time.", correct: false, feedback: "Bytes on disk barely matter; a 50,000-point float array is 400 KB and draws in milliseconds. The object count and pixel coverage are what scale badly." },
+        { text: "Large in WHICH of the three sizes — observations, artists, or rendered pixels — because they grow at different rates and hurt different things.", correct: true, feedback: "Correct — the part's opening distinction: 50,000 observations can be one artist and draw instantly; 400 artists can be the actual problem; pixels constrain legibility rather than speed." },
         { text: "Which Python version is running — newer versions plot faster.", correct: false, feedback: "A real but second-order factor; the diagnosis discipline comes before version archaeology." },
         { text: "Whether the figure uses PNG or SVG — vector formats are always slower.", correct: false, feedback: "Format affects EXPORT, not the slowness you see while building and drawing the figure — and the dense-layer pattern deliberately mixes both." },
       ],
@@ -3664,9 +3664,9 @@ registry after close: []`,
       prompt:
         "An overnight sensor stream contains a 40-sample compressor fault. Which reduction provably preserves the fault, and why?",
       options: [
-        { text: "Plain decimation (every Nth point) — sampling the stream keeps its overall shape, so events survive.", correct: false, feedback: "The verified counterexample: a 4-sample spike at indices 401-404 straddles no multiple of 10 and vanishes from data[::10] — the shape survives, the event does not." },
-        { text: "Window means — averaging preserves each window's level, including spikes.", correct: false, feedback: "Averaging dilutes: one 30.0 reading in a 2,500-sample window moves the mean by a fraction of a degree. The event becomes a wiggle." },
         { text: "A min-max envelope — each window's exact maximum and minimum are kept by construction, so any event that reaches a window's extremum survives verifiably.", correct: true, feedback: "Correct — and 'verifiably' is the operative word: hi.max() >= 30.0 is a check you run on the real reduced array, not a hope." },
+        { text: "Window means — averaging preserves each window's level, including spikes.", correct: false, feedback: "Averaging dilutes: one 30.0 reading in a 2,500-sample window moves the mean by a fraction of a degree. The event becomes a wiggle." },
+        { text: "Plain decimation (every Nth point) — sampling the stream keeps its overall shape, so events survive.", correct: false, feedback: "The verified counterexample: a 4-sample spike at indices 401-404 straddles no multiple of 10 and vanishes from data[::10] — the shape survives, the event does not." },
         { text: "path.simplify — the renderer keeps only deviation-critical vertices, which includes spikes.", correct: false, feedback: "Simplification acts at draw time on the RENDERED path and never changes what the artist carries — it is not a data reduction at all (mp-66's lever table)." },
       ],
       explanation:
@@ -3679,8 +3679,8 @@ registry after close: []`,
       options: [
         { text: "markevery — thins marker placement without touching the line's data.", correct: false, feedback: "Correctly paired: len(get_xdata()) is unchanged with markevery=5 — the readable statement of mp-66's lever table." },
         { text: "Data downsampling — replaces the array handed to the artist, so set_data can no longer restore the raw values.", correct: false, feedback: "Correctly paired: decimation changes the plotted data itself; the other three levers never touch what the artist carries." },
-        { text: "Rasterization — reduces the number of artist objects by merging them into embedded bitmaps.", correct: true, feedback: "Wrong pairing — that is the COLLECTIONS lever. Rasterization changes how ONE artist exports inside vector files (an <image> element), not how many artists exist." },
         { text: "path.simplify — the renderer drops deviation-below-threshold vertices at draw time.", correct: false, feedback: "Correctly paired — which is why counting get_path().vertices proves nothing about it." },
+        { text: "Rasterization — reduces the number of artist objects by merging them into embedded bitmaps.", correct: true, feedback: "Wrong pairing — that is the COLLECTIONS lever. Rasterization changes how ONE artist exports inside vector files (an <image> element), not how many artists exist." },
       ],
       explanation:
         "The four levers of mp-66's table (plus collections from mp-67) are the part's vocabulary. Confusing rasterization (representation) with collections (object count) is the classic mix-up this question pins.",
@@ -3690,9 +3690,9 @@ registry after close: []`,
       prompt:
         "Twelve sensor lines are drawn as 400 separate plot calls. What does converting them to one LineCollection change, and what does it NOT change?",
       options: [
-        { text: "It changes the object model — 1 artist instead of 400, one property set, one entry in ax.collections — but 'fewer objects' is not automatically 'faster'; that claim still needs a measurement.", correct: true, feedback: "Correct — the structural facts (artist counts, exported bytes) are verified; draw-time effects are measured, not decreed." },
-        { text: "It guarantees a proportionally faster draw: 400 times fewer objects means roughly 400 times less time.", correct: false, feedback: "No such law: draw cost depends on total geometry, the renderer, and what the picture contains. The part refuses to convert object counts into timing claims without a benchmark." },
         { text: "It reduces the data each line carries, since a collection stores compressed segments.", correct: false, feedback: "A collection holds the same points as segments; nothing is compressed. set_offsets/set_array update it, but the geometry is all still there." },
+        { text: "It guarantees a proportionally faster draw: 400 times fewer objects means roughly 400 times less time.", correct: false, feedback: "No such law: draw cost depends on total geometry, the renderer, and what the picture contains. The part refuses to convert object counts into timing claims without a benchmark." },
+        { text: "It changes the object model — 1 artist instead of 400, one property set, one entry in ax.collections — but 'fewer objects' is not automatically 'faster'; that claim still needs a measurement.", correct: true, feedback: "Correct — the structural facts (artist counts, exported bytes) are verified; draw-time effects are measured, not decreed." },
         { text: "It removes the need for autoscale_view after adding the artists.", correct: false, feedback: "The opposite: add_collection does not autoscale by default, which is exactly the view/datalim split mp-67 drills." },
       ],
       explanation:
@@ -3703,9 +3703,9 @@ registry after close: []`,
       prompt:
         "A team exports a 20,000-point scatter as SVG with rasterized=True on the scatter and expects 'a vector file'. What does the honest export contain?",
       options: [
-        { text: "Exactly one embedded bitmap for the scatter layer, while axes, ticks, title and colorbar stay vector geometry — verified by counting <image> elements in the file.", correct: true, feedback: "Correct — the dense-layer pattern: the file is a vector container with one raster island, and the count in the bytes is the proof." },
-        { text: "A fully vector file — rasterized=True only affects PNG exports.", correct: false, feedback: "rasterized exists precisely FOR vector exports; in PNG everything is rasterized anyway." },
         { text: "20,000 individual embedded images, one per point.", correct: false, feedback: "The whole artist becomes ONE bitmap — that is the entire benefit: one image element, not thousands." },
+        { text: "A fully vector file — rasterized=True only affects PNG exports.", correct: false, feedback: "rasterized exists precisely FOR vector exports; in PNG everything is rasterized anyway." },
+        { text: "Exactly one embedded bitmap for the scatter layer, while axes, ticks, title and colorbar stay vector geometry — verified by counting <image> elements in the file.", correct: true, feedback: "Correct — the dense-layer pattern: the file is a vector container with one raster island, and the count in the bytes is the proof." },
         { text: "A fully raster file — rasterizing any artist rasterizes the whole export.", correct: false, feedback: "Rasterization is per artist (or per zorder threshold); the rest of the figure keeps its vector geometry." },
       ],
       explanation:
@@ -3716,10 +3716,10 @@ registry after close: []`,
       prompt:
         "A report service runs headless on CI. Which statement about backend selection matches this part's verified behavior?",
       options: [
-        { text: "Select the non-interactive backend before importing pyplot — matplotlib.use('agg') at the top or MPLBACKEND=agg in the environment; a use() before pyplot records the choice and the module loads lazily when first needed.", correct: true, feedback: "Correct — the rule with teeth from mp-68, plus the verified lazy-loading detail of this build." },
+        { text: "The backend cannot be chosen in code — only the MPLBACKEND variable works.", correct: false, feedback: "Both work: use() before pyplot and the environment variable are the two supported selection points (verified on this build)." },
         { text: "Call plt.switch_backend('agg') after every figure — it is the supported way to keep a service headless.", correct: false, feedback: "switch_backend is for an early, deliberate change in a script; per-figure switching is churn (and the lesson's guidance says so explicitly)." },
         { text: "Headless servers need no backend at all — matplotlib only loads one for plt.show().", correct: false, feedback: "savefig IS rendering: a backend (Agg in the service case) rasterizes or writes the file. The FigureCanvasAgg workflow runs with pyplot entirely absent but a backend present." },
-        { text: "The backend cannot be chosen in code — only the MPLBACKEND variable works.", correct: false, feedback: "Both work: use() before pyplot and the environment variable are the two supported selection points (verified on this build)." },
+        { text: "Select the non-interactive backend before importing pyplot — matplotlib.use('agg') at the top or MPLBACKEND=agg in the environment; a use() before pyplot records the choice and the module loads lazily when first needed.", correct: true, feedback: "Correct — the rule with teeth from mp-68, plus the verified lazy-loading detail of this build." },
       ],
       explanation:
         "mp-68's contract: choose the backend at startup, before pyplot; on this build a pre-pyplot use() merely records the choice while the module loads lazily — and the failure mode of a late switch to a missing toolkit is demonstrated, not described.",
@@ -3742,8 +3742,8 @@ registry after close: []`,
       prompt:
         "An engineer runs the 20-figures experiment, sees the tracemalloc number fail to shrink as much as expected, and files 'matplotlib leaks memory'. What does this part say about that claim?",
       options: [
-        { text: "A leak claim needs repeated, controlled evidence — same workload, multiple cycles, a trend that survives garbage collection — and must name the tool's blind spots: tracemalloc cannot see C-level renderer buffers or the browser engine's WebAssembly heap.", correct: true, feedback: "Correct — the leak-claim rule: one noisy measurement is a reason to measure again, not a conclusion; and the boundary of the measuring tool is part of the claim." },
         { text: "The claim is valid — any memory number that fails to drop proves a leak.", correct: false, feedback: "The part's callout rejects exactly this: allocation history, Python version and figure contents move tracemalloc numbers by hundreds of KB between runs." },
+        { text: "A leak claim needs repeated, controlled evidence — same workload, multiple cycles, a trend that survives garbage collection — and must name the tool's blind spots: tracemalloc cannot see C-level renderer buffers or the browser engine's WebAssembly heap.", correct: true, feedback: "Correct — the leak-claim rule: one noisy measurement is a reason to measure again, not a conclusion; and the boundary of the measuring tool is part of the claim." },
         { text: "The claim is valid if the number is printed with round().", correct: false, feedback: "Formatting does not create methodology; the honest form of a single measurement is a coarse, labeled one — not a precise-looking leak verdict." },
         { text: "The claim is invalid because matplotlib never leaks, so no measurement can show one.", correct: false, feedback: "The part never says that; it says the claim is currently UNPROVEN — the standard for proving it is cycles, controls, and a named-tool boundary." },
       ],

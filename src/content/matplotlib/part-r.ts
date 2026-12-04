@@ -418,9 +418,9 @@ plt.close(fig)`,
           prompt:
             "The brief's most important question is the quarter's order trend; three secondary questions cover products, cities and headline numbers. Which allocation expresses this hierarchy?",
           options: [
-            { text: "A full-width top panel for the trend with a taller height share, and three equal supports below.", correct: true, feedback: "Correct — one span makes it the figure's spine, the height ratio gives it the tallest band, and equal cells keep the three secondary questions peers." },
-            { text: "A uniform 2x2 grid, trend first — equal cells, reading order does the prioritizing.", correct: false, feedback: "Reading order is weak hierarchy: the KPI table gets the same stage and size as the trend. Equal grids answer equal questions, and these questions are not equal." },
             { text: "The trend in the center of a 3x3 grid, surrounded by the three supports.", correct: false, feedback: "A center-plus-satellites layout buries every panel's axes labels in collisions and answers no question this brief asked — geometric novelty is not hierarchy." },
+            { text: "A uniform 2x2 grid, trend first — equal cells, reading order does the prioritizing.", correct: false, feedback: "Reading order is weak hierarchy: the KPI table gets the same stage and size as the trend. Equal grids answer equal questions, and these questions are not equal." },
+            { text: "A full-width top panel for the trend with a taller height share, and three equal supports below.", correct: true, feedback: "Correct — one span makes it the figure's spine, the height ratio gives it the tallest band, and equal cells keep the three secondary questions peers." },
             { text: "Four separate figures — one per question, saved as four files.", correct: false, feedback: "Four files answer four briefs. The brief asked for one figure the meeting can hold in one view; splitting is a failure of allocation, not a solution to it." },
           ],
           explanation:
@@ -431,8 +431,8 @@ plt.close(fig)`,
           prompt:
             "You print a planned panel's position and get x=[0.013, 0.323] y=[0.026, 0.486]. What are these numbers?",
           options: [
-            { text: "Figure fractions: the panel's box in the 0-to-1 coordinate system of the whole canvas, after the layout engine's solve.", correct: true, feedback: "Correct — get_position() speaks figure fractions; x0/x1 and y0/y1 are the panel's left/right and bottom/top edges as shares of the canvas." },
             { text: "Inches from the canvas's bottom-left corner.", correct: false, feedback: "Inches would reach 10.5 and 6.0 on this canvas; these values sit inside 0-1 — the units are fractions of the figure." },
+            { text: "Figure fractions: the panel's box in the 0-to-1 coordinate system of the whole canvas, after the layout engine's solve.", correct: true, feedback: "Correct — get_position() speaks figure fractions; x0/x1 and y0/y1 are the panel's left/right and bottom/top edges as shares of the canvas." },
             { text: "Data coordinates — the axis limits the panel will show.", correct: false, feedback: "Data limits come from get_xlim()/get_ylim() and depend on data that does not exist yet; the position box is canvas geometry." },
             { text: "Pixel coordinates at the export dpi.", correct: false, feedback: "Pixels only exist after a raster export and scale with dpi; the position box is dpi-independent geometry." },
           ],
@@ -1144,9 +1144,9 @@ plt.close(fig)`,
           prompt:
             "The KPI table's share column must show each city's percentage of the quarter. Which construction is this lesson's standard?",
           options: [
-            { text: "rows.append([city, f\"{total}\", f\"{100.0 * total / quarter:.1f}%\"]) computed in the loop that builds the table.", correct: true, feedback: "Correct — the cell strings are computed from the same arrays the charts draw from, in the same run; the table cannot drift from the data." },
-            { text: "A literal list of share strings typed once when the dashboard was first written.", correct: false, feedback: "Typed literals survive every upstream change and quietly display numbers the ledger no longer supports — the exact lie the computed-cell rule forbids." },
             { text: "A column chart of shares, because tables cannot show percentages.", correct: false, feedback: "Tables show any formatted string; a percentage is a two-decimal f-string. The chart-vs-table choice follows the question, not the value type." },
+            { text: "A literal list of share strings typed once when the dashboard was first written.", correct: false, feedback: "Typed literals survive every upstream change and quietly display numbers the ledger no longer supports — the exact lie the computed-cell rule forbids." },
+            { text: "rows.append([city, f\"{total}\", f\"{100.0 * total / quarter:.1f}%\"]) computed in the loop that builds the table.", correct: true, feedback: "Correct — the cell strings are computed from the same arrays the charts draw from, in the same run; the table cannot drift from the data." },
             { text: "cellColours with one color per share band, encoding the value visually.", correct: false, feedback: "Color-encoding exact numbers buries them; the brief asked for headline numbers, and a computed string cell is the readable, honest form." },
           ],
           explanation:
@@ -1577,8 +1577,8 @@ plt.close(fig)`,
           prompt:
             "Four side-by-side box panels each auto-scaled to their own city's data. What breaks?",
           options: [
-            { text: "Comparison itself: box heights and positions are relative to different rulers, so visually similar boxes can describe very different values and vice versa.", correct: true, feedback: "Correct — mp-27's cardinal sin: without one shared scale the eye answers 'how do they compare' with geometry that means nothing." },
             { text: "Nothing — each box is still computed from its own 12 values correctly.", correct: false, feedback: "The STATISTICS are right; the COMPARISON is broken. Four correct boxes on four rulers still cannot be read against each other — which was the whole question." },
+            { text: "Comparison itself: box heights and positions are relative to different rulers, so visually similar boxes can describe very different values and vice versa.", correct: true, feedback: "Correct — mp-27's cardinal sin: without one shared scale the eye answers 'how do they compare' with geometry that means nothing." },
             { text: "The medians become wrong because quartiles need shared limits.", correct: false, feedback: "Quartiles are computed per dataset and are ruler-independent; only the visual comparison depends on the shared scale." },
             { text: "The boxes overlap each other on screen.", correct: false, feedback: "Panels do not overlap regardless of limits; the failure is interpretive, not geometric collision." },
           ],
@@ -1603,8 +1603,8 @@ plt.close(fig)`,
           prompt:
             "The pooled histogram shows 31 of 48 weeks below 219 orders, and the box panel shows Colombo's entire box above Galle's and Jaffna's. How should the dashboard treat these two observations?",
           options: [
-            { text: "Present both: they derive the same two-tier conclusion from independent directions, and agreement across views is what earns the story belief.", correct: true, feedback: "Correct — the histogram says it from the demand side, the boxes from the city side; a story that survives two independent derivations is one a meeting can act on." },
             { text: "Keep only the histogram — one chart per fact is the data-ink rule.", correct: false, feedback: "Data-ink discipline trims redundant INK, not independent EVIDENCE; the two charts earn their space by answering different questions that agree." },
+            { text: "Present both: they derive the same two-tier conclusion from independent directions, and agreement across views is what earns the story belief.", correct: true, feedback: "Correct — the histogram says it from the demand side, the boxes from the city side; a story that survives two independent derivations is one a meeting can act on." },
             { text: "Keep only the boxes — the histogram's bins are arbitrary.", correct: false, feedback: "The bins are printed and chosen, and the tryIt shows the conclusion surviving 4, 8 and 16 bins; arbitrary is exactly what the split spelling prevents." },
             { text: "Average the two views into one combined chart to avoid redundancy.", correct: false, feedback: "Averaging two charts is not a chart — the views answer different questions (per-city vs pooled); combining them blurs both." },
           ],
@@ -2022,8 +2022,8 @@ plt.close(fig)`,
           prompt:
             "A 10.5 x 6.0 inch dashboard is exported with dpi=200. The QC step parses the PNG header and reads (2100, 1200). What does the check prove, and what would make it fail?",
           options: [
-            { text: "It proves the artifact's real pixel dimensions equal the promised inches-times-dpi arithmetic; it fails if the figure was resized or the dpi overridden anywhere between creation and savefig.", correct: true, feedback: "Correct — the header is the artifact speaking: 10.5 x 200 = 2100, 6.0 x 200 = 1200, and agreement means the export honored the plan." },
             { text: "It proves the PNG is compressed efficiently; it fails when the file is too large.", correct: false, feedback: "File size is a build property, not what the header states; the parsed dimensions say nothing about compression." },
+            { text: "It proves the artifact's real pixel dimensions equal the promised inches-times-dpi arithmetic; it fails if the figure was resized or the dpi overridden anywhere between creation and savefig.", correct: true, feedback: "Correct — the header is the artifact speaking: 10.5 x 200 = 2100, 6.0 x 200 = 1200, and agreement means the export honored the plan." },
             { text: "It proves the figure used constrained layout; it fails under tight layout.", correct: false, feedback: "Layout engines arrange artists; the PNG header records pixel dimensions regardless of which engine positioned the panels." },
             { text: "Nothing — the header always echoes the savefig parameters, so the check cannot fail.", correct: false, feedback: "The header records what the RENDERER produced; anything that changes the figure between the parameters and the bytes (a resize, an override) makes the pair disagree — which is the entire value of the check." },
           ],
@@ -2035,10 +2035,10 @@ plt.close(fig)`,
           prompt:
             "Two SVG exports of the same figure differ by exactly one dc:date line. What is the correct fix?",
           options: [
-            { text: "metadata={'Date': None} on every savefig — the writer embeds a creation timestamp unless you suppress it (the hashsalt fixes the OTHER source, the element ids).", correct: true, feedback: "Correct — mp-72's measured finding: two nondeterminism sources, two fixes; the timestamp comes from the writer's metadata and is removed at the save call." },
+            { text: "Sort the SVG's lines before comparing, so the date line is ignored.", correct: false, feedback: "Rewriting the artifact to pass the test is fabrication by another name; the honest fix removes the timestamp at its source." },
             { text: "Export to PNG instead, which has no timestamps.", correct: false, feedback: "Switching format abandons the vector artifact the archive needs, and PNG carries its own metadata considerations — the fix is one argument, not a format retreat." },
             { text: "Set svg.hashsalt before the second export only.", correct: false, feedback: "The salt stabilizes element ids across exports; it does nothing to the dc:date line — and it must be set once per session, not between exports." },
-            { text: "Sort the SVG's lines before comparing, so the date line is ignored.", correct: false, feedback: "Rewriting the artifact to pass the test is fabrication by another name; the honest fix removes the timestamp at its source." },
+            { text: "metadata={'Date': None} on every savefig — the writer embeds a creation timestamp unless you suppress it (the hashsalt fixes the OTHER source, the element ids).", correct: true, feedback: "Correct — mp-72's measured finding: two nondeterminism sources, two fixes; the timestamp comes from the writer's metadata and is removed at the save call." },
           ],
           explanation:
             "One line of metadata, one argument at save: the recipe is verified on this build and cheap forever.",
@@ -2048,9 +2048,9 @@ plt.close(fig)`,
           prompt:
             "A stakeholder asks for the dashboard as a PDF. Before promising it, the professional move is:",
           options: [
-            { text: "Check fig.canvas.get_supported_filetypes() on the exporting canvas at export time — capability is a property of the active backend, not of matplotlib in general.", correct: true, feedback: "Correct — the canvas answers the question honestly; the agg backend on this build writes fourteen formats including pdf, but the check is what makes the promise safe." },
-            { text: "Say yes — matplotlib is famous for PDF export.", correct: false, feedback: "Fame is not a capability check; the honest answer comes from the canvas that will do the writing, in the environment that will run it." },
             { text: "Hardcode the supported list from a blog post into the workflow config.", correct: false, feedback: "A hardcoded list silently rots when the backend changes (mp-68); the canvas's own answer is one call and always current." },
+            { text: "Say yes — matplotlib is famous for PDF export.", correct: false, feedback: "Fame is not a capability check; the honest answer comes from the canvas that will do the writing, in the environment that will run it." },
+            { text: "Check fig.canvas.get_supported_filetypes() on the exporting canvas at export time — capability is a property of the active backend, not of matplotlib in general.", correct: true, feedback: "Correct — the canvas answers the question honestly; the agg backend on this build writes fourteen formats including pdf, but the check is what makes the promise safe." },
             { text: "Export SVG and rename the file to .pdf.", correct: false, feedback: "A renamed file is a lie in a filename — the PDF consumer will refuse it, and the trust cost lands on you." },
           ],
           explanation:
@@ -2526,10 +2526,10 @@ print("registry (figures open):", plt.get_fignums())
           prompt:
             "The audit walk over fig.axes reports 'panel 2: missing ylabel'. Panel 2 is the KPI table (created with ax.axis('off')). Is the audit wrong?",
           options: [
-            { text: "The audit as written in this lesson is right to skip it: the walk checks axis labels only when the panel's x and y axes are visible, and a table panel's axes are off by design.", correct: true, feedback: "Correct — the walk's condition (ax.xaxis.get_visible() and ax.yaxis.get_visible()) exempts table panels from label checks while still requiring their title; the rule is honest about what each panel is." },
+            { text: "It proves the KPI table was built with the wrong function.", correct: false, feedback: "axis('off') is exactly right for a pure-table panel; the finding would be an audit-rule bug, not a build bug." },
             { text: "Yes — every panel must carry axis labels, even with its axes turned off.", correct: false, feedback: "Axis labels on an invisible axis decorate nothing; the requirement that matters for a table panel is the title, which the walk does enforce." },
             { text: "The audit should delete panel 2 for failing the checklist.", correct: false, feedback: "The panel answers the brief's fourth question; the fix is a smarter check, not a lost panel." },
-            { text: "It proves the KPI table was built with the wrong function.", correct: false, feedback: "axis('off') is exactly right for a pure-table panel; the finding would be an audit-rule bug, not a build bug." },
+            { text: "The audit as written in this lesson is right to skip it: the walk checks axis labels only when the panel's x and y axes are visible, and a table panel's axes are off by design.", correct: true, feedback: "Correct — the walk's condition (ax.xaxis.get_visible() and ax.yaxis.get_visible()) exempts table panels from label checks while still requiring their title; the rule is honest about what each panel is." },
           ],
           explanation:
             "Good audits encode the rules per panel type: visible axes get label checks; table panels get title checks.",
@@ -2539,10 +2539,10 @@ print("registry (figures open):", plt.get_fignums())
           prompt:
             "You run plt.setp([ax.title for ax in fig.axes], fontsize=11) on a four-panel figure. Which read-back proves the pass took?",
           options: [
-            { text: "print([ax.title.get_fontsize() for ax in fig.axes]) showing [11.0, 11.0, 11.0, 11.0].", correct: true, feedback: "Correct — one read-back per family member: four titles, four 11.0s, no panel missed. The empty-list failure mode (setp silently doing nothing) is exactly what this catches." },
+            { text: "The figure rendering at the same size as before.", correct: false, feedback: "A one-point title change will not move a constrained-layout figure's panel sizes; visual diffing is the wrong instrument for property proof." },
             { text: "The call returning True.", correct: false, feedback: "setp returns None in setting mode; it has no success flag — the proof lives on the artists, not the return value." },
             { text: "Re-running the setp call a second time without error.", correct: false, feedback: "A second run succeeding proves nothing about the first (and an empty list also 'succeeds'); read the property, don't repeat the call." },
-            { text: "The figure rendering at the same size as before.", correct: false, feedback: "A one-point title change will not move a constrained-layout figure's panel sizes; visual diffing is the wrong instrument for property proof." },
+            { text: "print([ax.title.get_fontsize() for ax in fig.axes]) showing [11.0, 11.0, 11.0, 11.0].", correct: true, feedback: "Correct — one read-back per family member: four titles, four 11.0s, no panel missed. The empty-list failure mode (setp silently doing nothing) is exactly what this catches." },
           ],
           explanation:
             "Bulk passes are verified like all bulk operations: per-member read-back after the fact.",
@@ -2552,9 +2552,9 @@ print("registry (figures open):", plt.get_fignums())
           prompt:
             "Which line belongs in a submission certification, under this course's rules?",
           options: [
-            { text: "print('registry empty:', plt.get_fignums() == []) as the run's exit condition.", correct: true, feedback: "Correct — a measured lifecycle boolean: the pyplot registry, read after the close calls, certifying no figure leaked into the session's future." },
-            { text: "print('publication quality:', True) at the end of the script.", correct: false, feedback: "A self-set flag certifies intent, not state — it stays True through every defect it was supposed to catch." },
             { text: "print('looks good') after the author glances at the figure.", correct: false, feedback: "A glance is not a measurement; the certification pattern's whole point is that its booleans come from objects, bytes and computations." },
+            { text: "print('publication quality:', True) at the end of the script.", correct: false, feedback: "A self-set flag certifies intent, not state — it stays True through every defect it was supposed to catch." },
+            { text: "print('registry empty:', plt.get_fignums() == []) as the run's exit condition.", correct: true, feedback: "Correct — a measured lifecycle boolean: the pyplot registry, read after the close calls, certifying no figure leaked into the session's future." },
             { text: "print('dpi:', 200) restating the export parameter.", correct: false, feedback: "Parameters are what you asked for; mp-77 taught the difference — the header-parsed dimensions are the certified version of that claim." },
           ],
           explanation:
@@ -3407,8 +3407,8 @@ CERTIFIED: False`,
       prompt:
         "The dashboard will be projected in a review room. Why does the planning cell print the canvas's inches, dpi and pixel arithmetic before any panel exists?",
       options: [
-        { text: "Because the destination fixes the canvas (about 10-11 inches wide for projection), and the printed pixels become the export lesson's verification target — the plan's receipt doubles as the QC promise.", correct: true, feedback: "Correct — mp-74's printout is the plan's procurement list AND mp-77's header-parse expectation: one stated number, checked later from the artifact's own bytes." },
         { text: "Because matplotlib refuses to create a figure without explicit dpi.", correct: false, feedback: "Every parameter has a default; stating them is a design decision, not a syntactic requirement." },
+        { text: "Because the destination fixes the canvas (about 10-11 inches wide for projection), and the printed pixels become the export lesson's verification target — the plan's receipt doubles as the QC promise.", correct: true, feedback: "Correct — mp-74's printout is the plan's procurement list AND mp-77's header-parse expectation: one stated number, checked later from the artifact's own bytes." },
         { text: "Because the pixel count determines how many panels fit in the grid.", correct: false, feedback: "Panel count comes from the GridSpec, not the pixels; the canvas size determines how LEGIBLE each panel is, not how many exist." },
         { text: "To prove constrained layout was used instead of tight layout.", correct: false, feedback: "The engine prints separately; inches-times-dpi arithmetic says nothing about which engine will negotiate the spacing." },
       ],
@@ -3420,9 +3420,9 @@ CERTIFIED: False`,
       prompt:
         "During assembly, one panel function is called with ax=grid[1] and returns a figure the caller never asked for. Under the Part Q contracts as applied in this part, what went wrong?",
       options: [
-        { text: "The function created a figure of its own — breaking the ax contract: with an axes provided, a panel adopts it, draws there, and returns the artists, never a surprise canvas.", correct: true, feedback: "Correct — the contract is one sentence: draw where you are told, create only when nobody told you. A returned surprise figure is the composition bug mp-70 exists to kill." },
-        { text: "The caller passed the wrong panel index — grid[1] does not exist in a 2x2 grid.", correct: false, feedback: "grid[1] is a perfectly valid axes (the flattened second panel); passing it is composition working as designed." },
         { text: "The function should have returned nothing; returning anything confuses the caller.", correct: false, feedback: "Returning the artists is the contract's second half — it is what lets callers restyle, inspect and close without touching global state." },
+        { text: "The caller passed the wrong panel index — grid[1] does not exist in a 2x2 grid.", correct: false, feedback: "grid[1] is a perfectly valid axes (the flattened second panel); passing it is composition working as designed." },
+        { text: "The function created a figure of its own — breaking the ax contract: with an axes provided, a panel adopts it, draws there, and returns the artists, never a surprise canvas.", correct: true, feedback: "Correct — the contract is one sentence: draw where you are told, create only when nobody told you. A returned surprise figure is the composition bug mp-70 exists to kill." },
         { text: "The gridspec needs to be passed to every panel function as well.", correct: false, feedback: "Panels receive an AXES, not the grid; the composition cell owns all grid-level decisions so panels stay composable anywhere." },
       ],
       explanation:
@@ -3433,8 +3433,8 @@ CERTIFIED: False`,
       prompt:
         "Which KPI-table construction satisfies this part's rule for numbers that appear in cells?",
       options: [
-        { text: "rows built with f-strings from the same arrays the charts draw from, computed in the same run, and read back from the Table object as proof.", correct: true, feedback: "Correct — computed cells plus a read-back: the table cannot drift from the data, and the proof is printed from the rendered object." },
         { text: "Literal strings typed when the table was first written, reviewed carefully by the author.", correct: false, feedback: "Careful typing still decouples the table from the data; the first upstream edit makes every cell a claim the ledger no longer supports." },
+        { text: "rows built with f-strings from the same arrays the charts draw from, computed in the same run, and read back from the Table object as proof.", correct: true, feedback: "Correct — computed cells plus a read-back: the table cannot drift from the data, and the proof is printed from the rendered object." },
         { text: "Values computed in a different notebook cell, pasted in as text.", correct: false, feedback: "Pasting is typing with extra steps — the numbers and their source are separated by a clipboard, which is exactly the drift the rule forbids." },
         { text: "A table of colColours whose color intensity encodes the values.", correct: false, feedback: "Encoding exact numbers as color shades buries them; the brief asked for headline numbers, and readability is the requirement." },
       ],
@@ -3446,10 +3446,10 @@ CERTIFIED: False`,
       prompt:
         "The box panel sets its y-limits from the concatenated data of all four cities before drawing. A teammate suggests instead letting each box auto-scale 'for a cleaner look per group'. What does the course's honesty rule say?",
       options: [
-        { text: "Reject it: compared groups on independent rulers turn visual comparison into a fiction — equal-looking boxes can describe different values and vice versa; one ruler from all the data is the mechanical fix.", correct: true, feedback: "Correct — mp-27's cardinal sin, enforced in this part as two lines of code: limits from np.concatenate(data), applied before the boxes draw." },
+        { text: "Reject it — because matplotlib auto-scaling is unreliable.", correct: false, feedback: "Auto-scaling is perfectly reliable at what it does: fitting ONE dataset. The problem is what it does, not how well it does it." },
         { text: "Accept it — cleaner panels are better dashboards, and each box is still statistically correct.", correct: false, feedback: "Each box is correct alone and the comparison is false together; the panel exists to be read across groups, so its grammar must be shared." },
         { text: "Accept it, but add the limits to each panel's title so readers can adjust mentally.", correct: false, feedback: "Making readers rescale four rulers in their heads is offloading the chart's one job onto the audience; the fix is cheaper than the apology." },
-        { text: "Reject it — because matplotlib auto-scaling is unreliable.", correct: false, feedback: "Auto-scaling is perfectly reliable at what it does: fitting ONE dataset. The problem is what it does, not how well it does it." },
+        { text: "Reject it: compared groups on independent rulers turn visual comparison into a fiction — equal-looking boxes can describe different values and vice versa; one ruler from all the data is the mechanical fix.", correct: true, feedback: "Correct — mp-27's cardinal sin, enforced in this part as two lines of code: limits from np.concatenate(data), applied before the boxes draw." },
       ],
       explanation:
         "One ruler, computed from everything being compared — comparison honesty as two lines of code.",
@@ -3459,9 +3459,9 @@ CERTIFIED: False`,
       prompt:
         "An exported PNG's quality check parses bytes 16-24 of the file and compares them to the figure's inches times dpi. What does this check have that trusting the savefig parameters does not?",
       options: [
-        { text: "It reads what the renderer actually produced: a resize or a silent dpi override between creation and save makes the pair disagree — parameters can stay perfect while the artifact is wrong.", correct: true, feedback: "Correct — the header is the artifact's own testimony; the parameters are only your request. Quality control compares the two." },
-        { text: "It also verifies the file is compressed without loss.", correct: false, feedback: "The header states dimensions; it says nothing about compression settings, which PNG does not choose for you anyway." },
         { text: "It proves the figure used the constrained layout engine.", correct: false, feedback: "No layout information lives in the PNG header; the engine arranged artists before rendering, and the bytes record the result's size, not the method." },
+        { text: "It also verifies the file is compressed without loss.", correct: false, feedback: "The header states dimensions; it says nothing about compression settings, which PNG does not choose for you anyway." },
+        { text: "It reads what the renderer actually produced: a resize or a silent dpi override between creation and save makes the pair disagree — parameters can stay perfect while the artifact is wrong.", correct: true, feedback: "Correct — the header is the artifact's own testimony; the parameters are only your request. Quality control compares the two." },
         { text: "It makes the file smaller by removing redundant metadata.", correct: false, feedback: "Reading bytes changes nothing; QC is passive inspection of the artifact." },
       ],
       explanation:
@@ -3485,10 +3485,10 @@ CERTIFIED: False`,
       prompt:
         "The final certification prints five booleans and one verdict line. Which set matches this part's standard for a submission that 'passed'?",
       options: [
-        { text: "Data consistency (mix sums to ledger), audit clean (titles, labels, coverage from the objects), export reproducible (two byte-identical SVGs), scale covers data, registry empty at exit — and the verdict is the AND of measured booleans.", correct: true, feedback: "Correct — every boolean reads a real object, the artifact's bytes, or the live registry; the verdict is computed, never asserted." },
+        { text: "The unit test suite of the panel library passing.", correct: false, feedback: "A green suite is necessary but not sufficient: it certifies the panels, not the assembled submission's data, exports and lifecycle." },
         { text: "The author's confidence, the figure's visual polish, and the export file existing on disk.", correct: false, feedback: "Confidence is not a measurement, polish is not a contract, and existence proves an export happened — not that it is right or reproducible." },
         { text: "Five True booleans printed after setting five variables to True at the top of the cell.", correct: false, feedback: "Self-set flags stay True through every failure they were meant to catch — the certification pattern's whole point is that nothing is set, only measured." },
-        { text: "The unit test suite of the panel library passing.", correct: false, feedback: "A green suite is necessary but not sufficient: it certifies the panels, not the assembled submission's data, exports and lifecycle." },
+        { text: "Data consistency (mix sums to ledger), audit clean (titles, labels, coverage from the objects), export reproducible (two byte-identical SVGs), scale covers data, registry empty at exit — and the verdict is the AND of measured booleans.", correct: true, feedback: "Correct — every boolean reads a real object, the artifact's bytes, or the live registry; the verdict is computed, never asserted." },
       ],
       explanation:
         "Certification is an AND of measured facts — the course's last rule, applied at full scale.",
