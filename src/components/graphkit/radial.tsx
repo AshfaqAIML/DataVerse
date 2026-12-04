@@ -104,7 +104,9 @@ export function RadarChart({
       }
     >
       <div className="gk-scroll relative">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${axes.join(", ")}`} style={{ width: "100%", height: "auto", display: "block" }}>
+        {/* UX-06: role="group" (not "img") — the series vertices are
+            keyboard-focusable GlowDots and must stay in the a11y tree. */}
+        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${title}: ${axes.join(", ")}`} style={{ width: "100%", height: "auto", display: "block" }}>
           {/* rings + spokes */}
           {ringFracs.map((f) => (
             <circle key={f} cx={cx} cy={cy} r={R * f} fill="none" stroke={ink} strokeWidth={f === 1 ? 1 : 0.5} opacity={f === 1 ? 0.35 : 0.16} />

@@ -121,11 +121,15 @@ export function LimitExplorer({ title = "Limits", subtitle }: { title?: string; 
             <tr>
               <td className="px-3 py-2 text-ink-3">f(x)</td>
               {rows.map((d) => (
-                <td key={d} className="px-3 py-2" style={{ color: C.b }}>{nfmt(f(a - d), 3)}</td>
+                /* UX-06: text-safe steps of the series hues — the chart colours
+                   (C.b 2.35:1, C.warn 2.12:1 on white) fail AA as table text; the
+                   darkened light-theme steps keep the hue coding, the dark theme
+                   keeps the original series colours (already AA on dark). */
+                <td key={d} className="px-3 py-2 text-[#2E6FBE] dark:text-[#6FAEEA]">{nfmt(f(a - d), 3)}</td>
               ))}
-              <td className="px-3 py-2" style={{ color: C.bad }}>undef.</td>
+              <td className="px-3 py-2 text-danger-text">undef.</td>
               {rows.map((d) => (
-                <td key={`r${d}`} className="px-3 py-2" style={{ color: C.warn }}>{nfmt(f(a + d), 3)}</td>
+                <td key={`r${d}`} className="px-3 py-2 text-[#B45309] dark:text-[#E3A669]">{nfmt(f(a + d), 3)}</td>
               ))}
             </tr>
           </tbody>

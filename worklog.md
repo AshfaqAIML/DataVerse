@@ -4967,3 +4967,96 @@ doctrine).
 ### 7. Disposition
 
 Worklog-only commit; Vercel deployment unchanged (no app delta).
+
+---
+
+## Round UX-06 — responsive design and accessibility refinement
+
+**Round type:** verification + defect repair. Executes Prompt 6 of the
+eight-round UI/UX programme: cross-device (320–1440 px) and inclusive
+experience — device testing, responsive layouts, accessibility, both
+themes, real browser measurements; no redesign.
+
+### 1. Device sweep — 108 combinations, zero horizontal overflow
+
+9 viewports (320, 360, 375, 390, 430, 768, 1024, 1280, 1440) × 12 page
+families (home, explore, subject, course, mpl lesson, playground, SQL
+lab, dashboard, exam, mathlab, graphlab, career):
+`scrollWidth == clientWidth` at every combination (script:
+`scratch/ux06-device-sweep.sh`, full matrix in the session). No clipped
+labels, overlapping controls or broken grids found; chart viewports pan
+horizontally by design (gk-scroll 30rem floor) rather than shrinking
+type — the behaviour the brief prefers for wide charts.
+
+### 2. Accessibility sweep — 28 audits → 0 violations
+
+axe-core (WCAG 2.0 A/AA) on 14 routes × light/dark. Initial run found
+rule violations on 3 families (lesson 1, mathlab 4, graphlab 3);
+**after the fixes below: 28/28 audits report zero violations**
+(sweep re-run end-to-end; JSONs in `scratch/ux06/a11y/`). The single
+remaining `incomplete` per page is axe's inability to composite
+`oklab(… / α)` tints and `background-clip: text` gradients — manually
+verified passing (e.g. footer links 8.43:1, UX-03).
+
+### 3. Defects fixed (10 files, all a11y)
+
+- **GlowDot roles** (`graphkit/frame.tsx`): labelled dots without
+  `focusable` rendered `aria-label` on role=generic — an
+  aria-prohibited-attr violation (10 nodes/page). Now role="button"
+  (focusable) / role="img" (labelled static) / none.
+- **Nested interactive** (5 SVGs): role="img" makes descendants
+  presentational, hiding the keyboard-focusable data points —
+  nested-interactive violations. GkPlot now self-detects focusable
+  descendants after mount and switches role="img"→"group"
+  (auto-applies platform-wide); the linalg isometric SVG, radar and
+  network-graph SVGs switched explicitly.
+- **Scrollable regions keyboard access**: `gk-scroll` chart viewports
+  (overflow-x: auto, min-width 30rem) and four mpl code-block `<pre>`s
+  now carry `tabIndex={0}` (WCAG 2.1.1) — was
+  scrollable-region-focusable violations on lesson pages.
+- **mathlab limits table** (`mathkit/calculus.tsx`): series colours as
+  table text failed AA on white (C.b 2.35:1, C.warn 2.12:1). Now
+  theme-aware text-safe steps of the same hues
+  (`#2E6FBE`/`#B45309` light, original series colours dark — 5.0-5.1:1);
+  "undef." uses the semantic `text-danger-text`.
+- **Studio count chips** (`mathkit/studio.tsx`, `bik/studio.tsx`): hue
+  text on 12% hue tint measured 4.37–4.43:1 for viz-5/viz-9 at 11px;
+  tint lightened to 10% — every domain hue now ≥ 4.5:1 (measured).
+- **Graphlab code snippet** (`graphkit/gallery.tsx`): `text-viz-5`
+  keyword spans at 4.49:1 on the inset background → `#0F6A7C` in light
+  (5.17:1), token colour kept in dark.
+- **P4 (register)**: mobile lesson-toolbar "%" chip 11px → **12px**
+  (aria-hidden decorative + sr-only alternative, matching the UX-02
+  micro-label floor). Tap targets re-measured at 390px: Contents/Tools
+  36px tall, drawer Close 30px visual + 42px effective (dv-hit halo) —
+  all above the 24px AA floor.
+
+### 4. Keyboard and structure verification
+
+- **Focus indicators**: global `:focus-visible` two-layer box-shadow
+  ring; verified with a real Tab keypress (Learning Paths:
+  `boxShadow: 2px canvas + 4px focus-ring`, `:focus-visible` matched).
+- **Heading order**: main-content headings probed on 6 routes — no
+  level skips, exactly one h1 per page.
+- Dialog focus traps (mobile sheet, lesson drawers) were verified in
+  UX-01 and unchanged (code carries useFocusTrap + Escape handlers).
+
+### 5. Gates
+
+- `bunx tsc --noEmit` exit 0; `npm test` **405/405 pass**, 338,289
+  assertions, 11.67s.
+- ESLint on the 10 changed files: **no new issues** — errors/warnings
+  identical to the origin/main baseline (pre-existing D5 class,
+  re-verified by a stash-diff comparison; only line numbers shifted).
+
+### 6. Remaining limitations (documented, not hidden)
+
+- The audits are automated axe + manual keyboard/contrast math — not a
+  complete WCAG 2.2 audit with screen-reader walkthroughs; no formal
+  certification is claimed.
+- 1 incomplete color-contrast per page is an axe computation limit on
+  modern CSS colour functions, each manually verified.
+
+### 7. Disposition
+
+Committed and pushed; Vercel auto-deploys from `origin/main`.

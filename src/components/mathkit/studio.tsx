@@ -118,7 +118,9 @@ export function MathStudio({ navigate }: { navigate: (hash: string) => void }) {
                   {d.label}
                 </h2>
                 <p className="text-[13px] text-ink-3">{d.blurb}</p>
-                <span className="ml-auto rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular" style={{ color: d.hue, background: `color-mix(in srgb, ${d.hue} 12%, transparent)` }}>
+                {/* UX-06: 10% hue tint (was 12%) — viz-5/viz-9 measured 4.37/4.43:1
+                    as 11px chip text at 12%; every domain hue passes 4.5:1 at 10%. */}
+                <span className="ml-auto rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular" style={{ color: d.hue, background: `color-mix(in srgb, ${d.hue} 10%, transparent)` }}>
                   {counts.get(d.id) ?? 0}
                 </span>
               </div>

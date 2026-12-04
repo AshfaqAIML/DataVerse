@@ -227,7 +227,7 @@ function PlotDocCard({ block: doc }: { block: PlotDocBlock }) {
                 <span className="font-mono text-[11px] uppercase tracking-wide text-editor-ink/60">Example</span>
                 <CopyButton text={doc.example} className="text-editor-ink/60 hover:bg-editor-chrome hover:text-editor-ink" />
               </div>
-              <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">{doc.example.trimEnd()}</pre>
+              <pre tabIndex={0} className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">{doc.example.trimEnd()}</pre>
             </div>
             {doc.exampleOutput !== undefined && <VerifiedOutput output={doc.exampleOutput} />}
             {hasExampleError && (
@@ -429,7 +429,7 @@ function PlotDemoCard({ block }: { block: Extract<MplBlock, { kind: "plotDemo" }
             <span className="font-mono text-[11px] uppercase tracking-wide text-editor-ink/60">Demo code</span>
             <CopyButton text={block.code} className="text-editor-ink/60 hover:bg-editor-chrome hover:text-editor-ink" />
           </div>
-          <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">{block.code.trimEnd()}</pre>
+          <pre tabIndex={0} className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">{block.code.trimEnd()}</pre>
         </div>
         <DemoFigureRunner code={block.code} />
         <div className="rounded-lg border border-teal-200 bg-teal-50/50 px-4 py-3 dark:border-teal-900/60 dark:bg-teal-950/20">
@@ -542,7 +542,7 @@ function AnimDemoCard({ block }: { block: Extract<MplBlock, { kind: "animDemo" }
             <span className="font-mono text-[11px] uppercase tracking-wide text-editor-ink/60">Animation code</span>
             <CopyButton text={block.code} className="text-editor-ink/60 hover:bg-editor-chrome hover:text-editor-ink" />
           </div>
-          <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">{block.code.trimEnd()}</pre>
+          <pre tabIndex={0} className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">{block.code.trimEnd()}</pre>
         </div>
         <AnimDemoRunner code={block.code} />
         <div className="rounded-lg border border-teal-200 bg-teal-50/50 px-4 py-3 dark:border-teal-900/60 dark:bg-teal-950/20">
@@ -686,7 +686,7 @@ function InteractDemoCard({ block }: { block: Extract<MplBlock, { kind: "interac
             <span className="font-mono text-[11px] uppercase tracking-wide text-editor-ink/60">Interactive program</span>
             <CopyButton text={block.code} className="text-editor-ink/60 hover:bg-editor-chrome hover:text-editor-ink" />
           </div>
-          <pre className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">{block.code.trimEnd()}</pre>
+          <pre tabIndex={0} className="overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-relaxed text-editor-ink">{block.code.trimEnd()}</pre>
         </div>
         <InteractDemoRunner code={block.code} />
         <div className="rounded-lg border border-amber-200 bg-amber-50/50 px-4 py-3 dark:border-amber-900/60 dark:bg-amber-950/20">

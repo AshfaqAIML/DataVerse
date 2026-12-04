@@ -185,7 +185,7 @@ export function TextbookShell({
               >
                 <PanelRight className="h-4 w-4" /> Tools
               </button>
-              <span className="tabular ml-auto font-mono text-[11px] text-ink-3" aria-hidden="true">
+              <span className="tabular ml-auto font-mono text-[12px] text-ink-3" aria-hidden="true">
                 {Math.round(ratio * 100)}%
               </span>
               <span className="sr-only">Lesson {Math.round(ratio * 100)}% read</span>

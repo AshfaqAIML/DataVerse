@@ -197,7 +197,7 @@ export function GraphLab({ navigate }: { navigate: (hash: string) => void }) {
             <div className="rounded-xl bg-surface-inset p-4 font-mono text-[11px] leading-relaxed">
               <span className="text-ink-2">{"// a lesson figure in two lines"}</span>
               <br />
-              <span className="text-viz-5">import</span> {"{ LineChart }"} <span className="text-viz-5">from</span>{" "}
+              <span className="text-[#0F6A7C] dark:text-viz-5">import</span> {"{ LineChart }"} <span className="text-[#0F6A7C] dark:text-viz-5">from</span>{" "}
               <span className="text-ink">"@/components/graphkit"</span>;
               <br />
               {"<LineChart title=\"Accuracy per epoch\" series={mySeries} />"}

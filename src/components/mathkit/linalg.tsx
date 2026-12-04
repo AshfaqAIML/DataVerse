@@ -253,7 +253,9 @@ export function Vector3DView({ title = "Three-dimensional vectors", subtitle }: 
         <ParamRow label="view rotation" tex="\\theta" value={yaw} min={0} max={90} step={1} digits={0} onChange={setYaw} />
       </ParamGrid>
       <div className="gk-scroll gk-screen relative">
-        <svg viewBox="0 0 680 540" role="img" aria-label={`3-D vector (${v[0]}, ${v[1]}, ${v[2]}) in isometric view`} style={{ width: "100%", height: "auto", display: "block" }}>
+        {/* UX-06: role="group" (not "img") — the vector-head GlowDots inside
+            are keyboard-focusable and must stay in the a11y tree. */}
+        <svg viewBox="0 0 680 540" role="group" aria-label={`3-D vector (${v[0]}, ${v[1]}, ${v[2]}) in isometric view`} style={{ width: "100%", height: "auto", display: "block" }}>
           {/* axes */}
           {[
             { to: [4, 0, 0] as [number, number, number], label: "x", color: "#6FAEEA" },

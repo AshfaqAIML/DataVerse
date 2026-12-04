@@ -339,6 +339,20 @@ export function GkPlot({
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const svgRef = useRef<SVGSVGElement | null>(null);
 
+  /* a11y (UX-06): role="img" makes the chart's descendants presentational,
+     which hides focusable data points (GlowDot hotspots) from assistive
+     tech — a nested-interactive violation. When the rendered chart contains
+     focusable content, switch the SVG to role="group" (aria-label stays
+     valid; children stay in the accessibility tree). */
+  const [hasFocusableChild, setHasFocusableChild] = useState(false);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    setHasFocusableChild(
+      !!svg.querySelector('[tabindex]:not([tabindex="-1"]), button, a[href], input, select, textarea'),
+    );
+  });
+
   // ---- zoom/pan domain ----------------------------------------------------
   const [domain, setDomain] = useState<[number, number]>(
     zoom?.initial ?? [xMin, xMax],
@@ -511,12 +525,15 @@ export function GkPlot({
 
   const tickText = mode === "screen" ? { fill: SCREEN.dim } : undefined;
 
+  /* a11y (UX-06): the chart viewport pans horizontally (gk-scroll sets
+     overflow-x: auto) — tabIndex keeps it keyboard-scrollable (WCAG 2.1.1). */
   return (
     <div
       className={cn(
         "gk-scroll relative overflow-hidden rounded-xl",
         mode === "screen" ? "gk-screen" : "border border-border-subtle bg-surface-inset",
       )}
+      tabIndex={0}
       style={panning ? { cursor: "grabbing" } : zoom ? { cursor: "grab" } : undefined}
     >
       {/* ambient background: drafting texture + glows (screen mode only) */}
@@ -547,7 +564,7 @@ export function GkPlot({
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          role="img"
+          role={hasFocusableChild ? "group" : "img"}
           aria-label={ariaLabel}
           style={{ width: "100%", height: "auto", display: "block", userSelect: "none", touchAction: zoom ? "none" : undefined }}
           onPointerDown={zoom ? onPanDown : onPointer ? (e) => onPointer(e, m) : undefined}
@@ -934,6 +951,10 @@ export function GlowDot({
   focusable?: boolean;
 }) {
   const rr = active ? r * 1.5 : r;
+  /* a11y (UX-06): aria-label needs a role that permits it — button when
+     focusable, img (children presentational) for labelled static dots;
+     bare aria-label on role=generic is an axe violation. */
+  const dotRole = focusable ? "button" : label ? "img" : undefined;
   return (
     <g
       className={cn("gk-dot", onClick && "cursor-pointer")}
@@ -941,7 +962,7 @@ export function GlowDot({
       onClick={onClick}
       onKeyDown={onKeyDown}
       tabIndex={focusable ? 0 : undefined}
-      role={focusable ? "button" : undefined}
+      role={dotRole}
       aria-label={label}
     >
       <circle cx={cx} cy={cy} r={rr * 3} fill={color} opacity={active ? 0.3 : 0.16} className="gk-halo" />

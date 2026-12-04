@@ -251,7 +251,7 @@ export function AnalyticsStudio({ navigate }: { navigate: (hash: string) => void
                     <p className="hidden text-[13px] text-ink-3 sm:block">{g.blurb}</p>
                     <span
                       className="ml-auto rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular"
-                      style={{ color: g.hue, background: `color-mix(in srgb, ${g.hue} 12%, transparent)` }}
+                      style={{ color: g.hue, background: `color-mix(in srgb, ${g.hue} 10%, transparent)` }}
                     >
                       {entries.length}
                     </span>

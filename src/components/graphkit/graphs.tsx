@@ -168,9 +168,11 @@ export function NetworkGraph({
       }
     >
       <div className="gk-scroll gk-screen relative">
+        {/* UX-06: role="group" (not "img") — the nodes are keyboard-focusable
+            (role="button") and must stay in the a11y tree. */}
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          role="img"
+          role="group"
           aria-label={`${title}: ${nodes.length} nodes, ${edges.length} edges`}
           style={{ width: "100%", height: "auto", display: "block", touchAction: "none" }}
           onPointerMove={onPointerMove}
