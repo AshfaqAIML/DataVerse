@@ -71,6 +71,8 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
 
   const pythonDone =
     slug === "python" ? countLessons(PYTHON_COURSE) && Object.keys(courseLessonsDone).length : 0;
+  /** Registry-outline lesson count for this subject (the page's meta line). */
+  const outlineLessons = curriculum.lessonCount(slug);
 
   return (
     <div className="space-y-8">
@@ -176,7 +178,8 @@ export function SubjectView({ slug, navigate }: { slug: string; navigate: (hash:
             <CardContent className="flex flex-col gap-2 px-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-sm">
                 <p className="font-semibold">
-                  This subject has a fully-authored interactive course: {authored.lessons} lessons with runnable,
+                  The registry outline below lists {outlineLessons} lessons; the fully-authored
+                  interactive course goes further — {authored.lessons} lessons with runnable,
                   machine-verified code and an in-browser Python playground.
                 </p>
                 {pythonDone > 0 && (

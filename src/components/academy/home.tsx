@@ -193,15 +193,15 @@ export function AcademyHome({ navigate }: { navigate: (hash: string) => void }) 
               <p className="mt-6 grid grid-cols-1 gap-x-5 gap-y-1.5 text-xs text-ink-3 sm:grid-cols-3">
                 <span className="flex items-start gap-1.5 leading-snug">
                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success-text" />
-                  Every output machine-verified
+                  Outputs machine-verified
                 </span>
                 <span className="flex items-start gap-1.5 leading-snug">
                   <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                  Real engines, in your browser
+                  Real in-browser engines
                 </span>
                 <span className="flex items-start gap-1.5 leading-snug">
                   <Map className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-3" />
-                  Placement tests for what you know
+                  Placement tests included
                 </span>
               </p>
             </div>

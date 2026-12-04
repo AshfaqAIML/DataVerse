@@ -49,9 +49,9 @@ export function MplExamView({
             </h1>
           </div>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            The end-of-subject assessment: one question for each of the eighteen parts A through R,
-            plus two integrative questions that combine them — rising from concept recognition to
-            practical decision-making. You have completed {doneCount} of {total} published lessons;
+            One question for each of the eighteen parts A through R, plus two integrative
+            questions that combine them — rising from concept recognition to practical
+            decision-making. You have completed {doneCount} of {total} published lessons;
             the exam is open to you now that all 18 parts are registered, but it is kindest to
             learners who have finished the course.
           </p>

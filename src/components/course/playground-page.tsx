@@ -41,7 +41,6 @@ export function PlaygroundView() {
           Playground notes
         </h2>
         <ul className="space-y-2 text-sm leading-relaxed text-foreground/85">
-          <li>Ctrl/Cmd + Enter runs the code. Tab inserts 4 spaces. Enter auto-indents after a colon.</li>
           <li>Everything from the course works here: loops, functions, classes, comprehensions, exceptions.</li>
           <li>
             <span className="font-mono">input()</span> is not available in the browser sandbox — it returns an empty

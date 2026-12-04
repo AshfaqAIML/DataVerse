@@ -57,7 +57,6 @@ export function NumpyPlaygroundView() {
             NumPy is available as <span className="font-mono">np</span> after{" "}
             <span className="font-mono">import numpy as np</span> (the starter code already does this).
           </li>
-          <li>Ctrl/Cmd + Enter runs the code. Tab inserts 4 spaces. Enter auto-indents after a colon.</li>
           <li>
             <span className="font-mono">input()</span> is not available in the browser sandbox, and file functions
             (<span className="font-mono">np.loadtxt</span> and friends) have no real filesystem to read — the course

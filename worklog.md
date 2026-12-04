@@ -4802,3 +4802,77 @@ not convert the routing architecture.
 ### 6. Disposition
 
 Committed and pushed; Vercel auto-deploys from `origin/main`.
+
+---
+
+## Round UX-04 — learning experience refinement
+
+**Round type:** refinement. Executes Prompt 4 of the eight-round UI/UX
+programme. The brief: refine how students consume lessons, practise and
+are assessed across all schools — while **preserving all curriculum
+content, exam configuration and grading**. Inputs: the UX-01 register
+items owned by this round (D4, P1, P2, P7) plus a re-walk of the
+learning flows UX-01 already verified functionally (course homes,
+lesson readers, playgrounds, exercise run/hint/check/solve, assessment
+gating, exam eligibility copy — all re-confirmed on this build).
+
+### 1. Defects fixed (5 files, copy-level only)
+
+- **D4 (P2, register):** `#/subject/python` showed two lesson counts as
+  a contradiction — meta "43 lessons · 4 modules" vs banner "This
+  subject has a fully-authored interactive course: 80 lessons…".
+  Reworded the banner to name both things explicitly: "The registry
+  outline below lists 43 lessons; the fully-authored interactive course
+  goes further — 80 lessons with runnable, machine-verified code and an
+  in-browser Python playground." (new `outlineLessons` reads the live
+  registry count, so the sentence stays true if either number changes).
+- **P1 (P3, register):** `#/matplotlib/exam` opened twice with the same
+  framing — the page paragraph and the shared exam panel both began
+  "The end-of-subject assessment:". The page paragraph now leads with
+  its unique content ("One question for each of the eighteen parts A
+  through R, plus two integrative questions…"); the shared panel keeps
+  its generic line. Verified: the phrase now appears exactly once on
+  the page; panel copy and exam card untouched.
+- **P2 (P3, register):** both playground pages (`#/playground`,
+  `#/numpy/playground`) duplicated the editor key hints — the notes
+  card's first bullet repeated the editor footer line verbatim.
+  Removed the duplicated bullet from both notes cards (the hints remain
+  at the editor footer). Verified: "Tab inserts" now occurs once per
+  page.
+- **P7 (P3, register):** homepage hero feature strip wrapped to two
+  lines per item at desktop (labels 172/168/198 px vs 149 px column).
+  Replaced the three labels with meaning-preserving single-line ones
+  (canvas-measured at the rendered 12px Inter): "Outputs
+  machine-verified" (145), "Real in-browser engines" (138),
+  "Placement tests included" (142). All three now render 1 line/17 px
+  (was 33 px/2 lines). At narrower widths they still wrap gracefully
+  (`leading-snug`, grid).
+
+### 2. Verified unchanged
+
+- Re-walked the core learning flows on the new build (BUILD_ID
+  `A2SuWE68U8AJfoGdWrj9-`): mpl course home, lesson reader mp-05 (rail,
+  breadcrumb, prev/next), python playground (engine boot, Run),
+  exam page copy/eligibility, subject python (banner + meta + placement
+  CTA), numpy playground. Zero console errors, zero overflow (390 px
+  and 1440 px both).
+- Curriculum data, exam DSL/registry/grading, worker, tests —
+  untouched.
+
+### 3. Gates
+
+- `bunx tsc --noEmit` — exit 0.
+- `bunx eslint` on all 5 changed files — exit 0.
+- `npm test` — **405/405 pass**, 338,289 assertions, 11.12s.
+- Evidence: `scratch/ux04/{home-hero-light,subject-python-banner}.png`.
+
+### 4. Scope discipline
+
+- No lesson-content, exercise, assessment or project-text changes; the
+  four fixes are copy clarity and label fit only.
+- P4 (mobile toolbar tap targets) → UX-06; P5 (SQL lab startup
+  skeleton) → UX-07; P8 (standing advisories) → documented in UX-08.
+
+### 5. Disposition
+
+Committed and pushed; Vercel auto-deploys from `origin/main`.
