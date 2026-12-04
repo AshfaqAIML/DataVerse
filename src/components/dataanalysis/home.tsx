@@ -64,7 +64,7 @@ export function DataHomeView({ course, navigate }: { course: DataCourse; navigat
           Absolute beginner friendly · every dataset real, every number verified
         </div>
 
-        <h1 className="max-w-3xl text-4xl font-black leading-tight tracking-tight text-foreground sm:text-5xl">
+        <h1 className="t-display max-w-3xl text-ink">
           Data Analysis: <span className="dv-gradient-text">The Complete Course</span>
         </h1>
         <p className="max-w-2xl text-lg leading-8 text-muted-foreground">

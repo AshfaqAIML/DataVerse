@@ -98,11 +98,13 @@ export function MetaChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px]",
+        /* UX-02: 11px → 12px micro-label floor for informational chips
+           (UX-01 D2 recommendation: bump chip size). */
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[12px]",
         tone === "accent" && "tb-chip border-transparent font-bold",
         tone === "plain" && "border-border-subtle text-ink-3",
         tone === "success" &&
-          "border-success-border bg-success-bg/50 font-sans text-[11px] font-semibold text-success-text"
+          "border-success-border bg-success-bg/50 font-sans text-[12px] font-semibold text-success-text"
       )}
     >
       {Icon && <Icon className="h-3 w-3" />}

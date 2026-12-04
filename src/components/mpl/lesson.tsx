@@ -35,7 +35,10 @@ import { MplBlocksList } from "./blocks";
 import { MplQuizCard } from "./quiz";
 
 const COURSE_KEY = "mpl";
-const ACCENT = "var(--dv-teal-500)";
+/* UX-02 D2: theme-aware accent token (teal-700 in Daylight / teal-300 in
+   Observatory) so every tb-accent text element in this reader passes AA —
+   the raw teal-500 chart step measured 4.06:1 on daylight surfaces. */
+const ACCENT = "var(--dv-mpl-accent)";
 
 export function MplLessonView({
   course,

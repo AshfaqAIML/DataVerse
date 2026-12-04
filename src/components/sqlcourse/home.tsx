@@ -79,7 +79,7 @@ export function SqlHomeView({
               <Database className="h-3.5 w-3.5" />
               {course.level}
             </p>
-            <h1 className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
+            <h1 className="t-display text-ink">
               The Complete <span className="dv-gradient-text">SQL &amp; PostgreSQL</span> Course
             </h1>
             <p className="mt-2 text-lg text-muted-foreground">{course.subtitle}</p>

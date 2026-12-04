@@ -66,7 +66,7 @@ function Catalogue({ activeBench, navigate }: { activeBench?: string; navigate: 
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-viz-4">DataVerse Academy · Learning Laboratories</p>
-            <h1 className="mt-2 font-display text-4xl font-semibold leading-tight text-ink sm:text-[44px]">
+            <h1 className="t-display mt-2 text-ink">
               Machine Learning Laboratory
             </h1>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-2">

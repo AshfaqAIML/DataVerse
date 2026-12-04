@@ -4578,3 +4578,125 @@ were verified as screenshot artifacts, not page defects.
   D4 → UX-04 (content clarity); D5 → UX-07/UX-08 (lint gate); P3 polish
   → UX-02/UX-04/UX-07 where they intersect those rounds' briefs.
 - Worklog entry (this section) + register committed together.
+
+---
+
+## Round UX-02 — design system refinement: premium visual consistency
+
+**Round type:** refinement, not redesign. Executes Prompt 2 of the
+eight-round UI/UX programme (`upload/DATAVERSE ACADEMY — FINAL UIUX
+AUDIT.pdf`). The brief: refine the existing "Ink & Indigo" system —
+typography, spacing, colors, components — without replacing the design
+identity. Inputs: the UX-01 defect register (`docs/UX01_DEFECT_REGISTER.md`)
+and the live token architecture in `globals.css` (three-layer: palette
+ramps → semantic tokens → Tailwind bridge).
+
+### 1. What the audit found before any change
+
+Exact WCAG 2.1 math (scripts/tmp/ux02-contrast-math.py, committed result
+below) on the UX-01 defect pairs confirmed and quantified:
+
+- **D1a roadmap pills** — `opacity-70` meta text measured **4.07:1**
+  (light) / **3.89:1** (dark) on the active `bg-primary` pill; the
+  inactive `ink-2@0.70` measured 3.94:1 (light). All below the 4.5 AA
+  floor.
+- **D1b dark ink-3** — `#7E8397` on `surface-inset` measured **4.26:1**
+  (the roadmap stage-duration chips, 11px). It passes on canvas/surface/
+  subtle — the inset surface alone fails.
+- **D2 mpl reader accent** — the only course whose `--tb-accent` fed a
+  raw ramp mid-step (`--dv-teal-500`, `#2A8C81`) instead of a
+  text-safe token: **4.06:1** on daylight surface, **3.48:1** on its own
+  13% chip tint, 3.97:1 on the dark chip tint. Every other course reader
+  uses `--dv-viz-N` (light = deep text-safe steps 5.33–6.77:1; dark =
+  lifted steps 5.81–8.72:1) — matplotlib was the outlier.
+- **D3 lab counter chip** — `bg-black/20` measured **3.52:1** (light,
+  inactive state) and **4.11:1** (dark, active state).
+- **Type-scale drift** — the scale documents `t-display` as "Page
+  title — course homes, hubs", but 13 course homes and 5 studios used
+  six ad-hoc hero treatments (`font-black sm:text-5xl`,
+  `sm:text-[44px]`, `sm:text-[2.6rem]`, `font-serif text-4xl`, …) while
+  classicalai already used `t-display`. Only one family was compliant.
+
+### 2. Changes (22 files, +59/−23 lines)
+
+**Tokens (`src/app/globals.css`):**
+- Dark `--dv-ink-3: #7E8397 → #868BA1` — now **5.75/5.49/5.14/4.75:1**
+  on canvas/surface/subtle/inset (all AA); still clearly muted next to
+  ink-2 (7.59:1 on inset). Fixes every dark `text-ink-3`-on-inset
+  pairing platform-wide, not just the flagged chips.
+- New `--dv-mpl-accent` role token: `--dv-teal-700` in Daylight
+  (**7.64:1** on surface, 6.24:1 on the 13% chip), `--dv-teal-300` in
+  Observatory (**8.72:1** / 7.00:1). This mirrors both the viz-N
+  light-deep/dark-lifted pattern and the mpl family's own
+  `text-teal-700 dark:text-teal-300` convention used in part/lab pages.
+  `src/components/mpl/lesson.tsx` now feeds `var(--dv-mpl-accent)` into
+  the TextbookShell `--tb-accent`.
+
+**Components:**
+- `academy/roadmap.tsx` (D1a) — pill meta span: `opacity-70` removed,
+  11px → 12px; inherits full-contrast colour (6.49/6.08:1 active,
+  8.97/8.78:1 inactive).
+- `labs/LabWorkspace.tsx` (D3) — exercise counter chip is now
+  state-conditional: active `bg-black/20 text-primary-foreground
+  dark:bg-white/20` (8.65 / 7.95:1), inactive `bg-surface-inset
+  text-ink-2` (7.45 / 7.59:1).
+- `textbook/chrome.tsx` — MetaChip micro-label floor 11px → 12px (all
+  course readers; UX-01's "bump chip size" recommendation).
+- `academy/placement.tsx` (P3) — FlaskConical icon moved out of the h1
+  and marked `aria-hidden` — the heading now carries text only.
+
+**Heading-scale consolidation (16 files, one line each):**
+course/git/numpy/dataanalysis/finalcourse/stats/math/sqlcourse/mpl/
+dataviz/dap homes + bik/mlviz/libviz/mathkit studios + graphkit
+gallery: every ad-hoc hero h1 replaced with the scale's own `t-display`
+(keep each page's `mt-*`/`max-w-*` modifiers). Verified by computed
+style on the production build: **Fraunces 500 @ 44px** (the clamp's
+desktop ceiling) — identical voice to the pages that already used the
+scale. Part/exam/playground pages keep their established 2xl/3xl sans
+pattern (19 files, internally consistent — documented, not churned).
+
+### 3. Verification (production standalone, BUILD_ID `Jt3dzUBQ8_i2R1Ua6JcSc`)
+
+The dev server again proved unstable under audit load (Turbopack OOM
+kill → respawn — the known artifact), so all verification ran against
+`bun run build` + standalone server, as in UX-01.
+
+- **axe-core (WCAG 2.0 A/AA), before → after:**
+  roadmap light 26 nodes → **CLEAN**; roadmap dark 7 → **CLEAN**;
+  mpl-lesson light 3 → **CLEAN**; mpl-lesson dark 18 → **CLEAN**;
+  lab-python light 1 → **CLEAN** (active), inactive state also CLEAN;
+  lab/python dark active CLEAN.
+- **Regression sweep:** 10 routes light (home, explore, subject,
+  school, playground, placement, mpl exam, stats, python-course, labs)
+  + 6 dark (home, explore, subject, mpl lesson, stats, dashboard) —
+  **all CLEAN**; no new contrast or rule violations anywhere.
+- **Responsive:** 390/768/1440 × roadmap, mpl lesson, lab/python,
+  mpl home — `scrollWidth == clientWidth` everywhere, no overflow.
+- **Theme toggle:** real button click verified both directions.
+- **Computed-style proof** of the t-display migration on mpl and stats
+  homes; h1 text/gradient spans unchanged.
+- **Gates:** `bunx tsc --noEmit` exit 0; `bunx eslint` on all 22
+  modified files exit 0 (the pre-existing 19 repo errors are D5, owned
+  by UX-07/UX-08 — untouched); `npm test` (seeded DB) **405/405 pass**,
+  338,289 assertions, 11.8s.
+- Screenshots (mpl home light/dark/390px, mpl lesson 390px) in
+  `scratch/ux02/` — uncommitted by doctrine.
+
+### 4. Explicitly not done (scope discipline)
+
+- No layout/spacing redesign, no new components, no color identity
+  changes beyond the two AA fixes above; radii/shadows/motion untouched
+  (already consistent per UX-01).
+- D4 (subject meta wording) → UX-04; D5 (lint gate) → UX-07/UX-08;
+  P1/P2 (duplicated exam/playground copy) → UX-04; P4 (mobile tap
+  targets) → UX-06; P5 (SQL lab skeleton) → UX-07; P6/P7 (row density,
+  hero wrap) → UX-03/UX-04 as those rounds touch layout.
+- Curriculum, exam configuration, grading, worker and all tests
+  untouched — the 405/405 suite is the regression guard.
+
+### 5. Disposition
+
+Committed and pushed; Vercel auto-deploys from `origin/main`. The three
+UX-01 P2 contrast defects owned by this round (D1, D2, D3) are closed
+with browser-verified evidence; remaining register items are routed as
+above.

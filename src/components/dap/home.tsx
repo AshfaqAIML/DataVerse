@@ -58,7 +58,7 @@ export function DapHome({ navigate }: { navigate: (hash: string) => void }) {
       <header className="mb-12 grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.02fr_0.98fr]">
         <div>
         <p className="eyebrow">DataVerse Academy · The Project Academy</p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold leading-tight text-ink sm:text-5xl">
+        <h1 className="t-display mt-2 text-ink">
           The Data Analyst Project Academy
         </h1>
         <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-ink-2">

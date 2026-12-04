@@ -42,8 +42,11 @@ export function PlacementHub({ navigate, initialGoal }: { navigate: (hash: strin
     <div className="space-y-8">
       <section className="space-y-3">
         <div>
+          {/* UX-02 (UX-01 P3): icon moved out of the h1 so the heading carries
+              text only; the glyph is decorative and aria-hidden. */}
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            <FlaskConical className="h-6 w-6 text-violet-600" /> Placement
+            <FlaskConical className="h-6 w-6 text-violet-600" aria-hidden="true" />
+            <span>Placement</span>
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Test out of subjects you already know. Pick a goal subject and the academy builds your placement plan:

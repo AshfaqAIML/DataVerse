@@ -70,7 +70,7 @@ export function StatHomeView({ course, navigate }: { course: StatCourse; navigat
         <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-viz-9">DataVerse Academy · School C course</p>
-        <h1 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight text-foreground sm:text-[2.6rem] sm:leading-[1.15]">
+        <h1 className="t-display mt-2 max-w-2xl text-ink">
           {course.title}
         </h1>
         <p className="mt-3 max-w-2xl text-[15.5px] leading-7 text-muted-foreground">{course.description}</p>

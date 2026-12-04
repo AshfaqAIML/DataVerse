@@ -377,6 +377,13 @@
   --dv-link: var(--dv-indigo-700);
   --dv-focus-ring: var(--dv-indigo-500);
   --dv-input: var(--dv-border);
+  /* Matplotlib course reader accent (UX-02 D2). Course-identity accents used
+     as TEXT must be the AA-safe step of their ramp in BOTH themes: Daylight
+     takes the deep end (teal-700 = 7.6:1 on paper), Observatory the light end
+     (teal-300 = 8.7:1 on night) — mirroring how the mpl family pages already
+     pair text-teal-700 with dark:text-teal-300. The old teal-500 (#2A8C81)
+     measured 4.06:1 on daylight surfaces and 3.48:1 on its own chip tint. */
+  --dv-mpl-accent: var(--dv-teal-700);
 
   /* Semantic feedback */
   --dv-success-text: #1B7A4E;  --dv-success-bg: #DAF3E4;  --dv-success-border: #9BD8B7;
@@ -481,7 +488,11 @@
   --dv-border-strong: #454D66;
   --dv-ink: #ECEDF4;
   --dv-ink-2: #ADB2C4;
-  --dv-ink-3: #7E8397;
+  /* ink-3 (muted meta text) — #868BA1 keeps AA (>=4.5) on canvas, surface,
+     surface-subtle AND surface-inset in Observatory; the old #7E8397 measured
+     4.26:1 on surface-inset (UX-01 D1b: roadmap stage chips, 11px). Still
+     clearly muted next to ink-2 (7.6:1 on the same surface). */
+  --dv-ink-3: #868BA1;
   --dv-ink-inverse: #0B0D14;
 
   /* Brand ramps lift one step in the dark */
@@ -505,6 +516,8 @@
   --dv-link: #9CA3E8;
   --dv-focus-ring: var(--dv-indigo-400);
   --dv-input: var(--dv-border);
+  /* Matplotlib reader accent, Observatory step — see the Daylight note. */
+  --dv-mpl-accent: var(--dv-teal-300);
 
   /* Semantic · dark */
   --dv-success-text: #57C88F;  --dv-success-bg: #11301F;  --dv-success-border: #1E5A3C;

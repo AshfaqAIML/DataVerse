@@ -72,7 +72,7 @@ export function FinalHomeView({
           {design.heroBadge}
         </div>
 
-        <h1 className="max-w-3xl text-4xl font-black leading-tight tracking-tight text-foreground sm:text-5xl">
+        <h1 className="t-display max-w-3xl text-ink">
           {course.title.split(":")[0]}: <span className="dv-gradient-text">{course.title.split(":").slice(1).join(":").trim() || course.subtitle}</span>
         </h1>
         <p className="max-w-2xl text-lg leading-8 text-muted-foreground">{design.heroText}</p>

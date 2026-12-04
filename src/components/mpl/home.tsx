@@ -104,7 +104,7 @@ export function MplHomeView({
                 matplotlib 3.8.4 · verified
               </span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            <h1 className="t-display text-ink">
               {course.title}
             </h1>
             <p className="max-w-xl text-lg leading-8 text-muted-foreground">{course.subtitle}</p>

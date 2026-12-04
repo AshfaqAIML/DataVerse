@@ -70,7 +70,9 @@ export function RoadmapView({ navigate, initialRoadmap }: { navigate: (hash: str
               )}
             >
               {rm.title.replace(" Roadmap", "")}
-              <span className="ml-1.5 hidden text-[11px] opacity-70 sm:inline">
+              {/* UX-02 D1a: opacity-70 dropped the 11px meta to 4.07:1/3.89:1 on
+                  the active pill; full-inherit colour measures 6.49/6.08. */}
+              <span className="ml-1.5 hidden text-[12px] font-normal sm:inline">
                 {rm.stages.length} stages
               </span>
             </button>

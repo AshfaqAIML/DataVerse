@@ -65,7 +65,7 @@ export function MathHomeView({ course, navigate }: { course: MathCourse; navigat
         <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-700 dark:text-violet-300">DataVerse Academy · Third course</p>
-        <h1 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight text-foreground sm:text-[2.6rem] sm:leading-[1.15]">
+        <h1 className="t-display mt-2 max-w-2xl text-ink">
           {course.title}
         </h1>
         <p className="mt-3 max-w-2xl text-[15.5px] leading-7 text-muted-foreground">{course.description}</p>

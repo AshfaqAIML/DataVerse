@@ -423,7 +423,20 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
                 mode === "exercises" ? "bg-primary text-primary-foreground" : "text-ink-3 hover:text-ink"
               )}
             >
-              Exercises {list.length > 0 && <span className="tabular ml-1 rounded-md bg-black/20 px-1.5 py-px text-[12px]">{passedCount}/{list.length}</span>}
+              Exercises {list.length > 0 && (
+                /* UX-02 D3: state-conditional chip — the old bg-black/20 measured
+                   3.52:1 (light, inactive) and 4.11:1 (dark, active). */
+                <span
+                  className={cn(
+                    "tabular ml-1 rounded-md px-1.5 py-px text-[12px]",
+                    mode === "exercises"
+                      ? "bg-black/20 text-primary-foreground dark:bg-white/20"
+                      : "bg-surface-inset text-ink-2"
+                  )}
+                >
+                  {passedCount}/{list.length}
+                </span>
+              )}
             </button>
             <button
               type="button"

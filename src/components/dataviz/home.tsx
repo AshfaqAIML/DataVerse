@@ -36,7 +36,7 @@ export function DataVizHome({
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-viz-10">
           School H · Data Visualization & BI
         </p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold leading-tight text-ink">
+        <h1 className="t-display mt-2 text-ink">
           The <span className="dv-gradient-text">Data Visualization</span> Academy
         </h1>
         <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
