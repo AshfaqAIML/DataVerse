@@ -4876,3 +4876,94 @@ gating, exam eligibility copy — all re-confirmed on this build).
 ### 5. Disposition
 
 Committed and pushed; Vercel auto-deploys from `origin/main`.
+
+---
+
+## Round UX-05 — visualization experience refinement
+
+**Round type:** audit and verification. Executes Prompt 5 of the
+eight-round UI/UX programme. The brief: audit every chart-bearing
+section, verify interactive laboratories perform their advertised
+actions, confirm data integrity, and **preserve the whole Matplotlib
+system unchanged** — do not replace real figures with mockups.
+
+### 1. Visualization inventory (component-level)
+
+Chart-bearing families found and audited: the mpl course (PlotViz
+interactive diagrams + Pyodide-rendered figures), mpl lab (25 presets),
+mathlab (35 parameter-driven SVG labs), visuals (31 demos), graphlab
+(design-system gallery), libviz (plotting + sklearn demos), dataviz
+ChartRenderer (the viz academy's shared spec-driven SVG engine — pure
+function, deterministic, "honest by default"), bik dashboards
+(aggregations of an explicitly labelled sample dataset), stats/viz
+course homes (revision radar from real learner state), roadmap,
+classical map, hero artwork.
+
+### 2. Interactive verification — every control did its advertised job
+
+- **mathlab (line lab):** moved the slope slider 1.5 → 2; the readouts
+  recomputed for real — X-INTERCEPT 1.33 → **(1, 0)** (= 2/2), rise
+  triangle "rise 2", INCLINATION **63°** (= atan 2). Real recalculation,
+  not a canned animation.
+- **PlotViz (mp-03 anatomy):** clicked the x-Axis hotspot —
+  `aria-pressed` flips and the explanation panel swaps to the
+  `matplotlib.axis.XAxis` content. All eight hierarchy parts selectable.
+- **PlotViz figure runner (mp-03):** "Run this figure" booted the real
+  in-browser engine and rendered a genuine matplotlib PNG (63 KB,
+  figcaption "Figure 1 — rendered by matplotlib in your browser").
+- **mpl lab (#/matplotlib/lab):** opened preset 05 (histograms), pressed
+  Run — real figure rendered + stdout `counts with bins=15:
+  [2, 5, 15, 24, 17]` from the seeded `rng.normal(28, 7, 200)`. Reset
+  control present; presets 23 (animation frames) and 24 (real Slider/
+  Button widgets in the Python engine) listed and available.
+- **graphlab:** legend toggle "train loss" — `aria-pressed` true→false
+  and 50 of 106 chart paths dimmed (series de-emphasis). The gallery
+  carries 40 SVGs across Cartesian/statistical/mathematical sections.
+- **visuals (31 demos):** all SVG charts render; dark-mode switch
+  verified with charts on screen (screenshot
+  `scratch/ux05/visuals-dark.png`).
+
+### 3. Data integrity
+
+- mpl course: recreated the pinned verification environment
+  (`.venv-mpl`: matplotlib 3.8.4 / numpy 2.0.2 / pandas 2.2.3 — lost to
+  a sandbox recycle) and ran the full course verification:
+  **1065/1065 items pass, 0 failures** — "All claimed outputs are real.
+  No fake output shipped."
+- Course shape preserved: `bun test tests/unit/mpl-viz.test.ts` —
+  **153/153 pass** (18 parts, 78 lessons, 216 exercises, 144 lesson
+  assessments, 20-question / 45-min / 80% exam asserted).
+- bik dashboards: every value is a `useMemo` aggregation of the labelled
+  sample dataset, and the page says so ("All values are aggregations of
+  the labelled sample dataset").
+- mathlab: derived annotations are computed from the parameters (see
+  intercept/inclination above) — decorative numbers pretending to be
+  analytics: none found.
+
+### 4. Chart quality and diversity
+
+The platform's chart diversity is structural, not decorative: line/
+scatter/bar/histogram/box/violin/contour/heatmap/wind-rose/3D/animation
+via the mpl course and lab; funnel/sankey/margin-bridge/sparkline/
+weekday-heatmap in bik; distribution/cartesian/mathematical in graphlab
+and visuals; revision radar in stats. Repeated identical chart designs
+across unrelated sections: not found (each family has its own coherent
+identity within the shared ramp system).
+
+### 5. Responsive and themes
+
+390 px on graphlab (40 SVGs) and mathlab: zero horizontal overflow;
+charts scale within their containers. Dark-mode chart rendering verified
+on visuals (and mpl figures render on white figure backgrounds by
+design — correct for matplotlib output).
+
+### 6. Defects
+
+None found; no application code changed this round. The register's
+visualization-related items were UX-02 business (contrast), already
+closed. Evidence screenshots in `scratch/ux05/` (uncommitted by
+doctrine).
+
+### 7. Disposition
+
+Worklog-only commit; Vercel deployment unchanged (no app delta).
