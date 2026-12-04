@@ -4700,3 +4700,105 @@ Committed and pushed; Vercel auto-deploys from `origin/main`. The three
 UX-01 P2 contrast defects owned by this round (D1, D2, D3) are closed
 with browser-verified evidence; remaining register items are routed as
 above.
+
+---
+
+## Round UX-03 — navigation and information architecture refinement
+
+**Round type:** audit + minimal refinement. Executes Prompt 3 of the
+eight-round UI/UX programme (`upload/DATAVERSE ACADEMY — FINAL UIUX
+AUDIT.pdf`). The brief: make the platform intuitive to navigate; verify
+every registered destination, sidebar, breadcrumb, search/filter, deep
+link, browser history and the mobile drawer with the real browser; do
+not convert the routing architecture.
+
+### 1. Inputs and method
+
+- Read the UX-01 register (`docs/UX01_DEFECT_REGISTER.md`) — this round
+  owns P6 (explore row dead gap) and the navigation half of the IA
+  checklist; inspected the real route registry (`src/app/page.tsx`,
+  hash-routed SPA), shell (`shell.tsx` — header NavMenus, mobile sheet,
+  footer) and `DISPLAY_COURSES` (the Programmes menu source).
+- Runtime: rebuilt production standalone (BUILD_ID
+  `XryNF9SLW-yxM3wBmlTtJ`), served on :3000; agent-browser (Chrome CDP)
+  session `ux03-03e363425671`.
+
+### 2. Navigation audit — everything below was clicked, not read about
+
+- **All 44 shell/footer destinations verified by sweep** (script:
+  `scratch/ux03/nav-sweep.sh`): home, explore, roadmap, all 10 school
+  pages, placement, math/diagnostic, course homes ×12 (course/sql/numpy/
+  git/jupyter/progfund/classical/viz/math/stats/data/matplotlib), projects,
+  dap, sql/cases, career, labs, graphlab, mathlab, visuals, playground,
+  sql/lab, numpy/playground, assessments, tutor, dashboard, docs, terms,
+  privacy. Every route rendered its correct h1 with
+  `scrollWidth == clientWidth` (zero overflow) — full table in the
+  session transcript.
+- **Course navigation** (matplotlib mp-05): lesson rail shows School E →
+  course → 18 parts with expand/collapse + per-part lesson lists and
+  honest "0/N lessons" counters; breadcrumb (School E → course → Part B)
+  present; "Up next / Scatter Plots" click → `#/matplotlib/lesson/mp-06`;
+  browser **back → mp-05, forward → mp-06** both verified.
+- **Search palette**: open → typed "histogram" → 2 ranked results →
+  click → `#/subject/descriptive-statistics` with correct h1.
+- **Explore discovery**: school-filter click ("Python Libraries") →
+  "9 subjects · school E"; nonsense query → honest "No subject matches"
+  empty state.
+- **Mobile drawer (390×844)**: opens via hamburger; search, guest auth
+  card, 4 primary destinations, 4 labelled accordion groups (Learning
+  Schools = all 10, Projects, Resources & Laboratories, Programmes);
+  Escape + scrim close; school click → `#/school/python-libraries`,
+  sheet auto-closes; drawer rows are ≥52px tap targets.
+- **Guest dashboard**: honest gate (sign-in + "Browse the catalog
+  first") — no fabricated progress.
+
+### 3. Defects found and fixed (2 files)
+
+- **N1 (new, P3 — IA consistency):** the Programmes menu's data-course
+  entry pointed at `#/data/part/A` (a Part view, part-framed label
+  "…— Part A: …") while its 11 siblings all point at course homes.
+  Fix: `DISPLAY_COURSES` now rewrites `#/data/part/*` → `#/data` with
+  whole-course label/counters — the same pattern the list already used
+  for classical/viz/math/stats (`src/lib/academy/student.ts`). Verified:
+  mobile Programmes lists "6 · Data Analysis: The Complete Course";
+  click → `#/data` h1 "Data Analysis: The Complete Course".
+- **P6 (UX-01 register, P3 — row density):** explore rows measured a
+  **~533–570 px dead band** (DOM range math, 1440 px viewport) between
+  the meta line (ends ≈ x440) and the right-aligned badge column
+  (starts ≈ x976) — the full-height right column was visually empty
+  except for two badges. Fix (`src/components/academy/explore.tsx`):
+  badges moved into the bottom meta line (`ml-auto`), the standalone
+  badge column and `sm:items-center` removed. After: badges share the
+  22 px meta line at the row's right edge — the standard
+  metadata-left/status-right catalogue row; desktop tile top-aligns
+  with the title (tileTop == titleTop), 390 px shows all 83 rows with
+  zero overflow and badges visible. Evidence:
+  `scratch/ux03/explore-after-{light,dark,390}.png`.
+- **Verified NON-defect (registered to stop later rounds chasing it):**
+  agent-browser's a11y **text output** lists `color-contrast` items for
+  the explore page, but the JSON verdict is `violations: 0` — the items
+  are `incomplete` (axe cannot composite `oklab(... / 0.5)` footer tint
+  or `background-clip: text` gradients). Manual WCAG math on the real
+  composite: footer links `#464954` on the blended surface = **8.43:1**,
+  far above 4.5:1. UX-01/UX-02's clean sweeps stand.
+
+### 4. Gates
+
+- `bunx tsc --noEmit` — exit 0.
+- `bunx eslint` on both changed files — exit 0.
+- `npm test` (seeded DB) — **405/405 pass**, 338,289 assertions, 11.96s.
+- axe-core (WCAG 2.0 A/AA) on explore light: **0 violations** (1
+  incomplete, explained above).
+
+### 5. Scope discipline
+
+- No routing conversion, no menu restructuring, no new components; the
+  header/mega-menu/footer/keyboard paths verified in UX-01 are
+  unchanged.
+- D4 (subject meta wording), P1/P2 (exam/playground duplicated copy) →
+  UX-04; P4 (mobile toolbar tap targets) → UX-06; P5 (SQL lab skeleton)
+  → UX-07; P7 (hero wrap) → UX-04; D5 (lint gate) → UX-07/UX-08.
+
+### 6. Disposition
+
+Committed and pushed; Vercel auto-deploys from `origin/main`.

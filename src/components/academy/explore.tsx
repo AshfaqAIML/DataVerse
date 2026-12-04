@@ -104,7 +104,7 @@ export function ExploreView({ navigate }: { navigate: (hash: string) => void }) 
               onClick={() =>
                 s.school === "J" ? navigate("#/school/classical-ai") : navigate(`#/subject/${s.slug}`)
               }
-              className="group flex min-w-0 flex-col rounded-xl border border-border-subtle bg-surface p-4 text-left shadow-e1 dv-card-hover sm:flex-row sm:items-center sm:gap-4"
+              className="group flex min-w-0 flex-col rounded-xl border border-border-subtle bg-surface p-4 text-left shadow-e1 dv-card-hover sm:flex-row sm:gap-4"
             >
               <span
                 className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg font-mono text-[13px] font-bold"
@@ -121,16 +121,16 @@ export function ExploreView({ navigate }: { navigate: (hash: string) => void }) 
                   <span className="text-[11px] text-ink-3">{schoolMeta.name}</span>
                 </span>
                 <span className="mt-1 line-clamp-2 block text-[13px] leading-relaxed text-ink-3">{s.blurb}</span>
-                <span className="tabular mt-1.5 flex flex-wrap gap-x-3 text-[11.5px] text-ink-3">
-                  <span>{curriculum.lessonCount(s.slug)} lessons</span>
-                  <span>· {formatHours(curriculum.hours(s.slug))}</span>
+                <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11.5px] text-ink-3">
+                  <span className="tabular">{curriculum.lessonCount(s.slug)} lessons</span>
+                  <span className="tabular">· {formatHours(curriculum.hours(s.slug))}</span>
                   {authored && <span className="font-medium text-primary">· interactive course ready</span>}
+                  <span className="ml-auto flex shrink-0 items-center gap-2">
+                    <DifficultyBadge difficulty={s.difficulty} />
+                    <StatusBadge status={status} />
+                    <ArrowUpRight className="h-4 w-4 text-ink-3 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </span>
                 </span>
-              </span>
-              <span className="mt-3 flex shrink-0 items-center gap-2 sm:mt-0">
-                <DifficultyBadge difficulty={s.difficulty} />
-                <StatusBadge status={status} />
-                <ArrowUpRight className="h-4 w-4 text-ink-3 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </span>
             </button>
           );

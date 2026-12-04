@@ -282,6 +282,16 @@ export const DISPLAY_COURSES: Array<{ href: string; label: string; lessons: numb
         lessons: allStatLessons(STATS_COURSE).length,
         minutes: allStatLessons(STATS_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
       });
+    } else if (e.href.startsWith("#/data/part/")) {
+      // the data course's subject bridge is per-part; menus list the course
+      // home once, like every other programme entry
+      out.push({
+        ...e,
+        href: "#/data",
+        label: DATA_COURSE.title,
+        lessons: dataAllLessons(DATA_COURSE).length,
+        minutes: dataAllLessons(DATA_COURSE).reduce((n, l) => n + l.lesson.minutes, 0),
+      });
     } else {
       out.push(e);
     }
