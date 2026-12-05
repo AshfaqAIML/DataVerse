@@ -5263,3 +5263,87 @@ Executed with the course's own verifier against the locked venv
 Acceptance evidence complete: **ACCEPTED WITH DOCUMENTED LIMITATIONS**.
 UX-01…UX-08 closed; committing this worklog entry and the `.gitignore`
 guard, then pushing — Vercel auto-deploys `origin/main`.
+
+## Round 31 — production auth reliability (PostgreSQL persistence + origin-first Google OAuth)
+
+Two production-only defects reported by the learner and confirmed live
+(both invisible to the UX-01…UX-08 rounds: local QA ran on SQLite and never
+exercised the production database or Google's console registration).
+
+Baseline housekeeping: local `main` (snapshot `65a3414`) realigned to
+`origin/main` `a3693e6` (UX-08) — 287 stale untracked QA artifacts moved to
+`/tmp` attic; redundant pre-ff stash dropped (animation-frame worker code was
+already committed upstream).
+
+### Defect 1 — registration and every DB-backed endpoint returned 500 INTERNAL_ERROR
+
+- Root cause: `prisma/schema.prisma` had `provider = "sqlite"` while Vercel's
+  `DATABASE_URL` is a Postgres URL — the generated PrismaClient could never
+  connect. Verified live pre-fix: `POST /api/auth/register` → 500
+  `{"code":"INTERNAL_ERROR"}`; `GET /api/search?q=python` → 500;
+  `GET /api/subjects` → 500. (Anonymous `/api/auth/session` worked because it
+  never touches the DB.)
+- Fix: provider → `postgresql`; fresh PG baseline migration
+  `prisma/migrations/20261204120000_init` (SQLite migrations retired);
+  local Postgres lifecycle `scripts/dev-pg.sh` (pgserver binaries,
+  loopback-only trust auth, data in `db/pgdata/` — gitignored);
+  `tests/__setup.ts` + the `test` script now target
+  `postgresql://dataverse@127.0.0.1:5433/dataverse_test` (override with
+  `TEST_DATABASE_URL`); `scripts/prod-db-bootstrap.sh` runs
+  `migrate deploy` + seed against any production URL.
+- Provider-switch regression caught by the integration suite: SQLite
+  `contains` is ASCII-case-insensitive, Postgres `LIKE` is not (global-search
+  test failed 404/405). Fixed with `mode: "insensitive"` on 9 filters
+  (`search.ts`, `api/query.ts`, `api/crud.ts`, users/roles/achievements/
+  certificates routes) → 411/411.
+- Local verification: `prisma migrate deploy` + full seed on local PG
+  (users=7, courses=9, lessons=118); standalone build smoke on :3100 —
+  register **201** with session cookie, login **200** (seeded student).
+
+### Defect 2 — Google sign-in Error 400: redirect_uri_mismatch
+
+- Root cause: the redirect URI was env-driven (`GOOGLE_REDIRECT_URI`, masked
+  on Vercel, set Nov 21) and drifted from the actual serving host.
+- Fix: origin-first minting. New `requestOrigin(req)` resolves the public
+  origin from `x-forwarded-host` / `host` (+ `x-forwarded-proto`) —
+  `req.nextUrl.origin` was measured to resolve to the bind address
+  (`http://0.0.0.0:3100`) on the standalone runtime, even with correct Host
+  headers, so it cannot be trusted for redirects. `googleRedirectUri(origin?)`
+  now takes the origin explicitly; `/api/auth/google` and its callback both
+  use it, so the authorization and token-exchange redirect URIs always match.
+  6 new unit tests (header precedence, comma lists, loopback http default,
+  origin-beats-env).
+- Live after deploy (commit `35c5c07`, Vercel auto-deploy): production
+  `GET /api/auth/google` → 307 with
+  `redirect_uri=https://data-verse-azure.vercel.app/api/auth/google/callback`
+  (exact canonical string) + Secure/HttpOnly/SameSite=lax state cookie.
+- REMAINING (user action, outside the repo): Google still returns
+  redirect_uri_mismatch, so the console entry is not character-exact — add
+  `https://data-verse-azure.vercel.app/api/auth/google/callback` verbatim to
+  the OAuth client whose Client ID is
+  `441610314220-lp0rjlfr9orhna119dovcs482c915l9k` (compare the Client ID in
+  the console's right panel; trailing slashes or a different client mismatch).
+
+### Remaining production wiring (user actions, all outside the repo)
+
+1. Vercel → Settings → Environment Variables → set `DATABASE_URL` to the
+   Neon **pooled** connection string (Neon console → Connection string,
+   pooled, `?sslmode=require`), then redeploy. The current value cannot
+   serve the plain PrismaClient — `/api/search` and `/api/subjects` still
+   500, confirming every DB-backed route is down until this is set.
+2. `DATABASE_URL='<neon url>' bash scripts/prod-db-bootstrap.sh` — creates
+   the tables and seeds roles + demo curriculum (the register route needs
+   the STUDENT role row; the seed wipes and rebuilds content, documented in
+   the script).
+3. The Google console redirect URI above (exact string, correct client).
+
+### Quality gates
+
+- Tests: **411/411 pass, 338,298 assertions** (405 pre-round + 6 new).
+- `tsc --noEmit` exit 0; eslint 13 errors / 12 warnings = the accepted
+  UX-07/UX-08 baseline (no new debt).
+- Production build in the hard-link sandbox (`/tmp/dv-build2`): BUILD_ID
+  `kyHxGgYgDqbKJZaSZSNw3`; standalone server answered register 201 / login
+  200 / Google initiation 307.
+- Deployed and verified live: push `a3693e6..35c5c07` → auto-deploy →
+  production Location header now carries the canonical redirect_uri.
