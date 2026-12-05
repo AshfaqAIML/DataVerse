@@ -682,8 +682,8 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
             )}
             {!isSql && preloadFailed && !engineError && !loadingEngine && (
               <p className="px-1 pt-1 text-[12px] text-ink-3">
-                The engine is still downloading in the background — you can press Run at any moment (it will wait for
-                the engine, then run), or retry the warm-up now. Nothing needs a page reload.
+                The engine is not ready yet — it may still be downloading in the background. You can press Run at any
+                moment (it will wait for the engine, then run), or retry the warm-up now. Nothing needs a page reload.
                 <button
                   type="button"
                   onClick={retryEngine}
