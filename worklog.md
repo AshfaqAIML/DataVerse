@@ -5402,3 +5402,53 @@ already committed upstream).
   `backup/checkpoint-93b086c` (scratch QA artifacts, not deployed).
 - QA probe account created: `qa-acceptance@dataverse.academy`
   (deletable via admin users API).
+
+### Round 32 closeout — auth incident fully resolved (2026-12-05)
+
+**Final user action:** `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` were
+set in the Vercel project (env updatedAt ~05:53 UTC; the "save and
+redeploy" produced deployment `dpl_3HTivavrKsWpE1qtV7Pbe2UweGiA` at
+05:42 UTC). With the Round 31 origin-first OAuth code and the Round 32
+CI/migrate/bootstrap fixes already live, the missing credential was the
+last piece of the incident.
+
+**Live verification (all green, data-verse-azure.vercel.app):**
+
+- Google initiation: `GET /api/auth/google` → 307 to accounts.google.com
+  carrying the canonical
+  `redirect_uri=https://data-verse-azure.vercel.app/api/auth/google/callback`
+  and a Secure/HttpOnly/SameSite=lax state cookie.
+- Google accepts the client + redirect_uri: following the consent URL
+  returns HTTP 200 — the real "Sign in - Google Accounts" page (no
+  redirect_uri_mismatch, no deleted_client).
+- Browser-level (agent-browser): home → "Sign in" modal → "Continue with
+  Google" → lands on accounts.google.com's sign-in form with the correct
+  client_id/redirect_uri/state/scope; zero console errors; the modal's
+  email/password path and the dialog chrome render correctly.
+- Callback validation path: forged state → 307 `/?authError=google_state`
+  (graceful redirect, state cookie cleared). The genuine consent
+  round-trip still belongs to the account owner (unchanged honest gap).
+- Registration: `POST /api/auth/register` → **201** with real database
+  persistence (user id issued, STUDENT role + permission matrix).
+  Email login → **200**. `/api/health` → 200 healthy, DB 129 ms.
+- Probe-account cleanup: both QA accounts (`verify.bot.r32@dataverse.test`
+  from this session and Round 32's `qa-acceptance@dataverse.academy`)
+  were deleted through the admin users API (`DELETE /api/users/[id]`,
+  `user:delete` permission) — production is back to exactly the 7 seeded
+  users, and the account-deletion path is exercised and proven in
+  production.
+
+**Incident status: CLOSED.** Registration, login, session, catalog,
+health and Google OAuth all work live. Housekeeping note: the project's
+Neon integration (`POSTGRESS_*` env family, store `store_6GnkC…`, linked
+2026-11-28) is unused by the app — the runtime reads `DATABASE_URL`,
+which belongs to the Prisma Postgres integration store provisioned
+2026-11-19 and serving production since the Round 32 build fixes — so
+disconnecting the Neon integration is optional cleanup if it is not
+wanted for a future data tier.
+
+**Security advisories (user actions):** revoke the Vercel API token
+shared in chat now that diagnosis is complete; rotate the Google client
+secret if it transited insecure channels; the seeded demo passwords are
+printed in `prisma/seed.ts` for demo deployments — change them before
+real learner traffic.
