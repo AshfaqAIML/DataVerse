@@ -5500,3 +5500,76 @@ consent round-trip; the genuine account `libaspiont313@gmail.com`
 1. Revoke the Vercel API token that was shared in plaintext chat.
 2. Rotate the Google client secret if it transited insecure channels.
 3. Change the seeded demo passwords before real learner traffic.
+
+## Round 34 — "labs not working" report: full live audit + engine preload UX (2026-12-05)
+
+**User report:** "none laboratories (python, sql, numpy panda etc) are
+working at https://data-verse-azure.vercel.app/#/labs".
+
+### Live audit — every engine actually works (no production defect)
+
+Browser-verified on the live deployment (agent-browser, desktop +
+iPhone-14 emulation, zero console errors):
+
+- `#/labs` hub renders all 7 disciplines (desktop + 390×844).
+- Python Laboratory: Run executes real code (`print(2+3)` → `5`);
+  Check grades honestly (correct solution → "Tests passed — solved",
+  progress 0/5 → 1/5, expected-vs-actual diff on failure).
+- SQL Laboratory: PGlite booted, ShopSphere schema browser shows live
+  row counts; `SELECT name, price FROM products ORDER BY price LIMIT 3`
+  → 3 real rows in 1.8 ms.
+- NumPy Laboratory: numpy wheel installed and executed (`a*10` →
+  `[10 20 30]`).
+- pandas Laboratory: `df['pop'].sum()` → `36.0`.
+- `#/playground` and `#/numpy` playground pages: starter programs run.
+- All engine assets serve 200 from same-origin `/vendor/` (no CDN):
+  pyodide.js/.wasm, pyodide-lock, numpy/pandas/openblas wheels, pglite.
+
+**Diagnosis:** the failure mode is environmental — the first-run engine
+download (13 MB pure Python, ~19 MB NumPy, ~25 MB pandas) previously
+began only when Run was pressed, with feedback limited to a disabled
+button, a spinner and an 11px footer note. On a slow or metered
+connection that reads as "the lab is not working". (Data-saver modes
+and content blockers that abort `.wasm`/`.whl` requests produce the
+same impression; a hard refresh covers stale-cache chunk 404s.)
+
+### Fix — engines warm up the moment a lab opens (fa8deda + 83b6908)
+
+- `public/workers/pyodide-runner.js`: new `preload` message — boots
+  Pyodide and installs the discipline's packages without executing
+  any code.
+- `usePyodide`: `preload()` + `engineReady` state; per-package warm
+  tracking (switching disciplines installs the new wheel set);
+  dead-worker recovery — worker terminated and recreated on error or
+  timeout, so Retry genuinely restarts the engine (previously a failed
+  worker was never dropped and every later action just timed out).
+- `LabWorkspace`: preload fires on mount (download overlaps with the
+  learner reading the exercise); a status banner mirrors the SQL lab's
+  ("Preparing the Python engine… / ~13 MB, cached afterwards");
+  timeout-of-patience shows a calm in-progress note with a Retry
+  button; hard failure shows actionable guidance + Retry.
+- `EngineStatusBanner`: optional size-note override prop.
+- Standalone playground pages (`#/playground`, `#/numpy`) preload on
+  mount; embedded lesson playgrounds remain Run-triggered (not every
+  reader runs the code, so no unconditional multi-MB fetch there).
+
+### Verification
+
+- Local gates: `tsc --noEmit` — zero new errors (10 pre-existing
+  local-env StringFilter errors unchanged; SQLite-generated client,
+  Postgres-valid filters); eslint clean on all changed files;
+  **411/411 tests pass, 338,298 assertions** (the accepted baseline;
+  local Prisma client had to be regenerated after the sandbox
+  recycled — `prisma generate`).
+- Live, post-deploy: banner renders on lab open, clears when the
+  engine is ready; Run with a warm engine answers in ~1 s; blocking
+  `/vendor/pyodide/**` (network route abort) degrades to the calm
+  note + Retry; unblocking + Retry boots the engine and Run works
+  again; SQL laboratory unaffected; no console errors.
+
+### Honest remaining gap
+
+A genuinely offline or blocking network still cannot run the engines —
+the fix is transparent status, faster perceived startup, and working
+recovery, not offline support (that would need a service worker + full
+precache strategy, out of scope for this round).
