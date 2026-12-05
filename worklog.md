@@ -5347,3 +5347,58 @@ already committed upstream).
   200 / Google initiation 307.
 - Deployed and verified live: push `a3693e6..35c5c07` → auto-deploy →
   production Location header now carries the canonical redirect_uri.
+
+## Round 32 — production incident resolution (Vercel API audit + full DB/auth recovery)
+
+**Trigger:** user supplied a 1-day Vercel project credential and asked to
+"find the error in Vercel itself". Production still failed registration
+(500) and Google sign-in after the Round 31 code fix.
+
+### Root causes found (three, stacked)
+
+1. **No `prisma generate` in CI** — the Vercel build ran `bun install`
+   (cache hit, lifecycle scripts never execute) straight into
+   `next build`. The node_modules build cache kept shipping a
+   stale SQLite-era Prisma client against a PostgreSQL `DATABASE_URL`,
+   so every DB route failed instantly (~0.3 s 500s, never reaching the
+   network). Fixed in `a37543a`: build script now starts with
+   `prisma generate`; `prisma` CLI added as a devDependency.
+2. **Production database had no schema** — `SELECT 1` via the new
+   `/api/health` probe (3143560) succeeded (238–321 ms) while table
+   queries still failed: `prisma migrate deploy` had never run against
+   the production database. Fixed in `e8a82de`: the build now runs
+   `prisma migrate deploy` + `prisma/bootstrap-prod.ts` (idempotent
+   seed-if-virgin guard: roles=0 AND subjects=0, learner data never
+   wiped after first bootstrap). First production bootstrap seeded
+   permissions=24, roles=5, users=7, courses (36 lessons), registry
+   content, learning paths=2, glossary=27, achievements=9, journeys.
+3. **Google OAuth client deleted** — accounts.google.com answers the
+   production initiation with `authError=deleted_client` ("The OAuth
+   client was deleted."). The redirect_uri/origin plumbing is now
+   correct (Location carries the azure callback); a new OAuth client +
+   credentials must be registered in Google Cloud Console and set as
+   `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (env write verified via
+   the API) — pending user action.
+
+### Verification (live, data-verse-azure.vercel.app)
+
+- `/api/health` → 200 healthy, DB latency 238 ms.
+- `/api/subjects`, `/api/courses` → 200 with seeded catalog data.
+- `POST /api/auth/register` → **201** (real account, STUDENT role,
+  permission matrix attached).
+- `POST /api/auth/login` → 200 for all seeded roles: STUDENT
+  (student@), INSTRUCTOR (alex@), ADMINISTRATOR (admin@),
+  CONTENT_EDITOR (sam@).
+- Session cookie round-trips: `/api/auth/session` authenticated;
+  protected `/api/analytics/dashboard` returns real data.
+- New ops surface: sanitized `/api/health` (Prisma error name/code/
+  kind, never the connection string; raw detail only in runtime logs).
+
+### Repo state
+
+- Pushed: `a37543a` (build fix), `3143560` (health endpoint),
+  `e8a82de` (migrate + bootstrap). Local main = origin/main.
+- Sandbox checkpoint commit `93b086c` preserved on branch
+  `backup/checkpoint-93b086c` (scratch QA artifacts, not deployed).
+- QA probe account created: `qa-acceptance@dataverse.academy`
+  (deletable via admin users API).
