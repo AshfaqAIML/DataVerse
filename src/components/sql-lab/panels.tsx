@@ -282,10 +282,13 @@ export function SchemaExplorer({
 export function EngineStatusBanner({
   status,
   error,
+  note,
   onReset,
 }: {
   status: { phase: string; detail?: string };
   error: string | null;
+  /** Optional override for the boot-phase size hint (e.g. "~19 MB total"). */
+  note?: string;
   onReset?: () => void;
 }) {
   if (error) {
@@ -313,7 +316,7 @@ export function EngineStatusBanner({
       <div className="flex items-center gap-2.5 rounded-lg border bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">
         <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
         {status.detail ?? "Starting PostgreSQL (WebAssembly)..."}
-        <span className="text-xs">first run downloads ~9 MB, then it is instant</span>
+        <span className="text-xs">{note ?? "first run downloads ~9 MB, then it is instant"}</span>
       </div>
     );
   }

@@ -41,6 +41,11 @@ interface PythonPlaygroundProps {
   engineLabel?: string;
   /** Note shown while the engine downloads on the first run. */
   firstLoadNote?: string;
+  /** Standalone playground pages set this to warm the engine the moment
+   * the page opens (the download overlaps with reading/typing). Embedded
+   * lesson playgrounds leave it off — a Run click is the honest trigger
+   * there, since not every reader will run the code. */
+  preloadOnMount?: boolean;
   onResult?: (result: PlaygroundResult) => void;
 }
 
@@ -61,15 +66,23 @@ export function PythonPlayground({
   packages,
   engineLabel,
   firstLoadNote,
+  preloadOnMount,
   onResult,
 }: PythonPlaygroundProps) {
-  const { run, interact, loadingEngine, running, engineError } = usePyodide();
+  const { run, interact, preload, loadingEngine, running, engineError } = usePyodide();
   const [code, setCode] = useState(initialCode);
   const [result, setResult] = useState<PlaygroundResult | null>(null);
   const [interactSession, setInteractSession] = useState<InteractSession | null>(null);
   const [ranOnce, setRanOnce] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const busy = running || loadingEngine;
+
+  // Standalone pages: start the engine download immediately so the first
+  // Run is fast. Safe on repeat visits — the worker answers instantly when
+  // warm and the browser has the files cached.
+  useEffect(() => {
+    if (preloadOnMount) void preload(packages);
+  }, [preloadOnMount, packages, preload]);
 
   const reset = useCallback(() => {
     setCode(initialCode);
@@ -312,7 +325,8 @@ export function PythonPlayground({
       {engineError && (
         <div className="border-t border-warning-border bg-warning-bg px-4 py-2.5 text-sm font-medium text-warning-text">
           <XCircle className="mr-2 inline h-4 w-4 align-[-3px]" />
-          {engineError} Reload the page and try again — your code is kept.
+          {engineError} Press Run to retry (the engine restarts fresh) — your code is kept. If it keeps failing, reload
+          the page or check that your connection or browser is not blocking large downloads.
         </div>
       )}
       <textarea

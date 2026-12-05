@@ -45,6 +45,7 @@ export function NumpyPlaygroundView() {
         packages={["numpy"]}
         engineLabel="NumPy playground"
         firstLoadNote="First run downloads the Python + NumPy engine once (~16 MB, cached afterwards by your browser)."
+        preloadOnMount
       />
 
       <Reveal as="section" className="rounded-xl border bg-card p-5">

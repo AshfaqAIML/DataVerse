@@ -228,8 +228,9 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
   const [checked, setChecked] = useState<null | { passed: boolean }>(null);
 
   // python-family engine
-  const { run, loadingEngine, running, engineError } = usePyodide();
+  const { run, preload, engineReady, loadingEngine, running, engineError } = usePyodide();
   const [runResult, setRunResult] = useState<(RunResult & { checked?: { passed: boolean } }) | null>(null);
+  const [preloadFailed, setPreloadFailed] = useState(false);
 
   // sql engine
   const sqlEngine = useSqlEngine();
@@ -282,6 +283,29 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
       cancelled = true;
     };
   }, [isSql]);
+
+  // Python family: start the engine download the moment the workspace
+  // opens. The one-time multi-megabyte fetch then overlaps with the time
+  // the learner spends reading the exercise and writing code, instead of
+  // starting only when they press Run (the #1 "nothing happens" report
+  // on slow connections). Packages come from the discipline (e.g. numpy).
+  useEffect(() => {
+    if (isSql || !meta) return;
+    let cancelled = false;
+    (async () => {
+      const ok = await preload(meta.packages);
+      if (!cancelled) setPreloadFailed(!ok);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [meta, isSql, preload]);
+
+  const retryEngine = useCallback(() => {
+    if (!meta) return;
+    setPreloadFailed(false);
+    void preload(meta.packages);
+  }, [meta, preload]);
 
   const list = useMemo(() => (meta ? meta.sqlExercises ?? meta.exercises : []), [meta]);
   const passedCount = useMemo(
@@ -632,6 +656,44 @@ export function LabWorkspace({ disciplineId, initialExercise, navigate }: { disc
                   ? meta.firstLoadNote
                   : "Ctrl/Cmd+Enter runs · Python " + (meta.packages.length > 0 ? `+ ${meta.packages.join(", ")}` : "3.12") + " in your browser"}
             </p>
+
+            {/* Python-family engine status: visible while the engine warms
+                up (the download began on page open), and on failure with a
+                working Retry. Without this, a slow first download looks
+                exactly like "the lab is not working". */}
+            {!isSql && engineError && (
+              <div className="px-1 pt-1">
+                <EngineStatusBanner
+                  status={{ phase: "boot" }}
+                  error={`The Python engine could not load: ${engineError}`}
+                  note={meta.firstLoadNote}
+                  onReset={retryEngine}
+                />
+              </div>
+            )}
+            {!isSql && !engineError && !preloadFailed && loadingEngine && !runResult && !engineReady && (
+              <div className="px-1 pt-1">
+                <EngineStatusBanner
+                  status={{ phase: "boot", detail: `Preparing the ${meta.name.replace(" Laboratory", "")} engine…` }}
+                  error={null}
+                  note={meta.firstLoadNote}
+                />
+              </div>
+            )}
+            {!isSql && preloadFailed && !engineError && !loadingEngine && (
+              <p className="px-1 pt-1 text-[12px] text-ink-3">
+                The engine is still downloading in the background — you can press Run at any moment (it will wait for
+                the engine, then run), or retry the warm-up now. Nothing needs a page reload.
+                <button
+                  type="button"
+                  onClick={retryEngine}
+                  className="ml-2 inline-flex items-center gap-1.5 rounded-md border border-border-subtle bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink-2 transition-colors hover:border-border-strong"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Retry
+                </button>
+              </p>
+            )}
           </section>
 
           {/* sql schema browser */}

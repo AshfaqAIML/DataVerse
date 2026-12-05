@@ -33,7 +33,7 @@ export function PlaygroundView() {
         </p>
       </header>
 
-      <PythonPlayground initialCode={SAMPLE} editorHeight="h-[420px]" />
+      <PythonPlayground initialCode={SAMPLE} editorHeight="h-[420px]" preloadOnMount />
 
       <Reveal as="section" className="rounded-xl border bg-card p-5">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">

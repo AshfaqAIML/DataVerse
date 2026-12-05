@@ -418,6 +418,29 @@ self.onmessage = async (event) => {
     return;
   }
 
+  // ---- warm-up: boot the engine (and optional packages) without
+  // executing any code. Sent when a lab workspace mounts so the
+  // multi-megabyte download starts while the learner reads the
+  // exercise, instead of only after the first Run click. ----
+  if (data.kind === "preload") {
+    const { id, packages } = data;
+    try {
+      const py = await ensurePyodide();
+      const wanted = [...new Set(packages || [])].filter((n) => SUPPORTED_PACKAGES.has(n));
+      await ensurePackages(py, wanted);
+      self.postMessage({ id, stdout: "", stderr: "", error: null, ok: true, preloaded: true });
+    } catch (fatal) {
+      self.postMessage({
+        id,
+        stdout: "",
+        stderr: "",
+        error: String(fatal && fatal.message ? fatal.message : fatal),
+        ok: false,
+      });
+    }
+    return;
+  }
+
   const { id, code, packages } = data;
 
   let stdout = "";
