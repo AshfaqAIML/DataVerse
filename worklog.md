@@ -5452,3 +5452,51 @@ shared in chat now that diagnosis is complete; rotate the Google client
 secret if it transited insecure channels; the seeded demo passwords are
 printed in `prisma/seed.ts` for demo deployments — change them before
 real learner traffic.
+
+## Round 33 — incident aftermath: user-confirmed Google sign-in, final live sweep, repo hygiene (2026-12-05)
+
+**User confirmation:** Google sign-in now works end-to-end from the real
+browser ("done now working"). The account owner completed the full
+consent round-trip; the genuine account `libaspiont313@gmail.com`
+(STUDENT) now exists in production — real learner data, preserved.
+
+### Final live verification sweep (all green)
+
+- `GET /api/auth/google` → 307 to accounts.google.com with the canonical
+  `redirect_uri=https://data-verse-azure.vercel.app/api/auth/google/callback`
+  and a fresh Secure/HttpOnly/SameSite=lax state cookie.
+- `POST /api/auth/register` (fresh probe account) → **201**, STUDENT
+  role + permission matrix persisted.
+- `POST /api/auth/login` (same probe) → **200** with session.
+- `GET /api/health` → 200 healthy, DB latency 90 ms.
+
+### Probe cleanup (production left clean)
+
+- Probe account `auditprobe.r31+2@gmail.com` deleted via
+  `DELETE /api/users/cmxa2czrk0001jg08gtd2pb1a` (admin session,
+  `user:delete` permission) → 200.
+- Post-delete login with probe credentials → 401 (confirmed gone).
+- Production user census: 7 seeded demo accounts + 1 real Google-learner
+  account (`libaspiont313@gmail.com`). Nothing fabricated, nothing left
+  behind.
+
+### Repo hygiene — dangerous auto-checkpoint quarantined
+
+- The sandbox auto-commit `3dbac6e` had reintroduced three stale
+  Nov-dated dev migrations (`20261113165456_init`,
+  `20261114090000_curriculum_registry`,
+  `20261114200000_content_feedback`) that are absent from origin and
+  conflict with production's squashed `20261204120000_init`. Pushing it
+  would have made the Vercel build's `prisma migrate deploy` re-apply
+  historical migrations against an already-migrated production DB and
+  fail the deploy.
+- Action: checkpoint preserved on `backup/checkpoint-3dbac6e` (same
+  pattern as Round 32's `backup/checkpoint-93b086c`); local main reset
+  to origin/main `25d48d1`. `prisma/migrations/` on main now contains
+  only the production init + lock file — deploy-safe.
+
+### Standing security advisories (repeated for visibility)
+
+1. Revoke the Vercel API token that was shared in plaintext chat.
+2. Rotate the Google client secret if it transited insecure channels.
+3. Change the seeded demo passwords before real learner traffic.
