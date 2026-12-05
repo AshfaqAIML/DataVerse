@@ -26,7 +26,7 @@ export const GET = withApi({ auth: true, rateLimit: "read" }, async (ctx) => {
   }
   const status = sp.get("filter[status]");
   if (status) whereParts.push({ status });
-  if (search) whereParts.push({ OR: search.fields.map((f) => ({ [f]: { contains: search.q } })) });
+  if (search) whereParts.push({ OR: search.fields.map((f) => ({ [f]: { contains: search.q, mode: "insensitive" } })) });
 
   const where = combineWhere(...whereParts);
   const orderBy = sort.length ? Object.assign({}, ...sort.map((s) => ({ [s.field]: s.dir }))) : { createdAt: "desc" };

@@ -13,7 +13,7 @@ export const GET = withApi({ auth: false, rateLimit: "read" }, async (ctx) => {
   const search = parseSearch(ctx.req, ["title", "description", "code"]);
   const sp = ctx.req.nextUrl.searchParams;
 
-  const where = search ? { OR: search.fields.map((f) => ({ [f]: { contains: search.q } })) } : {};
+  const where = search ? { OR: search.fields.map((f) => ({ [f]: { contains: search.q, mode: "insensitive" } })) } : {};
   const orderBy = sort.length
     ? Object.assign({}, ...sort.map((s) => ({ [s.field]: s.dir })))
     : { points: "asc" };

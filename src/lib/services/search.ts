@@ -6,8 +6,8 @@ import { AppError } from "@/lib/api/errors";
  *
  * Catalog results (courses, lessons, glossary) are public; discussions
  * require authentication. Each bucket is capped so the merged result stays
- * useful. SQLite `contains` is ASCII-case-insensitive, which covers the
- * catalogue; Postgres swaps in ILIKE (see DATABASE_DESIGN.md).
+ * useful. `contains` runs with mode: "insensitive" (Postgres ILIKE) so the
+ * catalogue search stays ASCII case-insensitive (see DATABASE_DESIGN.md).
  */
 export type SearchBucket = "courses" | "lessons" | "glossary" | "discussions";
 
@@ -19,24 +19,24 @@ export async function searchAll(q: string, authenticated: boolean, perBucket = 5
 
   const [courses, lessons, glossary, discussions] = await Promise.all([
     db.course.findMany({
-      where: { status: "PUBLISHED", OR: [{ title: { contains: term } }, { subtitle: { contains: term } }, { description: { contains: term } }] },
+      where: { status: "PUBLISHED", OR: [{ title: { contains: term, mode: "insensitive" } }, { subtitle: { contains: term, mode: "insensitive" } }, { description: { contains: term, mode: "insensitive" } }] },
       select: { id: true, slug: true, title: true, subtitle: true, level: true, subject: { select: { title: true, color: true } }, _count: { select: { enrollments: true } } },
       take: perBucket,
       orderBy: { enrollments: { _count: "desc" } },
     }),
     db.lesson.findMany({
-      where: { status: "PUBLISHED", OR: [{ title: { contains: term } }, { summary: { contains: term } }] },
+      where: { status: "PUBLISHED", OR: [{ title: { contains: term, mode: "insensitive" } }, { summary: { contains: term, mode: "insensitive" } }] },
       select: { id: true, title: true, summary: true, estimatedMinutes: true, chapter: { select: { title: true, module: { select: { title: true, course: { select: { id: true, slug: true, title: true } } } } } } },
       take: perBucket,
     }),
     db.glossaryTerm.findMany({
-      where: { OR: [{ term: { contains: term } }, { definition: { contains: term } }] },
+      where: { OR: [{ term: { contains: term, mode: "insensitive" } }, { definition: { contains: term, mode: "insensitive" } }] },
       select: { id: true, slug: true, term: true, definition: true, subject: { select: { title: true, color: true } } },
       take: perBucket,
     }),
     authenticated
       ? db.discussion.findMany({
-          where: { OR: [{ title: { contains: term } }, { body: { contains: term } }] },
+          where: { OR: [{ title: { contains: term, mode: "insensitive" } }, { body: { contains: term, mode: "insensitive" } }] },
           select: { id: true, title: true, status: true, createdAt: true, user: { select: { name: true } }, _count: { select: { comments: true } } },
           take: perBucket,
           orderBy: { createdAt: "desc" },

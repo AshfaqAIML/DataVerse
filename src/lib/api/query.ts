@@ -76,7 +76,7 @@ export function toPrismaWhereSearch(
   search: { q: string; fields: string[] } | null
 ): Prisma.StringFilter | undefined {
   if (!search) return undefined;
-  return { contains: search.q }; // SQLite LIKE via Prisma is case-insensitive for ASCII
+  return { contains: search.q, mode: "insensitive" }; // Postgres ILIKE — same ASCII case-insensitivity SQLite LIKE provided
 }
 
 // ----------------------------------------------------------------- filters

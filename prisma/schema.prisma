@@ -1,11 +1,12 @@
 // =====================================================================
 // DataVerse Academy — Technical Foundation
-// Prisma schema (SQLite in sandbox; portable to PostgreSQL 16 for prod)
+// Prisma schema (PostgreSQL 16 — local dev via scripts/dev-pg.sh,
+// production via DATABASE_URL; migrated from SQLite in Round 31)
 //
 // Conventions
 //  - All identifiers are cuid() strings (portable, index-friendly)
-//  - SQLite has no native ENUM / SCHEMA: status-like fields are String
-//    and validated at the application layer (src/lib/domain/constants.ts)
+//  - status-like fields are String (no DB ENUM) and validated at the
+//    application layer (src/lib/domain/constants.ts)
 //  - Cascade rules:
 //      * structural content (Course -> Module -> Chapter -> Lesson ...)
 //        cascades on delete — content is owned by its parent
@@ -13,7 +14,6 @@
 //        cascade when the USER is deleted, but RESTRICT / SetNull on the
 //        content side so content cannot be silently orphaned
 //      * catalog references (Course.subjectId) use RESTRICT via app check
-//        (SQLite FK enforcement is ON in Prisma)
 // =====================================================================
 
 generator client {
@@ -21,7 +21,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

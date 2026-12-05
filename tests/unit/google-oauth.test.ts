@@ -5,8 +5,10 @@ import {
   fetchGoogleProfile,
   generateState,
   googleOAuthConfigured,
+  googleRedirectUri,
   loginWithGoogle,
   OAUTH_PASSWORD_SENTINEL,
+  requestOrigin,
   statesMatch,
   GoogleOAuthError,
   type GoogleProfile,
@@ -237,5 +239,70 @@ describe("googleOAuthConfigured", () => {
     // environment-agnostic — we only check the boolean agrees with reality
     const hasBoth = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
     expect(googleOAuthConfigured()).toBe(hasBoth);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* requestOrigin + googleRedirectUri — origin-first redirect minting   */
+/* (regression: stale env values caused live redirect_uri_mismatch)   */
+/* ------------------------------------------------------------------ */
+
+const mkReq = (headers: Record<string, string>) => ({
+  headers: { get: (k: string) => headers[k.toLowerCase()] ?? null },
+  nextUrl: { origin: "http://fallback.invalid:9999" },
+});
+
+describe("requestOrigin (proxy headers win over nextUrl)", () => {
+  test("Vercel-style forwarded host + proto", () => {
+    const req = mkReq({
+      "x-forwarded-host": "data-verse-azure.vercel.app",
+      "x-forwarded-proto": "https",
+      host: "internal:3000",
+    });
+    expect(requestOrigin(req)).toBe("https://data-verse-azure.vercel.app");
+  });
+
+  test("comma-separated forwarded values use the first entry", () => {
+    const req = mkReq({
+      "x-forwarded-host": "a.example.com, b.example.com",
+      "x-forwarded-proto": "https, https",
+    });
+    expect(requestOrigin(req)).toBe("https://a.example.com");
+  });
+
+  test("bare host header: https for public hosts, http for loopback", () => {
+    expect(requestOrigin(mkReq({ host: "data-verse-azure.vercel.app" }))).toBe(
+      "https://data-verse-azure.vercel.app"
+    );
+    expect(requestOrigin(mkReq({ host: "localhost:3000" }))).toBe("http://localhost:3000");
+    expect(requestOrigin(mkReq({ host: "127.0.0.1:5433" }))).toBe("http://127.0.0.1:5433");
+  });
+
+  test("no host headers at all falls back to nextUrl.origin", () => {
+    expect(requestOrigin(mkReq({}))).toBe("http://fallback.invalid:9999");
+  });
+});
+
+describe("googleRedirectUri (origin-first)", () => {
+  test("an explicit origin always mints the canonical callback path", () => {
+    expect(googleRedirectUri("https://data-verse-azure.vercel.app")).toBe(
+      "https://data-verse-azure.vercel.app/api/auth/google/callback"
+    );
+    expect(googleRedirectUri("http://localhost:3000")).toBe(
+      "http://localhost:3000/api/auth/google/callback"
+    );
+  });
+
+  test("an explicit origin beats a configured env override", () => {
+    const prev = process.env.GOOGLE_REDIRECT_URI;
+    process.env.GOOGLE_REDIRECT_URI = "https://stale.example.com/api/auth/google/callback";
+    try {
+      expect(googleRedirectUri("https://data-verse-azure.vercel.app")).toBe(
+        "https://data-verse-azure.vercel.app/api/auth/google/callback"
+      );
+    } finally {
+      if (prev === undefined) delete process.env.GOOGLE_REDIRECT_URI;
+      else process.env.GOOGLE_REDIRECT_URI = prev;
+    }
   });
 });

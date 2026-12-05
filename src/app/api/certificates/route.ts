@@ -25,7 +25,7 @@ export const GET = withApi({ auth: true, rateLimit: "read" }, async (ctx) => {
   } else {
     whereParts.push({ userId: ctx.user!.id });
   }
-  if (search) whereParts.push({ OR: search.fields.map((f) => ({ [f]: { contains: search.q } })) });
+  if (search) whereParts.push({ OR: search.fields.map((f) => ({ [f]: { contains: search.q, mode: "insensitive" } })) });
 
   const where = combineWhere(...whereParts);
   const orderBy = sort.length

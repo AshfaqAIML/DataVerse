@@ -15,7 +15,7 @@
     "content:validate": "bun src/lib/content/cli.ts validate",
     "content:stats": "bun src/lib/content/cli.ts stats",
     "content:scaffold": "bun src/lib/content/cli.ts scaffold",
-    "test": "DATABASE_URL=file:/home/z/my-project/db/test.db bunx prisma db push --skip-generate --accept-data-loss && DATABASE_URL=file:/home/z/my-project/db/test.db bun test tests/"
+    "test": "DATABASE_URL=\"${TEST_DATABASE_URL:-postgresql://dataverse@127.0.0.1:5433/dataverse_test}\" bunx prisma db push --skip-generate --accept-data-loss && bun test tests/ --path-ignore-patterns=\"upload/**\""
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

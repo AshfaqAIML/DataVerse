@@ -83,10 +83,10 @@ function assertAccess(rule: AccessRule | undefined, user: SessionUser | null, ac
   }
 }
 
-/** AND-joins search fragments across multiple columns (SQLite `contains`). */
+/** AND-joins search fragments across multiple columns (case-insensitive contains). */
 function searchWhere(search: { q: string; fields: string[] } | null): Record<string, unknown> | null {
   if (!search) return null;
-  const ORs = search.fields.map((f) => ({ [f]: { contains: search.q } }));
+  const ORs = search.fields.map((f) => ({ [f]: { contains: search.q, mode: "insensitive" } }));
   return ORs.length > 0 ? { OR: ORs } : null;
 }
 

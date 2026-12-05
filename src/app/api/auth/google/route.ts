@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse, NextRequest } from "next/server";
 import {
   GOOGLE_STATE_COOKIE,
   GOOGLE_STATE_TTL_SECONDS,
   generateState,
   googleOAuthConfigured,
   googleRedirectUri,
+  requestOrigin,
 } from "@/auth/google";
 
 /**
@@ -19,8 +20,11 @@ import {
  * (Sign-in only: access_type=online and prompt=select_account — we mint
  * our own session, so no offline refresh tokens are requested.)
  */
-export async function GET() {
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+export async function GET(req: NextRequest) {
+  // Origin-first (proxy headers, see requestOrigin): redirects and the OAuth
+  // callback URI always match the host the browser actually used (production,
+  // preview, localhost) — never a stale env value or the server bind address.
+  const base = requestOrigin(req);
   if (!googleOAuthConfigured()) {
     return NextResponse.redirect(new URL("/?authError=google_not_configured", base));
   }
@@ -28,7 +32,7 @@ export async function GET() {
   const state = generateState();
   const params = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID!,
-    redirect_uri: googleRedirectUri(),
+    redirect_uri: googleRedirectUri(requestOrigin(req)),
     response_type: "code",
     scope: "openid email profile",
     state,

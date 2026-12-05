@@ -45,12 +45,54 @@ export function googleOAuthConfigured(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
 
-/** Where Google should send the user back (explicit env or derived from APP_URL). */
-export function googleRedirectUri(): string {
+/** Where Google should send the user back (origin-first).
+ *
+ * The URI is derived from the origin actually serving the request, so the
+ * production domain, preview deployments and localhost each redirect to
+ * their own registered callback — stale env values can no longer break the
+ * flow with a redirect_uri_mismatch. GOOGLE_REDIRECT_URI remains available
+ * as an explicit override (exotic proxy setups); NEXT_PUBLIC_APP_URL is the
+ * last resort for non-request contexts (tooling, unit tests).
+ */
+export function googleRedirectUri(origin?: string): string {
+  if (origin) return `${origin}/api/auth/google/callback`;
   return (
     process.env.GOOGLE_REDIRECT_URI ??
     `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/api/auth/google/callback`
   );
+}
+
+/**
+ * Structural request type — keeps requestOrigin unit-testable without
+ * importing next/server.
+ */
+export type OriginRequest = {
+  headers: { get(name: string): string | null };
+  nextUrl: { origin: string };
+};
+
+/**
+ * The public origin a request was actually served for.
+ *
+ * Prefer proxy headers over `req.nextUrl.origin`: behind Vercel (and on the
+ * standalone server in general) nextUrl can resolve to the bind address
+ * (e.g. http://0.0.0.0:3100) instead of the host the browser used, which
+ * would mint OAuth redirects and auth redirects for the wrong origin.
+ *
+ *  - `x-forwarded-host` / `x-forwarded-proto` (set by Vercel and most proxies)
+ *  - `host` header for direct access
+ *  - sensible protocol default (http only for loopback hosts)
+ */
+export function requestOrigin(req: OriginRequest): string {
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "")
+    .split(",")[0]
+    .trim();
+  if (!host) return req.nextUrl.origin;
+  const isLoopback = /(^|\.)(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:|$)/.test(host);
+  const proto =
+    (req.headers.get("x-forwarded-proto") ?? "").split(",")[0].trim() ||
+    (isLoopback ? "http" : "https");
+  return `${proto}://${host}`;
 }
 
 export function generateState(): string {

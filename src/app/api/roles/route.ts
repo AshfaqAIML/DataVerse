@@ -12,7 +12,7 @@ export const GET = withApi({ rateLimit: "read" }, async (ctx) => {
   const sort = parseSort(ctx.req, ["rank", "name", "createdAt"]);
   const search = parseSearch(ctx.req, ["key", "name", "description"]);
 
-  const where = search ? { OR: search.fields.map((f) => ({ [f]: { contains: search.q } })) } : {};
+  const where = search ? { OR: search.fields.map((f) => ({ [f]: { contains: search.q, mode: "insensitive" } })) } : {};
   const orderBy = sort.length ? Object.assign({}, ...sort.map((s) => ({ [s.field]: s.dir }))) : { rank: "asc" };
 
   const [items, meta] = await listWithPagination(

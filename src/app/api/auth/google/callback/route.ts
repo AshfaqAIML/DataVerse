@@ -9,6 +9,7 @@ import {
   fetchGoogleProfile,
   googleRedirectUri,
   loginWithGoogle,
+  requestOrigin,
   statesMatch,
 } from "@/auth/google";
 
@@ -27,7 +28,9 @@ import {
  *   google_failed            token exchange / profile / unexpected error
  */
 export const GET = withApi({ rateLimit: "auth", bucket: "auth:google-callback" }, async ({ req }) => {
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? new URL(req.url).origin;
+  // Origin-first (proxy headers, see requestOrigin): the post-login redirect
+  // and the token-exchange redirect_uri must match the host the browser used.
+  const base = requestOrigin(req);
   const fail = (code: string) => NextResponse.redirect(new URL(`/?authError=${code}`, base));
   const clearState = (res: NextResponse): NextResponse => {
     res.cookies.set({ name: GOOGLE_STATE_COOKIE, value: "", path: "/", maxAge: 0 });
@@ -51,7 +54,7 @@ export const GET = withApi({ rateLimit: "auth", bucket: "auth:google-callback" }
 
   try {
     // 3) code -> access token -> verified profile
-    const tokens = await exchangeCodeForTokens(code, googleRedirectUri());
+    const tokens = await exchangeCodeForTokens(code, googleRedirectUri(requestOrigin(req)));
     const profile = await fetchGoogleProfile(tokens.accessToken);
     if (!profile.emailVerified) return clearState(fail("google_email_unverified"));
 
